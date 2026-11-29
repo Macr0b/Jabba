@@ -7,7 +7,7 @@ les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   optional_tool : le nom et l'entrée du catalogue d'un outil en option, ou un refus
   optional_password  : le mot de passe demandé par un outil (Time Machine, Paperless) : 15 à 128 caractères, sans apostrophe
   leftover_tool : le nom d'un outil retiré du catalogue (ntfy…), ou un refus
-  interne : _install_antivirus, _remove_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _address_in_tool, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _tool, _nextcloud
+  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _address_in_tool, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _tool, _nextcloud
 """
 
 import re
@@ -24,8 +24,10 @@ ANTIVIRUS_COMPOSE = """services:
   antivirus:
     image: clamav/clamav:stable
     container_name: antivirus
-    # Priorité basse : une longue analyse de disque ne ralentit pas le reste du serveur.
+    # Priorité basse et un demi-cœur au plus : une longue analyse de disque ne ralentit pas le reste
+    # du serveur et ne le fait pas chauffer (8 h à 100 % d'un cœur montaient un portable à 90 °C).
     cpu_shares: 256
+    cpus: "0.5"
     volumes:
       - signatures:/var/lib/clamav
       - /srv:/srv:ro
@@ -34,6 +36,7 @@ volumes:
   signatures:
 """
 MAX_SCAN_FILES = 200
+ANTIVIRUS_CPUS = "0.5"
 
 
 def _install_antivirus(args):
@@ -42,6 +45,11 @@ def _install_antivirus(args):
 
 def _remove_antivirus(args):
     return ["sh", "-c", script("stack_remove"), ANTIVIRUS_FOLDER], 300
+
+
+def _limit_antivirus(args):
+    """Le demi-cœur, appliqué à un antivirus installé avant la limite (sans le réinstaller)."""
+    return ["docker", "update", "--cpus", ANTIVIRUS_CPUS, "antivirus"], 30
 
 
 def _scan_files(args):
@@ -369,6 +377,7 @@ def _nextcloud(args):
 ACTIONS = {
     "installer_antivirus": _install_antivirus,
     "retirer_antivirus": _remove_antivirus,
+    "limiter_antivirus": _limit_antivirus,
     "analyser_fichiers": _scan_files,
     "analyser_disque": _scan_disk,
     "liste_conteneurs": _list_containers,

@@ -1,5 +1,5 @@
 """Antivirus (outil de l'Établi) : les fichiers déposés par les invités sont analysés par ClamAV.
-L'analyse des disques (nouveaux fichiers, chaque semaine, à la demande) : services/antivirus_disks.py.
+L'analyse des disques (nouveaux fichiers, chaque mois, à la demande) : services/antivirus_disks.py.
 
 Sommaire
 - installed() / install() / remove()  : l'outil (conteneur « antivirus », image officielle ClamAV).

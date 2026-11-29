@@ -1,11 +1,13 @@
-"""Données de l'accueil : favoris et dossiers souvent ouverts (suggestions).
+"""Données de l'accueil : favoris (dossiers et outils) et dossiers souvent ouverts (suggestions).
 
 Sommaire :
   read / write : le fichier accueil.json
   record_visit : note l'ouverture d'un dossier (pour les suggestions)
+  set_favorite_tool(tool_id, favorite) : l'étoile d'un outil dans l'Établi -> les outils favoris
 """
 
 import os
+import re
 import threading
 import time
 
@@ -23,6 +25,7 @@ def read():
     data.setdefault("favorites", [])
     data.setdefault("visits", {})
     data.setdefault("ignored", [])
+    data.setdefault("favorite_tools", [])
     return data
 
 
@@ -42,3 +45,18 @@ def record_visit(path):
         data["visits"].setdefault(path, []).append(int(time.time()))
         data["visits"][path] = data["visits"][path][-50:]
         write(data)
+
+
+TOOL_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,39}")
+
+
+def set_favorite_tool(tool_id, favorite):
+    """Ajouté à la fin (l'ordre est celui des étoiles), ou retiré. -> la liste des outils favoris."""
+    if not TOOL_ID.fullmatch(str(tool_id)):
+        raise ValueError(tool_id)
+    with LOCK:
+        data = read()
+        tools = [item for item in data["favorite_tools"] if item != tool_id]
+        data["favorite_tools"] = tools + [tool_id] if favorite else tools
+        write(data)
+    return data["favorite_tools"]

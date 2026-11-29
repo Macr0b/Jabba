@@ -4,7 +4,7 @@ Sommaire :
   GET  /api/antivirus            antivirus_summary
   POST /api/antivirus/installer  install_antivirus (super admin : télécharge l'image officielle ClamAV)
   POST /api/antivirus/retirer    remove_antivirus (super admin)
-  POST /api/antivirus/disques    weekly_disk_scan (cocher un disque pour l'analyse de la semaine)
+  POST /api/antivirus/disques    monthly_disk_scan (cocher un disque pour l'analyse du mois)
   POST /api/antivirus/analyser   scan_disk_now (analyse complète d'un disque, tout de suite)
   interne : _disk_path
 """
@@ -53,14 +53,14 @@ def _disk_path(body):
 
 
 @router.post("/api/antivirus/disques")
-async def weekly_disk_scan(request: Request):
+async def monthly_disk_scan(request: Request):
     guard.require_admin(request)
     body = await request.json()
     path = _disk_path(body)
-    enabled = body.get("weekly") is True
-    await asyncio.to_thread(antivirus_disks.set_weekly, path, enabled)
+    enabled = body.get("monthly") is True
+    await asyncio.to_thread(antivirus_disks.set_monthly, path, enabled)
     activity_log.record(
-        "outil", f"Antivirus : {path} {'analysé' if enabled else 'plus analysé'} chaque semaine", request.state.nom
+        "outil", f"Antivirus : {path} {'analysé' if enabled else 'plus analysé'} chaque mois", request.state.nom
     )
     return {"ok": True}
 

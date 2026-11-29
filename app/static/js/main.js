@@ -17,6 +17,7 @@ import "./pages/guests_admin.js";
 import "./pages/help.js";
 import "./pages/home.js";
 import "./pages/settings.js";
+import "./pages/favorites.js";
 import "./pages/system.js";
 import "./pages/tools.js";
 import "./pages/trash.js";

@@ -89,7 +89,7 @@ def test_when_to_shut_down(reading, switch_off):
 
 def test_home_suggestions(tmp_path, monkeypatch):
     monkeypatch.setattr(home_data, "HOME_FILE", str(tmp_path / "accueil.json"))
-    assert home_data.read() == {"favorites": [], "visits": {}, "ignored": []}
+    assert home_data.read() == {"favorites": [], "visits": {}, "ignored": [], "favorite_tools": []}
     for _ in range(60):
         home_data.record_visit("/Photos")
     assert len(home_data.read()["visits"]["/Photos"]) == 50  # au plus 50 ouvertures gardées

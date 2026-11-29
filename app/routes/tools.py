@@ -10,6 +10,8 @@ Sommaire :
   GET  /api/outils-conso                 usage_per_tool (mémoire et processeur de chaque outil)
   GET  /api/outils-versions              tool_versions (mise à jour disponible ?)
   POST /api/outils-versions/verifier     check_tool_versions
+  GET  /api/outils-favoris               favorite_tools (les outils marqués d'une étoile, dans l'ordre)
+  POST /api/outils-favoris               set_favorite_tool ({id, favorite})
   interne : _tool_task
 """
 
@@ -21,7 +23,7 @@ from fastapi.responses import Response
 import config
 from host import actions
 from security import guard
-from services import background_tasks, tool_updates, tool_usage, tools
+from services import background_tasks, home_data, tool_updates, tool_usage, tools
 
 router = APIRouter()
 
@@ -105,3 +107,18 @@ async def check_tool_versions(request: Request):
     if config.DEMO:
         return tool_updates.summary()
     return await asyncio.to_thread(tool_updates.check_all)
+
+
+@router.get("/api/outils-favoris")
+def favorite_tools():
+    return {"tools": home_data.read()["favorite_tools"]}
+
+
+@router.post("/api/outils-favoris")
+async def set_favorite_tool(request: Request):
+    body = await request.json()
+    try:
+        favorites = await asyncio.to_thread(home_data.set_favorite_tool, body.get("id"), body.get("favorite") is True)
+    except ValueError:
+        raise HTTPException(400, "Outil inconnu")
+    return {"tools": favorites}

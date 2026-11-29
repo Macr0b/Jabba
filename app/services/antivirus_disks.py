@@ -2,21 +2,24 @@
 
 - Nouveaux fichiers du disque de données : chaque heure, les fichiers arrivés ou déplacés depuis
   le dernier passage (envois depuis Fichiers ou Nextcloud, copies…) sont analysés.
-- Disques cochés : analyse complète chaque semaine, la nuit (entre 2 h et 6 h), un disque à la fois,
-  en tâche de fond sur le serveur et en priorité basse. Le disque de données est coché de base.
+- Disques cochés : analyse complète chaque mois, la nuit (entre 2 h et 6 h), un disque à la fois,
+  en tâche de fond sur le serveur, en priorité basse et sur un demi-cœur au plus (l'antivirus est
+  limité au démarrage de Jabba). Le disque de données est coché de base. Chaque mois suffit : les
+  nouveaux fichiers sont déjà vus chaque heure ; l'analyse complète revoit les anciens avec les
+  nouvelles signatures.
 - « Analyser maintenant » : la même analyse complète, tout de suite.
 Un fichier infecté est mis à l'écart et signalé (antivirus.record_threat).
 
 Sommaire :
   disks(state)            : les disques qu'on peut analyser, cochés ou non, et leur dernière analyse
-  set_weekly(path, on)    : cocher / décocher un disque pour l'analyse de la semaine
+  set_monthly(path, on)   : cocher / décocher un disque pour l'analyse du mois
   start_scan(path)        : lancer l'analyse complète d'un disque (une seule à la fois)
   new_files(folder, since): les fichiers arrivés depuis `since` (date de changement), hors dossiers cachés
-  watch()                 : appelé chaque minute : suit l'analyse en cours, lance celle de la semaine,
+  watch()                 : appelé chaque minute : suit l'analyse en cours, lance celle du mois,
                             et chaque heure les nouveaux fichiers
   available_disks  : {chemin: nom} : le disque de données et les disques branchés connus de Jabba
   scan_new_files   : les nouveaux fichiers du disque de données (les dépôts des invités ont leur propre suivi)
-  interne : _settings, _running, _follow, _weekly_due, _new_files_in_background
+  interne : _settings, _running, _follow, _monthly_due, _new_files_in_background, _limit_once
 """
 
 import os
@@ -28,14 +31,18 @@ from host import commands
 from services import antivirus, files_source
 
 DATA_DISK = "/srv/data"
-WEEK = 7 * 24 * 3600
+MONTH = 30 * 24 * 3600
 NIGHT_HOURS = range(2, 6)
 NEW_FILES_EVERY = 3600
-RUNNING = {"new_items": False}
+RUNNING = {"new_items": False, "limited": False}
 
 
 def _settings(state):
-    return state.setdefault("disks", {DATA_DISK: {"weekly": True}})
+    disks = state.setdefault("disks", {DATA_DISK: {"monthly": True}})
+    for value in disks.values():  # « weekly » : réglage d'avant la 0.17.2, même sens
+        if "weekly" in value:
+            value["monthly"] = value.pop("weekly")
+    return disks
 
 
 def available_disks():
@@ -53,17 +60,17 @@ def disks(state):
         {
             "path": path,
             "name": name,
-            "weekly": bool(settings.get(path, {}).get("weekly")),
+            "monthly": bool(settings.get(path, {}).get("monthly")),
             "scan": settings.get(path, {}).get("scan"),
         }
         for path, name in available_disks().items()
     ]
 
 
-def set_weekly(path, enabled):
+def set_monthly(path, enabled):
     if path not in available_disks():
         raise KeyError(path)
-    antivirus.update_state(lambda state: _settings(state).setdefault(path, {}).update(weekly=bool(enabled)))
+    antivirus.update_state(lambda state: _settings(state).setdefault(path, {}).update(monthly=bool(enabled)))
 
 
 def _running(state):
@@ -117,12 +124,12 @@ def _follow(state, now):
     scan.pop("unit", None)
 
 
-def _weekly_due(state, now):
+def _monthly_due(state, now):
     if time.localtime(now).tm_hour not in NIGHT_HOURS or _running(state):
         return None
     for path, value in _settings(state).items():
         last = (value.get("scan") or {}).get("start") or 0
-        if value.get("weekly") and path in available_disks() and now - last > WEEK - 12 * 3600:
+        if value.get("monthly") and path in available_disks() and now - last > MONTH - 12 * 3600:
             return path
     return None
 
@@ -160,7 +167,7 @@ def scan_new_files(now=None):
     """Les nouveaux fichiers du disque de données (les dépôts des invités ont leur propre suivi)."""
     now = time.time() if now is None else now
     since = antivirus.read_state().get("new_since")
-    if since is None:  # premier passage : on part de maintenant (l'analyse de la semaine voit le reste)
+    if since is None:  # premier passage : on part de maintenant (l'analyse du mois voit le reste)
         return antivirus.update_state(lambda state: state.update(new_since=now))
     pending = new_files(DATA_DISK, since, now, skip=set(antivirus.deposit_folders()))
     infected, done = antivirus.scan_files(pending)
@@ -188,12 +195,21 @@ def watch(now=None):
     now = time.time() if now is None else now
     if not antivirus.installed():
         return
+    _limit_once()
     with antivirus.STATE_LOCK:
         state = antivirus.update_state(lambda state: _follow(state, now))
-        due = _weekly_due(state, now)
+        due = _monthly_due(state, now)
     if due:
         start_scan(due, now)
     last = antivirus.read_state().get("new_since") or 0
     if now - last >= NEW_FILES_EVERY and not RUNNING["new_items"]:
         RUNNING["new_items"] = True
         threading.Thread(target=_new_files_in_background, daemon=True).start()
+
+
+def _limit_once():
+    """Le demi-cœur, une fois par démarrage de Jabba : l'antivirus installé avant la limite la reçoit aussi."""
+    if RUNNING["limited"]:
+        return
+    RUNNING["limited"] = True
+    commands.run_action("limiter_antivirus")

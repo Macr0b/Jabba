@@ -3,7 +3,7 @@
 // Puis l'ouverture d'un outil dans l'appli.
 //
 // Sommaire :
-//   partagé : pages.outils (écran), pages.ouvrir (écran)
+//   partagé : pages.outils (écran), pages.ouvrir (écran), bindStars
 //   interne : toggleTool
 import { confirmAction, toast } from "../components/dialogs.js";
 import { api } from "../core/api.js";
@@ -22,10 +22,11 @@ import { t } from "../core/i18n.js";
 
 pages.outils = async () => {
   content.innerHTML = t`<div class="entete"><div><h1>Établi</h1></div></div>${loadingHtml()}`;
-  const [tools, versions, savedOrder] = await Promise.all([
+  const [tools, versions, savedOrder, favorites] = await Promise.all([
     api("/api/outils"),
     api("/api/outils-versions").catch(() => ({ tools: {}, read: 0 })),
     loadArrangement("etabli"),
+    api("/api/outils-favoris").catch(() => ({ tools: [] })),
   ]);
   // Un outil sans adresse à lui est publié sur Tailscale au même nom que Jabba, sur son propre port.
   tools.forEach((item) => {
@@ -39,7 +40,7 @@ pages.outils = async () => {
   content.innerHTML = t`
     <div class="entete"><div><div class="titre-avec-action"><h1>Établi</h1><button class="btn btn-petit" type="button" id="ranger-etabli" aria-pressed="false">Ranger</button></div><p class="sous-titre">Tes outils. Le curseur les met en pause : en pause, un outil ne consomme rien et garde tout.</p>${memoryBannerHtml()}</div></div>
     <h2 class="titre-section">Mes outils</h2>
-    <div class="grille g2" id="grille-etabli">${mine.map((item) => toolCardHtml(item, updateAvailable(item.id))).join("")}</div>
+    <div class="grille g2" id="grille-etabli">${mine.map((item) => toolCardHtml(item, updateAvailable(item.id), favorites.tools.includes(item.id))).join("")}</div>
     <h2 class="titre-section">Ajouter un outil</h2>
     <div id="ajouter-outils"></div>
     <p class="note">« Mettre à jour » télécharge la dernière version de l'outil et le relance (1 à 5 minutes). Tes réglages et tes fichiers sont conservés.
@@ -87,6 +88,7 @@ pages.outils = async () => {
         }
       })
       .catch(() => {});
+  bindStars(content);
   content
     .querySelectorAll("[data-bascule]")
     .forEach((element) =>
@@ -147,3 +149,22 @@ pages.ouvrir = async (params) => {
     <iframe class="cadre-outil" src="${escapeHtml(item.link)}" title="${escapeHtml(item.name)}" allow="fullscreen; autoplay; clipboard-write" allowfullscreen></iframe>
     <p class="note aide-cadre">Page blanche ? Utilise « Navigateur ↗ » en haut à droite.</p>`;
 };
+
+/** L'étoile d'une carte : pleine, l'outil est dans les Favoris (sous l'Établi dans le menu). */
+export function bindStars(container) {
+  container.querySelectorAll("[data-favori-outil]").forEach((button) => {
+    button.onclick = async () => {
+      const favorite = button.getAttribute("aria-pressed") !== "true";
+      const id = button.dataset.favoriOutil;
+      const name = button.closest("[data-carte]")?.querySelector("h2")?.textContent || id;
+      try {
+        await api("/api/outils-favoris", { method: "POST", json: { id, favorite } });
+        button.setAttribute("aria-pressed", String(favorite));
+        button.setAttribute("aria-label", favorite ? t`Retirer ${name} des favoris` : t`Ajouter ${name} aux favoris`);
+        toast(favorite ? t`${name} est dans tes favoris` : t`${name} n'est plus dans tes favoris`);
+      } catch (error) {
+        toast(error.message, true);
+      }
+    };
+  });
+}

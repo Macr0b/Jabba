@@ -65,6 +65,27 @@ def test_system(page):
     expect(page.locator("#redem")).to_have_count(0)  # les réglages sont dans Réglages
 
 
+def test_favorite_tools(page):
+    """L'étoile d'une carte de l'Établi met l'outil dans les Favoris, en tuile à un clic ; la retirer l'enlève."""
+    go_to(page, "favoris")
+    expect(page.locator("#contenu")).to_contain_text("Pas encore de favori")
+    go_to(page, "outils")
+    star = page.locator('[data-favori-outil="jellyfin"]')
+    expect(star).to_have_attribute("aria-pressed", "false")
+    star.click()
+    expect(star).to_have_attribute("aria-pressed", "true")
+    expect(star).to_have_attribute("aria-label", "Retirer Jellyfin des favoris")
+    go_to(page, "favoris")
+    tile = page.locator('#grille-favoris [data-carte="jellyfin"]')
+    expect(tile).to_contain_text("Jellyfin")
+    expect(tile).to_have_attribute("href", "#/ouvrir?outil=jellyfin")
+    go_to(page, "outils")
+    page.locator('[data-favori-outil="jellyfin"]').click()
+    expect(page.locator('[data-favori-outil="jellyfin"]')).to_have_attribute("aria-pressed", "false")
+    go_to(page, "favoris")
+    expect(page.locator("#grille-favoris")).to_have_count(0)
+
+
 def test_settings_sections(page):
     """Réglages : une rubrique à la fois, gardée dans l'adresse ; chaque carte à sa place."""
     go_to(page, "reglages?r=serveur")
@@ -118,6 +139,7 @@ SCREENS_ = [
     "nuage",
     "systeme",
     "reglages",
+    "favoris",
     "journal",
     "utilisateurs",
     "sauvegardes",

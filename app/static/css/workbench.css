@@ -365,3 +365,25 @@ body.plein-ecran main {
 .pied-offre .btn {
   flex: none;
 }
+
+/* L'étoile d'une carte : vide, pleine quand l'outil est dans les Favoris. */
+.etoile-outil {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--texte-3);
+  cursor: pointer;
+}
+.etoile-outil:hover {
+  background: var(--survol);
+}
+.etoile-outil[aria-pressed="true"] {
+  color: var(--accent);
+}
+.etoile-outil[aria-pressed="true"] svg {
+  fill: currentColor;
+}

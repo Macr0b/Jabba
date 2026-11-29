@@ -35,6 +35,7 @@ const LISTE = [
   "device-desktop",
   "key",
   "link",
+  "star",
   "server",
 ];
 

@@ -83,6 +83,7 @@ pages.plus = async () => {
     <section class="carte liste-raccourcis">
       <a href="#/disques"><span>Disques</span><span>›</span></a>
       <a href="#/corbeille"><span>Corbeille</span><span>›</span></a>
+      <a href="#/favoris"><span>Favoris</span><span>›</span></a>
       <a href="#/systeme"><span>Système</span><span>›</span></a>
       <a href="#/reglages"><span>Réglages</span><span>›</span></a>
       <a href="#/sauvegardes"><span>Sauvegardes</span><span>›</span></a>

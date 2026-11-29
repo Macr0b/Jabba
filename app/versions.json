@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.17.2",
+    "date": "2026-11-30",
+    "changes": [
+      "Nouvel écran Favoris, sous l'Établi : les outils que tu utilises le plus, en grandes tuiles à un clic. L'étoile de chaque carte de l'Établi les ajoute ou les retire, et « Ranger » change leur ordre.",
+      "Antivirus : il ne prend plus qu'un demi-cœur du processeur, pour qu'une longue analyse ne fasse plus chauffer le serveur. La limite s'applique aussi à l'antivirus déjà installé, sans le réinstaller.",
+      "L'analyse complète des disques passe d'une fois par semaine à une fois par mois. Les nouveaux fichiers restent analysés chaque heure."
+    ]
+  },
+  {
     "version": "0.17.1",
     "date": "2026-11-25",
     "changes": [

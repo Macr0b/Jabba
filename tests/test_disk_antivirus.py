@@ -4,10 +4,10 @@ import os
 
 import pytest
 
-from host import actions
+from host import actions, actions_tools
 from services import antivirus, antivirus_disks
 
-NIGHT = 1_000_000 - (1_000_000 % 86400) + 3 * 3600  # 3 h du matin (UTC)
+NIGHT = 10_000_000 - (10_000_000 % 86400) + 3 * 3600  # 3 h du matin (UTC)
 
 
 @pytest.fixture
@@ -126,20 +126,38 @@ def test_read_only_disk_alert_without_moving(serveur, monkeypatch):
     assert serveur["alertes"][0][1] == "Fichier infecté trouvé" and "lecture seule" in serveur["alertes"][0][2]
 
 
-def test_weekly_night_scan_of_checked_disks(serveur):
+def test_monthly_night_scan_of_checked_disks(serveur):
     data, r2 = str(serveur["data"]), str(serveur["r2"])
-    assert [d["weekly"] for d in antivirus_disks.disks(antivirus.read_state())] == [True, False]
+    assert [d["monthly"] for d in antivirus_disks.disks(antivirus.read_state())] == [True, False]
     antivirus_disks.watch(now=NIGHT - 4 * 3600)  # 23 h : pas la nuit d'analyse
     assert not [d for d in serveur["requests"] if d[0] == "analyser_disque"]
     antivirus_disks.watch(now=NIGHT)
     assert [d[1]["path"] for d in serveur["requests"] if d[0] == "analyser_disque"] == [data]
     serveur["state"]["active"] = "inactive"
-    antivirus_disks.set_weekly(r2, True)
+    antivirus_disks.set_monthly(r2, True)
     antivirus_disks.watch(now=NIGHT + 600)  # data fini ; R2-D2 jamais analysé : à son tour
     antivirus_disks.watch(now=NIGHT + 660)
     assert [d[1]["path"] for d in serveur["requests"] if d[0] == "analyser_disque"] == [data, r2]
-    antivirus_disks.watch(now=NIGHT + 86400)  # le lendemain : rien, la semaine n'est pas passée
+    antivirus_disks.watch(now=NIGHT + 8 * 86400)  # la semaine d'après : rien, le mois n'est pas passé
     assert len([d for d in serveur["requests"] if d[0] == "analyser_disque"]) == 2
+    antivirus_disks.watch(now=NIGHT + 30 * 86400)  # un mois plus tard, la nuit : de nouveau
+    assert len([d for d in serveur["requests"] if d[0] == "analyser_disque"]) == 3
+
+
+def test_antivirus_limited_to_half_a_core(serveur):
+    """8 h d'analyse à 100 % d'un cœur faisaient chauffer le serveur : un demi-cœur au plus, même
+    pour un antivirus installé avant la limite (une fois par démarrage de Jabba)."""
+    antivirus_disks.RUNNING["limited"] = False
+    antivirus_disks.watch(now=NIGHT - 4 * 3600)
+    antivirus_disks.watch(now=NIGHT - 4 * 3600 + 60)
+    assert [d for d in serveur["requests"] if d[0] == "limiter_antivirus"] == [("limiter_antivirus", {})]
+    assert actions.build("limiter_antivirus", {})[0] == ["docker", "update", "--cpus", "0.5", "antivirus"]
+    assert 'cpus: "0.5"' in actions_tools.ANTIVIRUS_COMPOSE
+
+
+def test_old_weekly_setting_read_as_monthly(serveur):
+    antivirus.update_state(lambda state: state.update(disks={str(serveur["data"]): {"weekly": False}}))
+    assert antivirus_disks.disks(antivirus.read_state())[0]["monthly"] is False
 
 
 def test_scan_disk_action():

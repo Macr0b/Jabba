@@ -141,10 +141,10 @@ def test_disk_antivirus_through_the_api(client, tmp_path, monkeypatch):
     monkeypatch.setattr(antivirus, "STATE_FILE", str(tmp_path / "av.json"))
     log_in_as(client, "serveur-demo", "demo-mot-de-passe")
     disks = client.get("/api/antivirus", headers=H).json()["disks"]
-    assert disks[0] == {"path": "/srv/data", "name": "Disque de données", "weekly": True, "scan": None}
-    r = client.post("/api/antivirus/disques", json={"path": "/srv/data", "weekly": False}, headers=H)
+    assert disks[0] == {"path": "/srv/data", "name": "Disque de données", "monthly": True, "scan": None}
+    r = client.post("/api/antivirus/disques", json={"path": "/srv/data", "monthly": False}, headers=H)
     assert r.status_code == 200
-    assert client.get("/api/antivirus", headers=H).json()["disks"][0]["weekly"] is False
+    assert client.get("/api/antivirus", headers=H).json()["disks"][0]["monthly"] is False
     assert client.post("/api/antivirus/analyser", json={"path": "/etc"}, headers=H).status_code == 404
     assert client.post("/api/antivirus/analyser", json={"path": "/srv/data"}, headers=H).status_code == 200
 

@@ -10,7 +10,7 @@ Sommaire :
   disk_health.watch_disk_health : santé SMART des disques (une fois par jour)
   disk_maintenance.watch_fragmentation : fragmentation des disques à plateaux (une fois par mois)
   antivirus.watch_deposits : nouveaux dépôts des invités analysés (chaque minute)
-  antivirus_disks.watch : analyse des disques (en cours, de la semaine, nouveaux fichiers chaque heure)
+  antivirus_disks.watch : analyse des disques (en cours, du mois, nouveaux fichiers chaque heure)
   antivirus.install_by_default : antivirus installé de base, une fois, si la mémoire suffit
   workshop.watch_reminders : rappels d'entretien de la mémoire d'atelier arrivés à échéance
   dns_update.watch : l'entrée DNS du domaine suit l'adresse de la box (chaque heure, chez Cloudflare ou OVH)

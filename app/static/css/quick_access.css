@@ -83,3 +83,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Favoris : les outils marqués d'une étoile, en tuiles plus grandes (icône de l'outil en tête). */
+.tuiles-outils {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.tuile-outil {
+  min-height: 132px;
+}
+.tuile-outil.eteint {
+  opacity: 0.6;
+}
+.vide-favoris {
+  max-width: 560px;
+}

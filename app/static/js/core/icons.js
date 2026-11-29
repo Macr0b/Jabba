@@ -35,6 +35,7 @@ const SCREENS = {
   comptes: "users",
   systeme: "server",
   reglages: "settings",
+  favoris: "star",
   aide: "help-circle",
   plus: "dots",
 };

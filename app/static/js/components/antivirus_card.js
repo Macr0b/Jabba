@@ -20,7 +20,7 @@ export function antivirusOfferHtml() {
     </article>`;
 }
 
-/** Les disques : cochés pour l'analyse de la semaine, dernière analyse, « Analyser maintenant ». */
+/** Les disques : cochés pour l'analyse du mois, dernière analyse, « Analyser maintenant ». */
 function disksHtml(disks) {
   if (!disks || !disks.length) return "";
   const busy = disks.some((disk) => disk.scan && disk.scan.state === "en_cours");
@@ -35,14 +35,14 @@ function disksHtml(disks) {
     return t`Analysé ${escapeHtml(formatWhen(new Date(scan.end * 1000).toISOString()))} : ${found}`;
   };
   return t`<h3 class="petit-titre">Analyse des disques</h3>
-    <p class="note">Les disques cochés sont analysés en entier chaque semaine, la nuit, un à la fois et sans ralentir le serveur.</p>
+    <p class="note">Les disques cochés sont analysés en entier chaque mois, la nuit, un à la fois, sans ralentir le serveur ni le faire chauffer. Les nouveaux fichiers, eux, sont vus chaque heure.</p>
     ${disks
       .map(
         (disk) => `<div class="ligne-reglage disque-antivirus">
       <span><strong>${escapeHtml(disk.name)}</strong><br><span class="note">${lastScan(disk.scan)}</span></span>
       <span class="actions">
-        <span class="note">${t("Chaque semaine")}</span>
-        <button class="interrupteur" type="button" role="switch" aria-label="${escapeHtml(t`Analyser ${disk.name} chaque semaine`)}" aria-checked="${disk.weekly}" data-chaque-semaine="${escapeHtml(disk.path)}"><span></span></button>
+        <span class="note">${t("Chaque mois")}</span>
+        <button class="interrupteur" type="button" role="switch" aria-label="${escapeHtml(t`Analyser ${disk.name} chaque mois`)}" aria-checked="${disk.monthly}" data-chaque-mois="${escapeHtml(disk.path)}"><span></span></button>
         <button class="btn" type="button" data-analyser="${escapeHtml(disk.path)}" ${busy ? "disabled" : ""}>${t("Analyser maintenant")}</button>
       </span></div>`,
       )
@@ -50,16 +50,16 @@ function disksHtml(disks) {
 }
 
 function bindDisks(detail, refresh) {
-  detail.querySelectorAll("[data-chaque-semaine]").forEach((toggle) => {
+  detail.querySelectorAll("[data-chaque-mois]").forEach((toggle) => {
     toggle.onclick = async () => {
       const enabled = toggle.getAttribute("aria-checked") !== "true";
       try {
         await api("/api/antivirus/disques", {
           method: "POST",
-          json: { path: toggle.dataset.chaqueSemaine, weekly: enabled },
+          json: { path: toggle.dataset.chaqueMois, monthly: enabled },
         });
         toggle.setAttribute("aria-checked", String(enabled));
-        toast(enabled ? t("Analysé chaque semaine") : t("Plus analysé chaque semaine"));
+        toast(enabled ? t("Analysé chaque mois") : t("Plus analysé chaque mois"));
       } catch (error) {
         toast(error.message, true);
       }
