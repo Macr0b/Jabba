@@ -107,11 +107,11 @@ def test_full_disk_scan(serveur):
     started = [d for d in serveur["requests"] if d[0] == "scan_disk"]
     assert started == [("scan_disk", {"path": str(r2), "unit": f"jabba-antivirus-{NIGHT}"})]
     antivirus_disks.watch(now=NIGHT + 60)  # toujours en cours
-    assert antivirus_disks.disks(antivirus.read_state())[1]["scan"]["state"] == "en_cours"
+    assert antivirus_disks.disks(antivirus.read_state())[1]["scan"]["state"] == "running"
     serveur["state"].update(active="inactive", log=f"{r2}/jeux/crack.exe: Win.Trojan.Agent FOUND\n")
     antivirus_disks.watch(now=NIGHT + 3600)
     r2_state = antivirus_disks.disks(antivirus.read_state())[1]
-    assert r2_state["scan"]["state"] == "fini" and r2_state["scan"]["threats"] == 1
+    assert r2_state["scan"]["state"] == "done" and r2_state["scan"]["threats"] == 1
     assert not (r2 / "jeux" / "crack.exe").exists()
     assert f"trouvé en analysant {r2}" in serveur["alertes"][0][2]
 

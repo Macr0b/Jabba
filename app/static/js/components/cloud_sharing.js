@@ -86,7 +86,7 @@ export function bindSharing(context) {
     if (
       await act(
         "/api/cloud/folders",
-        { action: "creer", name, group: item.id, mode: entry.mode },
+        { action: "create", name, group: item.id, mode: entry.mode },
         t`Dossier « ${name} » créé`,
       )
     )
@@ -96,14 +96,14 @@ export function bindSharing(context) {
     element.addEventListener("click", async () => {
       const item = cloud.folders.find((item) => item.id === +element.dataset.dossier);
       const choice = await chooseFromMenu(item.name, [
-        { text: t("Qui y a accès"), f: "acces" },
+        { text: t("Qui y a accès"), f: "access" },
         { text: t`Taille maximale (${item.quota ? formatGigabytes(item.quota) : "aucune"})`, f: "quota" },
-        { text: t("Renommer"), f: "renommer" },
-        { text: t("Supprimer le dossier"), f: "supprimer", danger: true },
+        { text: t("Renommer"), f: "rename" },
+        { text: t("Supprimer le dossier"), f: "delete", danger: true },
       ]);
       if (!choice) return;
       const body = { id: item.id };
-      if (choice.f === "acces") {
+      if (choice.f === "access") {
         const entry = await chooseFromMenu(
           t`Accès à « ${item.name} »`,
           folderTargets(cloud).map((entry) => {
@@ -123,15 +123,15 @@ export function bindSharing(context) {
         if (entry.a) choices.push({ text: t("Pas d'accès"), mode: null, danger: true });
         const choice = await chooseFromMenu(`${groupLabel(entry.id, cloud)} pourra…`, choices);
         if (!choice) return;
-        Object.assign(body, { action: "acces", group: entry.id, mode: choice.mode });
+        Object.assign(body, { action: "access", group: entry.id, mode: choice.mode });
       } else if (choice.f === "quota") {
         const value = await chooseQuota(t`Taille maximale de « ${item.name} »`, item.quota, { cap_gb: 100000 }, true);
         if (value === undefined) return;
         Object.assign(body, { action: "quota", go: value });
-      } else if (choice.f === "renommer") {
+      } else if (choice.f === "rename") {
         const name = await confirmAction({ title: t("Renommer"), field: item.name, confirmLabel: t("Renommer") });
         if (!name || name === item.name) return;
-        Object.assign(body, { action: "renommer", name });
+        Object.assign(body, { action: "rename", name });
       } else {
         const value = await confirmAction({
           title: t`Supprimer « ${item.name} » ?`,
@@ -144,7 +144,7 @@ export function bindSharing(context) {
           if (value !== null) toast(t("Pas confirmé : rien n'a été supprimé."), true);
           return;
         }
-        body.action = "supprimer";
+        body.action = "delete";
       }
       if (await act("/api/cloud/folders", body, t("C'est fait"))) reload();
     }),
@@ -168,7 +168,7 @@ export function bindSharing(context) {
       )
         return;
       ranks(
-        { action: "activer", active: !cloud.ranks_enabled },
+        { action: "enable", active: !cloud.ranks_enabled },
         cloud.ranks_enabled ? t("Rangs désactivés") : t("Rangs activés"),
       );
     };
@@ -181,26 +181,26 @@ export function bindSharing(context) {
         field: "",
         confirmLabel: t("Créer"),
       });
-      if (name) ranks({ action: "creer", name }, t`Rang « ${name} » créé`);
+      if (name) ranks({ action: "create", name }, t`Rang « ${name} » créé`);
     };
   content.querySelectorAll("[data-rang]").forEach((element) =>
     element.addEventListener("click", async () => {
       const rank = cloud.ranks.find((item) => item.id === element.dataset.rang);
       const index = cloud.ranks.indexOf(rank);
-      const choices = [{ text: t("Renommer"), f: "renommer" }];
-      if (index < cloud.ranks.length - 1) choices.push({ text: t("Monter d'un cran"), f: "haut" });
-      if (index > 0) choices.push({ text: t("Descendre d'un cran"), f: "bas" });
-      choices.push({ text: t("Supprimer le rang"), f: "supprimer", danger: true });
+      const choices = [{ text: t("Renommer"), f: "rename" }];
+      if (index < cloud.ranks.length - 1) choices.push({ text: t("Monter d'un cran"), f: "up" });
+      if (index > 0) choices.push({ text: t("Descendre d'un cran"), f: "down" });
+      choices.push({ text: t("Supprimer le rang"), f: "delete", danger: true });
       const choice = await chooseFromMenu(rank.name, choices);
       if (!choice) return;
-      if (choice.f === "renommer") {
+      if (choice.f === "rename") {
         const name = await confirmAction({
           title: t("Renommer le rang"),
           field: rank.name,
           confirmLabel: t("Renommer"),
         });
-        if (name && name !== rank.name) ranks({ action: "renommer", id: rank.id, name }, t("Rang renommé"));
-      } else if (choice.f === "supprimer") {
+        if (name && name !== rank.name) ranks({ action: "rename", id: rank.id, name }, t("Rang renommé"));
+      } else if (choice.f === "delete") {
         if (
           await confirmAction({
             title: t`Supprimer le rang ${rank.name} ?`,
@@ -209,8 +209,8 @@ export function bindSharing(context) {
             danger: true,
           })
         )
-          ranks({ action: "supprimer", id: rank.id }, t("Rang supprimé"));
-      } else ranks({ action: "deplacer", id: rank.id, direction: choice.f }, t("Ordre changé"));
+          ranks({ action: "delete", id: rank.id }, t("Rang supprimé"));
+      } else ranks({ action: "move", id: rank.id, direction: choice.f }, t("Ordre changé"));
     }),
   );
 
@@ -235,12 +235,12 @@ export function bindSharing(context) {
           confirmLabel: "OK",
         });
       const choice = await chooseFromMenu(item.id, [
-        { text: t("Ajouter quelqu'un"), f: "ajouter" },
-        ...(names.length ? [{ text: t("Retirer quelqu'un"), f: "retirer" }] : []),
-        { text: t("Supprimer le groupe"), f: "supprimer", danger: true },
+        { text: t("Ajouter quelqu'un"), f: "add" },
+        ...(names.length ? [{ text: t("Retirer quelqu'un"), f: "remove" }] : []),
+        { text: t("Supprimer le groupe"), f: "delete", danger: true },
       ]);
       if (!choice) return;
-      if (choice.f === "supprimer") {
+      if (choice.f === "delete") {
         if (
           !(await confirmAction({
             title: t`Supprimer le groupe ${item.id} ?`,
@@ -252,12 +252,12 @@ export function bindSharing(context) {
           }))
         )
           return;
-        if (await act("/api/cloud/groups", { name: item.id, supprimer: true }, t("Groupe supprimé"))) reload();
+        if (await act("/api/cloud/groups", { name: item.id, delete: true }, t("Groupe supprimé"))) reload();
         return;
       }
-      const member = choice.f === "ajouter";
+      const member = choice.f === "add";
       const list = cloud.accounts.filter(
-        (entry) => entry.state !== "attente" && item.members.includes(entry.id) !== member,
+        (entry) => entry.state !== "pending" && item.members.includes(entry.id) !== member,
       );
       if (!list.length) return toast(member ? t("Tout le monde en fait déjà partie.") : t("Personne à retirer."));
       const entry = await chooseFromMenu(
@@ -268,7 +268,7 @@ export function bindSharing(context) {
         entry &&
         (await act(
           `/api/cloud/accounts/${encodeURIComponent(entry.id)}`,
-          { action: "groupe", group: item.id, inside: member },
+          { action: "group", group: item.id, inside: member },
           t("C'est fait"),
         ))
       )

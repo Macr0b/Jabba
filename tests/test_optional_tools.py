@@ -25,7 +25,7 @@ def _play(tmp_path, commande, entry=""):
 
 
 def test_immich_secret_drawn_and_kept(tmp_path):
-    commande, delai = actions.build("install_optional_tool", {"outil": "immich"})
+    commande, delai = actions.build("install_optional_tool", {"tool": "immich"})
     assert commande[3] == "/opt/stacks/immich" and delai == 1800
     commande[6] = ""  # pas de préparation sur la machine de test (/srv/data)
     output, dossier, log = _play(tmp_path, commande)
@@ -46,10 +46,10 @@ def test_immich_secret_drawn_and_kept(tmp_path):
 
 def test_time_machine_password_through_standard_input(tmp_path):
     word = "Une-phrase:de+passe=a@b%c!d?e*f,g"
-    commande, _ = actions.build("install_optional_tool", {"outil": "time-machine"})
+    commande, _ = actions.build("install_optional_tool", {"tool": "time-machine"})
     assert word not in " ".join(commande)
     commande[6] = ""
-    assert actions.host_input("install_optional_tool", {"outil": "time-machine"}, word) == word
+    assert actions.host_input("install_optional_tool", {"tool": "time-machine"}, word) == word
     output, dossier, log = _play(tmp_path, commande, word)
     assert output.returncode == 0, output.stderr
     assert f"PASSWORD='{word}'\n" in (dossier / ".env").read_text()  # recopié tel quel, sans interprétation
@@ -62,14 +62,14 @@ def test_time_machine_password_through_standard_input(tmp_path):
 )
 def test_password_refused(word):
     with pytest.raises(actions.ActionError):
-        actions.host_input("install_optional_tool", {"outil": "time-machine"}, word)
+        actions.host_input("install_optional_tool", {"tool": "time-machine"}, word)
 
 
 def test_only_catalog_tools():
     for nom in ("dockge", "jabba-app", "../x", "", None):
         with pytest.raises(actions.ActionError):
-            actions.build("install_optional_tool", {"outil": nom})
-    commande, _ = actions.build("remove_optional_tool", {"outil": "vaultwarden"})
+            actions.build("install_optional_tool", {"tool": nom})
+    commande, _ = actions.build("remove_optional_tool", {"tool": "vaultwarden"})
     assert commande[3:] == ["/opt/stacks/vaultwarden", "8222", ""]
     assert "rm " not in commande[2]  # retirer ne supprime jamais les données
 
@@ -99,12 +99,12 @@ def test_install_as_a_long_task(monkeypatch, tmp_path):
         optional_tools.background_tasks, "start_task", lambda *a, **k: started.append(a) or {"id": "t1"}
     )
     assert optional_tools.install("vaultwarden", "rob") == {"id": "t1"}
-    assert started[0][1:] == ("install_optional_tool", {"outil": "vaultwarden"}, "rob", "vaultwarden", "")
+    assert started[0][1:] == ("install_optional_tool", {"tool": "vaultwarden"}, "rob", "vaultwarden", "")
     assert tool_credentials.read("vaultwarden") is None  # son compte se crée dans Vaultwarden lui-même
     # Time Machine : rien à taper, Jabba tire un mot de passe au sort et le reprend s'il est rallumé.
     optional_tools.install("time-machine", "rob")
     word = started[1][-1]
-    assert len(word) == 24 and actions.host_input("install_optional_tool", {"outil": "time-machine"}, word) == word
+    assert len(word) == 24 and actions.host_input("install_optional_tool", {"tool": "time-machine"}, word) == word
     optional_tools.install("time-machine", "rob")
     assert started[2][-1] == word
     assert tool_credentials.read("time-machine") == {
@@ -119,7 +119,7 @@ def test_install_as_a_long_task(monkeypatch, tmp_path):
 
 def test_paperless_tailscale_address_secrets_and_password(tmp_path):
     """Paperless : deux secrets tirés au sort (un par ligne), l'adresse Tailscale, le mot de passe de l'admin."""
-    commande, _ = actions.build("install_optional_tool", {"outil": "paperless"})
+    commande, _ = actions.build("install_optional_tool", {"tool": "paperless"})
     commande[6] = ""
     tools = tmp_path / "outils"
     tools.mkdir()
@@ -148,7 +148,7 @@ def test_paperless_tailscale_address_secrets_and_password(tmp_path):
 
 def test_new_catalog_tools():
     for outil in ("adguard-home", "paperless", "homebox"):
-        commande, _ = actions.build("install_optional_tool", {"outil": outil})
+        commande, _ = actions.build("install_optional_tool", {"tool": outil})
         assert commande[3] == f"/opt/stacks/{outil}"
     assert (
         '"127.0.0.1:3000:3000/tcp"' in catalog.ADGUARD_COMPOSE and '"${IP_LOCALE}:53:53/tcp"' in catalog.ADGUARD_COMPOSE
@@ -176,13 +176,13 @@ def test_changedetection_listens_only_on_the_server():
     ["Avec des espaces et é accents", "dollar$HOME-et-\\-barre", 'guillemet"xxxxxxxxxxxxx', "#dièse&et<chevrons>"],
 )
 def test_password_accepts_anything_but_an_apostrophe(word):
-    assert actions.host_input("install_optional_tool", {"outil": "paperless"}, word) == word
+    assert actions.host_input("install_optional_tool", {"tool": "paperless"}, word) == word
 
 
 def test_password_quoted_in_the_env_file(tmp_path):
     """Écrit entre apostrophes : Docker Compose ne lit ni $ ni # ni espace comme du code."""
     word = "dollar$HOME #pas-un-commentaire"
-    commande, _ = actions.build("install_optional_tool", {"outil": "time-machine"})
+    commande, _ = actions.build("install_optional_tool", {"tool": "time-machine"})
     commande[6] = ""
     output, dossier, _ = _play(tmp_path, commande, word)
     assert output.returncode == 0, output.stderr
@@ -194,7 +194,7 @@ def test_adguard_listens_on_the_server_addresses(tmp_path):
     assert '"53:53' not in catalog.ADGUARD_COMPOSE and '"${IP_LOCALE}:53:53/udp"' in catalog.ADGUARD_COMPOSE
     assert '"${IP_TAILSCALE}:53:53/udp"' in catalog.ADGUARD_COMPOSE
     assert "ip_nonlocal_bind=1" in catalog.OPTIONAL_TOOLS["adguard-home"]["prepare"]
-    commande, _ = actions.build("install_optional_tool", {"outil": "adguard-home"})
+    commande, _ = actions.build("install_optional_tool", {"tool": "adguard-home"})
     commande[6] = ""  # pas de préparation (sysctl) pendant le test
     tools = tmp_path / "outils"
     tools.mkdir()
@@ -218,7 +218,7 @@ def test_adguard_listens_on_the_server_addresses(tmp_path):
 
 def test_adguard_without_tailscale_or_route(tmp_path):
     """Adresses introuvables : deux adresses locales différentes, jamais 0.0.0.0 ni deux fois la même."""
-    commande, _ = actions.build("install_optional_tool", {"outil": "adguard-home"})
+    commande, _ = actions.build("install_optional_tool", {"tool": "adguard-home"})
     commande[6] = ""
     tools = tmp_path / "outils"
     tools.mkdir()
@@ -315,19 +315,19 @@ def test_a_noted_account_never_becomes_a_drawn_password(vault):
 )
 def test_leftover_removal_never_touches_a_known_tool(name):
     with pytest.raises(actions.ActionError):
-        actions.build("remove_leftover_tool", {"outil": name})
+        actions.build("remove_leftover_tool", {"tool": name})
 
 
 def test_leftover_tool_removed_entirely(monkeypatch):
     """ntfy, resté d'une ancienne version : « Désinstaller » retire tout, en tâche longue."""
-    commande, _ = actions.build("remove_leftover_tool", {"outil": "ntfy"})
+    commande, _ = actions.build("remove_leftover_tool", {"tool": "ntfy"})
     assert commande[-1] == "/opt/stacks/ntfy" and "docker compose down -v" in commande[2]
     started = []
     monkeypatch.setattr(
         optional_tools.background_tasks, "start_task", lambda *a, **k: started.append(a) or {"id": "t1"}
     )
     assert optional_tools.remove_leftover("ntfy", "rob") == {"id": "t1"}
-    assert started[0][1:] == ("remove_leftover_tool", {"outil": "ntfy"}, "rob", "ntfy")
+    assert started[0][1:] == ("remove_leftover_tool", {"tool": "ntfy"}, "rob", "ntfy")
     with pytest.raises(actions.ActionError):
         optional_tools.remove_leftover("nextcloud", "rob")
 

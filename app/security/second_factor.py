@@ -76,11 +76,11 @@ def methods(identifier):
     entry = _read().get(identifier) or {}
     found = []
     if entry.get("keys"):
-        found.append("cle")
+        found.append("passkey")
     if entry.get("app"):
-        found.append("appli")
+        found.append("app")
     if found and entry.get("codes"):
-        found.append("secours")
+        found.append("recovery")
     return found
 
 
@@ -312,11 +312,11 @@ def finish_login_step(token, method, answer, rp_id="", origins=(), moment=None):
         identifier = step["account"]["username"]
         data = _read()
         entry = _entry(data, identifier)
-        if method == "cle":
+        if method == "passkey":
             accepted = _check_key(entry, step, answer, rp_id, list(origins))
-        elif method == "appli":
+        elif method == "app":
             accepted = _check_app(entry, answer, moment)
-        elif method == "secours":
+        elif method == "recovery":
             accepted = _use_recovery_code(entry, answer if isinstance(answer, str) else "")
         else:
             raise SecondFactorError(400, "Méthode inconnue.")

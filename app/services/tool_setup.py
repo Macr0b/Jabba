@@ -95,7 +95,7 @@ def _jellyfin(who):
             headers=_jellyfin_headers(token),
             timeout=60,
         ).raise_for_status()
-    activity_log.record("outil", "Jellyfin réglé : compte, langue, médiathèques Films et Séries", who)
+    activity_log.record("tool", "Jellyfin réglé : compte, langue, médiathèques Films et Séries", who)
     return "Jellyfin réglé : compte (menu … → Identifiants), médiathèques Films et Séries."
 
 
@@ -141,7 +141,7 @@ def _nextcloud(who):
     login = tool_credentials.read("nextcloud")
     if login and not config.NC_APP_PASSWORD:
         _link_jabba(login)
-    activity_log.record("outil", "Nextcloud réglé : tâches de fond, films et téléchargements, lien avec Jabba", who)
+    activity_log.record("tool", "Nextcloud réglé : tâches de fond, films et téléchargements, lien avec Jabba", who)
     return "Nextcloud réglé : écran Fichiers relié, films et téléchargements visibles."
 
 

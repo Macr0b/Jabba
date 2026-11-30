@@ -31,19 +31,19 @@ SUBSCRIPTIONS_FILE = os.path.join(DATA_DIR, "notifs.json")
 _LOCK = threading.Lock()
 
 TYPES = {
-    "courant": ("Coupure de courant", "Coupure, retour du courant, batterie faible et arrêt propre."),
-    "disque_plein": ("Disque presque plein", "Quand un disque dépasse 90 %."),
-    "outil_panne": ("Outil en panne", "Quand un outil plante, puis quand il repart."),
-    "sante_disques": ("Santé des disques", "Quand un disque montre des signes de fatigue (lecture SMART chaque jour)."),
-    "nouveau_disque": ("Nouveau disque", "Quand un disque branché est ajouté tout seul, ou s'il est illisible."),
-    "mises_a_jour": ("Mises à jour", "Nouvelle version de l'appli, ou redémarrage en attente."),
-    "securite": (
+    "power": ("Coupure de courant", "Coupure, retour du courant, batterie faible et arrêt propre."),
+    "disk_full": ("Disque presque plein", "Quand un disque dépasse 90 %."),
+    "tool_down": ("Outil en panne", "Quand un outil plante, puis quand il repart."),
+    "disk_health": ("Santé des disques", "Quand un disque montre des signes de fatigue (lecture SMART chaque jour)."),
+    "new_disk": ("Nouveau disque", "Quand un disque branché est ajouté tout seul, ou s'il est illisible."),
+    "updates": ("Mises à jour", "Nouvelle version de l'appli, ou redémarrage en attente."),
+    "security": (
         "Sécurité",
         "Mot de passe raté 5 fois, mot de passe changé, accès refusé à un inconnu, suppression massive de fichiers.",
     ),
-    "sauvegardes": ("Sauvegardes", "Sauvegarde échouée, incomplète, ou en attente du disque."),
-    "comptes": ("Comptes", "Demande de mot de passe oublié, compte ajouté ou retiré, rang changé."),
-    "atelier": ("Entretien des machines", "Quand un rappel d'entretien de la mémoire d'atelier arrive à échéance."),
+    "backups": ("Sauvegardes", "Sauvegarde échouée, incomplète, ou en attente du disque."),
+    "accounts": ("Comptes", "Demande de mot de passe oublié, compte ajouté ou retiré, rang changé."),
+    "workshop": ("Entretien des machines", "Quand un rappel d'entretien de la mémoire d'atelier arrive à échéance."),
     "temperature": (
         "Température",
         "Quand le processeur reste au-dessus de 85 °C pendant 10 minutes, puis quand il refroidit.",
@@ -145,7 +145,7 @@ def set_types(media_type, active):
         _write(data)
 
 
-def send(media_type, title, text, url="/", force=False, family="alerte", recipients=None, log=True):
+def send(media_type, title, text, url="/", force=False, family="alert", recipients=None, log=True):
     """Note l'événement au journal, puis l'envoie aux appareils si ce type est activé.
 
     `pour` : ensemble de comptes Tailscale ; seuls leurs appareils reçoivent l'alerte.

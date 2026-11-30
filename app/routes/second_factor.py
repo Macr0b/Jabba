@@ -28,7 +28,7 @@ from services import activity_log, notifications
 
 router = APIRouter()
 _qr_links = {}  # identifiant -> lien otpauth en cours (montré une fois en QR code)
-METHOD_NAMES = {"cle": "clé d'accès", "appli": "appli d'authentification", "secours": "code de secours"}
+METHOD_NAMES = {"passkey": "clé d'accès", "app": "appli d'authentification", "recovery": "code de secours"}
 
 
 def _translate(function):
@@ -139,7 +139,7 @@ async def clear_for_account(request: Request):
     second_factor.clear(identifier)
     _log(request, f"Double vérification retirée du compte {identifier}, par {session['username']}")
     notifications.send(
-        "securite",
+        "security",
         "Double vérification retirée",
         f"Compte {identifier}, par {session['username']}.",
         "/#/admins",
@@ -163,14 +163,14 @@ async def verify_second_step(request: Request):
         raise HTTPException(429, "Trop d'essais. Réessaie dans 10 minutes.")
     body = await request.json()
     method = body.get("method", "")
-    answer = body.get("credential") if method == "cle" else body.get("code", "")
+    answer = body.get("credential") if method == "passkey" else body.get("code", "")
     rp_id, origins = _relying_party(request)
     account = _translate(lambda: second_factor.finish_login_step(body.get("step", ""), method, answer, rp_id, origins))
     if not account:
         server_password.record_failure()
         guard.log_failed_login(request, f"{METHOD_NAMES.get(method, method)} refusée")
         raise HTTPException(403, "Vérification refusée. Réessaie.")
-    if method == "secours":
+    if method == "recovery":
         left = second_factor.summary(account["username"])["codes_left"]
         _log(request, f"Code de secours utilisé par {account['username']} (il en reste {left})")
     return admin_session.open_admin_session(request, account)

@@ -82,26 +82,26 @@ def watch_power():
         return
     power.POWER_STATE["mains"] = on_mains
     name = measurements.server_name()
-    on_ups = source == "onduleur"
+    on_ups = source == "ups"
     if previous_value is True and not on_mains:
         where = "sur l'onduleur" if on_ups else "sur batterie"
         notifications.send(
-            "courant",
+            "power",
             "Coupure de courant",
             f"{name} tourne {where} ({battery} %). Il s'éteindra proprement avant qu'elle soit vide.",
             "/#/systeme",
-            family="courant",
+            family="power",
         )
     elif previous_value is False and on_mains:
         if power.POWER_STATE["shutdown_planned"]:
             commands.run_action("cancel_battery_shutdown")
             power.POWER_STATE["shutdown_planned"] = False
         notifications.send(
-            "courant",
+            "power",
             "Courant revenu",
             f"{name} est de nouveau sur secteur ({battery} %).",
             "/#/systeme",
-            family="courant",
+            family="power",
         )
     if (
         power.low_battery(on_mains, battery, state, source, config.BATTERY_THRESHOLD)
@@ -114,11 +114,11 @@ def watch_power():
             else "Rallume-le avec son bouton quand le courant est revenu."
         )
         notifications.send(
-            "courant",
+            "power",
             "Batterie faible : arrêt dans 1 minute",
             f"{name} s'éteint proprement pour protéger les disques. {after}",
             "/#/systeme",
-            family="courant",
+            family="power",
         )
         # Avec un onduleur, l'arrêt passe par NUT : l'onduleur coupe ensuite sa prise, puis la rallume au
         # retour du courant, ce qui rallume le serveur (BIOS : « After Power Loss → Power On »).
@@ -135,35 +135,35 @@ def watch_space():
         if percent >= 90 and path not in WATCH_STATE["full_disks"]:
             WATCH_STATE["full_disks"].add(path)
             notifications.send(
-                "disque_plein",
+                "disk_full",
                 f"{paths.get(path, path)} presque plein",
                 f"Rempli à {round(percent)} %. Fais de la place, ou vide la corbeille.",
                 "/#/disques",
-                family="disque",
+                family="disk",
             )
         elif percent < 85:
             WATCH_STATE["full_disks"].discard(path)
 
 
 def watch_tools():
-    running = {task.get("outil") for task in background_tasks.TASKS.values() if task["state"] == "en cours"}
+    running = {task.get("tool") for task in background_tasks.TASKS.values() if task["state"] == "running"}
     for tool in tools.list_tools():
         pid = tool["id"]
-        problem = tool["state"] in ("en panne", "partiel") and pid not in running
+        problem = tool["state"] in ("down", "partial") and pid not in running
         failures = WATCH_STATE["failures"].get(pid, 0)
         if problem:
             WATCH_STATE["failures"][pid] = failures + 1
             if failures + 1 == 2:  # deux passages de suite (2 minutes) : ce n'est pas un simple redémarrage
                 notifications.send(
-                    "outil_panne",
+                    "tool_down",
                     f"{tool['name']} en panne",
                     "Ouvre l'Établi et essaie « Redémarrer ».",
                     "/#/outils",
-                    family="outil",
+                    family="tool",
                 )
         else:
-            if failures >= 2 and tool["state"] == "actif":
-                notifications.send("outil_panne", f"{tool['name']} est reparti", "", "/#/outils", family="outil")
+            if failures >= 2 and tool["state"] == "active":
+                notifications.send("tool_down", f"{tool['name']} est reparti", "", "/#/outils", family="tool")
             WATCH_STATE["failures"].pop(pid, None)
 
 
@@ -173,7 +173,7 @@ def watch_system_updates():
             WATCH_STATE["restart_reported"] = True
             auto = restart_policy.current_mode()["mode"] == "auto"
             notifications.send(
-                "mises_a_jour", "Redémarrage en attente", restart_policy.message(auto), "/#/systeme", family="systeme"
+                "updates", "Redémarrage en attente", restart_policy.message(auto), "/#/systeme", family="system"
             )
     else:
         WATCH_STATE["restart_reported"] = False
@@ -186,11 +186,11 @@ def watch_system_updates():
         ):
             WATCH_STATE["update_reported"] = latest["version"]
             notifications.send(
-                "mises_a_jour",
+                "updates",
                 f"Appli Jabba {latest['version']} disponible",
                 "Installe-la depuis l'écran Système.",
                 "/#/systeme",
-                family="appli",
+                family="app",
             )
 
 

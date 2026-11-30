@@ -90,7 +90,7 @@ def install(name, who=None):
     return background_tasks.start_task(
         f"Installation de {tool['name']}",
         "install_optional_tool",
-        {"outil": name},
+        {"tool": name},
         who,
         name,
         password,
@@ -105,10 +105,10 @@ def remove(name, who=None):
     if name not in host_catalog.OPTIONAL_TOOLS:
         raise actions.ActionError(f"Outil refusé : {name!r}")
     tool = host_catalog.OPTIONAL_TOOLS[name]
-    return background_tasks.start_task(f"Retrait de {tool['name']}", "remove_optional_tool", {"outil": name}, who, name)
+    return background_tasks.start_task(f"Retrait de {tool['name']}", "remove_optional_tool", {"tool": name}, who, name)
 
 
 def remove_leftover(name, who=None):
     """Un outil d'une ancienne version (retiré du catalogue) : conteneurs, volumes, dossier, adresse."""
-    actions_tools.leftover_tool({"outil": name})
-    return background_tasks.start_task(f"Retrait de {name}", "remove_leftover_tool", {"outil": name}, who, name)
+    actions_tools.leftover_tool({"tool": name})
+    return background_tasks.start_task(f"Retrait de {name}", "remove_leftover_tool", {"tool": name}, who, name)

@@ -39,7 +39,7 @@ Sommaire :
   create_group                 : crée un groupe (nom vérifié)
   delete_group                 : supprime un groupe (sauf admin, membres et rangs)
   create_team_folder           : crée un dossier d'équipe et rend son numéro
-  set_team_folder_access       : mode : lecture, depot, complet ; ou None pour retirer l'accès au groupe
+  set_team_folder_access       : mode : read, drop ou full (lecture, dépôt, complet) ; ou None pour retirer l'accès au groupe
   set_team_folder_quota        : l'espace d'un dossier d'équipe (ou sans limite)
   rename_team_folder           : renomme un dossier d'équipe
   delete_team_folder           : supprime un dossier d'équipe et son contenu
@@ -66,11 +66,11 @@ STATE_FILE = os.path.join(DATA_DIR, "nuage.json")
 MEMBERS_GROUP = "membres"
 APPS = ("registration", "groupfolders")
 MODES = {  # droits Nextcloud : lire 1, modifier 2, créer 4, supprimer 8, partager 16
-    "lecture": (["read"], "Lecture seule", "Voir et télécharger."),
-    "depot": (["read", "write"], "Dépôt", "Voir, ajouter et modifier, sans rien supprimer."),
-    "complet": (["read", "write", "share", "delete"], "Accès complet", "Tout faire, y compris supprimer et partager."),
+    "read": (["read"], "Lecture seule", "Voir et télécharger."),
+    "drop": (["read", "write"], "Dépôt", "Voir, ajouter et modifier, sans rien supprimer."),
+    "full": (["read", "write", "share", "delete"], "Accès complet", "Tout faire, y compris supprimer et partager."),
 }
-MODES_BY_PERMISSIONS = {1: "lecture", 7: "depot", 31: "complet", 15: "complet", 23: "depot"}
+MODES_BY_PERMISSIONS = {1: "read", 7: "drop", 31: "full", 15: "full", 23: "drop"}
 GIGABYTE = 1024**3
 # Charte affichée sur le formulaire d'inscription (modifiable dans Jabba).
 CHARTER_MAX = 1500
@@ -178,7 +178,7 @@ def accounts(occ):
                 "id": user_id,
                 "name": user.get("display_name") or user_id,
                 "email": user.get("email") or "",
-                "state": "actif" if user.get("enabled") else ("attente" if pending else "suspendu"),
+                "state": "active" if user.get("enabled") else ("pending" if pending else "suspended"),
                 "groups": user.get("groups") or [],
                 "admin": "admin" in (user.get("groups") or []),
                 "quota": quota,
@@ -189,7 +189,7 @@ def accounts(occ):
                 "created": None if user.get("first_seen") in (None, "never") else user.get("first_seen"),
             }
         )
-    result.sort(key=lambda item: ({"attente": 0, "actif": 1, "suspendu": 2}[item["state"]], item["name"].lower()))
+    result.sort(key=lambda item: ({"pending": 0, "active": 1, "suspended": 2}[item["state"]], item["name"].lower()))
     return result
 
 
@@ -233,7 +233,7 @@ def team_folders(occ):
                         "group": group,
                         "mode": MODES_BY_PERMISSIONS.get(
                             int(permissions),
-                            "complet" if int(permissions) & 8 else "depot" if int(permissions) & 4 else "lecture",
+                            "full" if int(permissions) & 8 else "drop" if int(permissions) & 4 else "read",
                         ),
                     }
                     for group, permissions in sorted(access.items())
@@ -516,11 +516,11 @@ def watch_signups():
             pending.add(user_id)
             if user_id not in seen:
                 notifications.send(
-                    "comptes",
+                    "accounts",
                     "Inscription à valider",
                     f"{name} ({user_id}) demande un compte Nextcloud.",
                     "/#/nuage",
-                    family="nuage",
+                    family="cloud",
                     recipients=guard.super_admin_logins(),
                 )
     if pending != seen:
@@ -530,7 +530,7 @@ def watch_signups():
     try:
         for name in reserve_disks_for_admins(commands.occ):
             activity_log.record(
-                "nuage", f"Disque {name} réservé aux admins dans Nextcloud (il était visible par tous les comptes)"
+                "cloud", f"Disque {name} réservé aux admins dans Nextcloud (il était visible par tous les comptes)"
             )
     except CloudError:
         pass

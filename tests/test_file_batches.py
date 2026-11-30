@@ -24,7 +24,7 @@ def disque(tmp_path, monkeypatch):
     secret.write_text("hors du partage")
     os.symlink(secret, root / "Photos" / "lien-vers-secret.txt")
     os.symlink(tmp_path, root / "Photos" / "lien-dossier")
-    monkeypatch.setenv("JABBA_DEMO_SOURCE", "disque")
+    monkeypatch.setenv("JABBA_DEMO_SOURCE", "disk")
     monkeypatch.setenv("DOSSIERS_DISQUE", f"Partage={root}")
     monkeypatch.setattr(disk_browser, "TRASH_NAME", str(tmp_path / "corbeille"))
     with TestClient(main.app, base_url="https://testserver") as client:
@@ -127,7 +127,7 @@ def test_undo_takes_back_the_last_deletion(disque, monkeypatch):
 
 
 def test_original_path_depends_on_the_source():
-    assert trash.original_path({"source": "disque", "origin": "/A/B", "name": "c.txt"}) == "/A/B/c.txt"
-    assert trash.original_path({"source": "disque", "origin": "/", "name": "c.txt"}) == "/c.txt"
-    assert trash.original_path({"source": "disque", "origin": None, "name": "c.txt"}) == ""
+    assert trash.original_path({"source": "disk", "origin": "/A/B", "name": "c.txt"}) == "/A/B/c.txt"
+    assert trash.original_path({"source": "disk", "origin": "/", "name": "c.txt"}) == "/c.txt"
+    assert trash.original_path({"source": "disk", "origin": None, "name": "c.txt"}) == ""
     assert trash.original_path({"source": "nextcloud", "origin": "/A/c.txt", "name": "c.txt"}) == "/A/c.txt"

@@ -119,7 +119,7 @@ async def build_zip(paths):
     handle, output_path = tempfile.mkstemp(prefix="jabba-", suffix=".zip", dir=folder)
     os.close(handle)
     try:
-        if files_source.files_source() == "disque":
+        if files_source.files_source() == "disk":
             files = await asyncio.to_thread(_disk_files, paths)
             _check_limits(len(files), sum(size for _, _, size in files), folder)
             await asyncio.to_thread(_write_disk_zip, files, output_path)

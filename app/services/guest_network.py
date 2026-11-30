@@ -35,7 +35,7 @@ def sync_guest_tools():
                     "name": tool["name"],
                     "role": tool["role"],
                     "port": tools.PORTS[tool["id"]],
-                    "active": tool["state"] != "arrêté",
+                    "active": tool["state"] != "stopped",
                     "tailscale_link": tool.get("link"),
                 }
             )

@@ -35,7 +35,8 @@ function rememberLogin(result) {
     compte_serveur: result.username === state.serverAccount,
   };
   // On passait du mode invité au mode admin : on recharge l'interface complète.
-  if (!previous && state.me && state.me.mode === "invite" && !result.changer) setTimeout(() => location.reload(), 300);
+  if (!previous && state.me && state.me.mode === "guest" && !result.must_change)
+    setTimeout(() => location.reload(), 300);
 }
 
 // Redemander le mot de passe avant une action sensible (déjà connecté).
@@ -105,11 +106,11 @@ export async function adminLogin() {
         const opened = await secondLoginStep(data);
         if (!opened) return false;
         rememberLogin(opened);
-        if (opened.changer) return chooseMyPassword(true);
+        if (opened.must_change) return chooseMyPassword(true);
         return true;
       }
       rememberLogin(data);
-      if (data.changer) return chooseMyPassword(true);
+      if (data.must_change) return chooseMyPassword(true);
       return true;
     } catch (error) {
       toast(error.message, true);

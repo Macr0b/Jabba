@@ -65,11 +65,11 @@ REPOSITORY_FOLDER = ".sauvegardes-jabba"
 RESTORE_ROOT = "/srv/data/dossiers/Restaurations"
 KEEP = {"days": 7, "weeks": 4, "months": 6}
 SOURCES = {
-    "fichiers": ("Fichiers", "Tes dossiers sur le serveur (/srv/data), sans les films ni les téléchargements"),
-    "outils": ("Réglages des outils", "Nextcloud (avec sa base), Jellyfin, Jabba… (/opt/stacks)"),
-    "systeme": ("Réglages du serveur", "Réseau, comptes, disques… (/etc)"),
+    "files": ("Fichiers", "Tes dossiers sur le serveur (/srv/data), sans les films ni les téléchargements"),
+    "tools": ("Réglages des outils", "Nextcloud (avec sa base), Jellyfin, Jabba… (/opt/stacks)"),
+    "system": ("Réglages du serveur", "Réseau, comptes, disques… (/etc)"),
 }
-PATHS = {"fichiers": "/srv/data", "outils": "/opt/stacks", "systeme": "/etc"}
+PATHS = {"files": "/srv/data", "tools": "/opt/stacks", "system": "/etc"}
 EXCLUDE = [
     "/srv/data/downloads",
     "/srv/data/media",
@@ -157,11 +157,11 @@ def read_state():
 
 
 STEPS = {
-    "disque": "Le disque des sauvegardes est introuvable ou ne s'ouvre pas.",
-    "base": "La copie des bases de données a échoué.",
+    "disk": "Le disque des sauvegardes est introuvable ou ne s'ouvre pas.",
+    "database": "La copie des bases de données a échoué.",
     "init": "Le dossier des sauvegardes ne s'ouvre pas (phrase de passe changée ?).",
-    "copie": "La copie des fichiers a échoué.",
-    "menage": "Le tri des anciennes copies a échoué.",
+    "copy": "La copie des fichiers a échoué.",
+    "cleanup": "Le tri des anciennes copies a échoué.",
 }
 
 
@@ -363,7 +363,7 @@ def start_backup(who=None):
     settings.update(unit=unit, launched=int(time.time()))
     write(settings)
     activity_log.record(
-        "sauvegardes", f"Sauvegarde lancée vers {settings['disk']}" + ("" if who else " (automatique)"), who
+        "backups", f"Sauvegarde lancée vers {settings['disk']}" + ("" if who else " (automatique)"), who
     )
     return unit
 
@@ -389,17 +389,17 @@ def follow_backup():
         settings["last_success"] = outcome
         settings["alert_missing"] = None
         activity_log.record(
-            "sauvegardes",
+            "backups",
             "Sauvegarde terminée" + (f" ({outcome['warning'].strip()})" if outcome.get("warning") else ""),
             None,
         )
         if outcome.get("warning"):
             notifications.send(
-                "sauvegardes",
+                "backups",
                 "Sauvegarde incomplète",
                 outcome["warning"],
                 "/#/sauvegardes",
-                family="sauvegardes",
+                family="backups",
                 log=False,
             )
     else:
@@ -407,14 +407,14 @@ def follow_backup():
         day = time.strftime("%Y-%m-%d")
         if settings.get("alert_failure") != day:
             notifications.send(
-                "sauvegardes",
+                "backups",
                 "Sauvegarde échouée",
                 outcome["error"] + (" Nouvel essai dans une heure." if settings["active"] else ""),
                 "/#/sauvegardes",
-                family="sauvegardes",
+                family="backups",
             )
         else:
-            activity_log.record("sauvegardes", "Sauvegarde échouée — " + outcome["error"])
+            activity_log.record("backups", "Sauvegarde échouée — " + outcome["error"])
         settings["alert_failure"] = day
     write(settings)
     return settings
@@ -433,11 +433,11 @@ def watch_backups():
         settings["alert_missing"] = day
         write(settings)
         notifications.send(
-            "sauvegardes",
+            "backups",
             "Sauvegarde en attente",
             f"Le disque {settings['disk']} n'est pas branché : la sauvegarde partira dès son retour.",
             "/#/sauvegardes",
-            family="sauvegardes",
+            family="backups",
         )
 
 

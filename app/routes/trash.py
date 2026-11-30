@@ -26,7 +26,7 @@ async def list_trash():
 async def restore_from_trash(request: Request):
     body = await request.json()
     path = await trash.restore_entry(str(body.get("id", "")), body.get("source"), body.get("origin"))
-    activity_log.record("fichier", f"{path} restauré depuis la corbeille", request.state.nom)
+    activity_log.record("file", f"{path} restauré depuis la corbeille", request.state.nom)
     return {"ok": True, "path": path}
 
 
@@ -36,16 +36,16 @@ async def erase_from_trash(request: Request):
     guard.require_admin(request, strong=True)
     body = await request.json()
     identifier, source_path, everything = str(body.get("id", "")), body.get("source"), bool(body.get("everything"))
-    if config.DEMO and files_source.files_source() != "disque":
+    if config.DEMO and files_source.files_source() != "disk":
         return {"ok": True}
     if everything:
         await asyncio.to_thread(disk_browser.empty_trash)
         if files_source.files_source() == "nextcloud" and config.NC_USER:
             async with nextcloud_files.client() as dav_client:
                 await dav_client.delete(nextcloud_files.trash_url())
-        activity_log.record("fichier", "Corbeille vidée", request.state.nom)
+        activity_log.record("file", "Corbeille vidée", request.state.nom)
         return {"ok": True}
-    if source_path == "disque":
+    if source_path == "disk":
         files_source.run_disk_action(lambda: disk_browser.erase(identifier))
     else:
         nextcloud_files.require_nextcloud()
@@ -54,5 +54,5 @@ async def erase_from_trash(request: Request):
         async with nextcloud_files.client() as dav_client:
             response = await dav_client.delete(nextcloud_files.trash_url(identifier))
         await nextcloud_files.check_response(response, "Effacement")
-    activity_log.record("fichier", f"« {body.get('name', identifier)} » effacé définitivement", request.state.nom)
+    activity_log.record("file", f"« {body.get('name', identifier)} » effacé définitivement", request.state.nom)
     return {"ok": True}

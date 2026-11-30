@@ -46,7 +46,7 @@ def read_power():
         if line.startswith("UPS|"):
             ups = _ups(*(line.split("|") + [""] * 6)[1:6])
             if ups:
-                return (*ups, "onduleur")
+                return (*ups, "ups")
     for line in output.splitlines():
         fields, online, capacity, status, power, intensite, voltage = (line.split("|") + [""] * 7)[:7]
         if fields == "Mains" and online.strip().isdigit():
@@ -62,14 +62,14 @@ def read_power():
                 measure_consumption(round(watts, 1))
     if on_mains is None and state:
         on_mains = state != "Discharging"
-    return on_mains, battery, state, ("batterie" if battery is not None else None)
+    return on_mains, battery, state, ("battery" if battery is not None else None)
 
 
 def low_battery(on_mains, battery, state, source, threshold):
     """Vrai quand il faut éteindre : sur batterie et sous le seuil, ou l'onduleur annonce « LB »."""
     if on_mains is not False:
         return False
-    if source == "onduleur" and "LB" in (state or "").split():
+    if source == "ups" and "LB" in (state or "").split():
         return True
     return battery is not None and battery <= threshold
 

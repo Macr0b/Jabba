@@ -25,19 +25,19 @@ def sata(**counters):
 @pytest.mark.parametrize(
     "report, etat, reason",
     [
-        (HEALTHY_SATA, "bon", None),
-        (sata(a5=3), "a_surveiller", "3 secteurs remplacés"),
-        (sata(a5=80), "critique", "80 secteurs remplacés"),
-        (sata(a197=1), "critique", "1 secteurs en attente de remplacement"),
-        (sata(a198=2), "critique", "2 secteurs illisibles"),
-        (sata(a187=1), "a_surveiller", "1 erreurs non corrigées"),
-        ({"smart_status": {"passed": False}}, "critique", "panne prochaine"),
-        ({"smart_status": {"passed": True}, "temperature": {"current": 61}}, "a_surveiller", "Chaud : 61 °C"),
-        ({"nvme_smart_health_information_log": {"critical_warning": 1}}, "critique", "NVMe"),
-        ({"nvme_smart_health_information_log": {"percentage_used": 93}}, "a_surveiller", "Usé à 93 %"),
-        ({"nvme_smart_health_information_log": {"media_errors": 4, "percentage_used": 3}}, "a_surveiller", "4 erreurs"),
-        ({"nvme_smart_health_information_log": {"critical_warning": 0, "percentage_used": 12}}, "bon", None),
-        ({}, "bon", None),
+        (HEALTHY_SATA, "good", None),
+        (sata(a5=3), "watch", "3 secteurs remplacés"),
+        (sata(a5=80), "critical", "80 secteurs remplacés"),
+        (sata(a197=1), "critical", "1 secteurs en attente de remplacement"),
+        (sata(a198=2), "critical", "2 secteurs illisibles"),
+        (sata(a187=1), "watch", "1 erreurs non corrigées"),
+        ({"smart_status": {"passed": False}}, "critical", "panne prochaine"),
+        ({"smart_status": {"passed": True}, "temperature": {"current": 61}}, "watch", "Chaud : 61 °C"),
+        ({"nvme_smart_health_information_log": {"critical_warning": 1}}, "critical", "NVMe"),
+        ({"nvme_smart_health_information_log": {"percentage_used": 93}}, "watch", "Usé à 93 %"),
+        ({"nvme_smart_health_information_log": {"media_errors": 4, "percentage_used": 3}}, "watch", "4 erreurs"),
+        ({"nvme_smart_health_information_log": {"critical_warning": 0, "percentage_used": 12}}, "good", None),
+        ({}, "good", None),
     ],
 )
 def test_verdict(report, etat, reason):
@@ -123,7 +123,7 @@ def test_sleeping_disk_keeps_its_last_reading(serveur):
     disk_health.check_all(now=1000)
     serveur.asleep.add("/dev/sdb")
     etat = disk_health.check_all(now=2000)
-    assert etat["disks"]["U2"]["asleep"] is True and etat["disks"]["U2"]["state"] == "bon"
+    assert etat["disks"]["U2"]["asleep"] is True and etat["disks"]["U2"]["state"] == "good"
     assert etat["disks"]["U2"]["read"] == 1000
 
 
@@ -140,7 +140,7 @@ def test_sleeping_disk_takes_the_new_name(serveur):
 def test_disk_never_read(serveur):
     serveur.asleep.add("/dev/sdb")
     etat = disk_health.check_all(now=1000)
-    assert etat["disks"]["U2"]["state"] == "inconnu"
+    assert etat["disks"]["U2"]["state"] == "unknown"
     resume = disk_health.summary()
     assert {d["label_text"] for d in resume["disks"]} == {"En bonne santé", "Pas lu"}
 

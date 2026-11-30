@@ -20,23 +20,23 @@ def test_empty_at_start():
 
 
 def test_order_and_hidden_cards_per_screen():
-    card_order.save("etabli", ["jellyfin", "adguard-home", "jellyfin"], ["immich"])
-    card_order.save("accueil-tuiles", ["/Mes dossiers/Atelier", "/R2-D2"], [])
-    assert card_order.read("etabli") == {"order": ["jellyfin", "adguard-home"], "hidden_items": ["immich"]}
-    assert card_order.read("accueil-tuiles")["order"] == ["/Mes dossiers/Atelier", "/R2-D2"]
-    assert card_order.read("accueil-mesures") == {"order": [], "hidden_items": []}  # un écran ne touche pas les autres
+    card_order.save("workbench", ["jellyfin", "adguard-home", "jellyfin"], ["immich"])
+    card_order.save("home-tiles", ["/Mes dossiers/Atelier", "/R2-D2"], [])
+    assert card_order.read("workbench") == {"order": ["jellyfin", "adguard-home"], "hidden_items": ["immich"]}
+    assert card_order.read("home-tiles")["order"] == ["/Mes dossiers/Atelier", "/R2-D2"]
+    assert card_order.read("home-measures") == {"order": [], "hidden_items": []}  # un écran ne touche pas les autres
 
 
 def test_old_file_taken_over(fichiers):
     (fichiers / "ordre-etabli.json").write_text(json.dumps({"order": ["atelier", "jellyfin"]}))
-    assert card_order.read("etabli") == {"order": ["atelier", "jellyfin"], "hidden_items": []}
+    assert card_order.read("workbench") == {"order": ["atelier", "jellyfin"], "hidden_items": []}
 
 
 @pytest.mark.parametrize("order", [None, "jellyfin", [1], [""], ["a\nb"], ["x" * 301], ["ok"] * 201, [{"id": "x"}]])
 def test_order_refused(order):
     with pytest.raises(ValueError):
-        card_order.save("etabli", order)
-    assert card_order.read("etabli") == {"order": [], "hidden_items": []}
+        card_order.save("workbench", order)
+    assert card_order.read("workbench") == {"order": [], "hidden_items": []}
 
 
 def test_unknown_screen():

@@ -32,7 +32,7 @@ router = APIRouter()
 async def list_folder(path: str = "/", visit: int = 1):
     """`visite=0` : simple coup d'œil (sélecteur de dossier), sans compter dans les dossiers récents."""
     path = nextcloud_files.clean_path(path)
-    if files_source.files_source() == "disque":
+    if files_source.files_source() == "disk":
         listing = files_source.run_disk_action(lambda: disk_browser.list_folder(path, *files_source.disk_params()))
     else:
         nextcloud_files.require_nextcloud()
@@ -46,24 +46,24 @@ async def list_folder(path: str = "/", visit: int = 1):
 
 @router.get("/api/home/folders")
 async def home_folders():
-    if files_source.files_source() == "disque":
+    if files_source.files_source() == "disk":
         root = files_source.run_disk_action(lambda: disk_browser.list_folder("/", *files_source.disk_params()))
     else:
         nextcloud_files.require_nextcloud()
         root = await nextcloud_files.read_folder("/")
     plugged, known = files_source.plugged_disks(), files_source.known_disks()
-    essentials = [{"name": "Mes fichiers", "path": "/", "type": "racine"}]
+    essentials = [{"name": "Mes fichiers", "path": "/", "type": "root"}]
     for entry in root["items"]:
-        if files_source.files_source() == "disque" and entry["folder"]:
+        if files_source.files_source() == "disk" and entry["folder"]:
             essentials.append(
-                {"name": entry["name"], "path": entry["path"], "type": "disque" if entry["external"] else "espace"}
+                {"name": entry["name"], "path": entry["path"], "type": "disk" if entry["external"] else "space"}
             )
         elif entry["folder"] and entry["external"]:
             if entry["name"] in known:
                 if entry["name"] in plugged:
-                    essentials.append({"name": entry["name"], "path": entry["path"], "type": "disque"})
+                    essentials.append({"name": entry["name"], "path": entry["path"], "type": "disk"})
             else:
-                essentials.append({"name": entry["name"], "path": entry["path"], "type": "espace"})
+                essentials.append({"name": entry["name"], "path": entry["path"], "type": "space"})
     listing = home_data.read()
     favorites = [{"name": dav_client.rsplit("/", 1)[-1], "path": dav_client} for dav_client in listing["favorites"]]
     cutoff = time.time() - home_data.SUGGESTION_WINDOW
@@ -85,15 +85,15 @@ async def toggle_favorite(request: Request):
     body = await request.json()
     path = nextcloud_files.clean_path(body.get("path", ""))
     action = body.get("action")
-    if path == "/" or action not in ("ajouter", "retirer", "ignorer"):
+    if path == "/" or action not in ("add", "remove", "ignore"):
         raise HTTPException(400, "Demande invalide")
     with home_data.LOCK:
         listing = home_data.read()
-        if action == "ajouter" and path not in listing["favorites"]:
+        if action == "add" and path not in listing["favorites"]:
             listing["favorites"].append(path)
-        elif action == "retirer":
+        elif action == "remove":
             listing["favorites"] = [dav_client for dav_client in listing["favorites"] if dav_client != path]
-        elif action == "ignorer" and path not in listing["ignored"]:
+        elif action == "ignore" and path not in listing["ignored"]:
             listing["ignored"].append(path)
         home_data.write(listing)
     return {"ok": True, "favorite": path in listing["favorites"]}
@@ -103,7 +103,7 @@ async def toggle_favorite(request: Request):
 async def create_folder(request: Request):
     body = await request.json()
     path = nextcloud_files.clean_path(body.get("path", ""))
-    if files_source.files_source() == "disque":
+    if files_source.files_source() == "disk":
         files_source.run_disk_action(lambda: disk_browser.create_folder(path, *files_source.disk_params()))
         return {"ok": True}
     nextcloud_files.require_nextcloud()
@@ -122,7 +122,7 @@ async def upload_files(request: Request, path: str = "/"):
     path = nextcloud_files.clean_path(path)
     form = await request.form()
     uploaded = []
-    if files_source.files_source() == "disque":
+    if files_source.files_source() == "disk":
         params = files_source.disk_params()
         for upload in form.getlist("files"):
             if not isinstance(upload, UploadFile) or not upload.filename:
@@ -166,15 +166,13 @@ async def upload_files(request: Request, path: str = "/"):
 def log_upload(request, path, uploaded):
     if uploaded:
         what = f"« {uploaded[0]} »" if len(uploaded) == 1 else f"{len(uploaded)} fichiers"
-        activity_log.record(
-            "fichier", f"{what} envoyé{'s' if len(uploaded) > 1 else ''} dans {path}", request.state.nom
-        )
+        activity_log.record("file", f"{what} envoyé{'s' if len(uploaded) > 1 else ''} dans {path}", request.state.nom)
 
 
 @router.get("/api/files/download")
 async def download_file(path: str):
     path = nextcloud_files.clean_path(path)
-    if files_source.files_source() == "disque":
+    if files_source.files_source() == "disk":
         real_path = files_source.run_disk_action(lambda: disk_browser.read_path(path, *files_source.disk_params()))
         return FileResponse(real_path, filename=os.path.basename(real_path))
     nextcloud_files.require_nextcloud()
@@ -214,7 +212,7 @@ async def move_item(request: Request):
     )
     if source_path == "/" or destination == "/":
         raise HTTPException(400, "Chemin invalide")
-    if files_source.files_source() == "disque":
+    if files_source.files_source() == "disk":
         files_source.run_disk_action(lambda: disk_browser.move(source_path, destination, *files_source.disk_params()))
         return {"ok": True}
     nextcloud_files.require_nextcloud()
@@ -237,15 +235,15 @@ async def delete_item(request: Request):
     if (
         path == "/"
         or len([parts_list for parts_list in path.split("/") if parts_list]) < 2
-        and files_source.files_source() == "disque"
+        and files_source.files_source() == "disk"
     ):
         raise HTTPException(400, "Ce dossier ne peut pas être supprimé.")
-    if files_source.files_source() == "disque":
+    if files_source.files_source() == "disk":
         params = files_source.disk_params()
         if files_source.run_disk_action(lambda: disk_browser.is_folder(path, *params)):
             guard.require_admin(request)  # supprimer un dossier entier demande le mot de passe
         files_source.run_disk_action(lambda: disk_browser.delete(path, *params))
-        activity_log.record("fichier", f"{path} mis à la corbeille", request.state.nom)
+        activity_log.record("file", f"{path} mis à la corbeille", request.state.nom)
         return {"ok": True}
     nextcloud_files.require_nextcloud()
     if config.DEMO:
@@ -257,7 +255,7 @@ async def delete_item(request: Request):
     async with nextcloud_files.client() as dav_client:
         response = await dav_client.delete(nextcloud_files.dav_url(path))
     await nextcloud_files.check_response(response, "Suppression")
-    activity_log.record("fichier", f"{path} mis à la corbeille", request.state.nom)
+    activity_log.record("file", f"{path} mis à la corbeille", request.state.nom)
     return {"ok": True}
 
 
@@ -267,12 +265,12 @@ async def search(q: str = ""):
     q = q.strip()
     if len(q) < 2:
         raise HTTPException(400, "Tape au moins 2 lettres.")
-    if config.DEMO and files_source.files_source() != "disque":
+    if config.DEMO and files_source.files_source() != "disk":
         from services.demo_data import search_results
 
         return search_results(q)
     disks, read_only = files_source.disk_params()
-    if files_source.files_source() == "disque":
+    if files_source.files_source() == "disk":
         result, full_command = await asyncio.to_thread(disk_browser.search, q, disks, read_only)
         return {"items": result, "full": full_command}
     nextcloud_files.require_nextcloud()

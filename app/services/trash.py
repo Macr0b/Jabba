@@ -19,7 +19,7 @@ UNDO_WINDOW_SECONDS = 10 * 60
 
 
 async def list_entries():
-    if config.DEMO and files_source.files_source() != "disque":
+    if config.DEMO and files_source.files_source() != "disk":
         from services.demo_data import TRASH
 
         return list(TRASH)
@@ -32,9 +32,9 @@ async def list_entries():
 
 
 async def restore_entry(identifier, source, origin):
-    if config.DEMO and source != "disque":
+    if config.DEMO and source != "disk":
         return "/Documents"
-    if source == "disque":
+    if source == "disk":
         return files_source.run_disk_action(lambda: disk_browser.restore(identifier, *files_source.disk_params()))
     nextcloud_files.require_nextcloud()
     if "/" in identifier:

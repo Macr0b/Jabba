@@ -222,7 +222,7 @@ def scan(nextcloud_running, notify, other_names):
             data["reported_items"].append(match["uuid"])
             write(data)
             notify(
-                "nouveau_disque",
+                "new_disk",
                 "Disque illisible",
                 f"« {match['label'] or 'Sans nom'} » est en {UNREADABLE[match['format']]}. Le serveur ne sait pas le lire : "
                 "reformate-le en exFAT depuis le Mac (Utilitaire de disque) pour qu'il soit lisible partout.",
@@ -236,7 +236,7 @@ def scan(nextcloud_running, notify, other_names):
             input_path = add(good_disk, taken)
         except RuntimeError as error:
             notify(
-                "nouveau_disque",
+                "new_disk",
                 "Disque non ajouté",
                 f"« {good_disk['label'] or 'Sans nom'} » : {error}",
                 "/#/disques",
@@ -244,7 +244,7 @@ def scan(nextcloud_running, notify, other_names):
             continue
         linked = nextcloud_running() and link_to_nextcloud(commands.occ, input_path)
         notify(
-            "nouveau_disque",
+            "new_disk",
             f"Nouveau disque : {input_path['name']}",
             "Prêt, en lecture seule"
             + (", visible dans Nextcloud" if linked else "")
@@ -262,7 +262,7 @@ def scan_disks():
     scan(
         lambda: files_source.files_source() == "nextcloud",
         lambda entry, item, element, forgotten_uuid: notifications.send(
-            entry, item, element, forgotten_uuid, family="disque"
+            entry, item, element, forgotten_uuid, family="disk"
         ),
         lambda: list(files_source.configured_disks()) + list(disk_browser.roots()),
     )

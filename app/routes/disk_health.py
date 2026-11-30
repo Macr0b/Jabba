@@ -35,7 +35,7 @@ async def enable_health_checks(request: Request):
         code, _, error_output = await asyncio.to_thread(commands.run_action, "install_smartmontools")
         if code != 0:
             raise HTTPException(500, "Installation de smartmontools impossible : " + error_output[-200:])
-    activity_log.record("disque", "Surveillance de la santé des disques activée", request.state.nom)
+    activity_log.record("disk", "Surveillance de la santé des disques activée", request.state.nom)
     await asyncio.to_thread(disk_health.check_all)
     return disk_health.summary()
 
@@ -60,7 +60,7 @@ async def enable_trim(request: Request):
     guard.require_admin(request, "super", strong=True)
     if not await asyncio.to_thread(disk_maintenance.enable_trim):
         raise HTTPException(500, "Activation du TRIM impossible.")
-    activity_log.record("disque", "TRIM hebdomadaire du SSD activé", request.state.nom)
+    activity_log.record("disk", "TRIM hebdomadaire du SSD activé", request.state.nom)
     return await asyncio.to_thread(disk_maintenance.summary)
 
 
@@ -85,5 +85,5 @@ async def defragment_disk(request: Request):
         raise HTTPException(400, str(error))
     if not started:
         raise HTTPException(409, "Une mesure ou une défragmentation est déjà en cours.")
-    activity_log.record("disque", f"Défragmentation de {path} lancée", request.state.nom)
+    activity_log.record("disk", f"Défragmentation de {path} lancée", request.state.nom)
     return {"ok": True}

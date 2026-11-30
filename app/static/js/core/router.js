@@ -24,10 +24,10 @@ let latestFinished = 0;
 export async function router() {
   const navigation = ++latestNavigation;
   const [path, query] = (
-    location.hash.slice(2) || (state.me && state.me.mode === "invite" ? "invite" : "accueil")
+    location.hash.slice(2) || (state.me && state.me.mode === "guest" ? "invite" : "accueil")
   ).split("?");
   let page = pages[path] ? path : "accueil";
-  if (state.me && state.me.mode === "invite" && page !== "aide") page = "invite";
+  if (state.me && state.me.mode === "guest" && page !== "aide") page = "invite";
   // Sans réponse du serveur : écran « serveur injoignable » (l'Aide reste ouverte).
   if (!state.me && page !== "aide") return showUnreachable(lastFailure);
   if (page !== "ouvrir") document.body.classList.remove("plein-ecran");

@@ -78,7 +78,7 @@ def test_the_service_runs_only_the_list():
         '{"action": "rm", "args": {}}',
         "pas du json",
         "{}",
-        '{"action": "eject", "args": {"chemin": "/etc"}}',
+        '{"action": "eject", "args": {"path": "/etc"}}',
         "[]",
     ]:
         answer = host_service.handle(request_made, fake)
@@ -522,7 +522,7 @@ def test_restic_always_restores_alongside():
 
 def test_start_backup_script_written_by_the_service():
     commande, _ = actions.build(
-        "start_backup", {**BACKUP, "sources": ["fichiers", "outils"], "unit": "jabba-sauvegarde-17"}
+        "start_backup", {**BACKUP, "sources": ["files", "tools"], "unit": "jabba-sauvegarde-17"}
     )
     script = commande[6]
     assert (
@@ -531,9 +531,9 @@ def test_start_backup_script_written_by_the_service():
         and "sources=(/srv/data /opt/stacks)" in script  # /etc pas demandé : pas copié
     )
     assert commande[7:] == ["-p", "Nice=10", "-p", "IOSchedulingClass=idle", "bash"]
-    for args in ({"sources": ["fichiers", "/root"]}, {"sources": []}, {"sources": "fichiers"}, {"unit": "sshd"}):
+    for args in ({"sources": ["files", "/root"]}, {"sources": []}, {"sources": "files"}, {"unit": "sshd"}):
         with pytest.raises(actions.ActionError):
-            actions.build("start_backup", {**BACKUP, "sources": ["fichiers"], "unit": "jabba-sauvegarde-1", **args})
+            actions.build("start_backup", {**BACKUP, "sources": ["files"], "unit": "jabba-sauvegarde-1", **args})
 
 
 def test_no_direct_command_outside_the_closed_list():

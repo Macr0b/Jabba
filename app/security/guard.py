@@ -59,7 +59,13 @@ async def guard(request: Request, call_next):
             return JSONResponse({"detail": {"admin": True, "message": "Connexion admin demandée."}}, status_code=401)
         if session.get("temporary") and path not in ALLOWED_WITH_TEMPORARY_PASSWORD:
             return JSONResponse(
-                {"detail": {"admin": True, "changer": True, "message": "Choisis d'abord ton nouveau mot de passe."}},
+                {
+                    "detail": {
+                        "admin": True,
+                        "must_change": True,
+                        "message": "Choisis d'abord ton nouveau mot de passe.",
+                    }
+                },
                 status_code=401,
             )
     # Anti-CSRF : toute action doit venir de l'appli (en-tête impossible à
@@ -120,7 +126,7 @@ def record_refusal(login, request):
         device = device_of(request)
         if accounts.record_refusal(login, device):
             notifications.send(
-                "securite",
+                "security",
                 "Accès refusé",
                 f"{login}{' (' + device + ')' if device else ''} a essayé d'ouvrir l'appli.",
                 "/#/utilisateurs",
@@ -165,7 +171,7 @@ def require_admin(request: Request, rank="admin", strong=False):
         raise HTTPException(401, {"admin": True, "message": "Connexion admin demandée."})
     if session.get("temporary"):
         raise HTTPException(
-            401, {"admin": True, "changer": True, "message": "Choisis d'abord ton nouveau mot de passe."}
+            401, {"admin": True, "must_change": True, "message": "Choisis d'abord ton nouveau mot de passe."}
         )
     if rank == "super" and session["rank"] != "super":
         raise HTTPException(403, "Réservé au super admin.")
@@ -264,7 +270,7 @@ def session_info(account):
     return {
         "username": account["username"],
         "rank": account["rank"],
-        "changer": bool(account.get("temporary")),
+        "must_change": bool(account.get("temporary")),
         "server_account": account["username"] == hostname(),
     }
 
@@ -275,7 +281,7 @@ def log_failed_login(request, identifier=""):
     )
     if server_password.is_locked():
         notifications.send(
-            "securite",
+            "security",
             "Mot de passe raté 5 fois",
             f"Depuis l'appareil de {request.state.nom}. Les connexions admin sont bloquées 10 minutes.",
             "/#/systeme",

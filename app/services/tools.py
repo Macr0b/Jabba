@@ -91,13 +91,13 @@ def _projects(output):
 
 
 def _state(containers):
-    """« actif », « partiel », « arrêté » ou « en panne » (un conteneur qui redémarre en boucle)."""
+    """active, partial, stopped, ou down (un conteneur qui redémarre en boucle)."""
     if any("restarting" in container["state"] for container in containers):
-        return "en panne"
+        return "down"
     states = {container["state"] for container in containers}
     if states == {"running"}:
-        return "actif"
-    return "partiel" if "running" in states else "arrêté"
+        return "active"
+    return "partial" if "running" in states else "stopped"
 
 
 def _is_leftover(pid, folder):

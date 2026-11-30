@@ -31,9 +31,9 @@ def test_the_terminal_is_gone(client):
 
 def test_dockge_never_open_to_wifi(client):
     log_in_as(client, "serveur-demo", "demo-mot-de-passe")
-    r = client.post("/api/guests", json={"action": "wifi", "outil": "dockge", "wifi": True}, headers=H)
+    r = client.post("/api/guests", json={"action": "wifi", "tool": "dockge", "wifi": True}, headers=H)
     assert r.status_code == 403
-    r = client.post("/api/guests", json={"action": "wifi", "outil": "jellyfin", "wifi": True}, headers=H)
+    r = client.post("/api/guests", json={"action": "wifi", "tool": "jellyfin", "wifi": True}, headers=H)
     assert r.status_code == 200
 
 
@@ -103,8 +103,8 @@ def test_wrong_passwords_block_only_their_author(client, monkeypatch):
 def test_shares_api(client):
     log_in_as(client, "serveur-demo", "demo-mot-de-passe")
     r = client.get("/api/shares", headers=H)
-    assert r.status_code == 200 and r.json()["shares"] == [] and set(r.json()["modes"]) == {"lecture", "ecriture"}
-    r = client.post("/api/shares", json={"path": "/R2-D2/Projets", "group": "membres", "mode": "lecture"}, headers=H)
+    assert r.status_code == 200 and r.json()["shares"] == [] and set(r.json()["modes"]) == {"read", "write"}
+    r = client.post("/api/shares", json={"path": "/R2-D2/Projets", "group": "membres", "mode": "read"}, headers=H)
     assert r.status_code == 409  # pas de Nextcloud dans la démo
     assert client.post("/api/shares/inconnu/stop", headers=H).status_code == 400
 

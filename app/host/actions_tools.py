@@ -138,7 +138,7 @@ ADMIN_PASSWORD = re.compile(r"[^\x00-\x1f\x7f']{15,128}")
 def optional_tool(args):
     from host import catalog
 
-    name = args.get("outil")
+    name = args.get("tool")
     if name not in catalog.OPTIONAL_TOOLS:
         raise ActionError(f"Outil refusé : {name!r}")
     return name, catalog.OPTIONAL_TOOLS[name]
@@ -177,7 +177,7 @@ def leftover_tool(args):
     """Le nom d'un outil retiré du catalogue, ou un refus."""
     from host import catalog
 
-    name = str(args.get("outil") or "")
+    name = str(args.get("tool") or "")
     known = name in KNOWN_STACKS or name in catalog.OPTIONAL_TOOLS or name.startswith("adresse-")
     if known or not LEFTOVER_NAME.fullmatch(name):
         raise ActionError(f"Outil refusé : {name!r}")
@@ -200,7 +200,7 @@ AUTH_KEY = re.compile(r"tskey-auth-[A-Za-z0-9-]{10,200}")
 def _address_target(args):
     from services.tool_addresses import TARGETS
 
-    name = args.get("outil")
+    name = args.get("tool")
     if name not in TARGETS:
         raise ActionError(f"Outil refusé : {name!r}")
     return name, TARGETS[name]

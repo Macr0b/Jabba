@@ -34,7 +34,7 @@ async def save_token(request: Request):
     body = await request.json()
     try:
         await asyncio.to_thread(tool_addresses.save_token, body.get("key"))
-        activity_log.record("securite", "Clé d'accès Tailscale donnée à Jabba (adresses des outils)", request.state.nom)
+        activity_log.record("security", "Clé d'accès Tailscale donnée à Jabba (adresses des outils)", request.state.nom)
         tool_addresses.create_missing(await asyncio.to_thread(_installed), request.state.nom)
     except tool_addresses.AddressError as error:
         raise HTTPException(400, str(error))
@@ -56,5 +56,5 @@ async def create_addresses(request: Request):
 async def forget_token(request: Request):
     guard.require_super_admin(request)
     tool_addresses.forget_token()
-    activity_log.record("securite", "Clé d'accès Tailscale oubliée par Jabba", request.state.nom)
+    activity_log.record("security", "Clé d'accès Tailscale oubliée par Jabba", request.state.nom)
     return tool_addresses.status(await asyncio.to_thread(_installed))

@@ -21,13 +21,13 @@ pages.systeme = async () => {
   content.innerHTML = t`
     <div class="entete"><div><h1>Système</h1><p class="sous-titre">${escapeHtml(item.name)} · ${escapeHtml(item.os)}</p></div>
       <div class="actions"><a class="btn" href="#/sauvegardes">Sauvegardes</a><button class="btn btn-danger" id="reboot">Redémarrer le serveur</button></div></div>
-    ${item.redemarrage_requis ? `<div class="bandeau"><span>${item.restart && item.restart.mode === "manuel" ? t("Une mise à jour attend un redémarrage. Fais-le quand tu es devant le serveur, avec le bouton : si la machine bloque au démarrage, tu pourras agir.") : t("Une mise à jour attend un redémarrage. Il se fera seul à 4 h, ou maintenant avec le bouton.")}</span></div>` : ""}
+    ${item.restart_required ? `<div class="bandeau"><span>${item.restart && item.restart.mode === "manuel" ? t("Une mise à jour attend un redémarrage. Fais-le quand tu es devant le serveur, avec le bouton : si la machine bloque au démarrage, tu pourras agir.") : t("Une mise à jour attend un redémarrage. Il se fera seul à 4 h, ou maintenant avec le bouton.")}</span></div>` : ""}
     <div class="grille g2">
       <section class="carte pad"><dl class="cles">
         <dt>Allumé depuis</dt><dd>${formatDuration(item.duration)}</dd>
         <dt>Mises à jour auto</dt><dd>${item.last_auto_update ? t("Dernier passage le ") + escapeHtml(item.last_auto_update.replace(" ", " à ")) : t("Pas encore de passage")}</dd>
         <dt>Système</dt><dd>${escapeHtml(item.os)}</dd>
-        <dt>Noyau</dt><dd>${escapeHtml(item.noyau)}</dd>
+        <dt>Noyau</dt><dd>${escapeHtml(item.kernel)}</dd>
         <dt>Appli Jabba</dt><dd>version ${escapeHtml(item.app_version)}</dd>
         <dt>Courant</dt><dd>${powerText(item.power)}</dd>
         ${item.power && item.power.battery != null ? t`<dt>Consommation</dt><dd>${consumptionText(item.power, item.consumption)}</dd>` : ""}
@@ -107,7 +107,7 @@ pages.plus = async () => {
 // Ligne « Courant » : secteur ou batterie, et la batterie du portable ou de l'onduleur.
 function powerText(power) {
   if (!power || power.mains == null) return t("Pas encore mesuré");
-  const onUps = power.source === "onduleur";
+  const onUps = power.source === "ups";
   const where = power.mains
     ? t("Sur secteur")
     : onUps
@@ -119,7 +119,7 @@ function powerText(power) {
 
 // Ligne « Consommation » : l'onduleur la mesure tout le temps ; la batterie du portable, seulement sur batterie.
 function consumptionText(power, consumption) {
-  const onUps = power.source === "onduleur";
+  const onUps = power.source === "ups";
   if (!consumption || !consumption.latest)
     return onUps
       ? t`<span class="note">Pas encore mesurée.</span>`
@@ -221,7 +221,7 @@ async function appUpdateCard(check = false) {
               return;
             }
             const info = await api("/api/app/update/status");
-            if (info.status === "echec") {
+            if (info.status === "failed") {
               element.innerHTML = t`<h2>Appli Jabba</h2>
               <div class="erreur" style="margin-top:8px"><strong>La version ${escapeHtml(info.version)} ne s'est pas installée.</strong> Ta version actuelle continue de fonctionner normalement.</div>
               ${info.detail && info.detail.length ? `<pre class="notes-version">${escapeHtml(info.detail.join("\n"))}</pre>` : ""}

@@ -12,20 +12,20 @@ import { t } from "../core/i18n.js";
 import { state } from "../core/state.js";
 
 const GROUPS = [
-  ["trousseau", t("À garder dans ton trousseau")],
+  ["keychain", t("À garder dans ton trousseau")],
   ["jabba", t("Gardés par Jabba : rien à retenir")],
-  ["supprimer", t("Tu peux les supprimer de ton trousseau")],
+  ["delete", t("Tu peux les supprimer de ton trousseau")],
 ];
 
 function codeHtml(code) {
-  const missing = code.arrangement !== "supprimer" && !code.present;
+  const missing = code.arrangement !== "delete" && !code.present;
   return `<li class="${missing ? "code-absent" : ""}"><strong>${escapeHtml(code.name)}</strong>${missing ? ` <span class="pastille p-gris">${escapeHtml(t("pas encore"))}</span>` : ""}
     <br><span class="note">${escapeHtml(code.purpose)}${code.note ? " " + escapeHtml(code.note) : ""}</span></li>`;
 }
 
 function sheetHtml(codes) {
   const today = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  const toKeep = codes.filter((code) => code.arrangement === "trousseau");
+  const toKeep = codes.filter((code) => code.arrangement === "keychain");
   return t`<h1>Codes du serveur ${escapeHtml((state.me && state.me.server) || location.hostname.split(".")[0])}</h1>
     <p>Fiche du ${escapeHtml(today)}. Remplis-la à la main, puis range-la dans une enveloppe, chez toi, loin du serveur.
       Elle sert le jour où tu n'as plus accès à ton trousseau.</p>

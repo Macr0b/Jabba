@@ -72,7 +72,7 @@ def tool_login(tool: str, request: Request):
                 "Pas de compte créé par Jabba : l'outil a été installé avant que Jabba s'en charge, avec le mot de passe choisi à ce moment-là.",
             )
         raise HTTPException(404, "Rien de noté pour l'instant.")
-    activity_log.record("outil", f"Identifiants de {tool} affichés", request.state.nom)
+    activity_log.record("tool", f"Identifiants de {tool} affichés", request.state.nom)
     return login
 
 
@@ -84,7 +84,7 @@ async def save_tool_login(tool: str, request: Request):
         tool_credentials.save(tool, body.get("username"), body.get("password"))
     except ValueError as error:
         raise HTTPException(400, str(error))
-    activity_log.record("outil", f"Identifiants de {tool} notés dans Jabba", request.state.nom)
+    activity_log.record("tool", f"Identifiants de {tool} notés dans Jabba", request.state.nom)
     return tool_credentials.read(tool)
 
 
@@ -95,7 +95,7 @@ def forget_tool_login(tool: str, request: Request):
         tool_credentials.forget(tool)
     except ValueError as error:
         raise HTTPException(400, str(error))
-    activity_log.record("outil", f"Identifiants de {tool} oubliés par Jabba", request.state.nom)
+    activity_log.record("tool", f"Identifiants de {tool} oubliés par Jabba", request.state.nom)
     return {"ok": True}
 
 

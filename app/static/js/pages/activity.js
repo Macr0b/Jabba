@@ -12,16 +12,16 @@ import { t } from "../core/i18n.js";
 
 // ------------------------------------------------------------ journal
 const FAMILIES = {
-  outil: t("Outil"),
+  tool: t("Outil"),
   admin: t("Admin"),
-  disque: t("Disque"),
-  courant: t("Courant"),
-  fichier: t("Fichier"),
-  appli: t("Appli"),
-  alerte: t("Alerte"),
-  sauvegardes: t("Sauvegardes"),
-  nuage: t("Nextcloud"),
-  systeme: t("Système"),
+  disk: t("Disque"),
+  power: t("Courant"),
+  file: t("Fichier"),
+  app: t("Appli"),
+  alert: t("Alerte"),
+  backups: t("Sauvegardes"),
+  cloud: t("Nextcloud"),
+  system: t("Système"),
 };
 export const activityLine = (event) => `<div class="evenement f-${escapeHtml(event.family)}">
     <span class="famille">${FAMILIES[event.family] || t("Système")}</span>

@@ -34,10 +34,10 @@ export function confirmAction({ title, text = "", field = null, confirmLabel = "
   return new Promise((resolve) => {
     dialogForm.innerHTML = t`<h2>${escapeHtml(title)}</h2>${text ? `<p>${escapeHtml(text)}</p>` : ""}
       ${field !== null ? `<input type="text" name="field" value="${escapeHtml(field)}" aria-label="${escapeHtml(title)}" autocomplete="off" autocapitalize="off">` : ""}
-      <div class="actions"><button class="btn" value="non" type="submit">Annuler</button>
-      <button class="btn ${danger ? "btn-danger" : "btn-p"}" value="oui" type="submit">${escapeHtml(confirmLabel)}</button></div>`;
+      <div class="actions"><button class="btn" value="no" type="submit">Annuler</button>
+      <button class="btn ${danger ? "btn-danger" : "btn-p"}" value="yes" type="submit">${escapeHtml(confirmLabel)}</button></div>`;
     dialogElement.onclose = () => {
-      const ok = dialogElement.returnValue === "oui";
+      const ok = dialogElement.returnValue === "yes";
       const value = field !== null ? dialogForm.field.value.trim() : true;
       resolve(ok ? value : null);
     };

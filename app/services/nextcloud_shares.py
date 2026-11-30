@@ -29,8 +29,8 @@ import config
 from services import nextcloud_accounts
 
 MODES = {
-    "lecture": {"name": "Voir seulement", "permissions": 1, "readonly": "true"},
-    "ecriture": {"name": "Voir et modifier", "permissions": 15, "readonly": "false"},
+    "read": {"name": "Voir seulement", "permissions": 1, "readonly": "true"},
+    "write": {"name": "Voir et modifier", "permissions": 15, "readonly": "false"},
 }
 # Les partages faits par Jabba sont des stockages externes nommés comme le dossier.
 NAME_PATTERN = re.compile(r"^[^/\\]{1,80}$")

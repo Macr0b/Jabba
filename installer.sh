@@ -371,8 +371,8 @@ if [ ! -f /var/lib/jabba/reprise-faite ]; then
   fi
 fi
 if [ -n "$REPRISE" ]; then
-  ANCIEN=$(jq -r '.serveur' "$REPRISE/manifeste.json")
-  ANCIEN_COMPTE=$(jq -r '.compte' "$REPRISE/manifeste.json")
+  ANCIEN=$(jq -r '.server // .serveur' "$REPRISE/manifeste.json")
+  ANCIEN_COMPTE=$(jq -r '.account // .compte' "$REPRISE/manifeste.json")
   QUAND=$(date -d "@$(jq -r '.date' "$REPRISE/manifeste.json")" '+%d/%m/%Y à %H:%M')
   echo "  Déménagement trouvé : le serveur « $ANCIEN », copié le $QUAND."
   read -rp "  Reprendre ses comptes, ses outils et ses fichiers ici ? (o/n) " reprendre </dev/tty
@@ -381,7 +381,7 @@ if [ -n "$REPRISE" ]; then
     [ "$ANCIEN_COMPTE" = "$MOI" ] || note "Le compte de l'ancien serveur était $ANCIEN_COMPTE, celui-ci est $MOI : refais l'installation de Debian avec le même compte."
     info "Remise en place des outils et de leurs données : quelques minutes."
     tar -C /opt --numeric-owner --xattrs --acls -xpf "$REPRISE/outils.tar" 2>>"$JOURNAL" || echec "Les outils de l'ancien serveur n'ont pas pu être remis en place."
-    if [ "$(jq -r '.fichiers' "$REPRISE/manifeste.json")" = true ]; then
+    if [ "$(jq -r 'if has("files") then .files else .fichiers end' "$REPRISE/manifeste.json")" = true ]; then
       info "Remise en place des fichiers : selon leur taille, de quelques minutes à quelques heures."
       tar -C /srv --numeric-owner --xattrs --acls -xpf "$REPRISE/fichiers.tar" 2>>"$JOURNAL" || echec "Les fichiers de l'ancien serveur n'ont pas pu être remis en place."
     fi

@@ -45,7 +45,7 @@ def _rank_rename(cloud_state, body, rank_id, ids):
 
 def _rank_move(cloud_state, body, rank_id, ids):
     index = ids.index(rank_id)
-    other = index + (1 if body.get("direction") == "haut" else -1)
+    other = index + (1 if body.get("direction") == "up" else -1)
     if not 0 <= other < len(ids):
         return None, False  # déjà tout en haut ou tout en bas
     ranks = cloud_state["ranks"]
@@ -60,11 +60,11 @@ def _rank_delete(cloud_state, body, rank_id, ids):
 
 
 RANK_ACTIONS = {
-    "activer": _rank_switch,
-    "creer": _rank_create,
-    "renommer": _rank_rename,
-    "deplacer": _rank_move,
-    "supprimer": _rank_delete,
+    "enable": _rank_switch,
+    "create": _rank_create,
+    "rename": _rank_rename,
+    "move": _rank_move,
+    "delete": _rank_delete,
 }
 
 
@@ -82,7 +82,7 @@ async def rank_action(request: Request):
         cloud_state = nextcloud_accounts.read()
         ids = [rank["id"] for rank in nextcloud_accounts.ranks_of(cloud_state)]
         rank_id = body.get("id")
-        if action not in ("activer", "creer") and rank_id not in ids:
+        if action not in ("enable", "create") and rank_id not in ids:
             raise HTTPException(404, "Rang inconnu.")
         text, everyone = RANK_ACTIONS[action](cloud_state, body, rank_id, ids)
         if text is None:
@@ -90,7 +90,7 @@ async def rank_action(request: Request):
         nextcloud_accounts.write(cloud_state)
     if everyone:
         run_cloud_action(nextcloud_accounts.sync_ranks, cloud_state)
-    activity_log.record("nuage", text, request.state.nom)
+    activity_log.record("cloud", text, request.state.nom)
     return {"ok": True}
 
 
@@ -100,12 +100,12 @@ async def group_action(request: Request):
     guard.require_admin(request)
     body = await request.json()
     name = str(body.get("name", "")).strip()
-    if body.get("supprimer"):
+    if body.get("delete"):
         run_cloud_action(nextcloud_accounts.delete_group, name)
-        activity_log.record("nuage", f"Groupe supprimé : {name}", request.state.nom)
+        activity_log.record("cloud", f"Groupe supprimé : {name}", request.state.nom)
     else:
         run_cloud_action(nextcloud_accounts.create_group, name)
-        activity_log.record("nuage", f"Groupe créé : {name}", request.state.nom)
+        activity_log.record("cloud", f"Groupe créé : {name}", request.state.nom)
     return {"ok": True}
 
 
@@ -118,12 +118,12 @@ def _check_mode(mode, allow_none=False):
 def _folder_create(body, who):
     name = str(body.get("name", "")).strip()
     group = body.get("group") or nextcloud_accounts.MEMBERS_GROUP
-    mode = body.get("mode") or "lecture"
+    mode = body.get("mode") or "read"
     _check_mode(mode)
     folder_id = run_cloud_action(nextcloud_accounts.create_team_folder, name)
     run_cloud_action(nextcloud_accounts.set_team_folder_access, folder_id, group, mode)
     access = f"{nextcloud_accounts.describe_group(group)}, {nextcloud_accounts.MODES[mode][1].lower()}"
-    activity_log.record("nuage", f"Dossier commun créé : {name} ({access})", who)
+    activity_log.record("cloud", f"Dossier commun créé : {name} ({access})", who)
     return {"ok": True, "id": folder_id}
 
 
@@ -156,10 +156,10 @@ def _folder_delete(folder_id, name, body):
 
 
 FOLDER_ACTIONS = {
-    "acces": _folder_access,
+    "access": _folder_access,
     "quota": _folder_quota,
-    "renommer": _folder_rename,
-    "supprimer": _folder_delete,
+    "rename": _folder_rename,
+    "delete": _folder_delete,
 }
 
 
@@ -167,8 +167,8 @@ FOLDER_ACTIONS = {
 async def team_folder_action(request: Request):
     body = await request.json()
     action = body.get("action")
-    guard.require_admin(request, strong=action == "supprimer")
-    if action == "creer":
+    guard.require_admin(request, strong=action == "delete")
+    if action == "create":
         return _folder_create(body, request.state.nom)
     if action not in FOLDER_ACTIONS:
         raise HTTPException(400, "Action inconnue.")
@@ -177,5 +177,5 @@ async def team_folder_action(request: Request):
     if folder_id not in names:
         raise HTTPException(404, "Dossier inconnu.")
     text = FOLDER_ACTIONS[action](folder_id, names[folder_id], body)
-    activity_log.record("nuage", text, request.state.nom)
+    activity_log.record("cloud", text, request.state.nom)
     return {"ok": True}

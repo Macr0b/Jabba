@@ -14,10 +14,10 @@ import { toolMenuHtml } from "./tool_menu.js";
 
 // L'état d'un outil, en clair : [classe de la pastille, texte].
 const STATUS = {
-  actif: ["p-ok", t("En marche")],
-  partiel: ["p-alerte", t("En partie arrêté")],
-  "en panne": ["p-rouge", t("En panne")],
-  arrêté: ["p-gris", t("En pause · ne consomme rien")],
+  active: ["p-ok", t("En marche")],
+  partial: ["p-alerte", t("En partie arrêté")],
+  down: ["p-rouge", t("En panne")],
+  stopped: ["p-gris", t("En pause · ne consomme rien")],
 };
 
 export function statusHtml(item) {
@@ -58,13 +58,13 @@ function openButtonsHtml(item) {
 
 /** `update` : une version plus récente existe. `favorite` : true / false pour montrer l'étoile. */
 export function toolCardHtml(item, update = false, favorite = null) {
-  const running = item.state !== "arrêté";
+  const running = item.state !== "stopped";
   const toggle =
     item.editable && !item.system
       ? `<button class="interrupteur" role="switch" aria-checked="${running}" aria-label="${escapeHtml(running ? t`Mettre ${item.name} en pause` : t`Remettre ${item.name} en marche`)}" data-bascule="${escapeHtml(item.id)}"><span></span></button>`
       : "";
   const trouble =
-    item.state === "en panne" || item.state === "partiel"
+    item.state === "down" || item.state === "partial"
       ? `<p class="note alerte-memoire">${escapeHtml(t("Essaie Redémarrer, dans le menu •••."))}</p>`
       : "";
   return `<article class="carte pad outil${running ? "" : " eteint"}" data-carte="${escapeHtml(item.id)}">

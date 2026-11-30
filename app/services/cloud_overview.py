@@ -39,7 +39,7 @@ def _read_nextcloud():
 def _forget_handled_signups(accounts):
     """Les inscriptions validées ou refusées entre-temps sortent de la liste des déjà signalées (les
     nouvelles, c'est la surveillance qui les signale)."""
-    pending = sorted(account["id"] for account in accounts if account["state"] == "attente")
+    pending = sorted(account["id"] for account in accounts if account["state"] == "pending")
     with nextcloud_accounts._lock:
         cloud_state = nextcloud_accounts.read()
         seen = cloud_state["pending_seen"]
@@ -88,6 +88,6 @@ def overview(session):
         "folders": folders,
         "modes": {mode: {"name": value[1], "detail": value[2]} for mode, value in nextcloud_accounts.MODES.items()},
         "all": nextcloud_accounts.MEMBERS_GROUP,
-        "promised": sum(account["quota"] or 0 for account in accounts if account["state"] == "actif"),
+        "promised": sum(account["quota"] or 0 for account in accounts if account["state"] == "active"),
         "space": None if config.DEMO else measurements.disk_space(["/srv/data"]).get("/srv/data"),
     }

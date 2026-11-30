@@ -12,8 +12,8 @@ export async function followTask(item) {
   for (;;) {
     await new Promise((result) => setTimeout(result, 2000));
     const data = await api(`/api/tasks/${item.id}`);
-    if (data.state !== "en cours") {
-      if (data.state === "terminé") toast(t`${data.title} : terminé`);
+    if (data.state !== "running") {
+      if (data.state === "done") toast(t`${data.title} : terminé`);
       else toast(`${data.title} : erreur. ${data.log.slice(-200)}`, true);
       return data;
     }

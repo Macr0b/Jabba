@@ -18,7 +18,7 @@ pages.favoris = async () => {
   const [tools, favorites, arrangement] = await Promise.all([
     api("/api/tools"),
     api("/api/tools-favorites"),
-    loadArrangement("favoris"),
+    loadArrangement("favorites"),
   ]);
   tools.forEach((item) => {
     if (!item.link && item.port_https) item.link = `https://${location.hostname}:${item.port_https}`;
@@ -34,12 +34,12 @@ pages.favoris = async () => {
   const grid = $("#grille-favoris");
   if (!grid) return;
   applyArrangement(grid, arrangement);
-  if ($("#ranger-favoris")) bindOrdering($("#ranger-favoris"), [{ grid, screen: "favoris" }]);
+  if ($("#ranger-favoris")) bindOrdering($("#ranger-favoris"), [{ grid, screen: "favorites" }]);
 };
 
 /** Une tuile : l'icône et le nom de l'outil ; en pause, elle mène à l'Établi pour le remettre en marche. */
 function tileHtml(item) {
-  const running = item.state !== "arrêté";
+  const running = item.state !== "stopped";
   const target = running ? openLink(item) : null;
   const [href, external] = target || ["#/outils", false];
   const note = running ? escapeHtml(item.role) : t("En pause : à remettre en marche dans l'Établi");

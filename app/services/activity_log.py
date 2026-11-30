@@ -20,22 +20,22 @@ _LOCK = threading.Lock()
 
 # Familles d'événements (pour l'icône et le filtre dans l'appli).
 FAMILIES = {
-    "outil",
+    "tool",
     "admin",
-    "disque",
-    "courant",
-    "fichier",
-    "appli",
-    "alerte",
-    "systeme",
-    "invite",
-    "sauvegardes",
-    "nuage",
+    "disk",
+    "power",
+    "file",
+    "app",
+    "alert",
+    "system",
+    "guest",
+    "backups",
+    "cloud",
 }
 
 
 def record(family, text, who=None):
-    event = {"t": int(time.time()), "family": family if family in FAMILIES else "systeme", "text": text}
+    event = {"t": int(time.time()), "family": family if family in FAMILIES else "system", "text": text}
     if who:
         event["who"] = who
     with _LOCK:
@@ -70,7 +70,7 @@ def read(count=100, family=None):
             if isinstance(entry, dict) and isinstance(entry.get("t"), int) and isinstance(entry.get("text"), str):
                 if path != LOG_FILE:
                     # Écrit par la porte du Wi-Fi : on ne la croit que pour des événements d'invités.
-                    entry = {"t": entry["t"], "family": "invite", "text": entry["text"][:300]}
+                    entry = {"t": entry["t"], "family": "guest", "text": entry["text"][:300]}
                 events.append(entry)
     events.sort(key=lambda event: event["t"])
     result = []

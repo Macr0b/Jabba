@@ -9,7 +9,7 @@ import { formatWhen } from "../core/format.js";
 import { toast } from "./dialogs.js";
 import { t } from "../core/i18n.js";
 
-const STATE_CLASSES = { bon: "p-ok", a_surveiller: "p-alerte", critique: "p-rouge", inconnu: "p-gris" };
+const STATE_CLASSES = { good: "p-ok", watch: "p-alerte", critical: "p-rouge", unknown: "p-gris" };
 
 // Heures de fonctionnement cumulées depuis la fabrication (compteur du disque), pas depuis le démarrage.
 function usageText(hours) {
@@ -31,10 +31,10 @@ function diskLine(disk) {
 
 // Entretien : TRIM du SSD et fragmentation des disques à plateaux (jamais de défragmentation d'un SSD).
 const LEVEL_TEXT = {
-  faible: "faible",
-  moyenne: "moyenne",
-  forte: t("forte : à défragmenter"),
-  inconnue: t("pas encore mesurée"),
+  low: "faible",
+  medium: "moyenne",
+  high: t("forte : à défragmenter"),
+  unknown: t("pas encore mesurée"),
 };
 
 async function maintenanceHtml() {
@@ -58,7 +58,7 @@ async function maintenanceHtml() {
           ? t("Mesurée une fois par mois.")
           : t`Score ${disk.score} sur 100 (au-delà de 55, ça vaut le coup). Mesurée une fois par mois.`
       }</span></span>${
-        disk.level === "forte" || disk.level === "moyenne"
+        disk.level === "high" || disk.level === "medium"
           ? t`<button class="btn btn-petit" type="button" data-defragmenter="${escapeHtml(disk.path)}"${care.in_progress ? " disabled" : ""}>Défragmenter</button>`
           : ""
       }</div>`,

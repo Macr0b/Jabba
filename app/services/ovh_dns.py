@@ -137,5 +137,5 @@ def sync(zone, prefix, ip):
             )
             result = "cree"
         _call("POST", f"/domain/zone/{zone}/refresh")
-    activity_log.record("systeme", f"DNS chez OVH : {prefix}.{zone} → {ip} ({result})")
+    activity_log.record("system", f"DNS chez OVH : {prefix}.{zone} → {ip} ({result})")
     return result

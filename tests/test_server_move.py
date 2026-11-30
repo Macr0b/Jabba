@@ -56,7 +56,7 @@ def launch(tmp_path, with_files, **k):
 
 def test_full_copy(tmp_path):
     dossier, etat, calls = launch(tmp_path, with_files=True)
-    assert etat["code"] == 0 and etat["step"] == "fini"
+    assert etat["code"] == 0 and etat["step"] == "done"
     assert {f.name for f in dossier.iterdir()} == {
         "outils.tar",
         "fichiers.tar",
@@ -66,7 +66,7 @@ def test_full_copy(tmp_path):
         "outils-arretes",
     }
     manifest = json.loads((dossier / "manifeste.json").read_text())
-    assert manifest["serveur"] == "serveur-test" and manifest["compte"] == "rob" and manifest["fichiers"] is True
+    assert manifest["server"] == "serveur-test" and manifest["account"] == "rob" and manifest["files"] is True
     # Les outils s'arrêtent (une fois chacun), jamais Jabba lui-même ; les adresses ne sont pas copiées.
     assert calls.count("nextcloud stop") == 1 and (dossier / "outils-arretes").read_text() == "/opt/stacks/nextcloud\n"
     assert "--exclude=stacks/adresse-*" in calls and "--numeric-owner" in calls
@@ -76,7 +76,7 @@ def test_full_copy(tmp_path):
 def test_on_the_data_disk_files_are_not_copied_again(tmp_path):
     dossier, etat, calls = launch(tmp_path, with_files=False)
     assert etat["code"] == 0 and not (dossier / "fichiers.tar").exists()
-    assert json.loads((dossier / "manifeste.json").read_text())["fichiers"] is False
+    assert json.loads((dossier / "manifeste.json").read_text())["files"] is False
 
 
 def test_not_enough_room_nothing_is_stopped(tmp_path):
@@ -130,7 +130,7 @@ def card(tmp_path, monkeypatch):
 def test_disk_choice_and_states(card):
     dossier, started_ones = card
     etat = server_move.state()
-    assert etat["state"] == "rien" and [d["files"] for d in etat["disks"]] == [False, True]
+    assert etat["state"] == "none" and [d["files"] for d in etat["disks"]] == [False, True]
     with pytest.raises(server_move.ServiceError):
         server_move.start("/srv/disques/inconnu")
     server_move.start("/srv/disques/R2")
@@ -141,17 +141,17 @@ def test_disk_choice_and_states(card):
     )
     assert server_move.state()["state"] == "rate" and "Il faut 4 Go" in server_move.state()["error"]
     (dossier / "demenagement-etat.json").write_text(json.dumps({"start": started, "end": started + 60, "code": 0}))
-    assert server_move.state()["state"] == "pret"
+    assert server_move.state()["state"] == "ready"
     server_move.cancel()
     assert started_ones[-1] == ("cancel_server_move", {"disk": "/srv/disques/R2"})
-    assert server_move.state()["state"] == "rien"  # l'ancien résultat ne revient pas
+    assert server_move.state()["state"] == "none"  # l'ancien résultat ne revient pas
 
 
 def test_shutdown_frees_the_tailscale_names(card, monkeypatch):
     dossier, started_ones = card
     with pytest.raises(server_move.ServiceError):
         server_move.finish()  # pas de copie prête
-    monkeypatch.setattr(server_move, "state", lambda: {"state": "pret"})
+    monkeypatch.setattr(server_move, "state", lambda: {"state": "ready"})
     monkeypatch.setattr(
         server_move.json_files,
         "load",
@@ -186,7 +186,7 @@ def test_shutdown_frees_the_tailscale_names(card, monkeypatch):
 
 def test_without_tailscale_key_shutdown_still_happens(card, monkeypatch):
     _, started_ones = card
-    monkeypatch.setattr(server_move, "state", lambda: {"state": "pret"})
+    monkeypatch.setattr(server_move, "state", lambda: {"state": "ready"})
     monkeypatch.setattr(tool_addresses, "_token", lambda: None)
     assert server_move.finish()["freed_names"] == 0 and started_ones[-1][0] == "finish_server_move"
 

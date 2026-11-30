@@ -67,13 +67,13 @@ def test_gdpr_notices():
 def test_inactive_accounts():
     right_now = time.mktime((2026, 11, 16, 12, 0, 0, 0, 0, 0))
     accounts = [
-        {"id": "recent", "state": "actif", "seen": "2026-10-01T10:00:00+00:00"},
-        {"id": "ancien", "state": "actif", "seen": "2025-06-01T10:00:00+00:00"},
-        {"id": "admin", "state": "actif", "admin": True, "seen": "2020-01-01T00:00:00+00:00"},
-        {"id": "suspendu", "state": "suspendu", "seen": "2020-01-01T00:00:00+00:00"},
-        {"id": "jamais-vieux", "state": "actif", "seen": None, "created": "2024-01-01T00:00:00+00:00"},
-        {"id": "jamais-neuf", "state": "actif", "seen": None, "created": "2026-11-01T00:00:00+00:00"},
-        {"id": "illisible", "state": "actif", "seen": "hier"},
+        {"id": "recent", "state": "active", "seen": "2026-10-01T10:00:00+00:00"},
+        {"id": "ancien", "state": "active", "seen": "2025-06-01T10:00:00+00:00"},
+        {"id": "admin", "state": "active", "admin": True, "seen": "2020-01-01T00:00:00+00:00"},
+        {"id": "suspendu", "state": "suspended", "seen": "2020-01-01T00:00:00+00:00"},
+        {"id": "jamais-vieux", "state": "active", "seen": None, "created": "2024-01-01T00:00:00+00:00"},
+        {"id": "jamais-neuf", "state": "active", "seen": None, "created": "2026-11-01T00:00:00+00:00"},
+        {"id": "illisible", "state": "active", "seen": "hier"},
     ]
     found_items = public_mode.inactive_accounts(accounts, 12, right_now)
     assert [c["id"] for c in found_items] == ["ancien", "jamais-vieux"]
@@ -84,7 +84,7 @@ def test_monthly_alert(tmp_path, monkeypatch):
     monkeypatch.setattr(public_mode, "SETTINGS_FILE", str(tmp_path / "public.json"))
     alerts = []
     monkeypatch.setattr(public_mode.notifications, "send", lambda *a, **k: alerts.append(a))
-    accounts = lambda occ: [{"id": "x", "state": "actif", "seen": "2020-01-01T00:00:00+00:00"}]  # noqa: E731
+    accounts = lambda occ: [{"id": "x", "state": "active", "seen": "2020-01-01T00:00:00+00:00"}]  # noqa: E731
     public_mode.watch_inactive_accounts(None, accounts, now=2_000_000_000)
     assert alerts == []  # mode public fermé : rien
     public_mode.write({**public_mode.read(), "active": True})

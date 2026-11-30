@@ -11,7 +11,7 @@ import { formatBytes } from "../core/format.js";
 import { t } from "../core/i18n.js";
 
 const PARALLEL_UPLOADS = 2;
-const queue = []; // {id, file, path, state: attente|envoi|fini|erreur, sent, message, done}
+const queue = []; // {id, file, path, state: pending|sending|done|error|hidden, sent, message, done}
 let running = 0;
 let nextId = 1;
 let panelElement = null;
@@ -29,41 +29,41 @@ function panel() {
 function renderItem(item) {
   const percent = item.file.size ? Math.round((item.sent / item.file.size) * 100) : 100;
   const status =
-    item.state === "fini"
+    item.state === "done"
       ? '<span class="envoi-etat ok">✓</span>'
-      : item.state === "erreur"
+      : item.state === "error"
         ? t`<button class="btn btn-petit" type="button" data-reessayer="${item.id}">Réessayer</button>`
-        : `<span class="envoi-etat">${item.state === "attente" ? t("En attente") : percent + " %"}</span>`;
+        : `<span class="envoi-etat">${item.state === "pending" ? t("En attente") : percent + " %"}</span>`;
   return t`<li class="envoi" data-etat="${item.state}">
       <span class="envoi-nom">${escapeHtml(item.file.name)}<span class="note"> · ${formatBytes(item.file.size)}</span>
         ${item.message ? `<span class="envoi-erreur">${escapeHtml(item.message)}</span>` : ""}</span>
       ${status}
-      <progress max="100" value="${item.state === "fini" ? 100 : percent}" aria-label="Avancement de ${escapeHtml(item.file.name)}"></progress>
+      <progress max="100" value="${item.state === "done" ? 100 : percent}" aria-label="Avancement de ${escapeHtml(item.file.name)}"></progress>
     </li>`;
 }
 
 function render() {
-  const visible = queue.filter((item) => item.state !== "masque");
+  const visible = queue.filter((item) => item.state !== "hidden");
   if (!visible.length) {
     if (panelElement) panelElement.remove();
     panelElement = null;
     return;
   }
-  const finished = visible.filter((item) => item.state === "fini").length;
-  const failed = visible.filter((item) => item.state === "erreur").length;
+  const finished = visible.filter((item) => item.state === "done").length;
+  const failed = visible.filter((item) => item.state === "error").length;
   const element = panel();
   element.innerHTML = t`<div class="envois-titre"><strong>${finished} / ${visible.length} envoyé${finished > 1 ? "s" : ""}</strong>
       ${failed ? t`<span class="note">${failed} en erreur</span>` : ""}
-      <button class="btn btn-petit" type="button" id="fermer-envois"${running || queue.some((item) => item.state === "attente") ? " disabled" : ""}>Fermer</button></div>
+      <button class="btn btn-petit" type="button" id="fermer-envois"${running || queue.some((item) => item.state === "pending") ? " disabled" : ""}>Fermer</button></div>
     <ul>${visible.map(renderItem).join("")}</ul>`;
   element.querySelector("#fermer-envois").onclick = () => {
-    queue.forEach((item) => (item.state = "masque"));
+    queue.forEach((item) => (item.state = "hidden"));
     render();
   };
   element.querySelectorAll("[data-reessayer]").forEach((button) => {
     button.onclick = () => {
       const item = queue.find((entry) => entry.id === +button.dataset.reessayer);
-      Object.assign(item, { state: "attente", sent: 0, message: "" });
+      Object.assign(item, { state: "pending", sent: 0, message: "" });
       next();
     };
   });
@@ -89,16 +89,16 @@ function sendOne(item) {
       } catch (_) {
         /* réponse vide */
       }
-      if (request.status >= 200 && request.status < 300) item.state = "fini";
+      if (request.status >= 200 && request.status < 300) item.state = "done";
       else {
-        item.state = "erreur";
+        item.state = "error";
         item.message =
           request.status === 401 ? t("Reconnecte-toi, puis réessaie.") : message || t`Erreur ${request.status}`;
       }
       resolve();
     };
     request.onerror = () => {
-      item.state = "erreur";
+      item.state = "error";
       item.message = t("Le serveur ne répond pas.");
       resolve();
     };
@@ -109,13 +109,13 @@ function sendOne(item) {
 async function next() {
   render();
   while (running < PARALLEL_UPLOADS) {
-    const item = queue.find((entry) => entry.state === "attente");
+    const item = queue.find((entry) => entry.state === "pending");
     if (!item) break;
-    item.state = "envoi";
+    item.state = "sending";
     running++;
     sendOne(item).then(() => {
       running--;
-      if (item.state === "fini" && item.done) item.done();
+      if (item.state === "done" && item.done) item.done();
       next();
     });
   }
@@ -125,10 +125,10 @@ async function next() {
 
 // Quand tout est envoyé sans erreur, le panneau se retire tout seul.
 function finishIfIdle() {
-  if (running || queue.some((item) => item.state === "attente" || item.state === "erreur")) return;
+  if (running || queue.some((item) => item.state === "pending" || item.state === "error")) return;
   setTimeout(() => {
-    if (running || queue.some((item) => item.state === "attente" || item.state === "erreur")) return;
-    queue.forEach((item) => (item.state = "masque"));
+    if (running || queue.some((item) => item.state === "pending" || item.state === "error")) return;
+    queue.forEach((item) => (item.state = "hidden"));
     render();
   }, 2500);
 }
@@ -142,7 +142,7 @@ export function uploadFiles(path, files, afterEach = () => {}) {
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(afterEach, 400); // un seul rafraîchissement pour une rafale de fichiers
   };
-  kept.forEach((file) => queue.push({ id: nextId++, file, path, state: "attente", sent: 0, message: "", done }));
+  kept.forEach((file) => queue.push({ id: nextId++, file, path, state: "pending", sent: 0, message: "", done }));
   next();
   return true;
 }

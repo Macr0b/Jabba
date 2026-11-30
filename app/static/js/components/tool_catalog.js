@@ -109,7 +109,7 @@ export function bindCatalog({ grid, offers, extras = {} }, reload, onCards) {
       if (!grid || !offers) return;
       const builtInOn = result.tools
         .filter((tool) => tool.built_in && tool.installed)
-        .map((tool) => ({ ...tool, state: "actif", editable: false }));
+        .map((tool) => ({ ...tool, state: "active", editable: false }));
       const off = result.tools.filter((tool) => !tool.installed);
       grid.insertAdjacentHTML("beforeend", builtInOn.map((tool) => toolCardHtml(tool)).join(""));
       offers.innerHTML = offersHtml(off, memory, extras);

@@ -42,7 +42,7 @@ export function bindAccounts(context) {
       if (
         await act(
           `/api/cloud/accounts/${encodeURIComponent(element.dataset.valider)}`,
-          { action: "valider", rank },
+          { action: "approve", rank },
           t("Compte validé"),
         )
       )
@@ -63,7 +63,7 @@ export function bindAccounts(context) {
       if (
         await act(
           `/api/cloud/accounts/${encodeURIComponent(element.dataset.refuser)}`,
-          { action: "refuser" },
+          { action: "refuse" },
           t("Demande refusée"),
         )
       )
@@ -77,37 +77,37 @@ export function bindAccounts(context) {
       const item = cloud.accounts.find((item) => item.id === element.dataset.compte);
       const url = `/api/cloud/accounts/${encodeURIComponent(item.id)}`;
       const choices = [
-        { text: t`Changer l'espace (${formatGigabytes(item.quota)})`, f: "espace" },
-        { text: t("Groupes"), f: "groupes" },
+        { text: t`Changer l'espace (${formatGigabytes(item.quota)})`, f: "space" },
+        { text: t("Groupes"), f: "groups" },
       ];
       if (superAdmin && cloud.ranks_enabled && cloud.ranks.length)
         choices.unshift({
           text: t`Rang (${(cloud.ranks.find((rank) => rank.id === item.cloud_rank) || { name: "aucun" }).name})`,
-          f: "rang",
+          f: "rank",
         });
       if (superAdmin) {
-        choices.push({ text: t("Nouveau mot de passe"), f: "mdp" });
+        choices.push({ text: t("Nouveau mot de passe"), f: "password" });
         if (!item.admin)
           choices.push(
-            { text: item.state === "suspendu" ? t("Réactiver") : t("Suspendre"), f: "suspendre" },
-            { text: t("Supprimer le compte"), f: "supprimer", danger: true },
+            { text: item.state === "suspended" ? t("Réactiver") : t("Suspendre"), f: "suspend" },
+            { text: t("Supprimer le compte"), f: "delete", danger: true },
           );
       }
       const choice = await chooseFromMenu(`${item.name} (${item.id})`, choices);
       if (!choice) return;
-      if (choice.f === "rang") {
+      if (choice.f === "rank") {
         const rank = await chooseRank(cloud, t`Rang de ${item.name}`, item.cloud_rank);
         if (
           rank &&
           rank.id !== item.cloud_rank &&
           (await act(
             url,
-            { action: "rang", rank: rank.id },
+            { action: "rank", rank: rank.id },
             `${item.name} : ${rank.id ? rank.text.replace(" (actuel)", "") : t("aucun rang")}`,
           ))
         )
           reload();
-      } else if (choice.f === "espace") {
+      } else if (choice.f === "space") {
         const value = await chooseQuota(t`Espace de ${item.name}`, item.quota, cloud, superAdmin);
         if (
           value !== undefined &&
@@ -118,7 +118,7 @@ export function bindAccounts(context) {
           ))
         )
           reload();
-      } else if (choice.f === "groupes") {
+      } else if (choice.f === "groups") {
         const entry = await chooseFromMenu(
           t`Groupes de ${item.name}`,
           cloud.groups
@@ -130,12 +130,12 @@ export function bindAccounts(context) {
         if (
           await act(
             url,
-            { action: "groupe", group: entry.id, inside: member },
+            { action: "group", group: entry.id, inside: member },
             member ? t`${item.name} ajouté à ${entry.id}` : t`${item.name} retiré de ${entry.id}`,
           )
         )
           reload();
-      } else if (choice.f === "mdp") {
+      } else if (choice.f === "password") {
         if (
           !(await confirmAction({
             title: t`Nouveau mot de passe pour ${item.name} ?`,
@@ -144,10 +144,10 @@ export function bindAccounts(context) {
           }))
         )
           return;
-        const result = await act(url, { action: "mdp" });
+        const result = await act(url, { action: "password" });
         if (result) await showCloudPassword(item, result.password);
-      } else if (choice.f === "suspendre") {
-        const active = item.state === "suspendu";
+      } else if (choice.f === "suspend") {
+        const active = item.state === "suspended";
         if (
           !active &&
           !(await confirmAction({
@@ -158,9 +158,9 @@ export function bindAccounts(context) {
           }))
         )
           return;
-        if (await act(url, { action: "suspendre", active }, active ? t("Compte réactivé") : t("Compte suspendu")))
+        if (await act(url, { action: "suspend", active }, active ? t("Compte réactivé") : t("Compte suspendu")))
           reload();
-      } else if (choice.f === "supprimer") {
+      } else if (choice.f === "delete") {
         const value = await confirmAction({
           title: t`Supprimer ${item.name} ?`,
           text: t`Le compte et TOUS ses fichiers sont effacés. Pour confirmer, tape ${item.id}.`,
@@ -172,7 +172,7 @@ export function bindAccounts(context) {
           if (value !== null) toast(t("Pas confirmé : rien n'a été supprimé."), true);
           return;
         }
-        if (await act(url, { action: "supprimer" }, t("Compte supprimé"))) reload();
+        if (await act(url, { action: "delete" }, t("Compte supprimé"))) reload();
       }
     }),
   );

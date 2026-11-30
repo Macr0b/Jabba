@@ -78,11 +78,11 @@ def test_only_mounted_ext4_spinning_disks():
         (
             " Fragmentation score                 12\n [0-30 no problem: 31-55 a little bit fragmented: 56- needs defrag]",
             12,
-            "faible",
+            "low",
         ),
-        ("Fragmentation score : 40", 40, "moyenne"),
-        (" Fragmentation score                 56", 56, "forte"),
-        ("rien", None, "inconnue"),
+        ("Fragmentation score : 40", 40, "medium"),
+        (" Fragmentation score                 56", 56, "high"),
+        ("rien", None, "unknown"),
     ],
 )
 def test_score(output, score, level_):

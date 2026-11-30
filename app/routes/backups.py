@@ -41,7 +41,7 @@ def backup_state(request: Request):
             {"id": key, "name": name, "detail": label, "active": settings["sources"].get(key, True)}
             for key, (name, label) in backups.SOURCES.items()
         ],
-        "garder": backups.KEEP,
+        "keep": backups.KEEP,
         "in_progress": running,
         "since": settings["launched"] if running else None,
         "last": settings.get("last"),
@@ -74,7 +74,7 @@ async def enable_backups(request: Request):
         backups.set_passphrase(new_value)
     settings.update(active=True, disk=name, path=path)
     backups.write(settings)
-    activity_log.record("sauvegardes", f"Sauvegardes mises en route vers {name}", request.state.nom)
+    activity_log.record("backups", f"Sauvegardes mises en route vers {name}", request.state.nom)
     return {"ok": True, "phrase": new_value, "who": session["username"]}
 
 
@@ -103,7 +103,7 @@ async def backup_settings(request: Request):
         )
     backups.write(settings)
     if changed:
-        activity_log.record("sauvegardes", "Sauvegardes " + " ; ".join(changed), request.state.nom)
+        activity_log.record("backups", "Sauvegardes " + " ; ".join(changed), request.state.nom)
     return {"ok": True}
 
 
@@ -154,7 +154,7 @@ async def restore_from_backup(request: Request):
         target = backups.restore(settings, backups.host_data_dir(), identifier, path)
     except RuntimeError as error:
         raise HTTPException(500, str(error))
-    activity_log.record("sauvegardes", f"Restauré : {path} (copie {identifier}) → {target}", request.state.nom)
+    activity_log.record("backups", f"Restauré : {path} (copie {identifier}) → {target}", request.state.nom)
     return {"ok": True, "target": target}
 
 
@@ -165,9 +165,9 @@ def show_passphrase(request: Request):
     phrase = backups.passphrase()
     if not phrase:
         raise HTTPException(404, "Pas encore de phrase de passe.")
-    activity_log.record("sauvegardes", "Phrase de passe des sauvegardes affichée", request.state.nom)
+    activity_log.record("backups", "Phrase de passe des sauvegardes affichée", request.state.nom)
     notifications.send(
-        "securite",
+        "security",
         "Phrase des sauvegardes affichée",
         f"{request.state.nom} a affiché la phrase de passe des sauvegardes.",
         "/#/journal",

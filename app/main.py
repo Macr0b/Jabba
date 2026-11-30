@@ -74,7 +74,7 @@ def note_installed_version():
         previous = None
     if previous == VERSION:
         return
-    activity_log.record("appli", f"Appli Jabba {VERSION} installée" + (f" (avant : {previous})" if previous else ""))
+    activity_log.record("app", f"Appli Jabba {VERSION} installée" + (f" (avant : {previous})" if previous else ""))
     try:
         os.makedirs(os.path.dirname(version_file), exist_ok=True)
         open(version_file, "w").write(VERSION)

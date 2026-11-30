@@ -65,7 +65,7 @@ async def create_account(request: Request):
         request.state.nom,
     )
     notifications.send(
-        "comptes",
+        "accounts",
         "Compte ajouté",
         f"{account['name']} ({account['username']}), par {session['username']}.",
         "/#/utilisateurs",
@@ -75,7 +75,7 @@ async def create_account(request: Request):
     )
     if account["tailscale"]:
         notifications.send(
-            "comptes",
+            "accounts",
             "Ton compte admin est prêt",
             "Ouvre l'appli Jabba : ton mot de passe provisoire s'affiche.",
             "/",
@@ -92,14 +92,14 @@ async def update_account(cid: str, request: Request):
     session = guard.require_admin_space(request)
     body = await request.json()
     action = body.get("action")
-    if action in ("supprimer", "rang"):
+    if action in ("delete", "rank"):
         guard.require_admin(request, strong=True)
-    if action == "supprimer":
+    if action == "delete":
         account = guard.translate_account_refusal(lambda: accounts.delete(cid, session["rank"]))
         sessions.close_account(account["username"])
         second_factor.clear(account["username"])
         text = f"Compte retiré : {account['username']}"
-    elif action == "rang":
+    elif action == "rank":
         account = guard.translate_account_refusal(lambda: accounts.update(cid, session["rank"], role=body.get("rank")))
         sessions.close_account(account["username"])
         text = f"{account['username']} est maintenant {'super admin' if account['rank'] == 'super' else 'admin'}"
@@ -108,7 +108,7 @@ async def update_account(cid: str, request: Request):
             lambda: accounts.update(cid, session["rank"], tailscale=body.get("tailscale") or None)
         )
         text = f"{account['username']} : compte Tailscale {account['tailscale'] or 'retiré'}"
-    elif action == "nom":
+    elif action == "name":
         account = guard.translate_account_refusal(
             lambda: accounts.update(cid, session["rank"], display_name=body.get("name") or "")
         )
@@ -116,9 +116,9 @@ async def update_account(cid: str, request: Request):
     else:
         raise HTTPException(400, "Action inconnue.")
     activity_log.record("admin", f"{text}, par {session['username']}", request.state.nom)
-    if action in ("supprimer", "rang"):
+    if action in ("delete", "rank"):
         notifications.send(
-            "comptes",
+            "accounts",
             "Comptes modifiés",
             f"{text}, par {session['username']}.",
             "/#/utilisateurs",
@@ -173,7 +173,7 @@ async def forgotten_password(request: Request):
     if account:
         activity_log.record("admin", f"Mot de passe oublié : demande pour {account['username']}", request.state.nom)
         notifications.send(
-            "comptes",
+            "accounts",
             "Demande de mot de passe",
             f"{account['name']} ({account['username']}) a oublié son mot de passe. Ouvre l'appli pour accepter ou refuser.",
             "/#/utilisateurs",
@@ -200,7 +200,7 @@ async def answer_reset_request(did: str, request: Request):
     )
     if accept:
         notifications.send(
-            "comptes",
+            "accounts",
             "Demande acceptée",
             "Ouvre l'appli Jabba : ton mot de passe provisoire s'affiche.",
             "/",
@@ -210,7 +210,7 @@ async def answer_reset_request(did: str, request: Request):
         )
     else:
         notifications.send(
-            "comptes",
+            "accounts",
             "Demande refusée",
             "Vois avec le super admin.",
             "/",

@@ -73,14 +73,14 @@ def _install():
     try:
         code, _, error_output = commands.run_action("install_antivirus")
         if code == 0:
-            activity_log.record("outil", "Antivirus installé")
+            activity_log.record("tool", "Antivirus installé")
         else:
             notifications.send(
-                "outil_panne",
+                "tool_down",
                 "Installation de l'antivirus impossible",
                 error_output[-200:],
                 "/#/outils",
-                family="outil",
+                family="tool",
             )
     finally:
         RUNNING["installation"] = False
@@ -120,14 +120,14 @@ def install_by_default(total_memory=None):
     else:
         state["basic"] = "installe"
         install()
-        activity_log.record("outil", "Antivirus installé de base (mémoire suffisante)")
+        activity_log.record("tool", "Antivirus installé de base (mémoire suffisante)")
     _write(state)
     return state["basic"]
 
 
 # ---------------------------------------------------------------- analyse
 def deposit_folders():
-    return [folder["path"] for folder in guests.read().get("folders", []) if folder.get("mode") == "depot"]
+    return [folder["path"] for folder in guests.read().get("folders", []) if folder.get("mode") == "drop"]
 
 
 def pending_files(state, now):
@@ -185,13 +185,13 @@ def record_threat(state, path, threat_name, origin, now):
         "quarantined": moved,
     }
     state["threats"] = ([threat] + state.get("threats", []))[:50]
-    activity_log.record("securite", f"Antivirus : {threat_name} dans {path}" + (", mis à l'écart" if moved else ""))
+    activity_log.record("security", f"Antivirus : {threat_name} dans {path}" + (", mis à l'écart" if moved else ""))
     notifications.send(
-        "securite",
+        "security",
         "Fichier infecté trouvé" if moved is None else "Fichier infecté mis à l'écart",
         f"« {os.path.basename(path)} » ({threat_name}), {origin}. {where}",
         "/#/outils",
-        family="securite",
+        family="security",
     )
 
 

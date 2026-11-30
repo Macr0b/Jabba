@@ -80,7 +80,7 @@ def nc():
 def test_disk_folder_shared_alone(nc):
     """Un sous-dossier de R2-D2 devient un stockage à part : le groupe ne voit que lui, en lecture seule."""
     state = {}
-    share = nextcloud_shares.share_folder(nc.occ, nc.ocs, state, "/R2-D2/Projets/Bois", "rang-abc123", "lecture")
+    share = nextcloud_shares.share_folder(nc.occ, nc.ocs, state, "/R2-D2/Projets/Bois", "rang-abc123", "read")
     created = nc.mounts[-1]
     assert created["configuration"]["datadir"] == "/mnt/disques/R2-D2/Projets/Bois"
     assert created["mount_point"] == "/Bois" and created["applicable_groups"] == ["rang-abc123"]
@@ -90,20 +90,20 @@ def test_disk_folder_shared_alone(nc):
 
 
 def test_write_access_if_asked(nc):
-    nextcloud_shares.share_folder(nc.occ, nc.ocs, {}, "/R2-D2/Commun", "membres", "ecriture")
+    nextcloud_shares.share_folder(nc.occ, nc.ocs, {}, "/R2-D2/Commun", "membres", "write")
     assert nc.mounts[-1]["options"]["readonly"] == "false"
 
 
 def test_name_already_taken(nc):
     state = {}
-    nextcloud_shares.share_folder(nc.occ, nc.ocs, state, "/R2-D2/A/Photos", "membres", "lecture")
-    nextcloud_shares.share_folder(nc.occ, nc.ocs, state, "/R2-D2/B/Photos", "membres", "lecture")
+    nextcloud_shares.share_folder(nc.occ, nc.ocs, state, "/R2-D2/A/Photos", "membres", "read")
+    nextcloud_shares.share_folder(nc.occ, nc.ocs, state, "/R2-D2/B/Photos", "membres", "read")
     assert [m["mount_point"] for m in nc.mounts[1:]] == ["/Photos", "/Photos (2)"]
 
 
 def test_nextcloud_folder_plain_share(nc):
     state = {}
-    share = nextcloud_shares.share_folder(nc.occ, nc.ocs, state, "/Documents/Fablab", "membres", "ecriture")
+    share = nextcloud_shares.share_folder(nc.occ, nc.ocs, state, "/Documents/Fablab", "membres", "write")
     assert share["type"] == "partage"
     assert nc.shares[share["share_id"]] == {
         "path": "/Documents/Fablab",
@@ -117,7 +117,7 @@ def test_nextcloud_folder_plain_share(nc):
 
 def test_stop_a_disk_share(nc):
     state = {}
-    share = nextcloud_shares.share_folder(nc.occ, nc.ocs, state, "/R2-D2/Projets", "membres", "lecture")
+    share = nextcloud_shares.share_folder(nc.occ, nc.ocs, state, "/R2-D2/Projets", "membres", "read")
     nextcloud_shares.stop_sharing(nc.occ, nc.ocs, state, share["id"])
     assert [m["mount_id"] for m in nc.mounts] == [1] and state["shares"] == []
 
@@ -126,20 +126,20 @@ def test_share_never_half_done(nc):
     """Si Nextcloud refuse de réserver le stockage au groupe, il est retiré : jamais ouvert à tous."""
     nc.fail_on = "files_external:applicable"
     with pytest.raises(nextcloud_accounts.CloudError):
-        nextcloud_shares.share_folder(nc.occ, nc.ocs, {}, "/R2-D2/Projets", "membres", "lecture")
+        nextcloud_shares.share_folder(nc.occ, nc.ocs, {}, "/R2-D2/Projets", "membres", "read")
     assert [m["mount_id"] for m in nc.mounts] == [1]
 
 
 @pytest.mark.parametrize("chemin", ["", "/", "/R2-D2/../etc", "/../R2-D2", "/R2-D2/a/../../b"])
 def test_paths_refused(nc, chemin):
     with pytest.raises(nextcloud_accounts.CloudError):
-        nextcloud_shares.share_folder(nc.occ, nc.ocs, {}, chemin, "membres", "lecture")
+        nextcloud_shares.share_folder(nc.occ, nc.ocs, {}, chemin, "membres", "read")
     assert len(nc.mounts) == 1 and nc.shares == {}
 
 
 def test_group_and_mode_checked(nc):
     with pytest.raises(nextcloud_accounts.CloudError):
-        nextcloud_shares.share_folder(nc.occ, nc.ocs, {}, "/R2-D2/Projets", "inconnu", "lecture")
+        nextcloud_shares.share_folder(nc.occ, nc.ocs, {}, "/R2-D2/Projets", "inconnu", "read")
     with pytest.raises(nextcloud_accounts.CloudError):
         nextcloud_shares.share_folder(nc.occ, nc.ocs, {}, "/R2-D2/Projets", "membres", "tout")
 
@@ -151,6 +151,6 @@ def test_unknown_share(nc):
 
 def test_shared_disks_are_not_given_back_to_admins(nc):
     """La surveillance « disques réservés aux admins » ne touche pas un dossier partagé avec un groupe."""
-    nextcloud_shares.share_folder(nc.occ, nc.ocs, {}, "/R2-D2/Projets", "membres", "lecture")
+    nextcloud_shares.share_folder(nc.occ, nc.ocs, {}, "/R2-D2/Projets", "membres", "read")
     nextcloud_accounts.reserve_disks_for_admins(nc.occ)
     assert nc.mounts[-1]["applicable_groups"] == ["membres"]

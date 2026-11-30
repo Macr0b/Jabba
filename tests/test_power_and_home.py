@@ -20,23 +20,23 @@ def lines(*items_):
         (lines(("Mains", "1", "", "", "", "", "")), (True, None, None, None)),
         (
             lines(("Mains", "0", "", "", "", "", ""), ("Battery", "", "87", "Discharging", "9500000", "", "")),
-            (False, 87, "Discharging", "batterie"),
+            (False, 87, "Discharging", "battery"),
         ),
-        (lines(("Battery", "", "100", "Full", "", "", "")), (True, 100, "Full", "batterie")),  # secteur déduit
-        (lines(("Battery", "", "40", "Discharging", "", "", "")), (False, 40, "Discharging", "batterie")),
+        (lines(("Battery", "", "100", "Full", "", "", "")), (True, 100, "Full", "battery")),  # secteur déduit
+        (lines(("Battery", "", "40", "Discharging", "", "", "")), (False, 40, "Discharging", "battery")),
         ("", (None, None, None, None)),  # pas de batterie, rien lu (mini-PC sans onduleur)
         (lines(("Mains", "x", "", "", "", "", ""), ("Battery", "", "?", "", "", "", "")), (None, None, None, None)),
         # Onduleur (NUT) : il passe avant la batterie d'un portable branché dessus.
-        (lines(("UPS", "OL CHRG", "100", "", "", "")), (True, 100, "OL CHRG", "onduleur")),
+        (lines(("UPS", "OL CHRG", "100", "", "", "")), (True, 100, "OL CHRG", "ups")),
         (
             lines(("Mains", "0", "", "", "", "", ""), ("UPS", "OB DISCHRG", "62.0", "", "", "")),
-            (False, 62, "OB DISCHRG", "onduleur"),
+            (False, 62, "OB DISCHRG", "ups"),
         ),
-        (lines(("UPS", "OB LB", "", "", "", "")), (False, None, "OB LB", "onduleur")),  # charge non donnée
+        (lines(("UPS", "OB LB", "", "", "", "")), (False, None, "OB LB", "ups")),  # charge non donnée
         # Pilote pas encore prêt (état inconnu) : on lit la batterie du portable comme avant.
         (
             lines(("UPS", "WAIT", "", "", "", ""), ("Battery", "", "80", "Full", "", "", "")),
-            (True, 80, "Full", "batterie"),
+            (True, 80, "Full", "battery"),
         ),
     ],
 )
@@ -73,14 +73,14 @@ def test_consumption_measured_by_the_ups_even_on_mains(usage, monkeypatch):
 @pytest.mark.parametrize(
     "reading, switch_off",
     [
-        ((True, 5, "OL", "onduleur"), False),  # sur secteur : jamais
+        ((True, 5, "OL", "ups"), False),  # sur secteur : jamais
         ((None, None, None, None), False),
-        ((False, 60, "OB", "onduleur"), False),
-        ((False, 60, "OB LB", "onduleur"), True),  # l'onduleur annonce sa batterie faible
-        ((False, 15, "OB", "onduleur"), True),  # ou sous le seuil
-        ((False, 16, "Discharging", "batterie"), False),
-        ((False, 15, "Discharging", "batterie"), True),
-        ((False, None, "LB", "batterie"), False),  # « LB » ne veut rien dire pour un portable
+        ((False, 60, "OB", "ups"), False),
+        ((False, 60, "OB LB", "ups"), True),  # l'onduleur annonce sa batterie faible
+        ((False, 15, "OB", "ups"), True),  # ou sous le seuil
+        ((False, 16, "Discharging", "battery"), False),
+        ((False, 15, "Discharging", "battery"), True),
+        ((False, None, "LB", "battery"), False),  # « LB » ne veut rien dire pour un portable
     ],
 )
 def test_when_to_shut_down(reading, switch_off):
@@ -117,22 +117,20 @@ def watcher(monkeypatch):
 
 def test_outage_on_ups_then_shutdown_through_nut(watcher, monkeypatch):
     watchers, sent, started_ones = watcher
-    readings = iter(
-        [(False, 80, "OB", "onduleur"), (False, 70, "OB LB", "onduleur"), (True, 70, "OL CHRG", "onduleur")]
-    )
+    readings = iter([(False, 80, "OB", "ups"), (False, 70, "OB LB", "ups"), (True, 70, "OL CHRG", "ups")])
     monkeypatch.setattr(watchers.power, "read_power", lambda: next(readings))
     watchers.watch_power()
     assert sent[-1][0] == "Coupure de courant" and "sur l'onduleur (80 %)" in sent[-1][1]
     watchers.watch_power()
     assert sent[-1][0].startswith("Batterie faible") and "se rallumera tout seul" in sent[-1][1]
-    assert started_ones == ["ups_shutdown"] and power.POWER_STATE["source"] == "onduleur"
+    assert started_ones == ["ups_shutdown"] and power.POWER_STATE["source"] == "ups"
     watchers.watch_power()  # le courant revient avant la fin de la minute : arrêt annulé
     assert started_ones == ["ups_shutdown", "cancel_battery_shutdown"] and sent[-1][0] == "Courant revenu"
 
 
 def test_laptop_still_shuts_down_as_before(watcher, monkeypatch):
     watchers, sent, started_ones = watcher
-    monkeypatch.setattr(watchers.power, "read_power", lambda: (False, 10, "Discharging", "batterie"))
+    monkeypatch.setattr(watchers.power, "read_power", lambda: (False, 10, "Discharging", "battery"))
     watchers.watch_power()
     assert started_ones == ["battery_shutdown"] and "Rallume-le avec son bouton" in sent[-1][1]
 

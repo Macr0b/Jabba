@@ -77,7 +77,7 @@ def test_selection_trash_and_undo(page, dossier):
     expect(page.locator("#barre-selection")).to_contain_text("1 sélectionné")
     select(page, 2)
     expect(page.locator("#barre-selection")).to_contain_text("2 sélectionnés")
-    page.click("#barre-selection [data-action=corbeille]")
+    page.click("#barre-selection [data-action=trash]")
     expect(page.locator(".toast").last).to_contain_text("2 éléments mis à la corbeille")
     expect(page.locator(".element")).to_have_count(1)
     page.locator(".toast-action").last.click()
@@ -115,7 +115,7 @@ def test_keyboard_right_click_and_zip(page, dossier):
     page.keyboard.press("Escape")
 
     with page.expect_download() as pending:
-        page.click("#barre-selection [data-action=telecharger]")
+        page.click("#barre-selection [data-action=download]")
     archive = zipfile.ZipFile(io.BytesIO(open(pending.value.path(), "rb").read()))
     assert sorted(archive.namelist()) == ["a-petit.txt", "b-moyen.txt", "c-gros.txt"]
     assert archive.read("c-gros.txt") == b"C" * 50000
@@ -133,7 +133,7 @@ def test_upload_error_then_retry(page, dossier):
     """Un fichier déjà présent est refusé : il reste dans le panneau avec « Réessayer », les autres passent."""
     page.set_input_files("#choix", [FILES[0], {"name": "nouveau.txt", "mimeType": "text/plain", "buffer": b"N"}])
     expect(page.locator(".envois")).to_contain_text("1 / 2 envoyé")
-    expect(page.locator(".envoi[data-etat=erreur] [data-reessayer]")).to_be_visible()
+    expect(page.locator(".envoi[data-etat=error] [data-reessayer]")).to_be_visible()
     expect(page.locator(".element")).to_have_count(4)
     page.click("#fermer-envois")
     expect(page.locator(".envois")).to_have_count(0)
@@ -160,7 +160,7 @@ def test_move_with_the_folder_picker(page, dossier):
     window.locator(".ligne-dossier", has_text="Archives").click()
     expect(window.locator(".chemin-choisi")).to_contain_text("/Archives")
     window.locator(".ligne-dossier", has_text="2026").click()
-    window.locator("button[value=oui]").click()
+    window.locator("button[value=yes]").click()
     expect(page.locator(".toast").last).to_contain_text("1 élément déplacé")
     expect(page.locator(".element")).to_have_count(3)
     page.locator(".toast-action").last.click()  # Annuler

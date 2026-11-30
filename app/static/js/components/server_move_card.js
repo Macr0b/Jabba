@@ -36,7 +36,7 @@ async function watchCopy(card) {
     for (;;) {
       await new Promise((done) => setTimeout(done, 5000));
       const data = await api("/api/server-move");
-      if (data.state !== "en cours" || !document.body.contains(card)) {
+      if (data.state !== "running" || !document.body.contains(card)) {
         render(card, data);
         return;
       }
@@ -48,12 +48,12 @@ async function watchCopy(card) {
 
 function render(card, data) {
   const head = t`<h2>Déménager vers un nouvel ordinateur</h2>`;
-  if (data.state === "en cours") {
+  if (data.state === "running") {
     card.innerHTML = t`${head}<p class="note">Copie en cours. Les outils sont arrêtés pour que rien ne change pendant la copie. Selon la taille des fichiers, de quelques minutes à quelques heures : tu peux fermer cette page.</p><div class="squelette" style="margin-top:10px"></div>`;
     watchCopy(card);
     return;
   }
-  if (data.state === "pret") {
+  if (data.state === "ready") {
     card.innerHTML = t`${head}<p><strong>La copie est prête.</strong> Les outils restent arrêtés sur ce serveur.</p>
       <ol class="note">${STEPS_AFTER.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
       <p class="note">Avant d'installer le nouveau, éteins celui-ci : il libère ses noms dans Tailscale, et le nouveau reprend les mêmes adresses. Tu ne pourras plus l'ouvrir à distance.</p>

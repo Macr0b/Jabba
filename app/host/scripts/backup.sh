@@ -9,7 +9,7 @@
 export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE RESTIC_CACHE_DIR
 set -uo pipefail
 started=$(date +%s)
-step=disque
+step=disk
 reopened=0
 warnings=""
 summary=null
@@ -32,7 +32,7 @@ if [ "$demo" = 0 ]; then
   esac
 fi
 mkdir -p "$RESTIC_REPOSITORY" || exit 12
-step=base
+step=database
 if [ "$demo" = 0 ]; then
   # Copie propre des bases de données (conteneurs *-db), dans le dossier de leur outil.
   for container in $(docker ps --format '{{.Names}}' | grep -- '-db$'); do
@@ -60,7 +60,7 @@ fi
 step=init
 restic cat config >/dev/null 2>&1 || restic init >/dev/null || exit 13
 restic unlock >/dev/null 2>&1
-step=copie
+step=copy
 exclude_options=()
 for pattern in "${excludes[@]}"; do exclude_options+=(--exclude "$pattern"); done
 restic backup --tag jabba --exclude-caches "${exclude_options[@]}" "${sources[@]}" --json > "$output"
@@ -72,8 +72,8 @@ if [ $restic_code = 3 ]; then
 elif [ $restic_code != 0 ]; then
   exit 14
 fi
-step=menage
+step=cleanup
 restic forget --tag jabba --keep-daily "$keep_daily" --keep-weekly "$keep_weekly" --keep-monthly "$keep_monthly" --prune >/dev/null \
   || warnings="${warnings}Le tri des anciennes copies a échoué. "
-step=fini
+step="done"
 exit 0

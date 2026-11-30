@@ -166,14 +166,14 @@ CURRENT_UPDATE = {"unit": None, "version": None, "start": 0, "reported": False}
 def update_state():
     """Où en est la dernière installation lancée : en_cours, echec (avec le détail) ou termine."""
     if not CURRENT_UPDATE["unit"]:
-        return {"status": "aucune"}
+        return {"status": "none"}
     unit_name = CURRENT_UPDATE["unit"] + ".service"
     _, active, _ = commands.run_action("task_state", unit=unit_name)
     _, log, _ = commands.run_action("task_log", unit=unit_name)
     lines = [line for line in log.splitlines() if line.strip()]
     if active.strip() in ("active", "activating", "reloading"):
         return {
-            "status": "en_cours",
+            "status": "running",
             "version": CURRENT_UPDATE["version"],
             "since": int(time.time() - CURRENT_UPDATE["start"]),
             **update_progress(lines),
@@ -182,15 +182,15 @@ def update_state():
         if not CURRENT_UPDATE["reported"]:
             CURRENT_UPDATE["reported"] = True
             notifications.send(
-                "securite",
+                "security",
                 "Mise à jour refusée",
                 f"La version {CURRENT_UPDATE['version']} publiée sur GitHub n'est pas signée par la clé attendue : rien n'a été installé. "
                 "Si tu n'as rien publié toi-même, ton compte GitHub est peut-être piraté.",
                 "/#/systeme",
-                family="appli",
+                family="app",
             )
         return {
-            "status": "echec",
+            "status": "failed",
             "version": CURRENT_UPDATE["version"],
             "detail": [
                 "Signature refusée : cette version n'est pas signée par la clé attendue. Rien n'a été installé, l'appli actuelle continue."
@@ -203,14 +203,14 @@ def update_state():
         if not CURRENT_UPDATE["reported"]:
             CURRENT_UPDATE["reported"] = True
             notifications.send(
-                "mises_a_jour",
+                "updates",
                 "Mise à jour échouée",
                 f"La version {CURRENT_UPDATE['version']} ne s'est pas installée. Détails dans Système.",
                 "/#/systeme",
-                family="appli",
+                family="app",
             )
-        return {"status": "echec", "version": CURRENT_UPDATE["version"], "detail": detail}
-    return {"status": "termine", "version": CURRENT_UPDATE["version"]}
+        return {"status": "failed", "version": CURRENT_UPDATE["version"], "detail": detail}
+    return {"status": "done", "version": CURRENT_UPDATE["version"]}
 
 
 def update_progress(lines):

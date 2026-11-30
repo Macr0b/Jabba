@@ -184,12 +184,12 @@ dialog.visionneuse::backdrop {
   color: var(--texte-2);
   text-align: center;
 }
-.f-courant .famille,
-.f-alerte .famille {
+.f-power .famille,
+.f-alert .famille {
   background: var(--alerte-doux);
   color: var(--alerte-texte);
 }
-.f-disque .famille {
+.f-disk .famille {
   background: var(--accent-doux);
   color: var(--accent-fonce);
 }
@@ -197,8 +197,8 @@ dialog.visionneuse::backdrop {
   background: var(--rouge-doux);
   color: var(--rouge);
 }
-.f-appli .famille,
-.f-outil .famille {
+.f-app .famille,
+.f-tool .famille {
   background: var(--vert-doux);
   color: var(--vert-texte);
 }

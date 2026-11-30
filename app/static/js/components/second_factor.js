@@ -11,8 +11,8 @@ import { confirmAction, dialogElement, dialogForm, toast } from "./dialogs.js";
 import { t } from "../core/i18n.js";
 
 const METHOD_LABELS = {
-  appli: t("Code de l'appli d'authentification"),
-  secours: t("Code de secours (8 lettres)"),
+  app: t("Code de l'appli d'authentification"),
+  recovery: t("Code de secours (8 lettres)"),
 };
 const passkeysAvailable = () => Boolean(window.PublicKeyCredential && navigator.credentials);
 
@@ -68,35 +68,35 @@ function deviceName() {
 // data = {etape, methodes} renvoyé par /api/admin/connexion. Renvoie la session ouverte, ou null.
 export function secondLoginStep(data) {
   const methods = data.methods;
-  let codeMethod = methods.includes("appli") ? "appli" : "secours";
+  let codeMethod = methods.includes("app") ? "app" : "recovery";
   return new Promise((resolve) => {
     let result = null;
-    const withKey = methods.includes("cle") && passkeysAvailable();
+    const withKey = methods.includes("passkey") && passkeysAvailable();
     dialogForm.innerHTML = t`<h2>Deuxième vérification</h2>
       <p>Ton mot de passe est bon. Prouve maintenant que c'est bien toi${withKey ? t(" avec Face ID, Touch ID ou ta clé") : t(" avec un code")}.</p>
       ${withKey ? t('<button class="btn btn-p bouton-large" type="button" id="avec-cle">Utiliser Face ID ou Touch ID</button>') : ""}
       <label class="champ"><span id="code-label">${METHOD_LABELS[codeMethod]}</span>
-        <input type="text" name="code" id="code-double" autocomplete="one-time-code" inputmode="${codeMethod === "appli" ? "numeric" : "text"}" autocapitalize="off" spellcheck="false"></label>
-      ${methods.includes("appli") && methods.includes("secours") ? t('<button class="lien" type="button" id="autre-code">Utiliser un code de secours</button>') : ""}
-      <div class="actions"><button class="btn" value="non" type="submit" formnovalidate>Annuler</button>
-      <button class="btn${withKey ? "" : " btn-p"}" value="oui" type="submit">Valider le code</button></div>`;
+        <input type="text" name="code" id="code-double" autocomplete="one-time-code" inputmode="${codeMethod === "app" ? "numeric" : "text"}" autocapitalize="off" spellcheck="false"></label>
+      ${methods.includes("app") && methods.includes("recovery") ? t('<button class="lien" type="button" id="autre-code">Utiliser un code de secours</button>') : ""}
+      <div class="actions"><button class="btn" value="no" type="submit" formnovalidate>Annuler</button>
+      <button class="btn${withKey ? "" : " btn-p"}" value="yes" type="submit">Valider le code</button></div>`;
     const send = async (json) => {
       try {
         result = await api("/api/admin/verification", { method: "POST", json: { step: data.step, ...json } }, true);
-        dialogElement.close("fini");
+        dialogElement.close("done");
       } catch (error) {
         toast(error.message, true);
-        if (/expirée/.test(error.message)) dialogElement.close("non");
+        if (/expirée/.test(error.message)) dialogElement.close("no");
       }
     };
     const otherCode = $("#autre-code");
     if (otherCode)
       otherCode.onclick = () => {
-        codeMethod = codeMethod === "appli" ? "secours" : "appli";
+        codeMethod = codeMethod === "app" ? "recovery" : "app";
         $("#code-label").textContent = METHOD_LABELS[codeMethod];
-        $("#code-double").inputMode = codeMethod === "appli" ? "numeric" : "text";
+        $("#code-double").inputMode = codeMethod === "app" ? "numeric" : "text";
         otherCode.textContent =
-          codeMethod === "appli" ? t("Utiliser un code de secours") : t("Utiliser l'appli d'authentification");
+          codeMethod === "app" ? t("Utiliser un code de secours") : t("Utiliser l'appli d'authentification");
         $("#code-double").focus();
       };
     const keyButton = $("#avec-cle");
@@ -105,13 +105,13 @@ export function secondLoginStep(data) {
         try {
           const options = await api("/api/admin/key/options", { method: "POST", json: { step: data.step } }, true);
           const credential = await navigator.credentials.get({ publicKey: requestOptions(options) });
-          await send({ method: "cle", credential: credentialJson(credential) });
+          await send({ method: "passkey", credential: credentialJson(credential) });
         } catch (error) {
           toast(error.name === "NotAllowedError" ? t("Vérification annulée.") : error.message, true);
         }
       };
     dialogForm.onsubmit = (event) => {
-      if (event.submitter && event.submitter.value === "oui") {
+      if (event.submitter && event.submitter.value === "yes") {
         event.preventDefault();
         send({ method: codeMethod, code: $("#code-double").value });
       }
@@ -188,8 +188,8 @@ async function addAuthenticatorApp() {
       <p class="note">Clé : <code class="cle-texte">${escapeHtml(spaced)}</code> <button class="lien" type="button" id="copier-cle">Copier la clé</button></p>
       <label class="champ"><span>Code à 6 chiffres affiché par l'appli</span>
         <input type="text" name="code" id="code-appli" autocomplete="one-time-code" inputmode="numeric" autocapitalize="off"></label>
-      <div class="actions"><button class="btn" value="non" type="submit" formnovalidate>Annuler</button>
-      <button class="btn btn-p" value="oui" type="submit">Activer</button></div>`;
+      <div class="actions"><button class="btn" value="no" type="submit" formnovalidate>Annuler</button>
+      <button class="btn btn-p" value="yes" type="submit">Activer</button></div>`;
     $("#copier-cle").onclick = async () => {
       try {
         await navigator.clipboard.writeText(started.secret);
@@ -199,7 +199,7 @@ async function addAuthenticatorApp() {
       }
     };
     dialogForm.onsubmit = async (event) => {
-      if (!event.submitter || event.submitter.value !== "oui") return;
+      if (!event.submitter || event.submitter.value !== "yes") return;
       event.preventDefault();
       try {
         const answer = await api("/api/two-factor/app/end", {
@@ -207,7 +207,7 @@ async function addAuthenticatorApp() {
           json: { code: $("#code-appli").value },
         });
         result = { codes: answer.codes };
-        dialogElement.close("fini");
+        dialogElement.close("done");
       } catch (error) {
         toast(error.message, true);
       }

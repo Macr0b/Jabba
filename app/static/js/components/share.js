@@ -37,8 +37,8 @@ export async function shareFolder(path, name) {
   );
   if (!target) return;
   const mode = await chooseFromMenu(`${target.text} pourra…`, [
-    { text: t("Voir seulement"), id: "lecture" },
-    { text: t("Voir et modifier"), id: "ecriture" },
+    { text: t("Voir seulement"), id: "read" },
+    { text: t("Voir et modifier"), id: "write" },
   ]);
   if (!mode) return;
   try {

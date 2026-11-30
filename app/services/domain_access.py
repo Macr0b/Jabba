@@ -150,12 +150,12 @@ def watch_protection():
     if not settings.get("active") or protection() is not False:
         return
     notifications.send(
-        "securite",
+        "security",
         "Nextcloud : protection contre les essais en rafale coupée",
         "Nextcloud est ouvert sur Internet mais ne freine plus les essais de mots de passe : "
         "Établi → Accès depuis Internet.",
         "/#/outils",
-        family="systeme",
+        family="system",
     )
 
 

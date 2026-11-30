@@ -35,11 +35,11 @@ def files_source():
     if config.DEMO:
         return os.environ.get("JABBA_DEMO_SOURCE", "nextcloud")
     if not (config.NC_USER and config.NC_APP_PASSWORD):
-        return "disque"
+        return "disk"
     if time.time() - _SOURCE_CACHE["t"] < 15:
         return _SOURCE_CACHE["v"]
     code, output, _ = commands.run_action("container_running", name="nextcloud")
-    value = "nextcloud" if code == 0 and output.strip() == "true" else "disque"
+    value = "nextcloud" if code == 0 and output.strip() == "true" else "disk"
     _SOURCE_CACHE.update(t=time.time(), v=value)
     return value
 
@@ -98,7 +98,7 @@ def rescan_in_nextcloud(path):
         mount_point = mount.get("mount_point", "").strip("/")
         for user in mount.get("applicable_users") or users:
             commands.occ(["files:scan", f"--path=/{user}/files/{mount_point}"], timeout=3600)
-    activity_log.record("disque", f"Nextcloud a relu {folder}")
+    activity_log.record("disk", f"Nextcloud a relu {folder}")
 
 
 def is_mounted(path):

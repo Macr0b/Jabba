@@ -204,7 +204,7 @@ pages.utilisateurs = async () => {
               field: item.name,
               confirmLabel: t("Renommer"),
             });
-            if (name) action({ action: "nom", name }, t("Renommé"));
+            if (name) action({ action: "name", name }, t("Renommé"));
           },
         },
         {
@@ -225,7 +225,7 @@ pages.utilisateurs = async () => {
       if (superAdmin)
         choices.push({
           text: item.rank === "super" ? t("Passer admin") : t("Nommer super admin"),
-          f: () => action({ action: "rang", rank: item.rank === "super" ? "admin" : "super" }, t("Rang changé")),
+          f: () => action({ action: "rank", rank: item.rank === "super" ? "admin" : "super" }, t("Rang changé")),
         });
 
       choices.push({
@@ -240,7 +240,7 @@ pages.utilisateurs = async () => {
               danger: true,
             })
           )
-            action({ action: "supprimer" }, t("Compte retiré"));
+            action({ action: "delete" }, t("Compte retiré"));
         },
       });
       const entry = await chooseFromMenu(`${item.name} · ${ROLE_NAMES[item.rank]}`, choices);

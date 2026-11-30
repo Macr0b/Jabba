@@ -157,7 +157,7 @@ function locationPickerHtml(list, path, link) {
   return t`<nav class="emplacements" aria-label="Emplacement">${list
     .map((item) => {
       const selected = active ? active === item : item.path === "/";
-      const icon = item.type === "disque" ? "ic-disque" : item.type === "racine" ? "ic-maison" : "ic-dossier";
+      const icon = item.type === "disk" ? "ic-disque" : item.type === "root" ? "ic-maison" : "ic-dossier";
       return `<a class="puce-emplacement${selected ? " actif" : ""}" href="${link(item.path)}"${selected ? ' aria-current="true"' : ""}><span class="${icon}" aria-hidden="true"></span>${escapeHtml(item.name)}</a>`;
     })
     .join("")}</nav>`;
@@ -249,7 +249,7 @@ pages.fichiers = async (params) => {
   const parts = path.split("/").filter(Boolean);
   const link = (item) => "#/fichiers?chemin=" + encodeURIComponent(item);
   const thread = [
-    `<a href="${link("/")}"${data.source === "disque" ? "" : ' data-chemin="/"'}>${data.source === "disque" ? t("Serveur") : t("Nextcloud")}</a>`,
+    `<a href="${link("/")}"${data.source === "disk" ? "" : ' data-chemin="/"'}>${data.source === "disk" ? t("Serveur") : t("Nextcloud")}</a>`,
   ]
     .concat(
       parts.map((value, index) =>
@@ -270,7 +270,7 @@ pages.fichiers = async (params) => {
   content.innerHTML = t`
     <div class="entete">
       <div><h1>${escapeHtml(title)}${data.writable ? "" : t('<span class="lecture-seule">Lecture seule</span>')}</h1>
-        <p class="sous-titre">${data.source === "disque" ? t("Disque du serveur (Nextcloud désactivé)") : t("Ton Nextcloud · synchronisé avec l'iPhone et le Finder")}</p></div>
+        <p class="sous-titre">${data.source === "disk" ? t("Disque du serveur (Nextcloud désactivé)") : t("Ton Nextcloud · synchronisé avec l'iPhone et le Finder")}</p></div>
       <div class="actions">
         ${path !== "/" ? `<button class="btn" id="etoile" aria-pressed="${data.favorite}">${data.favorite ? t("★ Favori") : t("☆ Favori")}</button>` : ""}
         <a class="btn" href="#/corbeille">Corbeille</a>
@@ -280,7 +280,7 @@ pages.fichiers = async (params) => {
     </div>
     ${searchBarHtml()}
     ${locationPickerHtml(locations, path, link)}
-    <div class="ligne-nav">${navigationBarHtml(path, link, data.source === "disque" ? t("Serveur") : t("Nextcloud"))}
+    <div class="ligne-nav">${navigationBarHtml(path, link, data.source === "disk" ? t("Serveur") : t("Nextcloud"))}
     <nav class="fil" aria-label="Emplacement">${thread}</nav></div>
     <div class="outils-liste">
       <label class="choix-tri"><span>Trier par</span>

@@ -93,10 +93,10 @@ function renderBar() {
   const writable = current.context.folder.writable && selectedEntries().every((entry) => entry.writable);
   const everything = allSelected();
   bar.innerHTML = t`<strong>${count} sélectionné${count > 1 ? "s" : ""}</strong>
-    ${everything ? t('<button class="btn btn-petit" type="button" data-action="aucun">Tout désélectionner</button>') : t('<button class="btn btn-petit" type="button" data-action="tout">Tout sélectionner</button>')}
-    <button class="btn btn-petit" type="button" data-action="telecharger">Télécharger</button>
-    ${writable ? t('<button class="btn btn-petit" type="button" data-action="deplacer">Déplacer</button><button class="btn btn-petit btn-danger" type="button" data-action="corbeille">Corbeille</button>') : ""}
-    ${everything ? "" : t('<button class="btn btn-petit" type="button" data-action="aucun" aria-label="Tout désélectionner">✕</button>')}`;
+    ${everything ? t('<button class="btn btn-petit" type="button" data-action="select-none">Tout désélectionner</button>') : t('<button class="btn btn-petit" type="button" data-action="select-all">Tout sélectionner</button>')}
+    <button class="btn btn-petit" type="button" data-action="download">Télécharger</button>
+    ${writable ? t('<button class="btn btn-petit" type="button" data-action="move">Déplacer</button><button class="btn btn-petit btn-danger" type="button" data-action="trash">Corbeille</button>') : ""}
+    ${everything ? "" : t('<button class="btn btn-petit" type="button" data-action="select-none" aria-label="Tout désélectionner">✕</button>')}`;
   bar.querySelectorAll("[data-action]").forEach((button) => {
     button.onclick = () => runOnSelection(button.dataset.action);
   });
@@ -105,10 +105,10 @@ function renderBar() {
 function runOnSelection(action) {
   const entries = selectedEntries();
   const after = current.context.after;
-  if (action === "telecharger") downloadEntries(entries);
-  else if (action === "deplacer") moveEntries(entries, after);
-  else if (action === "corbeille") deleteEntries(entries, after);
-  else if (action === "tout") selectAll();
+  if (action === "download") downloadEntries(entries);
+  else if (action === "move") moveEntries(entries, after);
+  else if (action === "trash") deleteEntries(entries, after);
+  else if (action === "select-all") selectAll();
   else {
     current.selected.clear();
     refresh();

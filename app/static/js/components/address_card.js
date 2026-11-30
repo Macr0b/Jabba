@@ -24,7 +24,7 @@ export function addressCardHtml() {
 function toolLineHtml(tool) {
   const shown = tool.address
     ? `<a href="${escapeHtml(tool.address)}" target="_blank" rel="noopener">${escapeHtml(tool.address.replace("https://", ""))}</a>`
-    : tool.state === "en cours"
+    : tool.state === "running"
       ? `<span class="pastille p-gris">${escapeHtml(t("En cours…"))}</span>`
       : tool.state
         ? `<span class="note alerte-memoire">${escapeHtml(tool.state)}</span>`
@@ -33,7 +33,7 @@ function toolLineHtml(tool) {
 }
 
 function detailHtml(status) {
-  const missing = status.tools.filter((tool) => !tool.address && tool.state !== "en cours");
+  const missing = status.tools.filter((tool) => !tool.address && tool.state !== "running");
   const list = status.tools.length
     ? `<ul class="liste-adresses">${status.tools.map(toolLineHtml).join("")}</ul>`
     : t`<p class="note">Aucun outil avec un compte n'est allumé pour l'instant.</p>`;
@@ -66,7 +66,7 @@ export function bindAddresses(whenDone, whenNeeded) {
     detail.innerHTML = detailHtml(status);
     clearTimeout(timer);
     // Pendant la création, la carte se met à jour toute seule.
-    const busy = status.tools.some((tool) => tool.state === "en cours");
+    const busy = status.tools.some((tool) => tool.state === "running");
     if (busy) timer = setTimeout(load, 4000);
     if (wasBusy && !busy && whenDone) return whenDone();
     wasBusy = busy;

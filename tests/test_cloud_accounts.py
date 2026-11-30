@@ -127,9 +127,9 @@ def test_sizes():
 
 def test_account_states(occ):
     c = {x["id"]: x for x in nextcloud_accounts.accounts(occ)}
-    assert c["bob"]["state"] == "attente"  # inscrit, en attente de validation
-    assert c["carole"]["state"] == "suspendu"  # désactivé par un admin
-    assert c["alice"]["state"] == "actif" and c["rob"]["admin"]
+    assert c["bob"]["state"] == "pending"  # inscrit, en attente de validation
+    assert c["carole"]["state"] == "suspended"  # désactivé par un admin
+    assert c["alice"]["state"] == "active" and c["rob"]["admin"]
     assert [x["id"] for x in nextcloud_accounts.accounts(occ)][0] == "bob"  # les demandes d'abord
 
 
@@ -207,12 +207,12 @@ def test_protected_groups(occ):
 
 
 def test_folder_modes():
-    assert nextcloud_accounts.MODES["lecture"][0] == ["read"]
-    assert "delete" not in nextcloud_accounts.MODES["depot"][0] and "share" not in nextcloud_accounts.MODES["depot"][0]
+    assert nextcloud_accounts.MODES["read"][0] == ["read"]
+    assert "delete" not in nextcloud_accounts.MODES["drop"][0] and "share" not in nextcloud_accounts.MODES["drop"][0]
     assert (
-        nextcloud_accounts.MODES_BY_PERMISSIONS[1] == "lecture"
-        and nextcloud_accounts.MODES_BY_PERMISSIONS[7] == "depot"
-        and nextcloud_accounts.MODES_BY_PERMISSIONS[31] == "complet"
+        nextcloud_accounts.MODES_BY_PERMISSIONS[1] == "read"
+        and nextcloud_accounts.MODES_BY_PERMISSIONS[7] == "drop"
+        and nextcloud_accounts.MODES_BY_PERMISSIONS[31] == "full"
     )
 
 

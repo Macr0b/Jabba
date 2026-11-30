@@ -25,10 +25,10 @@ def start_task(title, action, args, who=None, tool=None, input_text=None, then=N
     TASKS[task_id] = {
         "id": task_id,
         "title": title,
-        "state": "en cours",
+        "state": "running",
         "start": time.time(),
         "log": "",
-        "outil": tool,
+        "tool": tool,
     }
 
     def travail():
@@ -41,14 +41,12 @@ def start_task(title, action, args, who=None, tool=None, input_text=None, then=N
             TASKS[task_id]["log"] = (output + error_output)[-4000:]
             if code == 0 and then:
                 TASKS[task_id]["log"] += "\n" + (then(output) or "")
-            TASKS[task_id]["state"] = "terminé" if code == 0 else "erreur"
+            TASKS[task_id]["state"] = "done" if code == 0 else "error"
         except Exception as error:  # noqa: BLE001
             TASKS[task_id]["log"] = str(error)
-            TASKS[task_id]["state"] = "erreur"
+            TASKS[task_id]["state"] = "error"
         TASKS[task_id]["end"] = time.time()
-        activity_log.record(
-            "outil", title + (" : terminé" if TASKS[task_id]["state"] == "terminé" else " : erreur"), who
-        )
+        activity_log.record("tool", title + (" : terminé" if TASKS[task_id]["state"] == "done" else " : erreur"), who)
 
     threading.Thread(target=travail, daemon=True).start()
     return TASKS[task_id]

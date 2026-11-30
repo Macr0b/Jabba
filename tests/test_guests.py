@@ -28,7 +28,7 @@ def etat(tmp_path, monkeypatch):
             active=True,
             code="1234",
             server="serveur-test",
-            folders=[{"id": "p", "name": "Partage", "path": str(share), "mode": "depot"}],
+            folders=[{"id": "p", "name": "Partage", "path": str(share), "mode": "drop"}],
         )
     )
     return f, share
@@ -110,7 +110,7 @@ def test_door_log_cannot_pass_itself_off_as_the_app(tmp_path, monkeypatch):
     )
     events = activity_log.read()
     fake = [e for e in events if e["text"].startswith("Faux")][0]
-    assert fake["family"] == "invite" and "who" not in fake
+    assert fake["family"] == "guest" and "who" not in fake
     assert events[0]["text"] == "vrai événement"
 
 

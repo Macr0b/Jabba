@@ -43,7 +43,7 @@ def who_am_i(request: Request):
         "version": VERSION,
         "server": server,
         "password_reset": accounts.pending_reset(request.state.user),
-        "mode": "admin" if session and not session.get("temporary") else "invite",
+        "mode": "admin" if session and not session.get("temporary") else "guest",
         "admin": {
             "username": session["username"],
             "rank": session["rank"],
@@ -67,7 +67,7 @@ def home_state():
     problems = [
         tool["name"]
         for tool in tools_list
-        if tool["state"] in ("arrêté", "en panne", "partiel") and tool["id"] != "jabba-app"
+        if tool["state"] in ("stopped", "down", "partial") and tool["id"] != "jabba-app"
     ]
     return {
         "cpu": measurements.cpu_percent(),
@@ -78,7 +78,7 @@ def home_state():
         "duration": measurements.uptime(),
         "restart_required": code == 0,
         "auto_restart": restart_policy.current_mode()["mode"] == "auto" if code == 0 else None,
-        "active_tools": sum(1 for tool in tools_list if tool["state"] == "actif"),
+        "active_tools": sum(1 for tool in tools_list if tool["state"] == "active"),
         "tools_total": len(tools_list),
         "issues": problems,
     }
@@ -148,7 +148,7 @@ async def set_restart_policy(request: Request):
         if code != 0:
             raise HTTPException(500, error_output.strip()[-200:] or "Échec du réglage.")
     activity_log.record(
-        "systeme",
+        "system",
         "Redémarrage après une mise à jour : " + ("automatique à 4 h" if mode == "auto" else "à la main"),
         request.state.nom,
     )
@@ -160,7 +160,7 @@ def reboot_server(request: Request):
     guard.require_admin(request, strong=True)
     if config.DEMO:
         return {"ok": True}
-    activity_log.record("systeme", "Redémarrage du serveur demandé", request.state.nom)
+    activity_log.record("system", "Redémarrage du serveur demandé", request.state.nom)
     # « redemarrer » (posé par le script d'installation) note le redémarrage au journal du serveur.
     commands.run_action("restart_server")
     return {"ok": True}

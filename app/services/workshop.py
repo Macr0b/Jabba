@@ -26,7 +26,7 @@ from services import json_files, notifications
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "atelier.json")
-ENTRY_TYPES = ("intervention", "panne", "entretien", "reglage", "note")
+ENTRY_TYPES = ("intervention", "breakdown", "maintenance", "adjustment", "note")
 TEXT_LIMITS = {
     "name": 80,
     "model": 120,
@@ -255,7 +255,7 @@ def add_reminder(machine_id, fields):
         "title": _text(fields.get("title"), "title", required=True),
         "every_days": days,
         "last": _date(fields.get("last")),
-        "alerte": None,
+        "alerted": None,
     }
     with _lock:
         state = _read()
@@ -272,9 +272,9 @@ def reminder_done(reminder_id, who=None, today=None):
         state = _read()
         reminder = _find(state["reminders"], reminder_id, "rappel")
         reminder["last"] = today
-        reminder["alerte"] = None
+        reminder["alerted"] = None
         _write(state)
-    add_entry(reminder["machine"], {"type": "entretien", "title": reminder["title"], "date": today}, who)
+    add_entry(reminder["machine"], {"type": "maintenance", "title": reminder["title"], "date": today}, who)
     return reminder
 
 
@@ -297,17 +297,17 @@ def watch_reminders(today=None):
         sent = []
         for reminder in state["reminders"]:
             due = next_due(reminder)
-            if due <= today and reminder.get("alerte") != due:
-                reminder["alerte"] = due
+            if due <= today and reminder.get("alerted") != due:
+                reminder["alerted"] = due
                 sent.append(reminder)
         if sent:
             _write(state)
     for reminder in sent:
         notifications.send(
-            "atelier",
+            "workshop",
             f"Entretien à faire : {names.get(reminder['machine'], '?')}",
             reminder["title"],
             f"/#/atelier?machine={reminder['machine']}",
-            family="atelier",
+            family="workshop",
         )
     return sent

@@ -11,7 +11,7 @@ Sommaire
 - trim_state() / enable_trim()        : le TRIM du SSD.
 - spinning_ext4_mounts(lsblk_json)    : les disques à plateaux en ext4, montés (ceux qu'on peut mesurer).
 - parse_score(output)                 : le score d'e4defrag (0 à 100).
-- level(score)                        : « faible », « moyenne », « forte ».
+- level(score)                        : low, medium, high (faible, moyenne, forte).
 - measure_all() / defragment(path)    : mesure et défragmentation (longues : lancées à part).
 - summary()                           : pour la carte Santé des disques.
 - watch_fragmentation()               : une mesure par mois, par la surveillance.
@@ -119,10 +119,10 @@ def parse_score(output):
 
 def level(score):
     if score is None:
-        return "inconnue"
+        return "unknown"
     if score >= NEEDS_DEFRAG:
-        return "forte"
-    return "moyenne" if score >= LITTLE else "faible"
+        return "high"
+    return "medium" if score >= LITTLE else "low"
 
 
 def measure_all(now=None):
@@ -137,11 +137,11 @@ def measure_all(now=None):
         before = (previous.get(disk["path"]) or {}).get("score")
         if score is not None and score >= NEEDS_DEFRAG and (before is None or before < NEEDS_DEFRAG):
             notifications.send(
-                "sante_disques",
+                "disk_health",
                 f"{disk['name']} est fragmenté",
                 f"Score {score}. Disques → Santé des disques → Défragmenter (à lancer quand le disque sert peu).",
                 "/#/disques",
-                family="disque",
+                family="disk",
             )
     state = {"disks": current, "read": int(now)}
     _write(state)
@@ -150,7 +150,7 @@ def measure_all(now=None):
 
 def defragment(path, by=""):
     code, _, error_output = commands.run_action("defragment", path=path)
-    activity_log.record("disque", f"Défragmentation de {path} " + ("terminée" if code == 0 else "échouée"), by)
+    activity_log.record("disk", f"Défragmentation de {path} " + ("terminée" if code == 0 else "échouée"), by)
     measure_all()
     return code == 0
 

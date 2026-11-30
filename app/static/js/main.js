@@ -46,9 +46,9 @@ decorateNavigation();
         rank: state.me.admin.rank,
         compte_serveur: state.me.admin.username === state.serverAccount,
       };
-    document.body.classList.toggle("mode-invite", state.me.mode === "invite");
+    document.body.classList.toggle("mode-invite", state.me.mode === "guest");
     $("#qui").innerHTML =
-      state.me.mode === "invite"
+      state.me.mode === "guest"
         ? t`Mode invité · v${escapeHtml(state.me.version)}`
         : t`${escapeHtml(state.me.admin.username)} · ${state.me.admin.rank === "super" ? t("super admin") : "admin"}<br>v${escapeHtml(state.me.version)} · <a href="#" id="sortir">Se déconnecter</a>`;
     const logoutLink = $("#sortir");
@@ -59,7 +59,7 @@ decorateNavigation();
       };
     // QR code invité : http://<serveur>/?c=1234 → on entre tout seul, puis on retire le code de l'adresse.
     const code = new URLSearchParams(location.search).get("c");
-    if (code && state.me.mode === "invite") {
+    if (code && state.me.mode === "guest") {
       history.replaceState(null, "", location.pathname + "#/invite");
       try {
         await api("/api/guest/enter", { method: "POST", json: { code } });

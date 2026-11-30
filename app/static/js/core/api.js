@@ -52,7 +52,7 @@ export async function api(path, options = {}, secondAttempt = false) {
   }
   if (result.status === 401 && body && body.detail && body.detail.admin && !secondAttempt) {
     const data = body.detail;
-    const ok = data.changer
+    const ok = data.must_change
       ? await chooseMyPassword(true)
       : data.confirmer
         ? await confirmPassword()
@@ -82,12 +82,12 @@ export function formBody({ title, text = "", fields, confirmLabel = t("Valider")
         )
         .join("")}
       ${secondary ? `<button class="lien" value="secondary" type="submit">${escapeHtml(secondary)}</button>` : ""}
-      <div class="actions"><button class="btn" value="non" type="submit" formnovalidate>Annuler</button>
-      <button class="btn btn-p" value="oui" type="submit">${escapeHtml(confirmLabel)}</button></div>`;
+      <div class="actions"><button class="btn" value="no" type="submit" formnovalidate>Annuler</button>
+      <button class="btn btn-p" value="yes" type="submit">${escapeHtml(confirmLabel)}</button></div>`;
     dialogElement.onclose = () => {
       dialogForm.onkeydown = null;
       if (dialogElement.returnValue === "secondary") return resolve("secondary");
-      if (dialogElement.returnValue !== "oui") return resolve(null);
+      if (dialogElement.returnValue !== "yes") return resolve(null);
       const value = {};
       fields.forEach((item) => (value[item.name] = dialogForm.elements.namedItem(item.name).value));
       resolve(value);
@@ -96,7 +96,7 @@ export function formBody({ title, text = "", fields, confirmLabel = t("Valider")
     dialogForm.onkeydown = (event) => {
       if (event.key === "Enter" && !event.isComposing && event.target.tagName === "INPUT") {
         event.preventDefault();
-        dialogElement.close("oui");
+        dialogElement.close("yes");
       }
     };
     dialogElement.returnValue = "";

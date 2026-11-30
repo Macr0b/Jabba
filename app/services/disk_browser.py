@@ -98,7 +98,7 @@ def list_folder(path, disks, read_only):
                 _give_to_server_user(real_path)
             if os.path.isdir(real_path):
                 entries.append(_entry("/" + name, real_path, name not in read_only, name in disks))
-        return {"path": "/", "items": entries, "writable": False, "nextcloud_link": None, "source": "disque"}
+        return {"path": "/", "items": entries, "writable": False, "nextcloud_link": None, "source": "disk"}
     real_path, writable = resolve(path, disks, read_only)
     if not os.path.isdir(real_path):
         raise Refusal(404, "Dossier introuvable")
@@ -111,7 +111,7 @@ def list_folder(path, disks, read_only):
         except OSError:
             continue
     entries.sort(key=lambda entry: (not entry["folder"], entry["name"].lower()))
-    return {"path": path, "items": entries, "writable": writable, "nextcloud_link": None, "source": "disque"}
+    return {"path": path, "items": entries, "writable": writable, "nextcloud_link": None, "source": "disk"}
 
 
 def _give_to_server_user(path):
@@ -221,7 +221,7 @@ def list_trash():
                 "deleted": metadata["t"],
                 "folder": os.path.isdir(real_path),
                 "size": metadata.get("size"),
-                "source": "disque",
+                "source": "disk",
             }
         )
     return result

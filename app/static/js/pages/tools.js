@@ -25,7 +25,7 @@ pages.outils = async () => {
   const [tools, versions, savedOrder, favorites] = await Promise.all([
     api("/api/tools"),
     api("/api/tools-versions").catch(() => ({ tools: {}, read: 0 })),
-    loadArrangement("etabli"),
+    loadArrangement("workbench"),
     api("/api/tools-favorites").catch(() => ({ tools: [] })),
   ]);
   // Un outil sans adresse à lui est publié sur Tailscale au même nom que Jabba, sur son propre port.
@@ -61,7 +61,7 @@ pages.outils = async () => {
   bindToolMenus(content, tools, versions, reloadPage);
   const grid = $("#grille-etabli");
   applyArrangement(grid, savedOrder, { pausedLast: true }); // en pause : après ceux qui tournent
-  bindOrdering($("#ranger-etabli"), [{ grid, screen: "etabli" }]);
+  bindOrdering($("#ranger-etabli"), [{ grid, screen: "workbench" }]);
   const extras = mine.some((item) => item.id === "antivirus") ? {} : { antivirus: antivirusOfferHtml() };
   bindCatalog({ grid, offers: $("#ajouter-outils"), extras }, reloadPage, (catalogTools) => {
     bindToolMenus(content, catalogTools, versions, reloadPage);
@@ -107,7 +107,7 @@ pages.outils = async () => {
 
 /** Le curseur : en pause (après confirmation) ou de nouveau en marche. */
 async function toggleTool(item) {
-  const resume = item.state === "arrêté";
+  const resume = item.state === "stopped";
   if (
     !resume &&
     !(await confirmAction({

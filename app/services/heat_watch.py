@@ -16,7 +16,7 @@ from services import measurements, notifications
 HOT = 85
 COOL = 75
 LASTING = 10 * 60
-STATE = {"since": None, "alerte": False}
+STATE = {"since": None, "alert": False}
 
 
 def watch(now=None, degrees=None):
@@ -27,8 +27,8 @@ def watch(now=None, degrees=None):
     if degrees >= HOT:
         if STATE["since"] is None:
             STATE["since"] = now
-        if not STATE["alerte"] and now - STATE["since"] >= LASTING:
-            STATE["alerte"] = True
+        if not STATE["alert"] and now - STATE["since"] >= LASTING:
+            STATE["alert"] = True
             notifications.send(
                 "temperature",
                 f"Le serveur chauffe : {round(degrees)} °C",
@@ -41,8 +41,8 @@ def watch(now=None, degrees=None):
         return None
     if degrees < COOL:
         STATE["since"] = None
-        if STATE["alerte"]:
-            STATE["alerte"] = False
+        if STATE["alert"]:
+            STATE["alert"] = False
             notifications.send(
                 "temperature",
                 f"Le serveur a refroidi : {round(degrees)} °C",

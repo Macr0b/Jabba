@@ -28,8 +28,8 @@ STATE_FILE = os.path.join(DATA_DIR, "sante-disques.json")
 CHECK_EVERY_SECONDS = 24 * 3600
 HOT_CELSIUS = 55
 WORN_PERCENT = 90
-RANK = {"bon": 0, "inconnu": 0, "a_surveiller": 1, "critique": 2}
-LABELS = {"bon": "En bonne santé", "a_surveiller": "À surveiller", "critique": "Critique", "inconnu": "Pas lu"}
+RANK = {"good": 0, "unknown": 0, "watch": 1, "critical": 2}
+LABELS = {"good": "En bonne santé", "watch": "À surveiller", "critical": "Critique", "unknown": "Pas lu"}
 
 # Attributs SMART des disques SATA qui comptent vraiment (identifiant → nom en clair).
 ATA_ATTRIBUTES = {
@@ -66,7 +66,7 @@ def _ata_counts(report):
 def assess(report):
     """(état, raisons en clair, détails : température, heures, usure)."""
     reasons = []
-    level = "bon"
+    level = "good"
 
     def worse(new_level, reason):
         nonlocal level
@@ -76,25 +76,25 @@ def assess(report):
 
     status = report.get("smart_status") or {}
     if status.get("passed") is False:
-        worse("critique", "Le disque annonce lui-même une panne prochaine")
+        worse("critical", "Le disque annonce lui-même une panne prochaine")
     counts = _ata_counts(report)
     for attribute_id, count in counts.items():
         if not count:
             continue
         name = ATA_ATTRIBUTES[attribute_id]
         serious = attribute_id in (197, 198) or count >= 50
-        worse("critique" if serious else "a_surveiller", f"{count} {name}")
+        worse("critical" if serious else "watch", f"{count} {name}")
     nvme = report.get("nvme_smart_health_information_log") or {}
     if nvme.get("critical_warning"):
-        worse("critique", "Alerte critique du disque NVMe")
+        worse("critical", "Alerte critique du disque NVMe")
     if nvme.get("media_errors"):
-        worse("a_surveiller", f"{nvme['media_errors']} erreurs de lecture")
+        worse("watch", f"{nvme['media_errors']} erreurs de lecture")
     used = nvme.get("percentage_used")
     if used is not None and used >= WORN_PERCENT:
-        worse("a_surveiller", f"Usé à {used} %")
+        worse("watch", f"Usé à {used} %")
     temperature = (report.get("temperature") or {}).get("current")
     if temperature is not None and temperature >= HOT_CELSIUS:
-        worse("a_surveiller", f"Chaud : {temperature} °C")
+        worse("watch", f"Chaud : {temperature} °C")
     details = {
         "temperature": temperature,
         "hours": (report.get("power_on_time") or {}).get("hours"),
@@ -144,7 +144,7 @@ def _smart_report(path, usb):
 DEMO_DISKS = {
     "demo-ssd": {
         "name": "Disque système",
-        "state": "bon",
+        "state": "good",
         "reasons": [],
         "temperature": 36,
         "hours": 9120,
@@ -153,7 +153,7 @@ DEMO_DISKS = {
     },
     "demo-r2": {
         "name": "R2-D2",
-        "state": "a_surveiller",
+        "state": "watch",
         "reasons": ["3 secteurs remplacés"],
         "temperature": 41,
         "hours": 21300,
@@ -181,28 +181,28 @@ def check_all(now=None):
             current[key] = (
                 {**old, "name": name, "asleep": True}
                 if old
-                else {"name": name, "state": "inconnu", "reasons": [], "read": None}
+                else {"name": name, "state": "unknown", "reasons": [], "read": None}
             )
             continue
         level, reasons, details = assess(report)
         current[key] = {"name": name, "state": level, "reasons": reasons, "read": int(now), **details}
         before = previous.get(key, {})
-        got_worse = RANK[level] > RANK.get(before.get("state", "bon"), 0)
+        got_worse = RANK[level] > RANK.get(before.get("state", "good"), 0)
         counts_grew = (
             any(
                 value > int((before.get("counters") or {}).get(attribute_id, 0))
                 for attribute_id, value in details["counters"].items()
             )
-            and level != "bon"
+            and level != "good"
         )
         if got_worse or (counts_grew and before):
             notifications.send(
-                "sante_disques",
+                "disk_health",
                 f"Disque {LABELS[level].lower()} : {name}"
                 + (f" ({device['model'].strip()})" if device.get("model") else ""),
                 " · ".join(reasons) + ". Vérifie que la sauvegarde est à jour.",
                 "/#/disques",
-                family="disque",
+                family="disk",
             )
     state = {"disks": current, "read": int(now)}
     _write_state(state)

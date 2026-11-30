@@ -1,9 +1,12 @@
-"""Données d'avant la 0.17 : les clés françaises des fichiers JSON passent en anglais.
+"""Données d'avant la 0.17 et la 0.18 : les clés (0.17) puis certaines valeurs (0.18) des fichiers JSON passent en anglais.
 
 Sommaire
 - RENAMED_KEYS             : ancien nom de clé → nouveau nom.
 - KEYED_BY_NAME            : fichiers dont les clés du premier niveau sont des noms (comptes, écrans…).
 - NAMES_INSIDE             : clés dont le contenu est rangé par noms de choix (types d'alertes, sources).
+- RENAMED_VALUES           : par clé, les anciennes valeurs (familles, états, modes…) → les nouvelles (0.18).
+- RENAMED_NAMES            : par clé de NAMES_INSIDE ou fichier de KEYED_BY_NAME, les noms de choix renommés.
+  interne : _value
 - convert(value, top_names): la donnée avec ses clés renommées.
 - convert_file(path, copy_dir): convertit un fichier (.json ou .jsonl), copie de l'original avant.
   interne : _read, _text
@@ -19,8 +22,8 @@ import os
 import shutil
 import sys
 
-COPY_FOLDER = "copie-avant-0.17"
-SKIPPED_FOLDERS = {COPY_FOLDER, "vignettes"}
+COPY_FOLDER = "copie-avant-0.18"  # la copie d'avant chaque conversion (0.17 : clés, 0.18 : valeurs)
+SKIPPED_FOLDERS = {"copie-avant-0.17", COPY_FOLDER, "vignettes"}
 KEYED_BY_NAME = {
     "rangement.json",
     "double-verification.json",
@@ -30,6 +33,7 @@ KEYED_BY_NAME = {
 }
 NAMES_INSIDE = {"types", "sources"}
 RENAMED_KEYS = {
+    "alerte": "alerted",  # rappels d'atelier (0.18)
     "a_jour": "up_to_date",
     "abonne": "subscribed",
     "abonnement": "subscription",
@@ -352,19 +356,120 @@ RENAMED_KEYS = {
     "vus": "seen_items",
 }
 
+# ---------------------------------------------------------------- valeurs (0.18)
+FAMILIES = {
+    "outil": "tool",
+    "disque": "disk",
+    "courant": "power",
+    "fichier": "file",
+    "appli": "app",
+    "alerte": "alert",
+    "systeme": "system",
+    "invite": "guest",
+    "sauvegardes": "backups",
+    "nuage": "cloud",
+    "securite": "security",
+    "atelier": "workshop",
+    "comptes": "accounts",
+}
+# États gardés : santé des disques (sante-disques.json), analyses antivirus (antivirus.json).
+STATES = {
+    "bon": "good",
+    "a_surveiller": "watch",
+    "critique": "critical",
+    "inconnu": "unknown",
+    "en_cours": "running",
+    "en cours": "running",
+    "fini": "done",
+    "terminé": "done",
+    "erreur": "error",
+    "actif": "active",
+    "suspendu": "suspended",
+    "attente": "pending",
+    "pret": "ready",
+}
+MODES = {"lecture": "read", "depot": "drop", "complet": "full", "ecriture": "write"}  # dossiers d'invités, partages
+# Étapes des scripts de sauvegarde et de déménagement (sauvegarde-etat.json, demenagement-etat.json).
+STEPS = {
+    "disque": "disk",
+    "base": "database",
+    "copie": "copy",
+    "menage": "cleanup",
+    "fini": "done",
+    "place": "space",
+    "arret": "stop",
+    "outils": "tools",
+    "fichiers": "files",
+}
+RENAMED_VALUES = {
+    "family": FAMILIES,
+    "state": STATES,
+    "mode": MODES,
+    "step": STEPS,
+    "type": {"panne": "breakdown", "entretien": "maintenance", "reglage": "adjustment"},  # journal d'atelier
+}
+RENAMED_NAMES = {
+    "types": {  # types d'alertes (notifs.json)
+        "courant": "power",
+        "disque_plein": "disk_full",
+        "outil_panne": "tool_down",
+        "sante_disques": "disk_health",
+        "nouveau_disque": "new_disk",
+        "mises_a_jour": "updates",
+        "securite": "security",
+        "sauvegardes": "backups",
+        "comptes": "accounts",
+        "atelier": "workshop",
+    },
+    "sources": {"fichiers": "files", "outils": "tools", "systeme": "system"},  # sauvegardes.json
+    "rangement.json": {
+        "etabli": "workbench",
+        "accueil-mesures": "home-measures",
+        "accueil-tuiles": "home-tiles",
+        "favoris": "favorites",
+    },
+}
 
-def convert(value, top_names=False):
-    """Renomme les clés connues, à toute profondeur. Si l'ancienne et la nouvelle sont là, la nouvelle gagne."""
+
+def _value(key, item):
+    """La valeur (ou la liste de valeurs) d'une clé de RENAMED_VALUES, renommée."""
+    names = RENAMED_VALUES[key]
+    if isinstance(item, str):
+        return names.get(item, item)
+    if isinstance(item, list):
+        return [names.get(entry, entry) if isinstance(entry, str) else convert(entry) for entry in item]
+    return convert(item)
+
+
+def _names(names, value):
+    """Un objet rangé par noms de choix : ses noms renommés, le contenu gardé tel quel."""
+    if not isinstance(value, dict):
+        return value
+    return {names.get(key, key): item for key, item in value.items() if not (key in names and names[key] in value)}
+
+
+def convert(value, top_names=None):
+    """Renomme les clés connues, à toute profondeur. Si l'ancienne et la nouvelle sont là, la nouvelle gagne.
+
+    `top_names` : None, ou la table des noms du premier niveau (fichiers de KEYED_BY_NAME).
+    """
     if isinstance(value, list):
         return [convert(item) for item in value]
     if not isinstance(value, dict):
         return value
+    if top_names is not None:
+        return {key: convert(item) for key, item in _names(top_names, value).items()}
     result = {}
     for key, item in value.items():
-        new_key = key if top_names else RENAMED_KEYS.get(key, key)
+        new_key = RENAMED_KEYS.get(key, key)
         if new_key != key and new_key in value:
             continue
-        result[new_key] = item if new_key in NAMES_INSIDE else convert(item)
+        if new_key in NAMES_INSIDE:
+            result[new_key] = _names(RENAMED_NAMES.get(new_key, {}), item)
+        elif new_key in RENAMED_VALUES:
+            result[new_key] = _value(new_key, item)
+        else:
+            result[new_key] = convert(item)
     return result
 
 
@@ -392,7 +497,8 @@ def convert_file(path, copy_dir):
     if path.endswith(".jsonl"):
         new_data = [convert(line) for line in data]
     else:
-        new_data = convert(data, os.path.basename(path) in KEYED_BY_NAME)
+        name = os.path.basename(path)
+        new_data = convert(data, RENAMED_NAMES.get(name, {}) if name in KEYED_BY_NAME else None)
     if new_data == data:
         return False
     os.makedirs(copy_dir, exist_ok=True)

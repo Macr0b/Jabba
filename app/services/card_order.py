@@ -18,7 +18,7 @@ from services import json_files
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 ORDER_FILE = os.path.join(DATA_DIR, "rangement.json")
 OLD_FILE = os.path.join(DATA_DIR, "ordre-etabli.json")  # 0.16.3 en préparation : l'Établi seul
-SCREENS = {"etabli", "accueil-mesures", "accueil-tuiles", "favoris"}
+SCREENS = {"workbench", "home-measures", "home-tiles", "favorites"}
 MAX_CARDS = 200
 MAX_ID = 300  # une tuile d'accès rapide a pour identifiant son chemin
 _LOCK = threading.Lock()
@@ -40,7 +40,7 @@ def read(screen):
     if screen not in SCREENS:
         raise ValueError("Écran inconnu.")
     saved = json_files.load(ORDER_FILE, {}).get(screen)
-    if saved is None and screen == "etabli":
+    if saved is None and screen == "workbench":
         saved = {"order": json_files.load(OLD_FILE, {}).get("order", []), "hidden_items": []}
     saved = saved or {}
     return {"order": saved.get("order", []), "hidden_items": saved.get("hidden_items", [])}

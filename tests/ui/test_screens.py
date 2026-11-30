@@ -346,7 +346,7 @@ CLOUD_READY = {
     "default_charter": "",
     "charter_max": 1500,
     "folders": [],
-    "modes": {"lecture": {"name": "Lecture", "detail": ""}},
+    "modes": {"read": {"name": "Lecture", "detail": ""}},
     "all": "membres",
     "promised": 0,
     "space": None,
@@ -359,8 +359,8 @@ def test_shared_folders_load(page):
 
     page.route("**/api/cloud", lambda route: route.fulfill(json=CLOUD_READY))
     share = {
-        "shares": [{"id": "p1", "name": "Plans", "path": "/Plans", "group": "membres", "mode": "lecture"}],
-        "modes": {"lecture": "Lecture"},
+        "shares": [{"id": "p1", "name": "Plans", "path": "/Plans", "group": "membres", "mode": "read"}],
+        "modes": {"read": "Lecture"},
     }
     page.route("**/api/shares", lambda route: route.fulfill(body=json.dumps(share), content_type="application/json"))
     go_to(page, "nuage")

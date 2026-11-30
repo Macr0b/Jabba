@@ -33,7 +33,7 @@ async def subscribe(request: Request):
         notifications.subscribe(body.get("subscription"), contact, str(body.get("device", "")), request.state.user)
     except ValueError as error:
         raise HTTPException(400, str(error))
-    activity_log.record("alerte", "Alertes activées sur un appareil", request.state.nom)
+    activity_log.record("alert", "Alertes activées sur un appareil", request.state.nom)
     return {"ok": True}
 
 
@@ -62,7 +62,7 @@ async def set_alert_types(request: Request):
 @router.post("/api/alerts/test")
 def send_test_alert(request: Request):
     sent_count = notifications.send(
-        "essai",
+        "test",
         "Alerte d'essai",
         f"Tout marche : {measurements.server_name()} peut te prévenir.",
         "/#/systeme",

@@ -53,9 +53,9 @@ def ts(tmp_path, monkeypatch):
         if nom == "tool_address":  # le conteneur s'inscrit : la machine apparaît dans Tailscale
             fake.machines.append(
                 {
-                    "id": f"n-{args['outil']}",
-                    "hostname": args["outil"],
-                    "name": f"{args['outil']}.tail1234.ts.net",
+                    "id": f"n-{args['tool']}",
+                    "hostname": args["tool"],
+                    "name": f"{args['tool']}.tail1234.ts.net",
                     "created": "2099-01-01T00:00:00Z",
                 }
             )
@@ -114,7 +114,7 @@ def test_addresses_created_then_key_forgotten(ts):
     assert ("POST", "/device/n-paperless/key", {"keyExpiryDisabled": True}, f"Bearer {TOKEN}") in ts.calls
     # Paperless apprend sa nouvelle adresse ; Homebox n'en a pas besoin.
     settings = [a for a in ts.actions if a[0] == "address_in_tool"]
-    assert settings == [("address_in_tool", None, {"outil": "paperless", "address": "paperless.tail1234.ts.net"})]
+    assert settings == [("address_in_tool", None, {"tool": "paperless", "address": "paperless.tail1234.ts.net"})]
     assert tool_addresses.status(set())["key_ready"]  # gardée : les prochains outils auront leur adresse seuls
     assert tool_addresses.create_missing({"paperless"}, "rob") == []  # déjà là : rien à refaire
 
@@ -152,20 +152,20 @@ def test_without_key_nothing_runs(ts):
 
 
 def test_address_action_refuses_the_rest():
-    for args in ({"outil": "jabba-app"}, {"outil": "../x"}, {"outil": "changedetection"}, {}):
+    for args in ({"tool": "jabba-app"}, {"tool": "../x"}, {"tool": "changedetection"}, {}):
         with pytest.raises(actions.ActionError):
             actions.build("tool_address", args)
-    commande, _ = actions.build("tool_address", {"outil": "paperless"})
+    commande, _ = actions.build("tool_address", {"tool": "paperless"})
     assert commande[-2:] == ["paperless", "8000"]  # le port vient du catalogue, pas de la demande
     with pytest.raises(actions.ActionError):
-        actions.host_input("tool_address", {"outil": "paperless"}, TOKEN)  # jamais la clé d'accès
-    assert actions.host_input("tool_address", {"outil": "paperless"}, AUTH) == AUTH
+        actions.host_input("tool_address", {"tool": "paperless"}, TOKEN)  # jamais la clé d'accès
+    assert actions.host_input("tool_address", {"tool": "paperless"}, AUTH) == AUTH
     for adresse in ("paperless.exemple.fr", "a b.ts.net", "x;rm.ts.net", "", None):
         with pytest.raises(actions.ActionError):
-            actions.build("address_in_tool", {"outil": "paperless", "address": adresse})
+            actions.build("address_in_tool", {"tool": "paperless", "address": adresse})
     with pytest.raises(actions.ActionError):
-        actions.build("address_in_tool", {"outil": "homebox", "address": "homebox.tail1234.ts.net"})
-    commande, _ = actions.build("address_in_tool", {"outil": "paperless", "address": "paperless.tail1234.ts.net"})
+        actions.build("address_in_tool", {"tool": "homebox", "address": "homebox.tail1234.ts.net"})
+    commande, _ = actions.build("address_in_tool", {"tool": "paperless", "address": "paperless.tail1234.ts.net"})
     assert commande[-3:] == ["paperless", "PAPERLESS_URL", "paperless.tail1234.ts.net"]
 
 
@@ -232,7 +232,7 @@ def test_install_then_address_in_the_same_task(ts, monkeypatch):
     monkeypatch.setattr(tool_addresses.commands, "run_action", action)
     task = optional_tools.install("homebox", "rob")
     assert started_ones == ["install_optional_tool", "tool_address"]
-    assert task["state"] == "terminé" and "Adresse : https://homebox.tail1234.ts.net" in task["log"]
+    assert task["state"] == "done" and "Adresse : https://homebox.tail1234.ts.net" in task["log"]
 
 
 def test_address_already_there_from_an_old_install(ts, monkeypatch):
@@ -256,7 +256,7 @@ def test_script_keeps_the_container_of_another_stack(tmp_path):
         '#!/bin/sh\n[ "$1" = inspect ] && { echo adresses; exit 0; }\necho "$@" >> "$(dirname "$0")/appels"\n'
     )
     fake.chmod(0o755)
-    commande, _ = actions.build("tool_address", {"outil": "dockge"})
+    commande, _ = actions.build("tool_address", {"tool": "dockge"})
     output = subprocess.run(
         commande,
         input=AUTH,

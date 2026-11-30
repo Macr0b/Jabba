@@ -270,7 +270,7 @@ button.tri.actif {
   height: 4px;
   accent-color: var(--accent);
 }
-.envoi[data-etat="fini"] progress {
+.envoi[data-etat="done"] progress {
   accent-color: var(--vert, #3da06a);
 }
 .envoi-etat.ok {

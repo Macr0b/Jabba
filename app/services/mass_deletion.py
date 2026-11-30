@@ -34,9 +34,9 @@ def watch_mass_deletion(now=None):
         return
     STATE["last_alert"] = now
     notifications.send(
-        "securite",
+        "security",
         "Suppression massive",
         f"{count} éléments mis à la corbeille en moins d'une heure. Si ce n'est pas toi, coupe le partage ou le compte concerné : tout est encore dans la corbeille.",
         "/#/corbeille",
-        family="securite",
+        family="security",
     )

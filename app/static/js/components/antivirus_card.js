@@ -23,12 +23,12 @@ export function antivirusOfferHtml() {
 /** Les disques : cochés pour l'analyse du mois, dernière analyse, « Analyser maintenant ». */
 function disksHtml(disks) {
   if (!disks || !disks.length) return "";
-  const busy = disks.some((disk) => disk.scan && disk.scan.state === "en_cours");
+  const busy = disks.some((disk) => disk.scan && disk.scan.state === "running");
   const lastScan = (scan) => {
     if (!scan) return t("Jamais analysé");
-    if (scan.state === "en_cours")
+    if (scan.state === "running")
       return t`Analyse en cours depuis ${escapeHtml(formatWhen(new Date(scan.start * 1000).toISOString()))}`;
-    if (scan.state === "erreur") return t`L'analyse n'a pas pu démarrer : ${escapeHtml(scan.error || "")}`;
+    if (scan.state === "error") return t`L'analyse n'a pas pu démarrer : ${escapeHtml(scan.error || "")}`;
     const found = scan.threats
       ? t`${scan.threats} fichier${scan.threats > 1 ? "s" : ""} infecté${scan.threats > 1 ? "s" : ""}`
       : t("rien trouvé");

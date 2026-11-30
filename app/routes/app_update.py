@@ -74,7 +74,7 @@ def install_update(request: Request):
             409,
             "Cette appli n'a pas de clé de publication (cle_publication.pub) : impossible de vérifier une nouvelle version.",
         )
-    activity_log.record("appli", f"Mise à jour de l'appli vers {latest['version']} lancée", request.state.nom)
+    activity_log.record("app", f"Mise à jour de l'appli vers {latest['version']} lancée", request.state.nom)
     # Lancée par le serveur lui-même : elle continue pendant que l'appli redémarre.
     unit = f"jabba-maj-{int(time.time())}"
     try:
@@ -91,10 +91,10 @@ def install_update(request: Request):
 def update_progress(request: Request):
     guard.require_admin(request)
     if config.DEMO:
-        if os.environ.get("JABBA_DEMO_MAJ", "en_cours") == "en_cours":
+        if os.environ.get("JABBA_DEMO_MAJ", "running") == "running":
             seconds = int(time.time()) % 60
             return {
-                "status": "en_cours",
+                "status": "running",
                 "version": "0.7.0",
                 "since": seconds,
                 **app_update.update_progress(

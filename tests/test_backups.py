@@ -14,7 +14,7 @@ def settings(**k):
         "hour": "03:30",
         "launched": 0,
         "last_success": None,
-        "sources": {"fichiers": True, "outils": True, "systeme": True},
+        "sources": {"files": True, "tools": True, "system": True},
     }
     d.update(k)
     return d

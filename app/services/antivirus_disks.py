@@ -75,7 +75,7 @@ def set_monthly(path, enabled):
 
 def _running(state):
     return next(
-        (path for path, value in _settings(state).items() if (value.get("scan") or {}).get("state") == "en_cours"),
+        (path for path, value in _settings(state).items() if (value.get("scan") or {}).get("state") == "running"),
         None,
     )
 
@@ -96,9 +96,9 @@ def start_scan(path, now=None):
             code, _, error_output = commands.run_action("scan_disk", path=path, unit=unit)
         entry = _settings(state).setdefault(path, {})
         if code != 0:
-            entry["scan"] = {"state": "erreur", "start": int(now), "end": int(now), "error": error_output[-200:]}
+            entry["scan"] = {"state": "error", "start": int(now), "end": int(now), "error": error_output[-200:]}
         else:
-            entry["scan"] = {"state": "en_cours", "start": int(now), "unit": unit}
+            entry["scan"] = {"state": "running", "start": int(now), "unit": unit}
         antivirus.write_state(state)
         return code == 0
 
@@ -109,7 +109,7 @@ def _follow(state, now):
     if not path:
         return
     if config.DEMO:
-        _settings(state)[path]["scan"] = {"state": "fini", "start": int(now), "end": int(now), "threats": 0}
+        _settings(state)[path]["scan"] = {"state": "done", "start": int(now), "end": int(now), "threats": 0}
         return
     scan = _settings(state)[path]["scan"]
     _, active, _ = commands.run_action("task_state", unit=scan["unit"])
@@ -120,7 +120,7 @@ def _follow(state, now):
     for infected_path, threat_name in infected.items():
         if infected_path.startswith(path + "/") and os.path.exists(infected_path):
             antivirus.record_threat(state, infected_path, threat_name, f"trouvé en analysant {path}", now)
-    scan.update({"state": "fini", "end": int(now), "threats": len(infected)})
+    scan.update({"state": "done", "end": int(now), "threats": len(infected)})
     scan.pop("unit", None)
 
 

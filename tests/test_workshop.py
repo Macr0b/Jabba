@@ -29,7 +29,7 @@ def test_machine_and_log(workshop_data):
         workshop.add_machine({"name": "cnc 3X2"})  # même nom
     with pytest.raises(ValueError):
         workshop.add_machine({"name": "  "})
-    workshop.add_entry(cnc["id"], {"type": "panne", "date": "2026-11-02", "title": "Broche bloquée"}, "rob")
+    workshop.add_entry(cnc["id"], {"type": "breakdown", "date": "2026-11-02", "title": "Broche bloquée"}, "rob")
     workshop.add_entry(
         cnc["id"],
         {"type": "intervention", "date": "2026-11-10", "title": "Roulements changés", "parts": "2 × 6204"},
@@ -72,7 +72,7 @@ def test_maintenance_reminders(workshop_data):
     workshop.reminder_done(reminder["id"], "rob", today="2026-11-03")
     detail = workshop.machine(laser["id"], "2026-11-03")
     assert detail["reminders"][0]["due_date"] == "2026-12-03" and not detail["reminders"][0]["due"]
-    assert detail["log"][0]["type"] == "entretien" and detail["log"][0]["title"] == "Nettoyer la lentille"
+    assert detail["log"][0]["type"] == "maintenance" and detail["log"][0]["title"] == "Nettoyer la lentille"
     assert len(workshop.watch_reminders("2026-12-03")) == 1  # la nouvelle échéance a son alerte
 
 
@@ -101,9 +101,9 @@ def test_fix_an_entry(workshop_data):
         laser["id"], {"type": "note", "date": "2026-11-02", "title": "Lentile sale", "text": "x"}, "rob"
     )
     fixed = workshop.update_entry(
-        laser["id"], note["id"], {"title": "Lentille sale", "type": "entretien", "parts": 'Lentille 2"'}
+        laser["id"], note["id"], {"title": "Lentille sale", "type": "maintenance", "parts": 'Lentille 2"'}
     )
-    assert fixed["title"] == "Lentille sale" and fixed["type"] == "entretien" and fixed["parts"] == 'Lentille 2"'
+    assert fixed["title"] == "Lentille sale" and fixed["type"] == "maintenance" and fixed["parts"] == 'Lentille 2"'
     assert fixed["text"] == "x" and fixed["date"] == "2026-11-02"  # les champs non envoyés ne bougent pas
     assert fixed["by"] == "rob" and fixed["modified"]
     assert workshop.machine(laser["id"])["log"][0]["title"] == "Lentille sale"  # bien enregistré

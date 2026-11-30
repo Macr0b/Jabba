@@ -89,7 +89,7 @@ def who_am_i_on_wifi():
     from version import VERSION
 
     return {
-        "mode": "invite",
+        "mode": "guest",
         "server": guests.read().get("server") or socket.gethostname(),
         "version": VERSION,
         "admin": None,

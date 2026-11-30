@@ -105,7 +105,7 @@ async def enter(request: Request):
     current_state.set_cookie(
         guests.COOKIE, guests.guest_cookie(state), max_age=guests.COOKIE_LIFETIME, httponly=True, samesite="strict"
     )
-    activity_log.record("invite", f"Un invité est entré ({address})")
+    activity_log.record("guest", f"Un invité est entré ({address})")
     return current_state
 
 
@@ -164,7 +164,7 @@ def get_file(request: Request, d: str, path: str, view: int = 0):
 async def upload(request: Request, d: str, path: str = "/"):
     current_state = require_guest(request)
     folder = _shared_folder(current_state, d)
-    if folder["mode"] != "depot":
+    if folder["mode"] != "drop":
         raise HTTPException(403, "Ce dossier est en lecture seule.")
     target = _resolve(folder["path"], path)
     if not os.path.isdir(target):
@@ -205,7 +205,7 @@ async def upload(request: Request, d: str, path: str = "/"):
         uploaded.append(os.path.basename(real_path))
     if uploaded:
         activity_log.record(
-            "invite",
+            "guest",
             f"Invité : {len(uploaded)} fichier{'s' if len(uploaded) > 1 else ''} déposé{'s' if len(uploaded) > 1 else ''} dans {folder['name']}{path if path != '/' else ''}",
         )
     return {"sent": uploaded}

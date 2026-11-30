@@ -2,9 +2,9 @@
 ils sont rangés. Aucun code n'est jamais montré ici : seulement s'il existe, et quoi en faire.
 
 Trois rangements :
-  - "trousseau" : à garder dans ton gestionnaire de mots de passe (et dans ta tête pour le premier) ;
+  - "keychain"  : à garder dans ton gestionnaire de mots de passe (et dans ta tête pour le premier) ;
   - "jabba"     : gardé par Jabba (menu … → Identifiants, ou dans ses réglages) : rien à retenir ;
-  - "supprimer" : un code de passage, qui ne sert plus une fois utilisé : il peut quitter ton trousseau.
+  - "delete"    : un code de passage, qui ne sert plus une fois utilisé : il peut quitter ton trousseau.
 
 Sommaire :
   inventory(installed, identifier) : la liste, dans l'ordre d'affichage
@@ -45,19 +45,19 @@ def _tool_entries(installed):
 
 
 def _to_keep(installed, identifier):
-    """« trousseau » : ce que toi seul peux garder."""
+    """« keychain » : ce que toi seul peux garder."""
     passkey = second_factor.summary(identifier)
     codes = [
         _entry(
             "Mot de passe du serveur",
             "Entrer dans Jabba (super admin) et sur le serveur en SSH.",
-            "trousseau",
+            "keychain",
             note="Le seul à connaître par cœur.",
         ),
         _entry(
             "Code de secours de Jabba (6 mots)",
             "Choisir un nouveau mot de passe si tu oublies celui du serveur.",
-            "trousseau",
+            "keychain",
             present=server_password.recovery_code_exists(),
             note="À créer dans Réglages → Sécurité → Code de secours."
             if not server_password.recovery_code_exists()
@@ -66,7 +66,7 @@ def _to_keep(installed, identifier):
         _entry(
             "Double vérification de Jabba",
             "Le second facteur de ta connexion admin (appli de codes, clé d'accès) et ses 10 codes de secours.",
-            "trousseau",
+            "keychain",
             present=passkey["active"],
             note=f"{passkey['codes_left']} codes de secours restants." if passkey["active"] else "Pas activée.",
         ),
@@ -82,7 +82,7 @@ def _tools_to_keep(installed):
             _entry(
                 "Mot de passe Nextcloud",
                 "Tes fichiers, sur le web et dans les applis Nextcloud (avec le code de ton appli Authenticator).",
-                "trousseau",
+                "keychain",
             )
         )
     if backups.read().get("path"):
@@ -90,7 +90,7 @@ def _tools_to_keep(installed):
             _entry(
                 "Phrase de passe des sauvegardes",
                 "Relire les sauvegardes chiffrées. Sans elle, personne ne peut les relire, toi non plus.",
-                "trousseau",
+                "keychain",
                 present=bool(backups.passphrase()),
                 note="Garde-la hors du serveur : c'est elle qui te sauve s'il tombe en panne.",
             )
@@ -100,7 +100,7 @@ def _tools_to_keep(installed):
             _entry(
                 "Mot de passe Time Machine (partage Samba)",
                 "Le Mac s'en sert seul, à chaque sauvegarde.",
-                "trousseau",
+                "keychain",
                 present=bool(tool_credentials.read("time-machine")),
                 note="Ne le supprime pas du Mac. L'original est dans Jabba : carte Time Machine → … → Identifiants.",
             )
@@ -168,7 +168,7 @@ def _to_delete():
             _entry(
                 "Ancienne clé OVH (application key, secret, consumer key)",
                 "Le DNS est maintenant chez Cloudflare : Jabba l'a oubliée.",
-                "supprimer",
+                "delete",
                 note="Révoque-la aussi chez OVH : api.ovh.com/console → /me/api/application → supprime l'application.",
             )
         )
@@ -176,18 +176,18 @@ def _to_delete():
         _entry(
             "Mots de passe provisoires (3 mots et un nombre)",
             "Première connexion d'un compte admin créé dans Comptes : valables 24 h, à changer aussitôt.",
-            "supprimer",
+            "delete",
         ),
         _entry(
             "Clés d'inscription Tailscale (tskey-auth-…)",
             "Inscrire une machine une fois ; elles expirent ensuite.",
-            "supprimer",
+            "delete",
             note="Si l'une n'a pas expiré : console Tailscale → Settings → Keys → Revoke.",
         ),
         _entry(
             "Mots de passe d'outils rangés sous l'adresse du serveur (avec un :port)",
             "Les anciennes adresses des outils, que le trousseau confondait.",
-            "supprimer",
+            "delete",
             note="Note-les d'abord dans Jabba (… → Identifiants). Garde celui de Jabba.",
         ),
     ]

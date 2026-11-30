@@ -45,7 +45,7 @@ pages.invite = async (params) => {
   } else {
     content.innerHTML = t`<div class="entete"><div><h1>${escapeHtml(title)}</h1><p class="sous-titre">${data.lan ? t("Bienvenue ! Voici ce qui est partagé avec toi.") : t("Mode invité : ce que voient les invités. Connecte-toi pour tout le reste.")}</p></div></div>
       <section aria-label="Dossiers partagés"><h2 class="titre-section">Dossiers</h2>
-        <div class="tuiles">${data.folders.map((item) => `<a class="carte tuile" href="#/invite?d=${encodeURIComponent(item.id)}"><span class="ic-tuile dossier" aria-hidden="true"></span><span class="nom-tuile">${escapeHtml(item.name)}</span><span class="note">${item.mode === "depot" ? t("Lire et déposer") : t("Lecture seule")}</span></a>`).join("") || t('<p class="note">Aucun dossier partagé.</p>')}</div></section>
+        <div class="tuiles">${data.folders.map((item) => `<a class="carte tuile" href="#/invite?d=${encodeURIComponent(item.id)}"><span class="ic-tuile dossier" aria-hidden="true"></span><span class="nom-tuile">${escapeHtml(item.name)}</span><span class="note">${item.mode === "drop" ? t("Lire et déposer") : t("Lecture seule")}</span></a>`).join("") || t('<p class="note">Aucun dossier partagé.</p>')}</div></section>
       ${data.tools.length ? t`<section aria-label="Outils"><h2 class="titre-section">Outils</h2><section class="carte liste-raccourcis">${data.tools.map((item) => `<a href="${escapeHtml(item.link)}" target="_blank" rel="noopener"><span>${escapeHtml(item.name)} <span class="note">· ${escapeHtml(item.role)}</span></span><span>↗</span></a>`).join("")}</section></section>` : ""}
       ${adminFooter}`;
   }
@@ -71,7 +71,7 @@ async function showGuestFolder(folderId, path) {
       ),
     )
     .join('<span class="sep">/</span>');
-  const dropZone = data.folder.mode === "depot";
+  const dropZone = data.folder.mode === "drop";
   content.innerHTML = t`
     <div class="entete"><div><h1>${escapeHtml(parts.length ? parts[parts.length - 1] : data.folder.name)}${dropZone ? "" : t('<span class="lecture-seule">Lecture seule</span>')}</h1></div>
       ${dropZone ? t`<div class="actions"><button class="btn btn-p" id="envoyer">Déposer des fichiers</button></div>` : ""}</div>

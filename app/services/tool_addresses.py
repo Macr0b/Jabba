@@ -58,7 +58,7 @@ TARGETS = {
     },
 }
 WAIT_SECONDS = 120
-_STATE = {}  # outil -> "en cours" | message d'erreur
+_STATE = {}  # outil -> "running" | message d'erreur
 _LOCK = threading.Lock()
 
 
@@ -162,7 +162,7 @@ def _create(tool, who):
         url = f"https://{tool}.exemple.ts.net"
     else:
         key = _new_auth_key(tool)
-        code, output, error_output = commands.run_action("tool_address", input_text=key, outil=tool)
+        code, output, error_output = commands.run_action("tool_address", input_text=key, tool=tool)
         if code != 0:
             raise AddressError(error_output.strip()[-300:] or "Le conteneur d'adresse n'a pas démarré.")
         # « DEJA » : l'outil avait déjà son adresse (ancienne installation) ; on reprend sa machine.
@@ -173,25 +173,25 @@ def _create(tool, who):
 
         tool_setup.after_address(tool, url)
         if catalog.OPTIONAL_TOOLS.get(tool, {}).get("address_variable"):
-            commands.run_action("address_in_tool", outil=tool, address=url.removeprefix("https://"))
+            commands.run_action("address_in_tool", tool=tool, address=url.removeprefix("https://"))
     with _LOCK:
         saved = json_files.load(ADDRESSES_FILE, {})
         saved[tool] = url
         json_files.save(ADDRESSES_FILE, saved)
-    activity_log.record("outil", f"Adresse de {tool} : {url}", who)
+    activity_log.record("tool", f"Adresse de {tool} : {url}", who)
 
 
 def create_missing(installed, who=None):
     """Lance la création des adresses qui manquent. Renvoie la liste des outils pris en charge."""
     todo = [
-        tool for tool in sorted(set(installed) & set(TARGETS)) if not address(tool) and _STATE.get(tool) != "en cours"
+        tool for tool in sorted(set(installed) & set(TARGETS)) if not address(tool) and _STATE.get(tool) != "running"
     ]
     if not todo:
         return []
     if not _token() and not config.DEMO:
         raise AddressError("Colle d'abord une clé d'accès Tailscale.")
     for tool in todo:
-        _STATE[tool] = "en cours"
+        _STATE[tool] = "running"
 
     def work():
         for tool in todo:

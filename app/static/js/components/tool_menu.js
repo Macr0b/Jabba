@@ -24,18 +24,18 @@ export function toolMenuHtml(item) {
   const entries = [];
   if (item.id === "adguard-home" && item.installed !== false && item.state)
     entries.push({ action: "appareils", text: t("Appareils") });
-  if (item.credentials && item.state) entries.push({ action: "identifiants", text: t("Identifiants") });
+  if (item.credentials && item.state) entries.push({ action: "credentials", text: t("Identifiants") });
   if (item.id === "nextcloud" && item.state && item.link)
-    entries.push({ action: "connecter", text: t("Connecter un ordinateur ou un téléphone") });
+    entries.push({ action: "connect", text: t("Connecter un ordinateur ou un téléphone") });
   if (item.link && item.state && !item.system && item.id !== "nextcloud")
-    entries.push({ action: "installer-appli", text: t("Installer sur cet appareil") });
-  if (item.editable && item.state && item.state !== "arrêté" && !item.system)
+    entries.push({ action: "install-app", text: t("Installer sur cet appareil") });
+  if (item.editable && item.state && item.state !== "stopped" && !item.system)
     entries.push({ action: "restart", text: t("Redémarrer") });
   if (item.editable && item.state) entries.push({ action: "upgrade", text: t("Mettre à jour") });
-  entries.push({ action: "aide", text: t("Aide") }, { action: "infos", text: t("Informations") });
+  entries.push({ action: "help", text: t("Aide") }, { action: "info", text: t("Informations") });
   if (item.installable !== false && canUninstall(item.id) && item.installed !== false)
-    entries.push({ action: "desinstaller", text: t("Désinstaller"), danger: true });
-  if (item.leftover) entries.push({ action: "retirer-ancien", text: t("Désinstaller"), danger: true });
+    entries.push({ action: "uninstall", text: t("Désinstaller"), danger: true });
+  if (item.leftover) entries.push({ action: "remove-leftover", text: t("Désinstaller"), danger: true });
   return menuHtml(item.id, escapeHtml(t`Plus d'options pour ${item.name}`), entries);
 }
 
@@ -103,8 +103,8 @@ export function bindToolMenus(scope, items, versions, reload) {
   bindMenus(scope, async (action, id) => {
     const item = items.find((tool) => tool.id === id);
     if (!item) return;
-    if (action === "desinstaller") return uninstall(item, reload);
-    if (action === "retirer-ancien") return removeLeftover(item, reload);
+    if (action === "uninstall") return uninstall(item, reload);
+    if (action === "remove-leftover") return removeLeftover(item, reload);
     if (action === "restart" || action === "upgrade") return runToolAction(item, action, reload);
     const panel = scope.querySelector(`[data-panneau="${CSS.escape(id)}"]`);
     if (!panel) return;
@@ -117,29 +117,29 @@ export function bindToolMenus(scope, items, versions, reload) {
       panel.hidden = false;
       return renderAdblockDevices(panel);
     }
-    if (action === "installer-appli") {
+    if (action === "install-app") {
       panel.dataset.contenu = action;
       panel.hidden = false;
       return renderInstallAsApp(panel, item);
     }
-    if (action === "connecter") {
+    if (action === "connect") {
       panel.dataset.contenu = action;
       panel.hidden = false;
       return renderConnectDevice(panel, item);
     }
-    if (action === "identifiants") {
+    if (action === "credentials") {
       panel.dataset.contenu = action;
       panel.hidden = false;
       return renderToolLogin(panel, item);
     }
     let usage = null;
-    if (action === "infos") {
+    if (action === "info") {
       usage = await api("/api/tools-usage")
         .then((all) => all[id])
         .catch(() => null);
     }
     const known = (versions.tools || {})[id];
-    panel.innerHTML = action === "aide" ? helpHtml(id) : infoHtml(item, known && known.version, usage);
+    panel.innerHTML = action === "help" ? helpHtml(id) : infoHtml(item, known && known.version, usage);
     panel.dataset.contenu = action;
     panel.hidden = false;
   });

@@ -115,7 +115,7 @@ async def change_server_password(request: Request):
     guard._change_server_password(body.get("new", ""))
     sessions.close_account(guard.hostname())  # ses appareils devront se reconnecter avec le nouveau
     notifications.send(
-        "securite",
+        "security",
         "Mot de passe du serveur changé",
         f"Par {request.state.nom}.",
         "/#/systeme",
@@ -143,7 +143,7 @@ async def use_recovery_code(request: Request):
     guard._change_server_password(body.get("new", ""))
     sessions.close_account(guard.hostname())
     notifications.send(
-        "securite",
+        "security",
         "Mot de passe du serveur changé",
         f"Avec le code de secours, par {request.state.nom}.",
         "/#/systeme",

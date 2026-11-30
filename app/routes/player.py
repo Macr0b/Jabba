@@ -34,7 +34,7 @@ router = APIRouter()
 def playback_source(path):
     """Où ffmpeg lit le fichier : sur le disque si possible, sinon par Nextcloud."""
     path = nextcloud_files.clean_path(path)
-    if files_source.files_source() == "disque":
+    if files_source.files_source() == "disk":
         return {
             "entry": files_source.run_disk_action(lambda: disk_browser.read_path(path, *files_source.disk_params()))
         }

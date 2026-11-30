@@ -60,13 +60,13 @@ pages.nuage = async () => {
       };
     return;
   }
-  const pending = cloud.accounts.filter((item) => item.state === "attente");
-  const others = cloud.accounts.filter((item) => item.state !== "attente");
+  const pending = cloud.accounts.filter((item) => item.state === "pending");
+  const others = cloud.accounts.filter((item) => item.state !== "pending");
   const accountRow = (item) => {
     const value = item.quota && item.used != null ? Math.min(100, Math.round((100 * item.used) / item.quota)) : 0;
     return `<button class="nuage-compte" data-compte="${escapeHtml(item.id)}">
       <span class="nuage-qui"><strong>${escapeHtml(item.name)}</strong> <span class="note">${escapeHtml(item.id)}${item.email ? " · " + escapeHtml(item.email) : ""}</span>
-        <span class="nuage-badges">${item.cloud_rank ? `<span class="pastille p-ok">${escapeHtml((cloud.ranks.find((rank) => rank.id === item.cloud_rank) || {}).name || "")}</span>` : ""}${item.state === "suspendu" ? t('<span class="pastille p-rouge">Suspendu</span>') : ""}${item.admin ? t('<span class="pastille p-gris">Admin Nextcloud</span>') : ""}${item.groups
+        <span class="nuage-badges">${item.cloud_rank ? `<span class="pastille p-ok">${escapeHtml((cloud.ranks.find((rank) => rank.id === item.cloud_rank) || {}).name || "")}</span>` : ""}${item.state === "suspended" ? t('<span class="pastille p-rouge">Suspendu</span>') : ""}${item.admin ? t('<span class="pastille p-gris">Admin Nextcloud</span>') : ""}${item.groups
           .filter((item) => item !== cloud.all && item !== "admin" && !item.startsWith("rang-"))
           .map((item) => `<span class="pastille p-gris">${escapeHtml(item)}</span>`)
           .join("")}</span></span>

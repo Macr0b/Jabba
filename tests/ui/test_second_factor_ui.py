@@ -118,7 +118,7 @@ def test_face_id_and_app(localhost_page):
     log_in(p)
     expect(p.locator("dialog[open] h2")).to_have_text("Deuxième vérification")
     p.fill("#code-double", totp.code_at(secret, time.time() + 30))
-    p.click("dialog[open] button[value=oui]")
+    p.click("dialog[open] button[value=yes]")
     wait_until(p, "!document.querySelector('dialog[open]')")
     p.wait_for_timeout(500)
     p.goto(p.root + "/#/reglages?r=moi")

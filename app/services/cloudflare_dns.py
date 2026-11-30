@@ -125,5 +125,5 @@ def sync(zone, prefix, ip):
             entry = {"type": "A", "name": name, "content": ip, "ttl": 1, "proxied": False, "comment": "Jabba"}
             _call("POST", f"/zones/{zone_id}/dns_records", entry)
             result = "cree"
-    activity_log.record("systeme", f"DNS chez Cloudflare : {name} → {ip} ({result})")
+    activity_log.record("system", f"DNS chez Cloudflare : {name} → {ip} ({result})")
     return result

@@ -27,7 +27,7 @@ export function pickFolder({ title, start = "/", confirmLabel = t("Déplacer ici
           current = parentOf(current);
           return render();
         }
-        return dialogElement.close("non");
+        return dialogElement.close("no");
       }
       const folders = listing.items.filter((entry) => entry.folder && !blocked(entry.path));
       const writable = listing.writable && current !== "/" && !blocked(current);
@@ -39,8 +39,8 @@ export function pickFolder({ title, start = "/", confirmLabel = t("Déplacer ici
           ${folders.length ? "" : t('<p class="note">Aucun sous-dossier.</p>')}
         </div>
         ${writable ? "" : `<p class="note">${current === "/" ? t("Ouvre un dossier pour y déplacer.") : t("Ce dossier est en lecture seule.")}</p>`}
-        <div class="actions"><button class="btn" value="non" type="submit" formnovalidate>Annuler</button>
-        <button class="btn btn-p" value="oui" type="submit"${writable ? "" : " disabled"}>${escapeHtml(confirmLabel)}</button></div>`;
+        <div class="actions"><button class="btn" value="no" type="submit" formnovalidate>Annuler</button>
+        <button class="btn btn-p" value="yes" type="submit"${writable ? "" : " disabled"}>${escapeHtml(confirmLabel)}</button></div>`;
       dialogForm.querySelectorAll("[data-aller]").forEach((button) => {
         button.onclick = () => {
           current = button.dataset.aller === ".." ? parentOf(current) : button.dataset.aller;
@@ -52,7 +52,7 @@ export function pickFolder({ title, start = "/", confirmLabel = t("Déplacer ici
     }
 
     dialogForm.onsubmit = (event) => {
-      if (event.submitter && event.submitter.value === "oui") chosen = current;
+      if (event.submitter && event.submitter.value === "yes") chosen = current;
     };
     dialogElement.onclose = () => {
       dialogForm.onsubmit = null;

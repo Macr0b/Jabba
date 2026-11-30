@@ -105,7 +105,7 @@ def inactive_accounts(accounts, months, now=None):
     limit = now - months * 30.4 * 86400
     found = []
     for account in accounts:
-        if account.get("admin") or account.get("state") != "actif":
+        if account.get("admin") or account.get("state") != "active":
             continue
         seen = _last_seen(account)
         if seen is None:
@@ -169,9 +169,9 @@ def watch_inactive_accounts(occ, list_accounts, now=None):
     write(settings)
     if inactive:
         notifications.send(
-            "comptes",
+            "accounts",
             f"{len(inactive)} compte{'s' if len(inactive) > 1 else ''} inactif{'s' if len(inactive) > 1 else ''}",
             f"Sans connexion depuis plus de {settings['inactive_months']} mois. Préviens-les, puis supprime-les depuis Comptes.",
             "/#/nuage",
-            family="comptes",
+            family="accounts",
         )

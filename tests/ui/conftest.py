@@ -92,7 +92,7 @@ def jabba_app():
         JABBA_DONNEES=f"{d}/accueil.json",
         JABBA_DOSSIER_INVITES=f"{d}/invites",
         JABBA_LECTURE=f"{d}/lecture",
-        JABBA_DEMO_SOURCE="disque",
+        JABBA_DEMO_SOURCE="disk",
         JABBA_CORBEILLE=f"{d}/corbeille",
         DOSSIERS_DISQUE=f"Films et séries={d}/films",
         JABBA_JOURNAUX_AUTRES="",

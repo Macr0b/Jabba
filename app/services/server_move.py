@@ -90,9 +90,9 @@ def state():
     finished = bool(settings.get("started")) and result.get("start", 0) >= settings["started"] - 5
     payload = {"disks": choices(), "in_progress": running, "path": settings.get("path")}
     if running or not finished:
-        return {**payload, "state": "en cours" if running else "rien"}
+        return {**payload, "state": "running" if running else "none"}
     if result.get("code") == 0:
-        return {**payload, "state": "pret", "end": result.get("end")}
+        return {**payload, "state": "ready", "end": result.get("end")}
     message = ERRORS.get(result.get("code"), f"Arrêt à l'étape « {result.get('step')} ».")
     if result.get("code") == 12:
         message += (
@@ -117,7 +117,7 @@ def start(path, who=None):
         if code != 0:
             raise ServiceError(500, "Lancement impossible : " + error_output[:200])
     _write_settings({"unit": unit, "path": path, "started": int(time.time())})
-    activity_log.record("systeme", f"Déménagement du serveur : copie vers {choice['name']}", who)
+    activity_log.record("system", f"Déménagement du serveur : copie vers {choice['name']}", who)
     return state()
 
 
@@ -131,7 +131,7 @@ def cancel(who=None):
     if not config.DEMO:
         commands.run_action("cancel_server_move", disk=settings["path"])
     _write_settings({"unit": None, "path": None, "started": 0})
-    activity_log.record("systeme", "Déménagement annulé : les outils repartent", who)
+    activity_log.record("system", "Déménagement annulé : les outils repartent", who)
     return state()
 
 
@@ -147,9 +147,9 @@ def _tailscale_names():
 
 def finish(who=None):
     """Après une copie réussie : libère les noms dans Tailscale (si la clé est là), puis éteint le serveur."""
-    if state()["state"] != "pret":
+    if state()["state"] != "ready":
         raise ServiceError(409, "Fais d'abord la copie du déménagement.")
-    activity_log.record("systeme", "Déménagement : l'ancien serveur libère ses noms Tailscale et s'éteint", who)
+    activity_log.record("system", "Déménagement : l'ancien serveur libère ses noms Tailscale et s'éteint", who)
     if config.DEMO:
         return {"ok": True, "freed_names": 0}
     commands.run_action("finish_server_move")  # dans 30 secondes : déconnexion de Tailscale, puis arrêt

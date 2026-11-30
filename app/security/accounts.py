@@ -122,7 +122,7 @@ def list_accounts():
         return {
             "accounts": [_public_view(account) for account in data["accounts"]],
             "settings": data["settings"],
-            "requests": [entry for entry in data["requests"] if entry["state"] == "attente"],
+            "requests": [entry for entry in data["requests"] if entry["state"] == "pending"],
         }
 
 
@@ -301,7 +301,7 @@ def request_reset(identifier, login, name):
         data["requests"] = [
             entry
             for entry in data["requests"]
-            if not (entry["account"] == account["id"] and entry["state"] == "attente")
+            if not (entry["account"] == account["id"] and entry["state"] == "pending")
         ]
         data["requests"].append(
             {
@@ -312,7 +312,7 @@ def request_reset(identifier, login, name):
                 "login": login,
                 "requester": name,
                 "t": int(time.time()),
-                "state": "attente",
+                "state": "pending",
                 "other_person": False,
             }
         )
@@ -325,7 +325,7 @@ def answer_reset(did, accept, by_identifier):
     with _lock:
         data = _read()
         reset_request = next(
-            (entry for entry in data["requests"] if entry["id"] == did and entry["state"] == "attente"), None
+            (entry for entry in data["requests"] if entry["id"] == did and entry["state"] == "pending"), None
         )
         if not reset_request:
             raise Refusal(404, "Demande introuvable ou déjà traitée.")

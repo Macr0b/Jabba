@@ -17,16 +17,16 @@ import { loadingHtml } from "../core/tasks.js";
 
 const TYPE_LABELS = {
   intervention: t("Intervention"),
-  panne: t("Panne"),
-  entretien: t("Entretien"),
-  reglage: t("Réglage"),
+  breakdown: t("Panne"),
+  maintenance: t("Entretien"),
+  adjustment: t("Réglage"),
   note: t("Note"),
 };
 const TYPE_BADGES = {
-  panne: "p-rouge",
-  entretien: "p-ok",
+  breakdown: "p-rouge",
+  maintenance: "p-ok",
   intervention: "p-alerte",
-  reglage: "p-gris",
+  adjustment: "p-gris",
   note: "p-gris",
 };
 

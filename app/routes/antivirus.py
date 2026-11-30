@@ -32,7 +32,7 @@ def install_antivirus(request: Request):
     guard.require_admin(request, "super", strong=True)
     if not antivirus.install():
         raise HTTPException(409, "L'installation est déjà en cours.")
-    activity_log.record("outil", "Installation de l'antivirus lancée", request.state.nom)
+    activity_log.record("tool", "Installation de l'antivirus lancée", request.state.nom)
     return {"ok": True}
 
 
@@ -41,7 +41,7 @@ async def remove_antivirus(request: Request):
     guard.require_admin(request, "super", strong=True)
     if not await asyncio.to_thread(antivirus.remove):
         raise HTTPException(500, "Impossible de retirer l'antivirus.")
-    activity_log.record("outil", "Antivirus retiré", request.state.nom)
+    activity_log.record("tool", "Antivirus retiré", request.state.nom)
     return {"ok": True}
 
 
@@ -60,7 +60,7 @@ async def monthly_disk_scan(request: Request):
     enabled = body.get("monthly") is True
     await asyncio.to_thread(antivirus_disks.set_monthly, path, enabled)
     activity_log.record(
-        "outil", f"Antivirus : {path} {'analysé' if enabled else 'plus analysé'} chaque mois", request.state.nom
+        "tool", f"Antivirus : {path} {'analysé' if enabled else 'plus analysé'} chaque mois", request.state.nom
     )
     return {"ok": True}
 
@@ -73,5 +73,5 @@ async def scan_disk_now(request: Request):
         raise HTTPException(409, "L'antivirus n'est pas installé.")
     if not await asyncio.to_thread(antivirus_disks.start_scan, path):
         raise HTTPException(409, "Une analyse de disque est déjà en cours.")
-    activity_log.record("outil", f"Antivirus : analyse de {path} lancée", request.state.nom)
+    activity_log.record("tool", f"Antivirus : analyse de {path} lancée", request.state.nom)
     return {"ok": True}

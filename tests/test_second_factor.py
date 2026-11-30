@@ -84,21 +84,19 @@ def test_authenticator_app(client):
     assert client.get("/api/two-factor").json() == {"active": True, "app": True, "keys": [], "codes_left": 10}
 
     step = login(client)
-    assert step["methods"] == ["appli", "secours"] and "username" not in step
+    assert step["methods"] == ["app", "recovery"] and "username" not in step
     assert client.get("/api/two-factor").status_code == 401  # pas encore connecté
 
-    fake = client.post(
-        "/api/admin/verification", json={"step": step["step"], "method": "appli", "code": "1"}, headers=H
-    )
+    fake = client.post("/api/admin/verification", json={"step": step["step"], "method": "app", "code": "1"}, headers=H)
     assert fake.status_code == 403
     good = totp.code_at(secret, time.time() + 30)  # le créneau suivant (celui d'avant a servi à l'activation)
-    r = client.post("/api/admin/verification", json={"step": step["step"], "method": "appli", "code": good}, headers=H)
+    r = client.post("/api/admin/verification", json={"step": step["step"], "method": "app", "code": good}, headers=H)
     assert r.status_code == 200 and r.json()["username"] == SERVER[0]
     assert client.get("/api/two-factor").status_code == 200  # connecté
 
     # le même code ne resservira pas, et l'étape a disparu
     again = client.post(
-        "/api/admin/verification", json={"step": step["step"], "method": "appli", "code": good}, headers=H
+        "/api/admin/verification", json={"step": step["step"], "method": "app", "code": good}, headers=H
     )
     assert again.status_code == 401
 
@@ -109,20 +107,20 @@ def test_single_use_recovery_codes(client):
     step = login(client)["step"]
     r = client.post(
         "/api/admin/verification",
-        json={"step": step, "method": "secours", "code": codes[3].upper().replace("-", " ")},
+        json={"step": step, "method": "recovery", "code": codes[3].upper().replace("-", " ")},
         headers=H,
     )
     assert r.status_code == 200
     assert client.get("/api/two-factor").json()["codes_left"] == 9
     step = login(client)["step"]
-    r = client.post("/api/admin/verification", json={"step": step, "method": "secours", "code": codes[3]}, headers=H)
+    r = client.post("/api/admin/verification", json={"step": step, "method": "recovery", "code": codes[3]}, headers=H)
     assert r.status_code == 403
     # nouveaux codes : les anciens ne marchent plus
-    r = client.post("/api/admin/verification", json={"step": step, "method": "secours", "code": codes[4]}, headers=H)
+    r = client.post("/api/admin/verification", json={"step": step, "method": "recovery", "code": codes[4]}, headers=H)
     new_ones = client.post("/api/two-factor/codes", headers=H).json()["codes"]
     assert not set(new_ones) & set(codes)
     step = login(client)["step"]
-    r = client.post("/api/admin/verification", json={"step": step, "method": "secours", "code": codes[5]}, headers=H)
+    r = client.post("/api/admin/verification", json={"step": step, "method": "recovery", "code": codes[5]}, headers=H)
     assert r.status_code == 403
 
 
@@ -132,13 +130,17 @@ def test_too_many_tries_close_the_step(client):
     step = login(client)["step"]
     for _ in range(second_factor.LOGIN_STEP_ATTEMPTS):
         server_password._failures.clear()  # on teste l'étape, pas le blocage de 10 minutes
-        client.post("/api/admin/verification", json={"step": step, "method": "secours", "code": "aaaa-aaaa"}, headers=H)
-    r = client.post("/api/admin/verification", json={"step": step, "method": "secours", "code": "aaaa-aaaa"}, headers=H)
+        client.post(
+            "/api/admin/verification", json={"step": step, "method": "recovery", "code": "aaaa-aaaa"}, headers=H
+        )
+    r = client.post(
+        "/api/admin/verification", json={"step": step, "method": "recovery", "code": "aaaa-aaaa"}, headers=H
+    )
     assert r.status_code == 401 and "expirée" in r.json()["detail"]
 
 
 def test_unknown_method_or_invented_step(client):
-    r = client.post("/api/admin/verification", json={"step": "invente", "method": "appli", "code": "1"}, headers=H)
+    r = client.post("/api/admin/verification", json={"step": "invente", "method": "app", "code": "1"}, headers=H)
     assert r.status_code == 401
     login(client)
     enable_app(client)
@@ -162,12 +164,12 @@ def test_passkey_face_id(client):
     assert [k["name"] for k in etat["keys"]] == ["iPhone de Rob"]
 
     step = login(client)
-    assert step["methods"] == ["cle", "secours"]
+    assert step["methods"] == ["passkey", "recovery"]
     options = client.post("/api/admin/key/options", json={"step": step["step"]}, headers=H).json()
     assert options["allowCredentials"][0]["id"] == etat["keys"][0]["id"]
     r = client.post(
         "/api/admin/verification",
-        json={"step": step["step"], "method": "cle", "credential": key.sign_with(options, "https://testserver")},
+        json={"step": step["step"], "method": "passkey", "credential": key.sign_with(options, "https://testserver")},
         headers=H,
     )
     assert r.status_code == 200, r.text
@@ -180,7 +182,7 @@ def test_passkey_face_id(client):
         "/api/admin/verification",
         json={
             "step": step,
-            "method": "cle",
+            "method": "passkey",
             "credential": key.sign_with(options, "https://pirate.exemple", "pirate.exemple"),
         },
         headers=H,
@@ -190,7 +192,7 @@ def test_passkey_face_id(client):
     options = client.post("/api/admin/key/options", json={"step": step}, headers=H).json()
     r = client.post(
         "/api/admin/verification",
-        json={"step": step, "method": "cle", "credential": other.sign_with(options, "https://testserver")},
+        json={"step": step, "method": "passkey", "credential": other.sign_with(options, "https://testserver")},
         headers=H,
     )
     assert r.status_code == 403
@@ -244,4 +246,4 @@ def test_super_admin_removes_someone_elses_two_factor(client):
     # un simple admin ne peut pas le faire
     assert client.post("/api/two-factor/erase", json={"username": SERVER[0]}, headers=H).status_code == 403
     login(client)
-    client.post(f"/api/accounts/{account['id']}", json={"action": "supprimer"}, headers=H)
+    client.post(f"/api/accounts/{account['id']}", json={"action": "delete"}, headers=H)

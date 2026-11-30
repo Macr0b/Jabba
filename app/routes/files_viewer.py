@@ -69,9 +69,9 @@ def viewer_headers(media_type, name):
 async def thumbnail(path: str, size: int = 128):
     path = nextcloud_files.clean_path(path)
     size = 256 if size > 128 else 128
-    if config.DEMO and files_source.files_source() != "disque":
+    if config.DEMO and files_source.files_source() != "disk":
         raise HTTPException(404)
-    if files_source.files_source() == "disque":
+    if files_source.files_source() == "disk":
         real_path = files_source.run_disk_action(lambda: disk_browser.read_path(path, *files_source.disk_params()))
         try:
             cache = await asyncio.to_thread(disk_browser.thumbnail, real_path, size)
@@ -103,9 +103,9 @@ async def view_file(path: str, request: Request):
     media_type = viewable_type(name)
     if not media_type:
         raise HTTPException(415, "Ce type de fichier ne s'affiche pas dans l'appli : télécharge-le.")
-    if config.DEMO and files_source.files_source() != "disque":
+    if config.DEMO and files_source.files_source() != "disk":
         raise HTTPException(404, "Pas de fichiers en démo")
-    if files_source.files_source() == "disque":
+    if files_source.files_source() == "disk":
         real_path = files_source.run_disk_action(lambda: disk_browser.read_path(path, *files_source.disk_params()))
         return FileResponse(real_path, media_type=media_type, headers=viewer_headers(media_type, name))
     nextcloud_files.require_nextcloud()

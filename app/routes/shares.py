@@ -46,7 +46,7 @@ async def share_folder(request: Request):
         raise HTTPException(400, str(error))
     nextcloud_accounts.write(state)
     activity_log.record(
-        "nuage",
+        "cloud",
         f"Dossier partagé : {share['path']} avec {nextcloud_accounts.describe_group(group)}"
         f" ({nextcloud_shares.MODES[mode]['name'].lower()})",
         request.state.nom,
@@ -64,7 +64,7 @@ def stop_sharing(sid: str, request: Request):
         raise HTTPException(400, str(error))
     nextcloud_accounts.write(state)
     activity_log.record(
-        "nuage",
+        "cloud",
         f"Partage arrêté : {share['path']} ({nextcloud_accounts.describe_group(share['group'])})",
         request.state.nom,
     )

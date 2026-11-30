@@ -25,7 +25,7 @@ pages.accueil = async () => {
       <span class="pastille ${ok ? "p-ok" : "p-alerte"}">${ok ? t("Tout va bien") : t("À vérifier")}</span>
     </div>
     ${data.issues.length ? t`<a class="bandeau" href="#/outils"><span><strong>Arrêté ou en panne :</strong> ${escapeHtml(data.issues.join(", "))}</span><strong>Voir</strong></a>` : ""}
-    ${data.redemarrage_requis ? t`<a class="bandeau" href="#/systeme"><span>Une mise à jour attend un <strong>redémarrage</strong> (${data.auto_restart === false ? t("redémarre quand tu es devant") : t("il se fera seul à 4 h")}).</span><strong>Voir</strong></a>` : ""}
+    ${data.restart_required ? t`<a class="bandeau" href="#/systeme"><span>Une mise à jour attend un <strong>redémarrage</strong> (${data.auto_restart === false ? t("redémarre quand tu es devant") : t("il se fera seul à 4 h")}).</span><strong>Voir</strong></a>` : ""}
     <div class="grille g4" id="mesures-accueil">
       <div class="carte pad mesure" data-carte="processeur"><div class="etiq">Processeur</div><div class="val">${data.cpu} %</div><div class="jauge"><span style="width:${data.cpu}%"></span></div></div>
       <div class="carte pad mesure" data-carte="memoire"><div class="etiq">Mémoire</div><div class="val">${formatBytes(data.memory.used)}</div><div class="detail">sur ${formatBytes(data.memory.total)}</div></div>
@@ -43,11 +43,11 @@ pages.accueil = async () => {
       <a href="#/disques"><span>Disques et espace</span><span>Disques</span></a>
       <a href="#/systeme"><span>Système et appareils</span><span>Système</span></a>
     </section>`;
-  const [measures, tiles] = await Promise.all([loadArrangement("accueil-mesures"), loadArrangement("accueil-tuiles")]);
+  const [measures, tiles] = await Promise.all([loadArrangement("home-measures"), loadArrangement("home-tiles")]);
   applyArrangement($("#mesures-accueil"), measures);
   bindOrdering($("#ranger-accueil"), [
-    { grid: $("#mesures-accueil"), screen: "accueil-mesures" },
-    { grid: $("#tuiles"), screen: "accueil-tuiles" },
+    { grid: $("#mesures-accueil"), screen: "home-measures" },
+    { grid: $("#tuiles"), screen: "home-tiles" },
   ]);
   loadQuickAccess(tiles).catch((error) => {
     const element = $("#tuiles");
@@ -56,7 +56,7 @@ pages.accueil = async () => {
 };
 
 export const folderLink = (item) => "#/fichiers?chemin=" + encodeURIComponent(item);
-const TILE_ICONS = { racine: "dossier", espace: t("dossier ext"), disque: "disque", favori: "favori" };
+const TILE_ICONS = { root: "dossier", space: t("dossier ext"), disk: "disque", favorite: "favori" };
 
 async function loadQuickAccess(arrangement = { order: [], hidden_items: [] }) {
   const data = await api("/api/home/folders");
@@ -64,10 +64,10 @@ async function loadQuickAccess(arrangement = { order: [], hidden_items: [] }) {
   const suggestions = $("#suggestions");
   if (!tiles) return;
   const tile = (item, type) =>
-    `<a class="carte tuile" href="${folderLink(item.path)}" data-carte="${escapeHtml(item.path)}"><span class="ic-tuile ${TILE_ICONS[type]}" aria-hidden="true"></span><span class="nom-tuile">${escapeHtml(item.name)}</span><span class="note">${{ racine: t("Nextcloud"), espace: t("Serveur"), disque: t("Disque branché"), favori: t("Favori") }[type]}</span></a>`;
+    `<a class="carte tuile" href="${folderLink(item.path)}" data-carte="${escapeHtml(item.path)}"><span class="ic-tuile ${TILE_ICONS[type]}" aria-hidden="true"></span><span class="nom-tuile">${escapeHtml(item.name)}</span><span class="note">${{ root: t("Nextcloud"), space: t("Serveur"), disk: t("Disque branché"), favorite: t("Favori") }[type]}</span></a>`;
   tiles.innerHTML =
     data.essentials.map((item) => tile(item, item.type)).join("") +
-    data.favorites.map((value) => tile(value, "favori")).join("") +
+    data.favorites.map((value) => tile(value, "favorite")).join("") +
     (data.favorites.length
       ? ""
       : t`<div class="tuile vide-tuile note">Ajoute un dossier ici avec l'étoile ☆ de l'écran Fichiers.</div>`);
@@ -90,7 +90,7 @@ async function loadQuickAccess(arrangement = { order: [], hidden_items: [] }) {
       try {
         await api("/api/favorites", {
           method: "POST",
-          json: { path, action: element.dataset.fav ? "ajouter" : "ignorer" },
+          json: { path, action: element.dataset.fav ? "add" : "ignore" },
         });
         if (element.dataset.fav) toast(t("Ajouté à l'accès rapide"));
       } catch (error) {
@@ -103,7 +103,7 @@ async function loadQuickAccess(arrangement = { order: [], hidden_items: [] }) {
 
 // Fait d'un élément (tuile, ligne de dossier) une cible de dépôt de fichiers.
 export async function toggleFavorite(path, favorite) {
-  await api("/api/favorites", { method: "POST", json: { path, action: favorite ? "retirer" : "ajouter" } });
+  await api("/api/favorites", { method: "POST", json: { path, action: favorite ? "remove" : "add" } });
   toast(favorite ? t("Retiré de l'accès rapide") : t("Ajouté à l'accès rapide"));
 }
 

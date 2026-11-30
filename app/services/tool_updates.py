@@ -153,11 +153,11 @@ def check_all(now=None, get=_http_get):
         already_known = previous.get(tool["id"], {}).get("images") == newer
         if newer and not already_known:
             notifications.send(
-                "mises_a_jour",
+                "updates",
                 f"Mise à jour disponible : {tool['name']}",
                 "Installe-la depuis l'Établi (bouton « Mettre à jour »). Tes réglages et tes fichiers sont conservés.",
                 "/#/outils",
-                family="outil",
+                family="tool",
             )
     state = {"tools": current, "read": int(now)}
     _write_state(state)

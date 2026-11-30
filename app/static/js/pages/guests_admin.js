@@ -40,7 +40,7 @@ pages.invites = async () => {
             (
               item,
             ) => t`<div class="ligne"><span class="nom"><span class="ic-dossier" aria-hidden="true"></span><span>${escapeHtml(item.name)}<span class="detail-chemin">${escapeHtml(item.path)}</span></span></span>
-        <span class="col-l"><select data-mode="${escapeHtml(item.id)}" aria-label="Droits sur ${escapeHtml(item.name)}"><option value="lecture"${item.mode === "lecture" ? " selected" : ""}>Lecture seule</option><option value="depot"${item.mode === "depot" ? " selected" : ""}>Lire et déposer</option></select></span>
+        <span class="col-l"><select data-mode="${escapeHtml(item.id)}" aria-label="Droits sur ${escapeHtml(item.name)}"><option value="read"${item.mode === "read" ? " selected" : ""}>Lecture seule</option><option value="drop"${item.mode === "drop" ? " selected" : ""}>Lire et déposer</option></select></span>
         <span></span><button class="btn-menu" data-retirer="${escapeHtml(item.id)}" aria-label="Retirer ${escapeHtml(item.name)}">✕</button></div>`,
           )
           .join("") || t('<div class="vide">Aucun dossier partagé.</div>')
@@ -73,7 +73,7 @@ pages.invites = async () => {
   };
   $("#actif").onclick = () =>
     send(
-      { action: "actif", active: !settings.active },
+      { action: "active", active: !settings.active },
       settings.active ? t("Accès invités fermé") : t("Accès invités ouvert"),
     );
   const code = $("#code");
@@ -106,7 +106,7 @@ pages.invites = async () => {
     .querySelectorAll("[data-mode]")
     .forEach((selected) =>
       selected.addEventListener("change", () =>
-        send({ action: "mode_dossier", id: selected.dataset.mode, mode: selected.value }, "Enregistré"),
+        send({ action: "folder_mode", id: selected.dataset.mode, mode: selected.value }, "Enregistré"),
       ),
     );
   content.querySelectorAll("[data-retirer]").forEach((element) =>
@@ -118,7 +118,7 @@ pages.invites = async () => {
           confirmLabel: t("Retirer"),
         })
       )
-        send({ action: "retirer_dossier", id: element.dataset.retirer }, "Dossier retiré");
+        send({ action: "remove_folder", id: element.dataset.retirer }, "Dossier retiré");
     }),
   );
   content
@@ -126,7 +126,7 @@ pages.invites = async () => {
     .forEach((element) =>
       element.addEventListener("click", () =>
         send(
-          { action: "wifi", outil: element.dataset.wifi, wifi: element.getAttribute("aria-checked") !== "true" },
+          { action: "wifi", tool: element.dataset.wifi, wifi: element.getAttribute("aria-checked") !== "true" },
           "Enregistré",
         ),
       ),
@@ -135,10 +135,10 @@ pages.invites = async () => {
     const path = await chooseFolder();
     if (!path) return;
     const item = await chooseFromMenu(t`Partager « ${path.split("/").pop()} »`, [
-      { text: t("En lecture seule"), mode: "lecture" },
-      { text: t("Lire et déposer"), mode: "depot" },
+      { text: t("En lecture seule"), mode: "read" },
+      { text: t("Lire et déposer"), mode: "drop" },
     ]);
-    if (item) send({ action: "ajouter_dossier", path, mode: item.mode }, "Dossier partagé");
+    if (item) send({ action: "add_folder", path, mode: item.mode }, "Dossier partagé");
   };
 };
 
@@ -156,8 +156,8 @@ function chooseFolder(path = "/") {
     dialogForm.innerHTML = t`<h2>Choisir un dossier</h2><p class="note">${escapeHtml(path === "/" ? t("Dossiers du serveur") : path)}</p>
       <div class="liste-dossiers">${parent !== null ? t`<button class="btn" type="button" data-aller="${escapeHtml(parent)}">‹ Retour</button>` : ""}
       ${data.items.map((item) => `<button class="btn" type="button" data-aller="${escapeHtml(item.path)}"><span class="ic-dossier" aria-hidden="true"></span> ${escapeHtml(item.name)}</button>`).join("") || t('<p class="note">Pas de sous-dossier.</p>')}</div>
-      <div class="actions"><button class="btn" value="non" type="submit">Annuler</button>${path !== "/" ? t`<button class="btn btn-p" value="oui" type="submit">Choisir ce dossier</button>` : ""}</div>`;
-    dialogElement.onclose = () => resolve(dialogElement.returnValue === "oui" ? path : null);
+      <div class="actions"><button class="btn" value="no" type="submit">Annuler</button>${path !== "/" ? t`<button class="btn btn-p" value="yes" type="submit">Choisir ce dossier</button>` : ""}</div>`;
+    dialogElement.onclose = () => resolve(dialogElement.returnValue === "yes" ? path : null);
     dialogElement.returnValue = "";
     if (!dialogElement.open) dialogElement.showModal();
     dialogForm.querySelectorAll("[data-aller]").forEach((element) =>

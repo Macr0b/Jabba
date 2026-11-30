@@ -49,7 +49,7 @@ def set_up_cloud(request: Request):
     guard.require_super_admin(request, strong=True)
     run_cloud_action(nextcloud_accounts.set_up)
     activity_log.record(
-        "nuage",
+        "cloud",
         "Comptes Nextcloud mis en route : inscription avec validation, 5 Go par défaut, dossiers communs",
         request.state.nom,
     )
@@ -67,14 +67,14 @@ async def cloud_settings(request: Request):
             raise HTTPException(400, "Plafond invalide.")
         cloud_state["cap_gb"] = gigabytes
         nextcloud_accounts.write(cloud_state)
-        activity_log.record("nuage", f"Plafond d'espace par compte : {format_gigabytes(gigabytes)}", request.state.nom)
+        activity_log.record("cloud", f"Plafond d'espace par compte : {format_gigabytes(gigabytes)}", request.state.nom)
     if "default_quota_gb" in body:
         gigabytes = body["default_quota_gb"]
         if not isinstance(gigabytes, (int, float)) or not 0 < gigabytes <= cloud_state["cap_gb"]:
             raise HTTPException(400, f"Espace par défaut : entre 0 et {cloud_state['cap_gb']} Go (le plafond).")
         run_cloud_action(nextcloud_accounts.set_default_quota, gigabytes)
         activity_log.record(
-            "nuage", f"Espace par défaut des nouveaux comptes : {format_gigabytes(gigabytes)}", request.state.nom
+            "cloud", f"Espace par défaut des nouveaux comptes : {format_gigabytes(gigabytes)}", request.state.nom
         )
     return {"ok": True}
 
@@ -86,7 +86,7 @@ async def cloud_charter(request: Request):
     text = (await request.json()).get("text", "")
     run_cloud_action(nextcloud_accounts.set_charter, text)
     activity_log.record(
-        "nuage", "Charte d'inscription " + ("modifiée" if str(text).strip() else "retirée"), request.state.nom
+        "cloud", "Charte d'inscription " + ("modifiée" if str(text).strip() else "retirée"), request.state.nom
     )
     return {"ok": True}
 
@@ -113,7 +113,7 @@ async def add_cloud_account(request: Request):
         password,
     )
     text = set_rank(user_id, body.get("rank")) if body.get("rank") else ""
-    activity_log.record("nuage", f"Compte Nextcloud créé : {user_id}{text}", request.state.nom)
+    activity_log.record("cloud", f"Compte Nextcloud créé : {user_id}{text}", request.state.nom)
     nextcloud_accounts.refresh_usage_in_background([user_id])
     return {"ok": True, "password": password}
 
@@ -123,19 +123,19 @@ async def add_cloud_account(request: Request):
 def _approve(account, body, session, who):
     run_cloud_action(nextcloud_accounts.approve, account["id"])
     text = set_rank(account["id"], body["rank"]) if body.get("rank") else ""
-    activity_log.record("nuage", f"Inscription validée : {account['name']} ({account['id']}){text}", who)
+    activity_log.record("cloud", f"Inscription validée : {account['name']} ({account['id']}){text}", who)
 
 
 def _refuse(account, body, session, who):
     run_cloud_action(nextcloud_accounts.delete, account["id"])
-    activity_log.record("nuage", f"Inscription refusée : {account['name']} ({account['id']}), compte supprimé", who)
+    activity_log.record("cloud", f"Inscription refusée : {account['name']} ({account['id']}), compte supprimé", who)
 
 
 def _suspend(account, body, session, who):
     active = bool(body.get("active"))
     run_cloud_action(nextcloud_accounts.suspend, account["id"], active)
     word = "réactivé" if active else "suspendu"
-    activity_log.record("nuage", f"Compte {word} : {account['name']} ({account['id']})", who)
+    activity_log.record("cloud", f"Compte {word} : {account['name']} ({account['id']})", who)
 
 
 def _change_rank(account, body, session, who):
@@ -144,7 +144,7 @@ def _change_rank(account, body, session, who):
     set_rank(account["id"], body.get("rank"))
     after = nextcloud_accounts.rank_name(nextcloud_accounts.read(), body.get("rank"))
     text = f"Rang de {account['name']} ({account['id']}) : {before or 'aucun'} → {after or 'aucun'}"
-    activity_log.record("nuage", text, who)
+    activity_log.record("cloud", text, who)
 
 
 def _delete(account, body, session, who):
@@ -152,7 +152,7 @@ def _delete(account, body, session, who):
     cloud_state = nextcloud_accounts.read()
     if cloud_state.get("rank_of", {}).pop(account["id"], None):
         nextcloud_accounts.write(cloud_state)
-    activity_log.record("nuage", f"Compte supprimé avec ses fichiers : {account['name']} ({account['id']})", who)
+    activity_log.record("cloud", f"Compte supprimé avec ses fichiers : {account['name']} ({account['id']})", who)
 
 
 def _set_quota(account, body, session, who):
@@ -168,7 +168,7 @@ def _set_quota(account, body, session, who):
     before = "illimité" if account["unlimited"] else format_gigabytes(account["quota"] / nextcloud_accounts.GIGABYTE)
     run_cloud_action(nextcloud_accounts.set_quota, account["id"], gigabytes)
     text = f"Espace de {account['name']} ({account['id']}) : {before} → {format_gigabytes(gigabytes)}"
-    activity_log.record("nuage", text, who)
+    activity_log.record("cloud", text, who)
 
 
 def _set_group(account, body, session, who):
@@ -177,25 +177,25 @@ def _set_group(account, body, session, who):
         raise HTTPException(400, "Pour les rangs, change le rang de la personne.")
     run_cloud_action(nextcloud_accounts.set_group_member, group, account["id"], member)
     word = "ajouté au" if member else "retiré du"
-    activity_log.record("nuage", f"{account['name']} ({account['id']}) {word} groupe {group}", who)
+    activity_log.record("cloud", f"{account['name']} ({account['id']}) {word} groupe {group}", who)
 
 
 def _new_password(account, body, session, who):
     password = accounts.temporary_password()
     run_cloud_action(nextcloud_accounts.set_password, account["id"], password)
-    activity_log.record("nuage", f"Nouveau mot de passe Nextcloud pour {account['name']} ({account['id']})", who)
+    activity_log.record("cloud", f"Nouveau mot de passe Nextcloud pour {account['name']} ({account['id']})", who)
     return {"ok": True, "password": password}
 
 
 ACCOUNT_ACTIONS = {
-    "valider": _approve,
-    "refuser": _refuse,
-    "suspendre": _suspend,
-    "rang": _change_rank,
-    "supprimer": _delete,
+    "approve": _approve,
+    "refuse": _refuse,
+    "suspend": _suspend,
+    "rank": _change_rank,
+    "delete": _delete,
     "quota": _set_quota,
-    "groupe": _set_group,
-    "mdp": _new_password,
+    "group": _set_group,
+    "password": _new_password,
 }
 
 
@@ -203,14 +203,14 @@ ACCOUNT_ACTIONS = {
 async def cloud_account_action(uid: str, request: Request):
     body = await request.json()
     action = body.get("action")
-    rank = "admin" if action in ("quota", "groupe") else "super"  # rang, valider… : super admin
-    session = guard.require_admin(request, rank, strong=action in ("refuser", "supprimer", "mdp"))
+    rank = "admin" if action in ("quota", "group") else "super"  # rank, approve… : super admin
+    session = guard.require_admin(request, rank, strong=action in ("refuse", "delete", "password"))
     if action not in ACCOUNT_ACTIONS:
         raise HTTPException(400, "Action inconnue.")
     account = {item["id"]: item for item in run_cloud_action(nextcloud_accounts.accounts)}.get(uid)
     if not account:
         raise HTTPException(404, "Compte inconnu.")
-    if account["admin"] and action in ("suspendre", "supprimer", "refuser"):
+    if account["admin"] and action in ("suspend", "delete", "refuse"):
         raise HTTPException(403, "C'est un compte administrateur de Nextcloud : à gérer dans Nextcloud.")
     return ACCOUNT_ACTIONS[action](account, body, session, request.state.nom) or {"ok": True}
 

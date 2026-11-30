@@ -88,7 +88,7 @@ async def open_or_close(request: Request):
     settings["active"] = wanted
     public_mode.write(settings)
     activity_log.record(
-        "securite", "Mode « serveur ouvert au public » " + ("activé" if wanted else "désactivé"), request.state.nom
+        "security", "Mode « serveur ouvert au public » " + ("activé" if wanted else "désactivé"), request.state.nom
     )
     return _visible(settings)
 
@@ -101,7 +101,7 @@ async def add_privacy_notice(request: Request):
     marker = "Données personnelles :"
     kept = current.split(marker, 1)[0].strip()
     run_cloud_action(nextcloud_accounts.set_charter, (kept + " " + notice).strip())
-    activity_log.record("nuage", "Mentions RGPD ajoutées à la charte d'inscription", request.state.nom)
+    activity_log.record("cloud", "Mentions RGPD ajoutées à la charte d'inscription", request.state.nom)
     return {"ok": True}
 
 
@@ -128,6 +128,6 @@ async def file_request(request: Request):
     except nextcloud_accounts.CloudError as error:
         raise HTTPException(400, str(error))
     activity_log.record(
-        "fichier", f"Demande de fichiers créée sur {path} (jusqu'au {result['expire']})", request.state.nom
+        "file", f"Demande de fichiers créée sur {path} (jusqu'au {result['expire']})", request.state.nom
     )
     return result

@@ -71,7 +71,7 @@ def _new_code(body):
 
 
 def _wifi(body):
-    pid, opened = body.get("outil"), bool(body.get("wifi"))
+    pid, opened = body.get("tool"), bool(body.get("wifi"))
     if pid not in tools.PORTS:
         raise HTTPException(400, "Outil inconnu.")
     if pid in tools.NEVER_ON_WIFI and opened:
@@ -83,17 +83,17 @@ def _wifi(body):
 
 
 def _mode_text(mode):
-    return "dépôt autorisé" if mode == "depot" else "lecture seule"
+    return "dépôt autorisé" if mode == "drop" else "lecture seule"
 
 
 def _add_folder(body):
-    virtual_path, mode = nextcloud_files.clean_path(body.get("path", "")), body.get("mode", "lecture")
+    virtual_path, mode = nextcloud_files.clean_path(body.get("path", "")), body.get("mode", "read")
     real_path, _ = files_source.run_disk_action(
         lambda: disk_browser.resolve(virtual_path, guest_network.shareable_roots(), set())
     )
     if not real_path or not os.path.isdir(real_path):
         raise HTTPException(404, "Dossier introuvable.")
-    if mode not in ("lecture", "depot"):
+    if mode not in ("read", "drop"):
         raise HTTPException(400, "Mode inconnu.")
     name = virtual_path.rstrip("/").rsplit("/", 1)[-1]
 
@@ -115,7 +115,7 @@ def _change_folder(body, remove):
             raise HTTPException(404, "Dossier introuvable.")
         if remove:
             state["folders"] = [other for other in state["folders"] if other["id"] != folder_id]
-        elif mode in ("lecture", "depot"):
+        elif mode in ("read", "drop"):
             folder["mode"] = mode
         return folder["name"]
 
@@ -126,12 +126,12 @@ def _change_folder(body, remove):
 
 
 GUEST_ACTIONS = {
-    "actif": _switch,
+    "active": _switch,
     "code": _new_code,
     "wifi": _wifi,
-    "ajouter_dossier": _add_folder,
-    "retirer_dossier": lambda body: _change_folder(body, remove=True),
-    "mode_dossier": lambda body: _change_folder(body, remove=False),
+    "add_folder": _add_folder,
+    "remove_folder": lambda body: _change_folder(body, remove=True),
+    "folder_mode": lambda body: _change_folder(body, remove=False),
 }
 
 
@@ -143,7 +143,7 @@ async def update_guest_settings(request: Request):
     if action not in GUEST_ACTIONS:
         raise HTTPException(400, "Action inconnue.")
     text = GUEST_ACTIONS[action](body)
-    activity_log.record("invite", f"{text}, par {session['username']}", request.state.nom)
+    activity_log.record("guest", f"{text}, par {session['username']}", request.state.nom)
     return {"ok": True}
 
 

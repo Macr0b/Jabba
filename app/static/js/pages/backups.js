@@ -55,7 +55,7 @@ pages.sauvegardes = async () => {
   const superAdmin = state.admin && state.admin.rank === "super";
   const diskPickerHtml = (selected) =>
     `<select id="sauv-disque">${data.disks.map((item) => `<option value="${escapeHtml(item.name)}"${item.name === selected ? " selected" : ""}>${escapeHtml(item.name)}</option>`).join("")}</select>`;
-  const what = t`<p class="note" style="margin:8px 0">Chaque nuit, une copie chiffrée part sur le disque choisi : tes dossiers (sans les films ni les téléchargements, qui existent ailleurs), les réglages des outils avec leurs bases, et ceux du serveur. Seules les nouveautés prennent de la place. On garde les ${data.garder.days} derniers jours, ${data.garder.weeks} semaines et ${data.garder.months} mois.</p>`;
+  const what = t`<p class="note" style="margin:8px 0">Chaque nuit, une copie chiffrée part sur le disque choisi : tes dossiers (sans les films ni les téléchargements, qui existent ailleurs), les réglages des outils avec leurs bases, et ceux du serveur. Seules les nouveautés prennent de la place. On garde les ${data.keep.days} derniers jours, ${data.keep.weeks} semaines et ${data.keep.months} mois.</p>`;
   if (!data.ready) {
     content.innerHTML = t`<div class="entete"><div><h1>Sauvegardes</h1><p class="sous-titre">Pas encore en route.</p></div></div>
       <section class="carte pad"><h2>Mettre en route</h2>${what}
