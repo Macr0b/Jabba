@@ -8,17 +8,17 @@ import subprocess
 import pytest
 from conftest import APP
 
-TOOLS = os.path.join(os.path.dirname(__file__), "outils_js")
+TOOLS = os.path.join(os.path.dirname(__file__), "js_tools")
 
 
 @pytest.mark.skipif(
     not shutil.which("node") or not os.path.isdir(os.path.join(TOOLS, "node_modules")),
-    reason="node ou les outils (npm ci --prefix tests/outils_js) absents",
+    reason="node ou les outils (npm ci --prefix tests/js_tools) absents",
 )
 def test_no_unknown_name_in_the_interface():
     modules = glob.glob(os.path.join(APP, "static", "js", "**", "*.js"), recursive=True)
     assert modules
-    r = subprocess.run(["node", os.path.join(TOOLS, "noms_inconnus.cjs"), *modules], capture_output=True, text=True)
+    r = subprocess.run(["node", os.path.join(TOOLS, "unknown_names.cjs"), *modules], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
 
 
@@ -28,21 +28,21 @@ def test_no_unknown_name_in_the_interface():
 def test_the_check_sees_an_unknown_name(tmp_path):
     culprit = tmp_path / "fautif.js"
     culprit.write_text('import { toast } from "./dialogs.js";\nexport function f() { toast(messageInconnu); }\n')
-    r = subprocess.run(["node", os.path.join(TOOLS, "noms_inconnus.cjs"), str(culprit)], capture_output=True, text=True)
+    r = subprocess.run(["node", os.path.join(TOOLS, "unknown_names.cjs"), str(culprit)], capture_output=True, text=True)
     assert r.returncode == 1 and "messageInconnu" in r.stdout
 
 
 def test_text_catalog_up_to_date():
     """Tous les textes de l'interface sont rassemblés dans app/static/locales/fr.json."""
     result = subprocess.run(
-        ["node", os.path.join(TOOLS, "extraire_textes.cjs"), "--verifier"], capture_output=True, text=True
+        ["node", os.path.join(TOOLS, "extract_texts.cjs"), "--verifier"], capture_output=True, text=True
     )
     assert result.returncode == 0, result.stderr
 
 
 def test_icons_up_to_date():
-    """app/static/vendor/icons.js contient exactement les icônes Tabler listées dans tests/outils_js/icones.cjs."""
-    result = subprocess.run(["node", os.path.join(TOOLS, "icones.cjs"), "--verifier"], capture_output=True, text=True)
+    """app/static/vendor/icons.js contient exactement les icônes Tabler listées dans tests/js_tools/icons.cjs."""
+    result = subprocess.run(["node", os.path.join(TOOLS, "icons.cjs"), "--verifier"], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
 
@@ -60,7 +60,7 @@ def test_every_requested_icon_exists():
 
 def test_every_text_goes_through_translation():
     result = subprocess.run(
-        ["node", os.path.join(TOOLS, "baliser_textes.cjs"), os.path.join(APP, "static", "js"), "--verifier"],
+        ["node", os.path.join(TOOLS, "tag_texts.cjs"), os.path.join(APP, "static", "js"), "--verifier"],
         capture_output=True,
         text=True,
     )

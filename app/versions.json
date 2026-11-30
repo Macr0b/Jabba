@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.18.0",
+    "date": "2026-11-30",
+    "changes": [
+      "Le code de Jabba passe en anglais (étape 3 sur 3, la dernière) : les actions sur le serveur, les adresses de l'API, les valeurs gardées (états, familles du journal, types d'alertes…) et les noms de l'interface. Au premier démarrage, Jabba convertit lui-même ses fichiers et garde une copie des anciens dans donnees/copie-avant-0.18. Rien ne change à l'écran.",
+      "Système : la ligne « Noyau » et le bandeau « une mise à jour attend un redémarrage » s'affichent de nouveau (ils avaient disparu en 0.17).",
+      "Le thème et la vue des dossiers choisis sur cet appareil sont gardés."
+    ]
+  },
+  {
     "version": "0.17.2",
     "date": "2026-11-30",
     "changes": [

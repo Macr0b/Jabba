@@ -1,6 +1,6 @@
 // Rassemble tous les textes de l'interface (t("…") et t`…`) dans app/static/locales/fr.json.
-//   node extraire_textes.cjs            → réécrit fr.json
-//   node extraire_textes.cjs --verifier → sort en erreur si fr.json n'est plus à jour (tests)
+//   node extract_texts.cjs            → réécrit fr.json
+//   node extract_texts.cjs --verifier → sort en erreur si fr.json n'est plus à jour (tests)
 // Les clés sont le texte français, les « ${…} » devenant {0}, {1}…, espaces et retours à la ligne
 // réduits à un seul espace (voir app/static/js/core/i18n.js).
 const acorn = require("acorn");
@@ -50,7 +50,7 @@ const text = JSON.stringify(catalog, null, 2) + "\n";
 if (process.argv.includes("--verifier")) {
   const current = fs.existsSync(TARGET) ? fs.readFileSync(TARGET, "utf8") : "";
   if (current !== text) {
-    console.error("app/static/locales/fr.json n'est plus à jour : lance node tests/outils_js/extraire_textes.cjs");
+    console.error("app/static/locales/fr.json n'est plus à jour : lance node tests/js_tools/extract_texts.cjs");
     process.exit(1);
   }
   console.log(`${all.size} textes, catalogue à jour`);

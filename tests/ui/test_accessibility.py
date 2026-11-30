@@ -1,6 +1,6 @@
 """Accessibilité (WCAG 2.2 niveau AA) de chaque écran, vérifiée par axe, sur ordinateur et sur iPhone.
 
-axe est lu dans tests/outils_js/node_modules (npm ci --prefix tests/outils_js). Il est injecté
+axe est lu dans tests/js_tools/node_modules (npm ci --prefix tests/js_tools). Il est injecté
 par le protocole du navigateur : la politique de sécurité de la page n'est pas affaiblie pour le test.
 """
 
@@ -12,7 +12,7 @@ from playwright.sync_api import expect
 from test_screens import SCREENS_
 
 AXE = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "outils_js", "node_modules", "axe-core", "axe.min.js"
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "js_tools", "node_modules", "axe-core", "axe.min.js"
 )
 STANDARDS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 
@@ -36,7 +36,7 @@ def describe(ecran, violations):
     return "\n".join(lines)
 
 
-@pytest.mark.skipif(not os.path.exists(AXE), reason="axe absent : npm ci --prefix tests/outils_js")
+@pytest.mark.skipif(not os.path.exists(AXE), reason="axe absent : npm ci --prefix tests/js_tools")
 def test_every_screen_meets_wcag_22_aa(page):
     problems = []
     for ecran in SCREENS_ + ["fichiers?chemin=" + urllib.parse.quote("/Films et séries/Films")]:
@@ -57,7 +57,7 @@ SMALL_TARGETS = """() => [...document.querySelectorAll('a, button, input, select
   .map(({e, r}) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${[...e.classList].join('.')} « ${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 20)} » ${Math.round(r.width)}×${Math.round(r.height)}`)"""
 
 
-@pytest.mark.skipif(not os.path.exists(AXE), reason="axe absent : npm ci --prefix tests/outils_js")
+@pytest.mark.skipif(not os.path.exists(AXE), reason="axe absent : npm ci --prefix tests/js_tools")
 @pytest.mark.parametrize("style", ["machines", "atelier"])
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_contrast_of_alternative_styles(page, style, theme):

@@ -1,5 +1,5 @@
 {
-  "name": "jabba-verifications-interface",
+  "name": "jabba-interface-checks",
   "private": true,
   "description": "Outils des tests : lecture du code de l'interface (noms inconnus, imports) et contrôle d'accessibilité (axe).",
   "devDependencies": {

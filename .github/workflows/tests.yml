@@ -20,7 +20,7 @@ jobs:
       - name: Dépendances
         run: pip install -r app/requirements.txt -r tests/requirements.txt
       - name: Outils de vérification de l'interface
-        run: npm ci --prefix tests/outils_js
+        run: npm ci --prefix tests/js_tools
       - name: Relecture du code Python (erreurs, une instruction par ligne, imports rangés)
         run: ruff check app tests && ruff format --check app tests
       - name: Tests

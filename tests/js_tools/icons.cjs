@@ -1,5 +1,5 @@
 // Fabrique app/static/vendor/icons.js : les icônes Tabler (licence MIT) dont l'interface se sert, et elles seules.
-// À relancer après avoir ajouté un nom à LISTE : node tests/outils_js/icones.cjs
+// À relancer après avoir ajouté un nom à LISTE : node tests/js_tools/icons.cjs
 // (--verifier : échoue si le fichier n'est pas à jour, sans l'écrire).
 //
 // Sommaire : LISTE, lecture des fichiers SVG, écriture du module.
@@ -58,13 +58,13 @@ for (const nom of LISTE) {
 
 const contenu =
   `// Icônes Tabler ${version} (https://tabler.io/icons), licence MIT : voir LICENSE-tabler.\n` +
-  `// Fichier fabriqué par tests/outils_js/icones.cjs : ne pas modifier à la main.\n` +
+  `// Fichier fabriqué par tests/js_tools/icons.cjs : ne pas modifier à la main.\n` +
   `export const ICONS = ${JSON.stringify(icones, null, 2)};\n`;
 
 if (process.argv.includes("--verifier")) {
   const actuel = fs.existsSync(SORTIE) ? fs.readFileSync(SORTIE, "utf8") : "";
   if (actuel !== contenu) {
-    console.error("app/static/vendor/icons.js n'est pas à jour : node tests/outils_js/icones.cjs");
+    console.error("app/static/vendor/icons.js n'est pas à jour : node tests/js_tools/icons.cjs");
     process.exit(1);
   }
   console.log(`${LISTE.length} icônes, à jour`);

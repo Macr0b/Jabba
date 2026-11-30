@@ -1,5 +1,5 @@
 """Les normes du code, vérifiées à chaque essai : chaque fichier commence par un sommaire qui nomme chacune
-de ses fonctions, et une seule instruction par ligne (Python : pas de « ; » ; interface : tests/outils_js/normes.cjs)."""
+de ses fonctions, et une seule instruction par ligne (Python : pas de « ; » ; interface : tests/js_tools/standards.cjs)."""
 
 import ast
 import io
@@ -11,7 +11,7 @@ import tokenize
 from conftest import ROOT
 
 APP = os.path.join(ROOT, "app")
-TOOLS = os.path.join(ROOT, "tests", "outils_js")
+TOOLS = os.path.join(ROOT, "tests", "js_tools")
 
 
 def python_modules():
@@ -58,7 +58,9 @@ def test_one_statement_per_line_in_python():
 
 def test_interface_standards():
     result = subprocess.run(
-        ["node", os.path.join(TOOLS, "normes.cjs"), os.path.join(APP, "static", "js")], capture_output=True, text=True
+        ["node", os.path.join(TOOLS, "standards.cjs"), os.path.join(APP, "static", "js")],
+        capture_output=True,
+        text=True,
     )
     assert result.returncode == 0, result.stdout
 
@@ -66,7 +68,9 @@ def test_interface_standards():
 def test_the_interface_check_sees_the_gaps(tmp_path):
     (tmp_path / "sans.js").write_text("export function a() {}\n")
     (tmp_path / "charge.js").write_text("// Sommaire : b\nexport function b() { const x = 1, y = 2; f(); g(); }\n")
-    result = subprocess.run(["node", os.path.join(TOOLS, "normes.cjs"), str(tmp_path)], capture_output=True, text=True)
+    result = subprocess.run(
+        ["node", os.path.join(TOOLS, "standards.cjs"), str(tmp_path)], capture_output=True, text=True
+    )
     assert result.returncode == 1
     assert "sans.js : pas de « Sommaire » en tête" in result.stdout
     assert "charge.js:2 plusieurs déclarations d'un coup" in result.stdout

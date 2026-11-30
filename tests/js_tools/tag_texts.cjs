@@ -1,6 +1,6 @@
 // Entoure chaque texte affiché de l'interface par t(…) ou t`…` (voir app/static/js/core/i18n.js).
-//   node baliser_textes.cjs app/static/js            → balise ce qui manque, puis lancer extraire_textes.cjs
-//   node baliser_textes.cjs app/static/js --verifier → sort en erreur s'il reste un texte non balisé (tests)
+//   node tag_texts.cjs app/static/js            → balise ce qui manque, puis lancer extract_texts.cjs
+//   node tag_texts.cjs app/static/js --verifier → sort en erreur s'il reste un texte non balisé (tests)
 // Un texte = des mots (espaces, accents, ou un mot en majuscule) ; les sélecteurs, chemins d'API,
 // comparaisons et noms d'attributs sont laissés tels quels.
 const acorn = require("acorn");
@@ -125,6 +125,6 @@ let total = 0;
 })(ROOT);
 console.log("total", total);
 if (check && total) {
-  console.error("Des textes ne passent pas par t() : lance node tests/outils_js/baliser_textes.cjs app/static/js");
+  console.error("Des textes ne passent pas par t() : lance node tests/js_tools/tag_texts.cjs app/static/js");
   process.exit(1);
 }

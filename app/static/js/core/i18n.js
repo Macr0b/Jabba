@@ -8,7 +8,7 @@
 //   t`Bonjour ${nom}`   → cherche « Bonjour {0} » dans le catalogue de la langue choisie
 //   t("Annuler")        → cherche « Annuler »
 // Tous les textes sont rassemblés dans static/locales/fr.json (regénéré par
-// tests/outils_js/extraire_textes.cjs, vérifié par les tests). Pour traduire : copier fr.json
+// tests/js_tools/extract_texts.cjs, vérifié par les tests). Pour traduire : copier fr.json
 // en en.json (par exemple), remplacer chaque valeur, et ajouter la langue à LANGUAGES.
 // Un texte absent du catalogue s'affiche en français : une traduction partielle ne casse rien.
 

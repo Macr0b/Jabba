@@ -1,7 +1,7 @@
 // Contrôle des normes du code de l'interface (app/static/js) :
 //  - chaque fichier commence par un commentaire avec un « Sommaire » qui nomme chacune de ses fonctions ;
 //  - une instruction par ligne (pas deux instructions, ni deux déclarations, sur la même ligne).
-// Usage : node tests/outils_js/normes.cjs <dossier>   (code de sortie 1 et la liste des écarts s'il y en a)
+// Usage : node tests/js_tools/standards.cjs <dossier>   (code de sortie 1 et la liste des écarts s'il y en a)
 const fs = require("fs");
 const path = require("path");
 const acorn = require("acorn");
