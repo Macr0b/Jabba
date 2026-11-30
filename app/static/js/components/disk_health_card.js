@@ -38,7 +38,7 @@ const LEVEL_TEXT = {
 };
 
 async function maintenanceHtml() {
-  const care = await api("/api/disques/entretien");
+  const care = await api("/api/disks/maintenance");
   const trim = care.trim;
   const lines = [];
   if (trim.ssd)
@@ -74,7 +74,7 @@ function bindMaintenance(refresh) {
   if (trimButton)
     trimButton.onclick = async () => {
       try {
-        await api("/api/disques/entretien/trim", { method: "POST" });
+        await api("/api/disks/maintenance/trim", { method: "POST" });
         toast(t("TRIM activé"));
       } catch (error) {
         toast(error.message, true);
@@ -85,7 +85,7 @@ function bindMaintenance(refresh) {
   if (measure)
     measure.onclick = async () => {
       try {
-        await api("/api/disques/entretien/mesurer", { method: "POST" });
+        await api("/api/disks/maintenance/measure", { method: "POST" });
         toast(t("Mesure lancée : quelques minutes, selon la taille du disque."));
       } catch (error) {
         toast(error.message, true);
@@ -95,7 +95,7 @@ function bindMaintenance(refresh) {
   document.querySelectorAll("[data-defragmenter]").forEach((button) => {
     button.onclick = async () => {
       try {
-        await api("/api/disques/entretien/defragmenter", {
+        await api("/api/disks/maintenance/defragment", {
           method: "POST",
           json: { path: button.dataset.defragmenter },
         });
@@ -111,7 +111,7 @@ function bindMaintenance(refresh) {
 export async function diskHealthCard() {
   const element = $("#sante-disques");
   if (!element) return;
-  const health = await api("/api/disques/sante");
+  const health = await api("/api/disks/health");
   if (!health.installed) {
     element.innerHTML = t`<h2>Santé des disques</h2>
       <p class="note" style="margin:6px 0 12px">Un disque qui va lâcher prévient souvent : secteurs abîmés, chaleur, usure. Jabba peut les lire chaque jour (sans réveiller un disque endormi) et t'alerter sur l'iPhone. Il faut pour cela installer l'outil smartmontools sur le serveur.</p>
@@ -121,7 +121,7 @@ export async function diskHealthCard() {
     $("#activer-sante").onclick = async () => {
       try {
         toast(t("Installation en cours…"));
-        await api("/api/disques/sante/activer", { method: "POST" });
+        await api("/api/disks/health/enable", { method: "POST" });
         toast(t("Surveillance activée"));
       } catch (error) {
         toast(error.message, true);
@@ -139,7 +139,7 @@ export async function diskHealthCard() {
   $("#verifier-sante").onclick = async (event) => {
     event.target.disabled = true;
     try {
-      await api("/api/disques/sante/verifier", { method: "POST" });
+      await api("/api/disks/health/check", { method: "POST" });
     } catch (error) {
       toast(error.message, true);
     }

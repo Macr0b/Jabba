@@ -80,7 +80,7 @@ def _ensure_ready(client):
 
 def _tailscale_names():
     """Adresse Tailscale → nom de l'appareil (les appareils Tailscale n'ont pas de nom pour AdGuard)."""
-    code, output, _ = commands.run_action("appareils_tailscale")
+    code, output, _ = commands.run_action("tailscale_devices")
     if code != 0:
         return {}
     try:

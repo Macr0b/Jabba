@@ -93,7 +93,7 @@ def start_scan(path, now=None):
         if config.DEMO:
             code, error_output = 0, ""
         else:
-            code, _, error_output = commands.run_action("analyser_disque", path=path, unit=unit)
+            code, _, error_output = commands.run_action("scan_disk", path=path, unit=unit)
         entry = _settings(state).setdefault(path, {})
         if code != 0:
             entry["scan"] = {"state": "erreur", "start": int(now), "end": int(now), "error": error_output[-200:]}
@@ -112,10 +112,10 @@ def _follow(state, now):
         _settings(state)[path]["scan"] = {"state": "fini", "start": int(now), "end": int(now), "threats": 0}
         return
     scan = _settings(state)[path]["scan"]
-    _, active, _ = commands.run_action("etat_tache", unit=scan["unit"])
+    _, active, _ = commands.run_action("task_state", unit=scan["unit"])
     if active.strip() in ("active", "activating", "reloading"):
         return
-    _, log_text, _ = commands.run_action("journal_tache", unit=scan["unit"])
+    _, log_text, _ = commands.run_action("task_log", unit=scan["unit"])
     infected = antivirus.parse_report(log_text)
     for infected_path, threat_name in infected.items():
         if infected_path.startswith(path + "/") and os.path.exists(infected_path):
@@ -212,4 +212,4 @@ def _limit_once():
     if RUNNING["limited"]:
         return
     RUNNING["limited"] = True
-    commands.run_action("limiter_antivirus")
+    commands.run_action("limit_antivirus")

@@ -25,7 +25,7 @@ function render(card, data) {
         button.textContent = t("Sûr ? Mets d'abord la vérification en pause sur healthchecks.io");
         return;
       }
-      render(card, await api("/api/surveillance/oublier", { method: "POST" }));
+      render(card, await api("/api/heartbeat/forget", { method: "POST" }));
     };
     return;
   }
@@ -44,7 +44,7 @@ function render(card, data) {
     try {
       render(
         card,
-        await api("/api/surveillance", { method: "POST", json: { url: card.querySelector("[data-url]").value } }),
+        await api("/api/heartbeat", { method: "POST", json: { url: card.querySelector("[data-url]").value } }),
       );
       toast(t("Premier signal reçu par healthchecks.io."));
     } catch (error) {
@@ -57,5 +57,5 @@ function render(card, data) {
 export async function heartbeatCard() {
   const card = $("#surveillance");
   if (!card) return;
-  render(card, await api("/api/surveillance"));
+  render(card, await api("/api/heartbeat"));
 }

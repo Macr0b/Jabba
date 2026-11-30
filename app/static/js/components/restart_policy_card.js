@@ -12,7 +12,7 @@ import { confirmAction, toast } from "./dialogs.js";
 export async function restartPolicyCard() {
   const element = $("#redem");
   if (!element) return;
-  const data = await api("/api/systeme/redemarrage");
+  const data = await api("/api/system/restart-policy");
   const superAdmin = state.admin && state.admin.rank === "super";
   const automatic = data.mode === "auto";
   element.innerHTML = t`<h2>Redémarrage après une mise à jour</h2>
@@ -43,7 +43,7 @@ export async function restartPolicyCard() {
       );
       if (!ok) return;
       try {
-        await api("/api/systeme/redemarrage", { method: "POST", json: { mode: to } });
+        await api("/api/system/restart-policy", { method: "POST", json: { mode: to } });
         toast(to === "auto" ? t("Redémarrage automatique à 4 h") : t("Redémarrage à la main"));
       } catch (error) {
         toast(error.message, true);

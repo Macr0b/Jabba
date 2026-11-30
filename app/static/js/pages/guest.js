@@ -16,10 +16,10 @@ import { t } from "../core/i18n.js";
 
 // ------------------------------------------------------------ mode invité (sans connexion admin)
 const guestFileUrl = (data, path, view = 0) =>
-  `/api/invite/fichier?d=${encodeURIComponent(data)}&chemin=${encodeURIComponent(path)}${view ? "&voir=1" : ""}`;
+  `/api/guest/file?d=${encodeURIComponent(data)}&path=${encodeURIComponent(path)}${view ? "&view=1" : ""}`;
 
 pages.invite = async (params) => {
-  const data = await api("/api/invite/etat");
+  const data = await api("/api/guest/status");
   const title = state.me && state.me.server ? state.me.server[0].toUpperCase() + state.me.server.slice(1) : t("Jabba");
   const adminFooter = data.lan
     ? t`<p class="note centre">Administration : depuis l'appli Jabba, par Tailscale.</p>`
@@ -33,7 +33,7 @@ pages.invite = async (params) => {
     $("#form-code").onsubmit = async (event) => {
       event.preventDefault();
       try {
-        await api("/api/invite/entrer", { method: "POST", json: { code: event.target.code.value } });
+        await api("/api/guest/enter", { method: "POST", json: { code: event.target.code.value } });
         router();
       } catch (error) {
         toast(error.message, true);
@@ -54,7 +54,7 @@ pages.invite = async (params) => {
 };
 
 async function showGuestFolder(folderId, path) {
-  const data = await api(`/api/invite/fichiers?d=${encodeURIComponent(folderId)}&chemin=${encodeURIComponent(path)}`);
+  const data = await api(`/api/guest/files?d=${encodeURIComponent(folderId)}&path=${encodeURIComponent(path)}`);
   const link = (item) => `#/invite?d=${encodeURIComponent(folderId)}&chemin=${encodeURIComponent(item)}`;
   const parts = path.split("/").filter(Boolean);
   const thread = [
@@ -97,16 +97,13 @@ async function showGuestFolder(folderId, path) {
     files = files.filter((item) => item.size || item.type);
     if (!files.length) return;
     const formData = new FormData();
-    files.forEach((item) => formData.append("fichiers", item, item.name));
+    files.forEach((item) => formData.append("files", item, item.name));
     toast(t`Envoi de ${files.length} fichier${files.length > 1 ? "s" : ""}…`);
     try {
-      const data = await api(
-        `/api/invite/envoyer?d=${encodeURIComponent(folderId)}&chemin=${encodeURIComponent(path)}`,
-        {
-          method: "POST",
-          body: formData,
-        },
-      );
+      const data = await api(`/api/guest/send?d=${encodeURIComponent(folderId)}&path=${encodeURIComponent(path)}`, {
+        method: "POST",
+        body: formData,
+      });
       toast(`${data.sent.length} fichier${data.sent.length > 1 ? t("s déposés") : t(" déposé")}, merci !`);
     } catch (error) {
       toast(error.message, true);

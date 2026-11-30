@@ -48,7 +48,7 @@ def _login_name(tool):
         return name
     if config.DEMO or config.ADMIN_USER:
         return config.ADMIN_USER or "demo"
-    _, output, _ = commands.run_action("compte_serveur")
+    _, output, _ = commands.run_action("server_account")
     return output.split(":", 1)[0].strip() or "admin"
 
 

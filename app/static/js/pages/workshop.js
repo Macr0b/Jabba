@@ -36,7 +36,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 pages.atelier = async (params) => {
   content.innerHTML = t`<div class="entete"><div><h1>Mémoire d'atelier</h1></div></div>${loadingHtml()}`;
   if (params.get("machine")) return showMachine(params.get("machine"));
-  const data = await api("/api/atelier");
+  const data = await api("/api/workshop");
   content.innerHTML = listHtml(data.machines);
   bindList();
 };
@@ -81,7 +81,7 @@ function bindList() {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(form));
     try {
-      const machine = await api("/api/atelier/machines", { method: "POST", json: fields });
+      const machine = await api("/api/workshop/machines", { method: "POST", json: fields });
       location.hash = "#/atelier?machine=" + encodeURIComponent(machine.id);
     } catch (error) {
       toast(error.message, true);
@@ -158,7 +158,7 @@ function journalHtml(machine) {
 }
 
 async function showMachine(machineId) {
-  const machine = await api("/api/atelier/machines/" + encodeURIComponent(machineId));
+  const machine = await api("/api/workshop/machines/" + encodeURIComponent(machineId));
   const details = [machine.model, machine.location].filter(Boolean).map(escapeHtml).join(" · ");
   content.innerHTML = t`<p><a class="lien" href="#/atelier">← Toutes les machines</a></p>
     <div class="entete"><div><h1>${escapeHtml(machine.name)}</h1>${details ? `<p class="sous-titre">${details}</p>` : ""}</div>
@@ -176,7 +176,7 @@ async function showMachine(machineId) {
 }
 
 function bindMachine(machine) {
-  const base = "/api/atelier/machines/" + encodeURIComponent(machine.id);
+  const base = "/api/workshop/machines/" + encodeURIComponent(machine.id);
   const refresh = () => showMachine(machine.id).catch(showError);
   const send = async (url, options, message) => {
     try {
@@ -189,12 +189,12 @@ function bindMachine(machine) {
   };
   $("#form-entree").onsubmit = (event) => {
     event.preventDefault();
-    send(base + "/journal", { method: "POST", json: Object.fromEntries(new FormData(event.target)) }, t("Noté"));
+    send(base + "/log", { method: "POST", json: Object.fromEntries(new FormData(event.target)) }, t("Noté"));
   };
   $("#form-rappel").onsubmit = (event) => {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.target));
-    send(base + "/rappels", { method: "POST", json: fields }, t("Rappel ajouté"));
+    send(base + "/reminders", { method: "POST", json: fields }, t("Rappel ajouté"));
   };
   $("#enregistrer-reglages").onclick = () =>
     send(base, { method: "PATCH", json: { settings: $("#reglages").value } }, t("Réglages enregistrés"));
@@ -224,14 +224,14 @@ function bindMachine(machine) {
   content.querySelectorAll("[data-fait]").forEach((button) => {
     button.onclick = () =>
       send(
-        `/api/atelier/rappels/${encodeURIComponent(button.dataset.fait)}/fait`,
+        `/api/workshop/reminders/${encodeURIComponent(button.dataset.fait)}/done`,
         { method: "POST" },
         t("Noté au journal"),
       );
   });
   content.querySelectorAll("[data-retirer-rappel]").forEach((button) => {
     button.onclick = () =>
-      send(`/api/atelier/rappels/${encodeURIComponent(button.dataset.retirerRappel)}`, { method: "DELETE" });
+      send(`/api/workshop/reminders/${encodeURIComponent(button.dataset.retirerRappel)}`, { method: "DELETE" });
   });
   content.querySelectorAll("[data-modifier-entree]").forEach((button) => {
     button.onclick = () => {
@@ -245,7 +245,7 @@ function bindMachine(machine) {
       form.onsubmit = (event) => {
         event.preventDefault();
         send(
-          `${base}/journal/${encodeURIComponent(entry.id)}`,
+          `${base}/log/${encodeURIComponent(entry.id)}`,
           { method: "PATCH", json: Object.fromEntries(new FormData(form)) },
           t("Note corrigée"),
         );
@@ -255,7 +255,7 @@ function bindMachine(machine) {
   content.querySelectorAll("[data-retirer-entree]").forEach((button) => {
     button.onclick = async () => {
       const ok = await confirmAction({ title: t("Retirer cette note ?"), confirmLabel: t("Retirer"), danger: true });
-      if (ok) send(`${base}/journal/${encodeURIComponent(button.dataset.retirerEntree)}`, { method: "DELETE" });
+      if (ok) send(`${base}/log/${encodeURIComponent(button.dataset.retirerEntree)}`, { method: "DELETE" });
     };
   });
 }

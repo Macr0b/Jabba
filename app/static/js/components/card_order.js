@@ -22,7 +22,7 @@ function cards(grid) {
 
 /** Le rangement enregistré d'un écran (« etabli », « accueil-mesures », « accueil-tuiles »). */
 export function loadArrangement(screen) {
-  return api(`/api/rangement/${screen}`).catch(() => ({ order: [], hidden_items: [] }));
+  return api(`/api/arrangement/${screen}`).catch(() => ({ order: [], hidden_items: [] }));
 }
 
 /**
@@ -61,7 +61,7 @@ async function save(screen, grid) {
     hidden_items: all.filter((card) => card.classList.contains("carte-masquee")).map(cardId),
   };
   try {
-    await api(`/api/rangement/${screen}`, { method: "PUT", json: body });
+    await api(`/api/arrangement/${screen}`, { method: "PUT", json: body });
   } catch (error) {
     toast(error.message, true);
   }

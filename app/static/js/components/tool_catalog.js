@@ -81,7 +81,7 @@ async function enable(tool, scope, reload) {
   button.disabled = true;
   button.textContent = t("Installation…");
   try {
-    const task = await api(`/api/etabli/${encodeURIComponent(tool.id)}/installer`, {
+    const task = await api(`/api/workbench/${encodeURIComponent(tool.id)}/install`, {
       method: "POST",
       json: {},
     });
@@ -98,7 +98,7 @@ async function enable(tool, scope, reload) {
 /** Remplit l'Établi : les outils de l'appli ajoutés vont dans « Mes outils » (`grid`), les autres dans
  * « Ajouter un outil » (`offers`, avec les cartes déjà prêtes de `extras`) ; puis la ligne de mémoire. */
 export function bindCatalog({ grid, offers, extras = {} }, reload, onCards) {
-  api("/api/etabli/catalogue")
+  api("/api/workbench/catalog")
     .then((result) => {
       const memory = result.memory;
       const banner = $("#etabli-memoire");

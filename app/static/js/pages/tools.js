@@ -23,10 +23,10 @@ import { t } from "../core/i18n.js";
 pages.outils = async () => {
   content.innerHTML = t`<div class="entete"><div><h1>Établi</h1></div></div>${loadingHtml()}`;
   const [tools, versions, savedOrder, favorites] = await Promise.all([
-    api("/api/outils"),
-    api("/api/outils-versions").catch(() => ({ tools: {}, read: 0 })),
+    api("/api/tools"),
+    api("/api/tools-versions").catch(() => ({ tools: {}, read: 0 })),
     loadArrangement("etabli"),
-    api("/api/outils-favoris").catch(() => ({ tools: [] })),
+    api("/api/tools-favorites").catch(() => ({ tools: [] })),
   ]);
   // Un outil sans adresse à lui est publié sur Tailscale au même nom que Jabba, sur son propre port.
   tools.forEach((item) => {
@@ -47,7 +47,7 @@ pages.outils = async () => {
       Jabba regarde chaque jour si une version plus récente existe${lastCheck} et t'alerte. <button class="lien" type="button" id="verifier-versions">Vérifier maintenant</button></p>
     <p class="note">Jabba lui-même, l'accès depuis Internet et les adresses des outils : <a href="#/reglages?r=serveur">Réglages</a>.</p>`;
   // Consommation de chaque outil : arrive un peu après (docker stats prend 1 à 2 secondes).
-  api("/api/outils-conso")
+  api("/api/tools-usage")
     .then((usage) => {
       content.querySelectorAll("[data-conso]").forEach((element) => {
         const measured = usage[element.dataset.conso];
@@ -71,7 +71,7 @@ pages.outils = async () => {
   $("#verifier-versions").onclick = async (event) => {
     event.target.disabled = true;
     try {
-      await api("/api/outils-versions/verifier", { method: "POST" });
+      await api("/api/tools-versions/check", { method: "POST" });
     } catch (error) {
       toast(error.message, true);
     }
@@ -79,7 +79,7 @@ pages.outils = async () => {
   };
   // Inscriptions Nextcloud en attente : une pastille sur « Comptes ».
   if ($("#attente-nuage"))
-    api("/api/nuage/attente")
+    api("/api/cloud/pending")
       .then((result) => {
         const element = $("#attente-nuage");
         if (element && result.pending) {
@@ -122,7 +122,7 @@ async function toggleTool(item) {
   content.querySelectorAll("[data-bascule],[data-action]").forEach((element) => (element.disabled = true));
   try {
     await followTask(
-      await api(`/api/outils/${encodeURIComponent(item.id)}/${resume ? "demarrer" : "arreter"}`, { method: "POST" }),
+      await api(`/api/tools/${encodeURIComponent(item.id)}/${resume ? "start" : "stop"}`, { method: "POST" }),
     );
   } catch (error) {
     toast(error.message, true);
@@ -133,8 +133,8 @@ async function toggleTool(item) {
 // Ouvrir un outil dans l'appli, sans passer par le navigateur.
 pages.ouvrir = async (params) => {
   const [tools, versions] = await Promise.all([
-    api("/api/outils"),
-    api("/api/outils-versions").catch(() => ({ tools: {}, read: 0 })),
+    api("/api/tools"),
+    api("/api/tools-versions").catch(() => ({ tools: {}, read: 0 })),
   ]);
   const item = tools.find((item) => item.id === params.get("outil"));
   if (item && !item.link && item.port_https) item.link = `https://${location.hostname}:${item.port_https}`;
@@ -158,7 +158,7 @@ export function bindStars(container) {
       const id = button.dataset.favoriOutil;
       const name = button.closest("[data-carte]")?.querySelector("h2")?.textContent || id;
       try {
-        await api("/api/outils-favoris", { method: "POST", json: { id, favorite } });
+        await api("/api/tools-favorites", { method: "POST", json: { id, favorite } });
         button.setAttribute("aria-pressed", String(favorite));
         button.setAttribute("aria-label", favorite ? t`Retirer ${name} des favoris` : t`Ajouter ${name} aux favoris`);
         toast(favorite ? t`${name} est dans tes favoris` : t`${name} n'est plus dans tes favoris`);

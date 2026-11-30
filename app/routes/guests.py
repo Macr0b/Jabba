@@ -5,11 +5,11 @@ La logique (code, cookie, réglages) est dans services/guests.py.
 Sommaire :
   is_allowed(request)     : invité reconnu (cookie valable), ou arrivé par Tailscale
   require_guest(request)  : les réglages des invités, sinon 401 (code demandé)
-  GET  /api/invite/etat       guest_state
-  POST /api/invite/entrer     enter
-  GET  /api/invite/fichiers   list_files
-  GET  /api/invite/fichier    get_file
-  POST /api/invite/envoyer    upload
+  GET  /api/guest/status       guest_state
+  POST /api/guest/enter     enter
+  GET  /api/guest/files   list_files
+  GET  /api/guest/file    get_file
+  POST /api/guest/send    upload
   interne : _shared_folder, _resolve
 """
 
@@ -60,7 +60,7 @@ def require_guest(request):
 router = APIRouter()
 
 
-@router.get("/api/invite/etat")
+@router.get("/api/guest/status")
 def guest_state(request: Request):
     state = guests.read()
     on_lan = getattr(request.state, "via", "") != "tailscale"
@@ -89,7 +89,7 @@ def guest_state(request: Request):
     }
 
 
-@router.post("/api/invite/entrer")
+@router.post("/api/guest/enter")
 async def enter(request: Request):
     state = guests.read()
     address = request.client.host if request.client else "?"
@@ -109,11 +109,11 @@ async def enter(request: Request):
     return current_state
 
 
-@router.get("/api/invite/fichiers")
-def list_files(request: Request, d: str, chemin: str = "/"):
+@router.get("/api/guest/files")
+def list_files(request: Request, d: str, path: str = "/"):
     current_state = require_guest(request)
     folder = _shared_folder(current_state, d)
-    real_path = _resolve(folder["path"], chemin)
+    real_path = _resolve(folder["path"], path)
     if not os.path.isdir(real_path):
         raise HTTPException(404, "Dossier introuvable")
     entries = []
@@ -125,7 +125,7 @@ def list_files(request: Request, d: str, chemin: str = "/"):
             stat = os.stat(item_path)
         except OSError:
             continue
-        relative_path = (chemin.rstrip("/") + "/" + name) if chemin != "/" else "/" + name
+        relative_path = (path.rstrip("/") + "/" + name) if path != "/" else "/" + name
         entries.append(
             {
                 "name": name,
@@ -138,35 +138,35 @@ def list_files(request: Request, d: str, chemin: str = "/"):
     entries.sort(key=lambda entry: (not entry["folder"], entry["name"].lower()))
     return {
         "folder": {"id": folder["id"], "name": folder["name"], "mode": folder["mode"]},
-        "path": chemin,
+        "path": path,
         "items": entries,
     }
 
 
-@router.get("/api/invite/fichier")
-def get_file(request: Request, d: str, chemin: str, voir: int = 0):
+@router.get("/api/guest/file")
+def get_file(request: Request, d: str, path: str, view: int = 0):
     current_state = require_guest(request)
-    real_path = _resolve(_shared_folder(current_state, d)["path"], chemin)
+    real_path = _resolve(_shared_folder(current_state, d)["path"], path)
     if not os.path.isfile(real_path):
         raise HTTPException(404, "Fichier introuvable")
     name = os.path.basename(real_path)
     import mimetypes
 
     media_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
-    if voir and media_type.startswith(("image/", "video/", "audio/")) and media_type != "image/svg+xml":
+    if view and media_type.startswith(("image/", "video/", "audio/")) and media_type != "image/svg+xml":
         return FileResponse(
             real_path, media_type=media_type, headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(name)}"}
         )
     return FileResponse(real_path, filename=name)
 
 
-@router.post("/api/invite/envoyer")
-async def upload(request: Request, d: str, chemin: str = "/"):
+@router.post("/api/guest/send")
+async def upload(request: Request, d: str, path: str = "/"):
     current_state = require_guest(request)
     folder = _shared_folder(current_state, d)
     if folder["mode"] != "depot":
         raise HTTPException(403, "Ce dossier est en lecture seule.")
-    target = _resolve(folder["path"], chemin)
+    target = _resolve(folder["path"], path)
     if not os.path.isdir(target):
         raise HTTPException(404, "Dossier introuvable")
     # Taille annoncée trop grande, ou plus assez de place : refus avant même de recevoir le fichier.
@@ -177,7 +177,7 @@ async def upload(request: Request, d: str, chemin: str = "/"):
         raise HTTPException(507, "Plus assez de place sur le serveur pour ce dépôt.")
     form = await request.form()
     uploaded = []
-    for file in form.getlist("fichiers"):
+    for file in form.getlist("files"):
         if not isinstance(file, UploadFile) or not file.filename:
             continue
         name = os.path.basename(file.filename.replace("\\", "/")).lstrip(".") or "fichier"
@@ -206,6 +206,6 @@ async def upload(request: Request, d: str, chemin: str = "/"):
     if uploaded:
         activity_log.record(
             "invite",
-            f"Invité : {len(uploaded)} fichier{'s' if len(uploaded) > 1 else ''} déposé{'s' if len(uploaded) > 1 else ''} dans {folder['name']}{chemin if chemin != '/' else ''}",
+            f"Invité : {len(uploaded)} fichier{'s' if len(uploaded) > 1 else ''} déposé{'s' if len(uploaded) > 1 else ''} dans {folder['name']}{path if path != '/' else ''}",
         )
     return {"sent": uploaded}

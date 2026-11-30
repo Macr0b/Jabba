@@ -40,7 +40,7 @@ def _ups(status, charge, real_power, load, nominal):
 
 
 def read_power():
-    _, output, _ = commands.run_action("alimentation")
+    _, output, _ = commands.run_action("power")
     on_mains, battery, state = None, None, None
     for line in output.splitlines():
         if line.startswith("UPS|"):

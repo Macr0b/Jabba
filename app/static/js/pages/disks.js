@@ -44,14 +44,14 @@ pages.disques = async () => {
   const tick = ++disksRefresh;
   if (!content.querySelector(".disque"))
     content.innerHTML = t`<div class="entete"><div><h1>Disques</h1></div></div>${loadingHtml()}`;
-  const disks = await api("/api/disques");
+  const disks = await api("/api/disks");
   // Un disque qu'on branche apparaît tout seul : on regarde toutes les 10 secondes.
   const fingerprint = JSON.stringify(disks);
   setTimeout(async function follow() {
     if (tick !== disksRefresh || !location.hash.startsWith("#/disques")) return;
     if (dialogElement.open) return setTimeout(follow, 10000);
     try {
-      if (JSON.stringify(await api("/api/disques")) !== fingerprint) return pages.disques().catch(showError);
+      if (JSON.stringify(await api("/api/disks")) !== fingerprint) return pages.disques().catch(showError);
     } catch (_) {
       /* on réessaie */
     }
@@ -102,7 +102,7 @@ pages.disques = async () => {
         return;
       element.disabled = true;
       try {
-        await api(`/api/disques/${encodeURIComponent(name)}/mode`, { method: "POST", json: { writable } });
+        await api(`/api/disks/${encodeURIComponent(name)}/mode`, { method: "POST", json: { writable } });
         toast(writable ? t`${name} : écriture autorisée` : t`${name} : lecture seule`);
       } catch (error) {
         toast(error.message, true);
@@ -125,7 +125,7 @@ pages.disques = async () => {
       )
         return;
       try {
-        await api(`/api/disques/${encodeURIComponent(name)}/oublier`, { method: "POST" });
+        await api(`/api/disks/${encodeURIComponent(name)}/forget`, { method: "POST" });
         toast(t`${name} oublié`);
       } catch (error) {
         toast(error.message, true);
@@ -136,7 +136,7 @@ pages.disques = async () => {
   content.querySelectorAll("[data-reprendre]").forEach((element) =>
     element.addEventListener("click", async () => {
       try {
-        await api("/api/disques/reprendre", { method: "POST", json: { uuid: element.dataset.reprendre } });
+        await api("/api/disks/resume", { method: "POST", json: { uuid: element.dataset.reprendre } });
         toast(t("Le disque sera ajouté dans quelques secondes"));
       } catch (error) {
         toast(error.message, true);
@@ -150,7 +150,7 @@ pages.disques = async () => {
       element.disabled = true;
       element.textContent = t("Éjection…");
       try {
-        await api(`/api/disques/${encodeURIComponent(name)}/ejecter`, { method: "POST" });
+        await api(`/api/disks/${encodeURIComponent(name)}/eject`, { method: "POST" });
         await confirmAction({
           title: t`Tu peux débrancher ${name}`,
           text: t("Toutes les copies sont terminées. Rebranché, il reviendra tout seul."),

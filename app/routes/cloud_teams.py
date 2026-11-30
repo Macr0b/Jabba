@@ -1,9 +1,9 @@
 """API des rangs, des groupes et des dossiers communs de Nextcloud (écran Comptes).
 
 Sommaire :
-  POST /api/nuage/rangs     rank_action (un geste de RANK_ACTIONS ; le compte du serveur seulement)
-  POST /api/nuage/groupes   group_action
-  POST /api/nuage/dossiers  team_folder_action (un geste de FOLDER_ACTIONS, ou « creer »)
+  POST /api/cloud/ranks     rank_action (un geste de RANK_ACTIONS ; le compte du serveur seulement)
+  POST /api/cloud/groups   group_action
+  POST /api/cloud/folders  team_folder_action (un geste de FOLDER_ACTIONS, ou « creer »)
   interne : _rank_switch, _rank_create, _rank_rename, _rank_move, _rank_delete, _folder_create,
             _folder_access, _folder_quota, _folder_rename, _folder_delete, _check_mode
 """
@@ -68,7 +68,7 @@ RANK_ACTIONS = {
 }
 
 
-@router.post("/api/nuage/rangs")
+@router.post("/api/cloud/ranks")
 async def rank_action(request: Request):
     """Les rangs : réglés par le compte du serveur seulement (c'est lui qui décide de la hiérarchie)."""
     session = guard.require_admin(request, "super")
@@ -95,7 +95,7 @@ async def rank_action(request: Request):
 
 
 # ---------------------------------------------------------------- groupes
-@router.post("/api/nuage/groupes")
+@router.post("/api/cloud/groups")
 async def group_action(request: Request):
     guard.require_admin(request)
     body = await request.json()
@@ -163,7 +163,7 @@ FOLDER_ACTIONS = {
 }
 
 
-@router.post("/api/nuage/dossiers")
+@router.post("/api/cloud/folders")
 async def team_folder_action(request: Request):
     body = await request.json()
     action = body.get("action")

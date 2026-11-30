@@ -26,7 +26,7 @@ export function folderTargets(cloud) {
 export async function shareFolder(path, name) {
   let cloud;
   try {
-    cloud = await api("/api/nuage");
+    cloud = await api("/api/cloud");
   } catch (error) {
     toast(error.message, true);
     return;
@@ -42,7 +42,7 @@ export async function shareFolder(path, name) {
   ]);
   if (!mode) return;
   try {
-    await api("/api/partages", { method: "POST", json: { path, group: target.id, mode: mode.id } });
+    await api("/api/shares", { method: "POST", json: { path, group: target.id, mode: mode.id } });
     toast(t`« ${name} » partagé avec ${target.text}. Il apparaît dans leur Nextcloud.`);
   } catch (error) {
     toast(error.message, true);

@@ -103,7 +103,7 @@ export function secondLoginStep(data) {
     if (keyButton)
       keyButton.onclick = async () => {
         try {
-          const options = await api("/api/admin/cle/options", { method: "POST", json: { step: data.step } }, true);
+          const options = await api("/api/admin/key/options", { method: "POST", json: { step: data.step } }, true);
           const credential = await navigator.credentials.get({ publicKey: requestOptions(options) });
           await send({ method: "cle", credential: credentialJson(credential) });
         } catch (error) {
@@ -159,9 +159,9 @@ async function addPasskey() {
   });
   if (!name || name === "secondary") return;
   try {
-    const options = await api("/api/double/cle/debut", { method: "POST" });
+    const options = await api("/api/two-factor/key/begin", { method: "POST" });
     const credential = await navigator.credentials.create({ publicKey: creationOptions(options) });
-    const result = await api("/api/double/cle/fin", {
+    const result = await api("/api/two-factor/key/end", {
       method: "POST",
       json: { credential: credentialJson(credential), name: name.name },
     });
@@ -175,7 +175,7 @@ async function addPasskey() {
 async function addAuthenticatorApp() {
   let started;
   try {
-    started = await api("/api/double/appli/debut", { method: "POST" });
+    started = await api("/api/two-factor/app/begin", { method: "POST" });
   } catch (error) {
     return toast(error.message, true);
   }
@@ -184,7 +184,7 @@ async function addAuthenticatorApp() {
     let result = null;
     dialogForm.innerHTML = t`<h2>Ajouter une appli d'authentification</h2>
       <p>Dans ton appli (Mots de passe d'Apple, Google Authenticator, Microsoft Authenticator…), ajoute un compte en scannant ce QR code. Sur ce même téléphone : touche « Copier la clé » et colle-la dans l'appli.</p>
-      <img class="qr-double" src="/api/double/appli/qr.svg?t=${Date.now()}" alt="QR code à scanner avec l'appli d'authentification" width="220" height="220">
+      <img class="qr-double" src="/api/two-factor/app/qr.svg?t=${Date.now()}" alt="QR code à scanner avec l'appli d'authentification" width="220" height="220">
       <p class="note">Clé : <code class="cle-texte">${escapeHtml(spaced)}</code> <button class="lien" type="button" id="copier-cle">Copier la clé</button></p>
       <label class="champ"><span>Code à 6 chiffres affiché par l'appli</span>
         <input type="text" name="code" id="code-appli" autocomplete="one-time-code" inputmode="numeric" autocapitalize="off"></label>
@@ -202,7 +202,7 @@ async function addAuthenticatorApp() {
       if (!event.submitter || event.submitter.value !== "oui") return;
       event.preventDefault();
       try {
-        const answer = await api("/api/double/appli/fin", {
+        const answer = await api("/api/two-factor/app/end", {
           method: "POST",
           json: { code: $("#code-appli").value },
         });
@@ -236,7 +236,7 @@ async function clearForOtherAccount() {
   });
   if (!answers || answers === "secondary") return;
   try {
-    await api("/api/double/effacer", { method: "POST", json: { username: answers.username } });
+    await api("/api/two-factor/erase", { method: "POST", json: { username: answers.username } });
     toast(t("Double vérification retirée"));
   } catch (error) {
     toast(error.message, true);
@@ -247,7 +247,7 @@ async function clearForOtherAccount() {
 export async function secondFactorCard() {
   const element = $("#double");
   if (!element) return;
-  const summary = await api("/api/double");
+  const summary = await api("/api/two-factor");
   const lines = [
     ...summary.keys.map(
       (
@@ -294,7 +294,7 @@ export async function secondFactorCard() {
     });
     if (!ok) return;
     try {
-      const result = await api("/api/double/codes", { method: "POST" });
+      const result = await api("/api/two-factor/codes", { method: "POST" });
       await showRecoveryCodes(result.codes);
     } catch (error) {
       toast(error.message, true);
@@ -310,7 +310,7 @@ export async function secondFactorCard() {
     )
       return;
     try {
-      await api("/api/double/appli/retirer", { method: "POST" });
+      await api("/api/two-factor/app/remove", { method: "POST" });
     } catch (error) {
       toast(error.message, true);
     }
@@ -320,7 +320,7 @@ export async function secondFactorCard() {
       if (!(await confirmAction({ title: t("Retirer cette clé d'accès ?"), confirmLabel: t("Retirer"), danger: true })))
         return;
       try {
-        await api(`/api/double/cle/${encodeURIComponent(button.dataset.retirerCle)}/retirer`, { method: "POST" });
+        await api(`/api/two-factor/key/${encodeURIComponent(button.dataset.retirerCle)}/remove`, { method: "POST" });
       } catch (error) {
         toast(error.message, true);
       }

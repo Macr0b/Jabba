@@ -1,17 +1,17 @@
 """API de la mémoire d'atelier (outil de l'appli, à activer dans l'Établi).
 
 Sommaire :
-  GET    /api/atelier                                  workshop_list (machines ; 404 si l'outil n'est pas activé)
-  POST   /api/atelier/machines                         add_machine
-  GET    /api/atelier/machines/{id}                    show_machine (journal et rappels)
-  PATCH  /api/atelier/machines/{id}                    edit_machine
-  DELETE /api/atelier/machines/{id}                    remove_machine
-  POST   /api/atelier/machines/{id}/journal            add_entry
-  PATCH  /api/atelier/machines/{id}/journal/{entree}   edit_entry (corriger une note)
-  DELETE /api/atelier/machines/{id}/journal/{entree}   remove_entry
-  POST   /api/atelier/machines/{id}/rappels            add_reminder
-  POST   /api/atelier/rappels/{rappel}/fait            reminder_done
-  DELETE /api/atelier/rappels/{rappel}                 remove_reminder
+  GET    /api/workshop                                  workshop_list (machines ; 404 si l'outil n'est pas activé)
+  POST   /api/workshop/machines                         add_machine
+  GET    /api/workshop/machines/{id}                    show_machine (journal et rappels)
+  PATCH  /api/workshop/machines/{id}                    edit_machine
+  DELETE /api/workshop/machines/{id}                    remove_machine
+  POST   /api/workshop/machines/{id}/log            add_entry
+  PATCH  /api/workshop/machines/{id}/log/{entree}   edit_entry (corriger une note)
+  DELETE /api/workshop/machines/{id}/log/{entree}   remove_entry
+  POST   /api/workshop/machines/{id}/reminders            add_reminder
+  POST   /api/workshop/reminders/{rappel}/done            reminder_done
+  DELETE /api/workshop/reminders/{rappel}                 remove_reminder
   interne : _ready, _run
 """
 
@@ -38,13 +38,13 @@ def _run(action, *args):
         raise HTTPException(404, f"Introuvable : {error.args[0]}.")
 
 
-@router.get("/api/atelier")
+@router.get("/api/workshop")
 def workshop_list(request: Request):
     _ready(request)
     return {"machines": workshop.machines(), "types": workshop.ENTRY_TYPES}
 
 
-@router.post("/api/atelier/machines")
+@router.post("/api/workshop/machines")
 async def add_machine(request: Request):
     _ready(request)
     item = _run(workshop.add_machine, await request.json(), request.state.nom)
@@ -52,19 +52,19 @@ async def add_machine(request: Request):
     return item
 
 
-@router.get("/api/atelier/machines/{machine_id}")
+@router.get("/api/workshop/machines/{machine_id}")
 def show_machine(machine_id: str, request: Request):
     _ready(request)
     return _run(workshop.machine, machine_id)
 
 
-@router.patch("/api/atelier/machines/{machine_id}")
+@router.patch("/api/workshop/machines/{machine_id}")
 async def edit_machine(machine_id: str, request: Request):
     _ready(request)
     return _run(workshop.update_machine, machine_id, await request.json())
 
 
-@router.delete("/api/atelier/machines/{machine_id}")
+@router.delete("/api/workshop/machines/{machine_id}")
 def remove_machine(machine_id: str, request: Request):
     _ready(request)
     name = _run(workshop.machine, machine_id)["name"]
@@ -73,38 +73,38 @@ def remove_machine(machine_id: str, request: Request):
     return {"ok": True}
 
 
-@router.post("/api/atelier/machines/{machine_id}/journal")
+@router.post("/api/workshop/machines/{machine_id}/log")
 async def add_entry(machine_id: str, request: Request):
     _ready(request)
     return _run(workshop.add_entry, machine_id, await request.json(), request.state.nom)
 
 
-@router.patch("/api/atelier/machines/{machine_id}/journal/{entry_id}")
+@router.patch("/api/workshop/machines/{machine_id}/log/{entry_id}")
 async def edit_entry(machine_id: str, entry_id: str, request: Request):
     _ready(request)
     return _run(workshop.update_entry, machine_id, entry_id, await request.json())
 
 
-@router.delete("/api/atelier/machines/{machine_id}/journal/{entry_id}")
+@router.delete("/api/workshop/machines/{machine_id}/log/{entry_id}")
 def remove_entry(machine_id: str, entry_id: str, request: Request):
     _ready(request)
     _run(workshop.delete_entry, machine_id, entry_id)
     return {"ok": True}
 
 
-@router.post("/api/atelier/machines/{machine_id}/rappels")
+@router.post("/api/workshop/machines/{machine_id}/reminders")
 async def add_reminder(machine_id: str, request: Request):
     _ready(request)
     return _run(workshop.add_reminder, machine_id, await request.json())
 
 
-@router.post("/api/atelier/rappels/{reminder_id}/fait")
+@router.post("/api/workshop/reminders/{reminder_id}/done")
 def reminder_done(reminder_id: str, request: Request):
     _ready(request)
     return _run(workshop.reminder_done, reminder_id, request.state.nom)
 
 
-@router.delete("/api/atelier/rappels/{reminder_id}")
+@router.delete("/api/workshop/reminders/{reminder_id}")
 def remove_reminder(reminder_id: str, request: Request):
     _ready(request)
     _run(workshop.delete_reminder, reminder_id)

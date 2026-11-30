@@ -242,10 +242,10 @@ STACK_FOLDER = re.compile(r"/opt/(stacks/)?[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 # Chaque geste sur un outil : un script fixe ; le dossier ($1) et le conteneur d'adresse ($2) sont
 # passés comme arguments du shell, jamais collés dans le texte.
 TOOL_GESTURES = {
-    "redemarrer": 'cd "$1" && docker compose restart',
-    "demarrer": 'cd "$1" && docker compose up -d && { [ -z "$2" ] || docker start "$2" || true; }',
-    "arreter": 'cd "$1" && docker compose stop && { [ -z "$2" ] || docker stop "$2" || true; }',
-    "mettre_a_jour": 'cd "$1" && docker compose pull && docker compose up -d && docker image prune -f',
+    "restart": 'cd "$1" && docker compose restart',
+    "start": 'cd "$1" && docker compose up -d && { [ -z "$2" ] || docker start "$2" || true; }',
+    "stop": 'cd "$1" && docker compose stop && { [ -z "$2" ] || docker stop "$2" || true; }',
+    "update": 'cd "$1" && docker compose pull && docker compose up -d && docker image prune -f',
 }
 
 
@@ -288,7 +288,7 @@ def _tool(args):
     if not STACK_FOLDER.fullmatch(folder) or ".." in folder:
         raise ActionError(f"Dossier d'outil refusé : {folder!r}")
     address = _container(args["address"]) if args.get("address") else ""
-    return ["sh", "-c", TOOL_GESTURES[gesture], "outil", folder, address], 1800
+    return ["sh", "-c", TOOL_GESTURES[gesture], "tool", folder, address], 1800
 
 
 # ---------------------------------------------------------------- Nextcloud (occ)
@@ -375,23 +375,23 @@ def _nextcloud(args):
 
 
 ACTIONS = {
-    "installer_antivirus": _install_antivirus,
-    "retirer_antivirus": _remove_antivirus,
-    "limiter_antivirus": _limit_antivirus,
-    "analyser_fichiers": _scan_files,
-    "analyser_disque": _scan_disk,
-    "liste_conteneurs": _list_containers,
-    "conso_conteneurs": _containers_usage,
-    "image_du_conteneur": _container_image,
-    "details_image": _image_details,
-    "conteneur_actif": _container_running,
-    "outil": _tool,
-    "acces_domaine": _domain_access,
-    "installer_outil_option": _install_optional,
-    "retirer_outil_option": _remove_optional,
-    "retirer_ancien_outil": _remove_leftover,
-    "adresse_outil": _tool_address,
-    "adresse_dans_outil": _address_in_tool,
-    "retirer_acces_domaine": _remove_domain_access,
+    "install_antivirus": _install_antivirus,
+    "remove_antivirus": _remove_antivirus,
+    "limit_antivirus": _limit_antivirus,
+    "scan_files": _scan_files,
+    "scan_disk": _scan_disk,
+    "list_containers": _list_containers,
+    "container_usage": _containers_usage,
+    "container_image": _container_image,
+    "image_details": _image_details,
+    "container_running": _container_running,
+    "tool": _tool,
+    "domain_access": _domain_access,
+    "install_optional_tool": _install_optional,
+    "remove_optional_tool": _remove_optional,
+    "remove_leftover_tool": _remove_leftover,
+    "tool_address": _tool_address,
+    "address_in_tool": _address_in_tool,
+    "remove_domain_access": _remove_domain_access,
     "nextcloud": _nextcloud,
 }

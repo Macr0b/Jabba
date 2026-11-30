@@ -23,7 +23,7 @@ async function copy(text) {
 }
 
 function loginUrl(item) {
-  return `/api/etabli/${encodeURIComponent(item.id)}/identifiants`;
+  return `/api/workbench/${encodeURIComponent(item.id)}/credentials`;
 }
 
 function showLogin(panel, item, login) {

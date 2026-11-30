@@ -82,7 +82,7 @@ async def wifi_guard(request: Request, call_next):
 app.include_router(guest_pages.router)
 
 
-@app.get("/api/moi")
+@app.get("/api/me")
 def who_am_i_on_wifi():
     import socket
 
@@ -96,9 +96,9 @@ def who_am_i_on_wifi():
     }
 
 
-@app.get("/api/{reste:path}")
-@app.post("/api/{reste:path}")
-def forbidden(reste: str):
+@app.get("/api/{rest:path}")
+@app.post("/api/{rest:path}")
+def forbidden(rest: str):
     raise HTTPException(404, "Indisponible sur le Wi-Fi : l'administration passe par Tailscale.")
 
 
@@ -106,6 +106,6 @@ app.mount("/static", InterfaceFiles(directory=guests.STATIC_DIR), name="static")
 
 
 @app.get("/")
-@app.get("/{reste:path}")
-def wifi_page(reste: str = ""):
+@app.get("/{rest:path}")
+def wifi_page(rest: str = ""):
     return index_page(guests.STATIC_DIR)

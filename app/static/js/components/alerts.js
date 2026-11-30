@@ -38,7 +38,7 @@ async function enableAlerts(key) {
     : /Mac/.test(navigator.userAgent)
       ? t("Mac")
       : navigator.platform || t("Appareil");
-  await api("/api/alertes/abonnement", {
+  await api("/api/alerts/subscription", {
     method: "POST",
     json: { subscription: subscription.toJSON(), device },
   });
@@ -47,7 +47,7 @@ async function enableAlerts(key) {
 export async function alertsCard() {
   const element = $("#alertes");
   if (!element) return;
-  const data = await api("/api/alertes");
+  const data = await api("/api/alerts");
   let here = false;
   let reason = "";
   if (!pushSupported())
@@ -59,8 +59,9 @@ export async function alertsCard() {
   else {
     const subscription = await currentSubscription();
     if (subscription)
-      here = (await api("/api/alertes/abonnement/etat", { method: "POST", json: { endpoint: subscription.endpoint } }))
-        .subscribed;
+      here = (
+        await api("/api/alerts/subscription/status", { method: "POST", json: { endpoint: subscription.endpoint } })
+      ).subscribed;
   }
   element.innerHTML = t`<h2>Alertes</h2>
     <p class="note" style="margin:8px 0 12px">${data.devices ? t`${data.devices} appareil${data.devices > 1 ? t("s reçoivent") : t(" reçoit")} les alertes.` : t("Aucun appareil ne reçoit les alertes.")} ${here ? t("<strong>Celui-ci en fait partie.</strong>") : ""}</p>
@@ -97,7 +98,7 @@ export async function alertsCard() {
       try {
         const subscription = await currentSubscription();
         if (subscription) {
-          await api("/api/alertes/abonnement/retirer", { method: "POST", json: { endpoint: subscription.endpoint } });
+          await api("/api/alerts/subscription/remove", { method: "POST", json: { endpoint: subscription.endpoint } });
           await subscription.unsubscribe();
         }
         toast(t("Cet appareil ne recevra plus d'alertes"));
@@ -109,7 +110,7 @@ export async function alertsCard() {
   if (attempt)
     attempt.onclick = async () => {
       try {
-        await api("/api/alertes/essai", { method: "POST" });
+        await api("/api/alerts/test", { method: "POST" });
         toast(t("Alerte d'essai envoyée : elle arrive dans quelques secondes"));
       } catch (error) {
         toast(error.message, true);
@@ -120,7 +121,7 @@ export async function alertsCard() {
       const active = element.getAttribute("aria-checked") !== "true";
       element.setAttribute("aria-checked", String(active));
       try {
-        await api("/api/alertes/types", { method: "POST", json: { type: element.dataset.type, active } });
+        await api("/api/alerts/types", { method: "POST", json: { type: element.dataset.type, active } });
       } catch (error) {
         toast(error.message, true);
         element.setAttribute("aria-checked", String(!active));

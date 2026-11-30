@@ -54,7 +54,7 @@ function bindDisks(detail, refresh) {
     toggle.onclick = async () => {
       const enabled = toggle.getAttribute("aria-checked") !== "true";
       try {
-        await api("/api/antivirus/disques", {
+        await api("/api/antivirus/disks", {
           method: "POST",
           json: { path: toggle.dataset.chaqueMois, monthly: enabled },
         });
@@ -69,7 +69,7 @@ function bindDisks(detail, refresh) {
     button.onclick = async () => {
       button.disabled = true;
       try {
-        await api("/api/antivirus/analyser", { method: "POST", json: { path: button.dataset.analyser } });
+        await api("/api/antivirus/scan", { method: "POST", json: { path: button.dataset.analyser } });
         toast(t("Analyse lancée : elle peut durer plusieurs heures sur un gros disque."));
         refresh();
       } catch (error) {
@@ -106,7 +106,7 @@ export function bindAntivirus(refresh) {
     install.onclick = async () => {
       install.disabled = true;
       try {
-        await api("/api/antivirus/installer", { method: "POST" });
+        await api("/api/antivirus/install", { method: "POST" });
         toast(t("Installation lancée : quelques minutes. L'antivirus apparaîtra dans l'Établi."));
       } catch (error) {
         toast(error.message, true);
@@ -130,7 +130,7 @@ export function bindAntivirus(refresh) {
           });
           if (!ok) return;
           try {
-            await api("/api/antivirus/retirer", { method: "POST" });
+            await api("/api/antivirus/remove", { method: "POST" });
             toast(t("Antivirus retiré"));
           } catch (error) {
             toast(error.message, true);

@@ -12,7 +12,7 @@ Sommaire :
   fstab_uuids              : les UUID des disques déjà déclarés dans /etc/fstab
   clean_name               : un nom de disque lisible et libre, et son nom de dossier
   candidates               : partitions USB lisibles, avec un identifiant, absentes de /etc/fstab
-  add                      : déclare le disque sur le serveur (action « declarer_disque »). Renvoie l'entrée créée
+  add                      : déclare le disque sur le serveur (action « declare_disk »). Renvoie l'entrée créée
   link_to_nextcloud        : ajoute le disque à Nextcloud (lecture seule). Sans effet si Nextcloud est arrêté
   forget                   : retire le disque du serveur et de Nextcloud. Il ne sera plus ajouté tout seul
   resume                   : un disque oublié redevient un disque à ajouter automatiquement
@@ -81,10 +81,10 @@ def clean_name(label, uuid, taken):
 
 def candidates():
     """Partitions USB lisibles, avec un identifiant, absentes de /etc/fstab."""
-    code, output, _ = commands.run_action("arbre_disques")
+    code, output, _ = commands.run_action("disk_tree")
     if code != 0:
         return [], []
-    _, fstab, _ = commands.run_action("lire_fstab")
+    _, fstab, _ = commands.run_action("read_fstab")
     already = fstab_uuids(fstab)
     good, bad = [], []
     for data in json.loads(output).get("blockdevices", []):
@@ -125,12 +125,12 @@ def candidates():
 
 
 def add(share, taken):
-    """Déclare le disque sur le serveur (action « declarer_disque »). Renvoie l'entrée créée."""
+    """Déclare le disque sur le serveur (action « declare_disk »). Renvoie l'entrée créée."""
     name, folder = clean_name(share["label"], share["uuid"], taken)
     path = f"{MOUNT_ROOT}/{folder}"
     try:
         code, _, error_output = commands.run_action(
-            "declarer_disque", uuid=share["uuid"], format=share["format"], folder=folder, name=name
+            "declare_disk", uuid=share["uuid"], format=share["format"], folder=folder, name=name
         )
     except actions.ActionError as error:
         raise RuntimeError(str(error))
@@ -179,7 +179,7 @@ def forget(name):
         disk = next((disk for disk in data["disks"] if disk["name"] == name), None)
     if not disk:
         raise KeyError(name)
-    code, _, error_output = commands.run_action("oublier_disque", path=disk["path"], name=name)
+    code, _, error_output = commands.run_action("forget_disk", path=disk["path"], name=name)
     if code != 0:
         raise RuntimeError(error_output[:200])
     if disk.get("nextcloud"):
@@ -208,7 +208,7 @@ def is_present(uuid):
     if not uuid:
         return True
     try:
-        return commands.run_action("disque_present", uuid=uuid)[0] == 0
+        return commands.run_action("disk_present", uuid=uuid)[0] == 0
     except actions.ActionError:
         return False
 

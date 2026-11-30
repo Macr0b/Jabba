@@ -1,17 +1,17 @@
 """API de la double vérification : la régler (chacun pour soi), puis s'en servir à la connexion.
 
 Sommaire :
-  GET  /api/double                      my_second_factor
-  POST /api/double/appli/debut          start_app (QR code à scanner)
-  GET  /api/double/appli/qr.svg         app_qr_code
-  POST /api/double/appli/fin            finish_app (code tapé)
-  POST /api/double/appli/retirer        remove_app
-  POST /api/double/cle/debut            start_key (Face ID, Touch ID…)
-  POST /api/double/cle/fin              finish_key
-  POST /api/double/cle/{kid}/retirer    remove_key
-  POST /api/double/codes                new_recovery_codes
-  POST /api/double/effacer              clear_for_account (super admin : téléphone perdu)
-  POST /api/admin/cle/options           key_login_options (connexion, étape 2)
+  GET  /api/two-factor                      my_second_factor
+  POST /api/two-factor/app/begin          start_app (QR code à scanner)
+  GET  /api/two-factor/app/qr.svg         app_qr_code
+  POST /api/two-factor/app/end            finish_app (code tapé)
+  POST /api/two-factor/app/remove        remove_app
+  POST /api/two-factor/key/begin            start_key (Face ID, Touch ID…)
+  POST /api/two-factor/key/end              finish_key
+  POST /api/two-factor/key/{kid}/remove    remove_key
+  POST /api/two-factor/codes                new_recovery_codes
+  POST /api/two-factor/erase              clear_for_account (super admin : téléphone perdu)
+  POST /api/admin/key/options           key_login_options (connexion, étape 2)
   POST /api/admin/verification          verify_second_step (connexion, étape 2)
   interne : _translate, _relying_party, _log
 """
@@ -47,13 +47,13 @@ def _log(request, text):
 
 
 # ---------------------------------------------------------------- réglage (connecté)
-@router.get("/api/double")
+@router.get("/api/two-factor")
 def my_second_factor(request: Request):
     session = guard.require_admin(request)
     return second_factor.summary(session["username"])
 
 
-@router.post("/api/double/appli/debut")
+@router.post("/api/two-factor/app/begin")
 def start_app(request: Request):
     session = guard.require_admin(request, strong=True)
     secret, link = second_factor.start_app_enrolment(session["username"])
@@ -61,7 +61,7 @@ def start_app(request: Request):
     return {"secret": secret}
 
 
-@router.get("/api/double/appli/qr.svg")
+@router.get("/api/two-factor/app/qr.svg")
 def app_qr_code(request: Request):
     session = guard.require_admin(request, strong=True)
     link = _qr_links.get(session["username"])
@@ -72,7 +72,7 @@ def app_qr_code(request: Request):
     return Response(buffer.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 
 
-@router.post("/api/double/appli/fin")
+@router.post("/api/two-factor/app/end")
 async def finish_app(request: Request):
     session = guard.require_admin(request, strong=True)
     code = (await request.json()).get("code", "")
@@ -82,7 +82,7 @@ async def finish_app(request: Request):
     return {"ok": True, "codes": codes}
 
 
-@router.post("/api/double/appli/retirer")
+@router.post("/api/two-factor/app/remove")
 def remove_app(request: Request):
     session = guard.require_admin(request, strong=True)
     second_factor.remove_app(session["username"])
@@ -90,7 +90,7 @@ def remove_app(request: Request):
     return second_factor.summary(session["username"])
 
 
-@router.post("/api/double/cle/debut")
+@router.post("/api/two-factor/key/begin")
 def start_key(request: Request):
     session = guard.require_admin(request, strong=True)
     rp_id, _ = _relying_party(request)
@@ -99,7 +99,7 @@ def start_key(request: Request):
     return _translate(lambda: second_factor.start_key_enrolment(session["username"], display_name, rp_id))
 
 
-@router.post("/api/double/cle/fin")
+@router.post("/api/two-factor/key/end")
 async def finish_key(request: Request):
     session = guard.require_admin(request, strong=True)
     body = await request.json()
@@ -113,7 +113,7 @@ async def finish_key(request: Request):
     return {"ok": True, "codes": codes}
 
 
-@router.post("/api/double/cle/{kid}/retirer")
+@router.post("/api/two-factor/key/{kid}/remove")
 def remove_key(kid: str, request: Request):
     session = guard.require_admin(request, strong=True)
     _translate(lambda: second_factor.remove_key(session["username"], kid))
@@ -121,7 +121,7 @@ def remove_key(kid: str, request: Request):
     return second_factor.summary(session["username"])
 
 
-@router.post("/api/double/codes")
+@router.post("/api/two-factor/codes")
 def new_recovery_codes(request: Request):
     session = guard.require_admin(request, strong=True)
     codes = _translate(lambda: second_factor.new_recovery_codes(session["username"]))
@@ -129,7 +129,7 @@ def new_recovery_codes(request: Request):
     return {"codes": codes}
 
 
-@router.post("/api/double/effacer")
+@router.post("/api/two-factor/erase")
 async def clear_for_account(request: Request):
     """Un super admin retire la double vérification d'un autre compte (téléphone perdu)."""
     session = guard.require_super_admin(request, strong=True)
@@ -150,7 +150,7 @@ async def clear_for_account(request: Request):
 
 
 # ---------------------------------------------------------------- connexion, étape 2
-@router.post("/api/admin/cle/options")
+@router.post("/api/admin/key/options")
 async def key_login_options(request: Request):
     token = (await request.json()).get("step", "")
     rp_id, _ = _relying_party(request)

@@ -330,7 +330,7 @@ def is_running(settings):
         process = DEMO_STATE.get(settings["unit"])
         return bool(process and process.poll() is None)
     try:
-        _, active, _ = commands.run_action("etat_tache", unit=settings["unit"])
+        _, active, _ = commands.run_action("task_state", unit=settings["unit"])
     except actions.ActionError:
         return False
     return active.strip() in ("active", "activating")
@@ -356,7 +356,7 @@ def start_backup(who=None):
         # elle va au bout même si l'appli redémarre.
         sources = [key for key, value in settings["sources"].items() if value]
         code, _, error_output = commands.run_action(
-            "lancer_sauvegarde", disk=settings["path"], data=host_data_dir(), sources=sources, unit=unit
+            "start_backup", disk=settings["path"], data=host_data_dir(), sources=sources, unit=unit
         )
         if code != 0:
             raise ServiceError(500, "Lancement impossible : " + error_output[:200])

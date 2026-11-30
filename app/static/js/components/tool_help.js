@@ -83,15 +83,15 @@ const HELP = {
 
 /** Les outils qu'on peut désinstaller depuis l'Établi (installés par Jabba), et comment. */
 const UNINSTALL = {
-  antivirus: "/api/antivirus/retirer",
-  vaultwarden: "/api/etabli/vaultwarden/retirer",
-  immich: "/api/etabli/immich/retirer",
-  "time-machine": "/api/etabli/time-machine/retirer",
-  "adguard-home": "/api/etabli/adguard-home/retirer",
-  paperless: "/api/etabli/paperless/retirer",
-  homebox: "/api/etabli/homebox/retirer",
-  changedetection: "/api/etabli/changedetection/retirer",
-  atelier: "/api/etabli/atelier/retirer",
+  antivirus: "/api/antivirus/remove",
+  vaultwarden: "/api/workbench/vaultwarden/remove",
+  immich: "/api/workbench/immich/remove",
+  "time-machine": "/api/workbench/time-machine/remove",
+  "adguard-home": "/api/workbench/adguard-home/remove",
+  paperless: "/api/workbench/paperless/remove",
+  homebox: "/api/workbench/homebox/remove",
+  changedetection: "/api/workbench/changedetection/remove",
+  atelier: "/api/workbench/atelier/remove",
 };
 
 export const canUninstall = (id) => id in UNINSTALL;

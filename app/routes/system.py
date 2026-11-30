@@ -1,14 +1,14 @@
 """API de l'accueil et de l'écran Système : état, tâches, redémarrage, journal.
 
 Sommaire :
-  GET  /api/taches/{tid}            task_state
-  GET  /api/moi                     who_am_i
-  GET  /api/etat                    home_state
-  GET  /api/systeme                 system_state
-  GET  /api/systeme/redemarrage     restart_policy_state
-  POST /api/systeme/redemarrage     set_restart_policy
-  POST /api/systeme/redemarrer      reboot_server
-  GET  /api/journal                 activity
+  GET  /api/tasks/{tid}            task_state
+  GET  /api/me                     who_am_i
+  GET  /api/status                    home_state
+  GET  /api/system                 system_state
+  GET  /api/system/restart-policy     restart_policy_state
+  POST /api/system/restart-policy     set_restart_policy
+  POST /api/system/restart      reboot_server
+  GET  /api/log                 activity
 """
 
 import json
@@ -25,7 +25,7 @@ from version import VERSION
 router = APIRouter()
 
 
-@router.get("/api/taches/{tid}")
+@router.get("/api/tasks/{tid}")
 def task_state(tid: str):
     if tid not in background_tasks.TASKS:
         raise HTTPException(404, "Tâche inconnue")
@@ -33,9 +33,9 @@ def task_state(tid: str):
 
 
 # ---------------------------------------------------------------- accueil / système
-@router.get("/api/moi")
+@router.get("/api/me")
 def who_am_i(request: Request):
-    server = "serveur-demo" if config.DEMO else commands.run_action("nom_du_serveur")[1].strip()
+    server = "serveur-demo" if config.DEMO else commands.run_action("server_name")[1].strip()
     session = request.state.session
     return {
         "login": request.state.user,
@@ -54,7 +54,7 @@ def who_am_i(request: Request):
     }
 
 
-@router.get("/api/etat")
+@router.get("/api/status")
 def home_state():
     if config.DEMO:
         from services.demo_data import HOME_STATE
@@ -63,7 +63,7 @@ def home_state():
     files_source.wake_disks()
     disks = measurements.disk_space(["/", "/srv/data"])
     tools_list = tools.list_tools()
-    code, _, _ = commands.run_action("redemarrage_requis")
+    code, _, _ = commands.run_action("restart_required")
     problems = [
         tool["name"]
         for tool in tools_list
@@ -76,7 +76,7 @@ def home_state():
         "system": disks.get("/"),
         "data": disks.get("/srv/data"),
         "duration": measurements.uptime(),
-        "redemarrage_requis": code == 0,
+        "restart_required": code == 0,
         "auto_restart": restart_policy.current_mode()["mode"] == "auto" if code == 0 else None,
         "active_tools": sum(1 for tool in tools_list if tool["state"] == "actif"),
         "tools_total": len(tools_list),
@@ -84,25 +84,25 @@ def home_state():
     }
 
 
-@router.get("/api/systeme")
+@router.get("/api/system")
 def system_state():
     if config.DEMO:
         from services.demo_data import SYSTEM
 
         return SYSTEM
-    _, name, _ = commands.run_action("nom_du_serveur")
-    _, os_release, _ = commands.run_action("version_systeme")
+    _, name, _ = commands.run_action("server_name")
+    _, os_release, _ = commands.run_action("system_version")
     pretty = re.search(r'PRETTY_NAME="([^"]+)"', os_release)
-    _, kernel, _ = commands.run_action("noyau")
-    code, _, _ = commands.run_action("redemarrage_requis")
-    _, log_text, _ = commands.run_action("journal_mises_a_jour")
+    _, kernel, _ = commands.run_action("kernel")
+    code, _, _ = commands.run_action("restart_required")
+    _, log_text, _ = commands.run_action("update_log")
     latest = None
     for line in log_text.splitlines():
         match = re.match(r"(\d{4}-\d\d-\d\d \d\d:\d\d)", line)
         if match:
             latest = match.group(1)
     devices = []
-    status, tailscale_output, _ = commands.run_action("appareils_tailscale")
+    status, tailscale_output, _ = commands.run_action("tailscale_devices")
     if status == 0:
         try:
             status_data = json.loads(tailscale_output)
@@ -115,9 +115,9 @@ def system_state():
     return {
         "name": name.strip(),
         "os": pretty.group(1) if pretty else "",
-        "noyau": kernel.strip(),
+        "kernel": kernel.strip(),
         "duration": measurements.uptime(),
-        "redemarrage_requis": code == 0,
+        "restart_required": code == 0,
         "restart": restart_policy.current_mode(),
         "last_auto_update": latest,
         "devices": sorted(devices, key=lambda account: (not account["online"], account["name"] or "")),
@@ -127,13 +127,13 @@ def system_state():
     }
 
 
-@router.get("/api/systeme/redemarrage")
+@router.get("/api/system/restart-policy")
 def restart_policy_state(request: Request):
     guard.require_admin(request)
     return restart_policy.current_mode()
 
 
-@router.post("/api/systeme/redemarrage")
+@router.post("/api/system/restart-policy")
 async def set_restart_policy(request: Request):
     """Choisit : redémarrage automatique à 4 h, ou à la main. Super admin, mot de passe récent."""
     guard.require_super_admin(request, strong=True)
@@ -144,7 +144,7 @@ async def set_restart_policy(request: Request):
         with open(restart_policy.DEMO_FILE, "w") as file:
             file.write(mode + "\n")
     else:
-        code, _, error_output = commands.run_action("regle_redemarrage", mode=mode)
+        code, _, error_output = commands.run_action("set_restart_policy", mode=mode)
         if code != 0:
             raise HTTPException(500, error_output.strip()[-200:] or "Échec du réglage.")
     activity_log.record(
@@ -155,23 +155,23 @@ async def set_restart_policy(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/systeme/redemarrer")
+@router.post("/api/system/restart")
 def reboot_server(request: Request):
     guard.require_admin(request, strong=True)
     if config.DEMO:
         return {"ok": True}
     activity_log.record("systeme", "Redémarrage du serveur demandé", request.state.nom)
     # « redemarrer » (posé par le script d'installation) note le redémarrage au journal du serveur.
-    commands.run_action("redemarrer_serveur")
+    commands.run_action("restart_server")
     return {"ok": True}
 
 
 # ---------------------------------------------------------------- journal d'activité
-@router.get("/api/journal")
-def activity(n: int = 100, famille: str = ""):
-    result = activity_log.read(min(max(n, 1), 500), famille or None)
+@router.get("/api/log")
+def activity(n: int = 100, family: str = ""):
+    result = activity_log.read(min(max(n, 1), 500), family or None)
     if config.DEMO:
         from services.demo_data import ACTIVITY
 
-        result += [events for events in ACTIVITY if not famille or events["family"] == famille]
+        result += [events for events in ACTIVITY if not family or events["family"] == family]
     return result

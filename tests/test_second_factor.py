@@ -54,38 +54,38 @@ def client():
 
 def login(client, identifier=SERVER[0], password=SERVER[1]):
     client.cookies.clear()
-    r = client.post("/api/admin/connexion", json={"username": identifier, "password": password}, headers=H)
+    r = client.post("/api/admin/login", json={"username": identifier, "password": password}, headers=H)
     assert r.status_code == 200, r.text
     return r.json()
 
 
 def enable_app(client):
-    secret = client.post("/api/double/appli/debut", headers=H).json()["secret"]
-    qr = client.get("/api/double/appli/qr.svg")
+    secret = client.post("/api/two-factor/app/begin", headers=H).json()["secret"]
+    qr = client.get("/api/two-factor/app/qr.svg")
     assert qr.status_code == 200 and qr.text.lstrip().startswith("<?xml") or "<svg" in qr.text
-    r = client.post("/api/double/appli/fin", json={"code": totp.code_at(secret, time.time())}, headers=H)
+    r = client.post("/api/two-factor/app/end", json={"code": totp.code_at(secret, time.time())}, headers=H)
     assert r.status_code == 200, r.text
     return secret, r.json()["codes"]
 
 
 def test_without_two_factor_login_is_unchanged(client):
     assert "step" not in login(client)
-    assert client.get("/api/double").json()["active"] is False
+    assert client.get("/api/two-factor").json()["active"] is False
 
 
 def test_authenticator_app(client):
     login(client)
-    bad = client.post("/api/double/appli/debut", headers=H)
+    bad = client.post("/api/two-factor/app/begin", headers=H)
     assert bad.status_code == 200
-    r = client.post("/api/double/appli/fin", json={"code": "000000"}, headers=H)
+    r = client.post("/api/two-factor/app/end", json={"code": "000000"}, headers=H)
     assert r.status_code == 400 and "incorrect" in r.json()["detail"]
     secret, codes = enable_app(client)
     assert len(codes) == 10 and len(set(codes)) == 10
-    assert client.get("/api/double").json() == {"active": True, "app": True, "keys": [], "codes_left": 10}
+    assert client.get("/api/two-factor").json() == {"active": True, "app": True, "keys": [], "codes_left": 10}
 
     step = login(client)
     assert step["methods"] == ["appli", "secours"] and "username" not in step
-    assert client.get("/api/double").status_code == 401  # pas encore connecté
+    assert client.get("/api/two-factor").status_code == 401  # pas encore connecté
 
     fake = client.post(
         "/api/admin/verification", json={"step": step["step"], "method": "appli", "code": "1"}, headers=H
@@ -94,7 +94,7 @@ def test_authenticator_app(client):
     good = totp.code_at(secret, time.time() + 30)  # le créneau suivant (celui d'avant a servi à l'activation)
     r = client.post("/api/admin/verification", json={"step": step["step"], "method": "appli", "code": good}, headers=H)
     assert r.status_code == 200 and r.json()["username"] == SERVER[0]
-    assert client.get("/api/double").status_code == 200  # connecté
+    assert client.get("/api/two-factor").status_code == 200  # connecté
 
     # le même code ne resservira pas, et l'étape a disparu
     again = client.post(
@@ -113,13 +113,13 @@ def test_single_use_recovery_codes(client):
         headers=H,
     )
     assert r.status_code == 200
-    assert client.get("/api/double").json()["codes_left"] == 9
+    assert client.get("/api/two-factor").json()["codes_left"] == 9
     step = login(client)["step"]
     r = client.post("/api/admin/verification", json={"step": step, "method": "secours", "code": codes[3]}, headers=H)
     assert r.status_code == 403
     # nouveaux codes : les anciens ne marchent plus
     r = client.post("/api/admin/verification", json={"step": step, "method": "secours", "code": codes[4]}, headers=H)
-    new_ones = client.post("/api/double/codes", headers=H).json()["codes"]
+    new_ones = client.post("/api/two-factor/codes", headers=H).json()["codes"]
     assert not set(new_ones) & set(codes)
     step = login(client)["step"]
     r = client.post("/api/admin/verification", json={"step": step, "method": "secours", "code": codes[5]}, headers=H)
@@ -150,20 +150,20 @@ def test_unknown_method_or_invented_step(client):
 def test_passkey_face_id(client):
     login(client)
     key = SoftwareKey("testserver")
-    options = client.post("/api/double/cle/debut", headers=H).json()
+    options = client.post("/api/two-factor/key/begin", headers=H).json()
     assert options["rp"]["id"] == "testserver" and options["authenticatorSelection"]["userVerification"] == "required"
     r = client.post(
-        "/api/double/cle/fin",
+        "/api/two-factor/key/end",
         json={"credential": key.create_item(options, "https://testserver"), "name": "iPhone de Rob"},
         headers=H,
     )
     assert r.status_code == 200 and len(r.json()["codes"]) == 10
-    etat = client.get("/api/double").json()
+    etat = client.get("/api/two-factor").json()
     assert [k["name"] for k in etat["keys"]] == ["iPhone de Rob"]
 
     step = login(client)
     assert step["methods"] == ["cle", "secours"]
-    options = client.post("/api/admin/cle/options", json={"step": step["step"]}, headers=H).json()
+    options = client.post("/api/admin/key/options", json={"step": step["step"]}, headers=H).json()
     assert options["allowCredentials"][0]["id"] == etat["keys"][0]["id"]
     r = client.post(
         "/api/admin/verification",
@@ -171,11 +171,11 @@ def test_passkey_face_id(client):
         headers=H,
     )
     assert r.status_code == 200, r.text
-    assert client.get("/api/double").json()["keys"][0]["used_space"]
+    assert client.get("/api/two-factor").json()["keys"][0]["used_space"]
 
     # une signature pour un autre site, ou rejouée, est refusée
     step = login(client)["step"]
-    options = client.post("/api/admin/cle/options", json={"step": step}, headers=H).json()
+    options = client.post("/api/admin/key/options", json={"step": step}, headers=H).json()
     r = client.post(
         "/api/admin/verification",
         json={
@@ -187,7 +187,7 @@ def test_passkey_face_id(client):
     )
     assert r.status_code == 403
     other = SoftwareKey("testserver")
-    options = client.post("/api/admin/cle/options", json={"step": step}, headers=H).json()
+    options = client.post("/api/admin/key/options", json={"step": step}, headers=H).json()
     r = client.post(
         "/api/admin/verification",
         json={"step": step, "method": "cle", "credential": other.sign_with(options, "https://testserver")},
@@ -198,33 +198,33 @@ def test_passkey_face_id(client):
 
 def test_malformed_key_refused(client):
     login(client)
-    client.post("/api/double/cle/debut", headers=H)
-    r = client.post("/api/double/cle/fin", json={"credential": {"id": "x"}, "name": "?"}, headers=H)
+    client.post("/api/two-factor/key/begin", headers=H)
+    r = client.post("/api/two-factor/key/end", json={"credential": {"id": "x"}, "name": "?"}, headers=H)
     assert r.status_code == 400
-    r = client.post("/api/double/cle/fin", json={"credential": {"id": "x"}}, headers=H)
+    r = client.post("/api/two-factor/key/end", json={"credential": {"id": "x"}}, headers=H)
     assert r.status_code == 400 and "expiré" in r.json()["detail"]
 
 
 def test_removing_the_last_method_erases_the_codes(client):
     login(client)
     enable_app(client)
-    client.post("/api/double/appli/retirer", headers=H)
-    assert client.get("/api/double").json() == {"active": False, "app": False, "keys": [], "codes_left": 0}
+    client.post("/api/two-factor/app/remove", headers=H)
+    assert client.get("/api/two-factor").json() == {"active": False, "app": False, "keys": [], "codes_left": 0}
     assert "step" not in login(client)
-    r = client.post("/api/double/codes", headers=H)
+    r = client.post("/api/two-factor/codes", headers=H)
     assert r.status_code == 400
 
 
 def test_settings_only_for_an_admin_who_just_confirmed(client, monkeypatch):
     client.cookies.clear()
-    assert client.post("/api/double/appli/debut", headers=H).status_code == 401
+    assert client.post("/api/two-factor/app/begin", headers=H).status_code == 401
     login(client)
     from security import sessions
 
     monkeypatch.setattr(sessions, "confirmed_recently", lambda session: False)
-    r = client.post("/api/double/appli/debut", headers=H)
+    r = client.post("/api/two-factor/app/begin", headers=H)
     assert r.status_code == 401 and r.json()["detail"]["confirmer"] is True
-    assert client.get("/api/double").status_code == 200  # la simple lecture reste possible
+    assert client.get("/api/two-factor").status_code == 200  # la simple lecture reste possible
 
 
 def test_super_admin_removes_someone_elses_two_factor(client):
@@ -238,10 +238,10 @@ def test_super_admin_removes_someone_elses_two_factor(client):
     assert "step" in login(client, "perdu", "Un-mot-de-passe-solide-77")
 
     login(client)
-    assert client.post("/api/double/effacer", json={"username": SERVER[0]}, headers=H).status_code == 400
-    assert client.post("/api/double/effacer", json={"username": "perdu"}, headers=H).status_code == 200
+    assert client.post("/api/two-factor/erase", json={"username": SERVER[0]}, headers=H).status_code == 400
+    assert client.post("/api/two-factor/erase", json={"username": "perdu"}, headers=H).status_code == 200
     assert "step" not in login(client, "perdu", "Un-mot-de-passe-solide-77")
     # un simple admin ne peut pas le faire
-    assert client.post("/api/double/effacer", json={"username": SERVER[0]}, headers=H).status_code == 403
+    assert client.post("/api/two-factor/erase", json={"username": SERVER[0]}, headers=H).status_code == 403
     login(client)
-    client.post(f"/api/comptes/{account['id']}", json={"action": "supprimer"}, headers=H)
+    client.post(f"/api/accounts/{account['id']}", json={"action": "supprimer"}, headers=H)

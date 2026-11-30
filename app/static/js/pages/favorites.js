@@ -16,8 +16,8 @@ import { toolIcon } from "./home.js";
 pages.favoris = async () => {
   content.innerHTML = t`<div class="entete"><div><h1>Favoris</h1></div></div>${loadingHtml()}`;
   const [tools, favorites, arrangement] = await Promise.all([
-    api("/api/outils"),
-    api("/api/outils-favoris"),
+    api("/api/tools"),
+    api("/api/tools-favorites"),
     loadArrangement("favoris"),
   ]);
   tools.forEach((item) => {

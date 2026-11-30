@@ -14,7 +14,7 @@ import { loadingHtml } from "../core/tasks.js";
 
 pages.corbeille = async () => {
   content.innerHTML = t`<div class="entete"><div><h1>Corbeille</h1></div></div>${loadingHtml(4)}`;
-  const data = await api("/api/corbeille");
+  const data = await api("/api/trash");
   const element = data.items;
   const days = (value) => Math.max(0, data.kept - Math.floor((Date.now() / 1000 - value) / 86400));
   content.innerHTML = t`
@@ -54,7 +54,7 @@ pages.corbeille = async () => {
       )
         return;
       try {
-        await api("/api/corbeille/effacer", { method: "POST", json: { everything: true } });
+        await api("/api/trash/erase", { method: "POST", json: { everything: true } });
         toast(t("Corbeille vidée"));
       } catch (error) {
         toast(error.message, true);
@@ -70,7 +70,7 @@ pages.corbeille = async () => {
           text: t("Restaurer"),
           f: async () => {
             try {
-              const data = await api("/api/corbeille/restaurer", {
+              const data = await api("/api/trash/restore", {
                 method: "POST",
                 json: { id: entry.id, source: entry.source, origin: entry.origin },
               });
@@ -95,7 +95,7 @@ pages.corbeille = async () => {
           )
             return;
           try {
-            await api("/api/corbeille/effacer", {
+            await api("/api/trash/erase", {
               method: "POST",
               json: { id: entry.id, source: entry.source, name: entry.name },
             });

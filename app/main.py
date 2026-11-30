@@ -156,8 +156,8 @@ app.mount("/static", InterfaceFiles(directory=config.STATIC_DIR), name="static")
 
 
 @app.get("/")
-@app.get("/{reste:path}")
-def page(reste: str = ""):
-    if reste.startswith("api/"):
+@app.get("/{rest:path}")
+def page(rest: str = ""):
+    if rest.startswith("api/"):
         raise HTTPException(404)
     return index_page(config.STATIC_DIR)

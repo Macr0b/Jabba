@@ -37,7 +37,7 @@ export async function startVideo(entry) {
   let info = null;
   let serverError = "";
   try {
-    info = await api("/api/lecture/infos?chemin=" + encodeURIComponent(entry.path));
+    info = await api("/api/playback/info?path=" + encodeURIComponent(entry.path));
   } catch (error) {
     serverError = error.message || ""; // moteur indisponible ou fichier illisible : on essaie la lecture directe
   }
@@ -108,7 +108,7 @@ async function openPlayer(entry, info, directPlay) {
     trackElement.kind = "subtitles";
     trackElement.default = true;
     trackElement.label = "Sous-titres";
-    trackElement.src = `/api/lecture/soustitres?chemin=${encodeURIComponent(entry.path)}&piste=${playback.subtitle}&debut=${playback.start}`;
+    trackElement.src = `/api/playback/subtitles?path=${encodeURIComponent(entry.path)}&track=${playback.subtitle}&start=${playback.start}`;
     video.appendChild(trackElement);
     trackElement.addEventListener("load", () => {
       trackElement.track.mode = "showing";
@@ -162,7 +162,7 @@ async function openPlayer(entry, info, directPlay) {
     video.load();
     let session;
     try {
-      session = await api("/api/lecture/demarrer", {
+      session = await api("/api/playback/start", {
         method: "POST",
         json: { path: entry.path, start: seconds, audio: playback.audio, replaces: playback.sid },
       });
@@ -171,7 +171,7 @@ async function openPlayer(entry, info, directPlay) {
       return;
     }
     if (playback.finished) {
-      api(`/api/lecture/${session.id}/arreter`, { method: "POST" }).catch(() => {});
+      api(`/api/playback/${session.id}/stop`, { method: "POST" }).catch(() => {});
       return;
     }
     playback.sid = session.id;
@@ -426,7 +426,7 @@ async function openPlayer(entry, info, directPlay) {
       }
       if (playback.hls) playback.hls.destroy();
       if (playback.sid && playback.sid !== "direct")
-        api(`/api/lecture/${playback.sid}/arreter`, { method: "POST" }).catch(() => {});
+        api(`/api/playback/${playback.sid}/stop`, { method: "POST" }).catch(() => {});
       video.removeAttribute("src");
       video.load();
       activePlayer = null;

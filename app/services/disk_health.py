@@ -51,7 +51,7 @@ def _write_state(state):
 def installed():
     if config.DEMO:
         return True
-    return commands.run_action("smartctl_installe")[0] == 0
+    return commands.run_action("smartctl_installed")[0] == 0
 
 
 # ---------------------------------------------------------------- verdict
@@ -106,7 +106,7 @@ def assess(report):
 
 # ---------------------------------------------------------------- lecture
 def _physical_disks():
-    code, output, _ = commands.run_action("arbre_disques")
+    code, output, _ = commands.run_action("disk_tree")
     if code != 0:
         return []
     try:
@@ -123,7 +123,7 @@ def _smart_report(path, usb):
     attempts = [False, True] if usb else [False]  # USB : on essaie aussi le pont « sat »
     for sat_bridge in attempts:
         try:
-            code, output, _ = commands.run_action("sante_disque", device=path, sat_bridge=sat_bridge)
+            code, output, _ = commands.run_action("disk_health", device=path, sat_bridge=sat_bridge)
         except actions.ActionError:
             return None
         try:

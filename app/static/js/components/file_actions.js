@@ -22,9 +22,9 @@ export function downloadEntries(entries) {
     location.href = downloadUrl(entries[0].path);
     return;
   }
-  const query = entries.map((entry) => "chemin=" + encodeURIComponent(entry.path)).join("&");
+  const query = entries.map((entry) => "path=" + encodeURIComponent(entry.path)).join("&");
   toast(t("Préparation du .zip… le téléchargement démarre dès qu'il est prêt."));
-  location.href = "/api/fichiers/zip?" + query;
+  location.href = "/api/files/zip?" + query;
 }
 
 export async function renameEntry(entry, after) {
@@ -33,7 +33,7 @@ export async function renameEntry(entry, after) {
   if (/[\\/]/.test(name)) return toast(t("Le nom ne peut pas contenir / ou \\"), true);
   const target = parentOf(entry.path).replace(/\/$/, "") + "/" + name;
   try {
-    await api("/api/fichiers/deplacer", { method: "POST", json: { source: entry.path, destination: target } });
+    await api("/api/files/move", { method: "POST", json: { source: entry.path, destination: target } });
     toast(t("Renommé"), false, {
       label: t("Annuler"),
       run: () => undoMoves([{ source: entry.path, destination: target }], after),
@@ -48,7 +48,7 @@ async function undoMoves(moves, after) {
   let failed = 0;
   for (const move of moves) {
     try {
-      await api("/api/fichiers/deplacer", {
+      await api("/api/files/move", {
         method: "POST",
         json: { source: move.destination, destination: move.source },
       });
@@ -80,7 +80,7 @@ export async function moveEntries(entries, after, destination = null) {
     const target = folder + "/" + entry.name;
     if (target === entry.path) continue;
     try {
-      await api("/api/fichiers/deplacer", { method: "POST", json: { source: entry.path, destination: target } });
+      await api("/api/files/move", { method: "POST", json: { source: entry.path, destination: target } });
       moves.push({ source: entry.path, destination: target });
     } catch (error) {
       errors.push(`${entry.name} : ${error.message}`);
@@ -101,7 +101,7 @@ export async function deleteEntries(entries, after) {
   const errors = [];
   for (const entry of entries) {
     try {
-      await api("/api/fichiers/supprimer", { method: "POST", json: { path: entry.path, folder: entry.folder } });
+      await api("/api/files/delete", { method: "POST", json: { path: entry.path, folder: entry.folder } });
       deleted.push(entry.path);
     } catch (error) {
       errors.push(`${entry.name} : ${error.message}`);
@@ -112,7 +112,7 @@ export async function deleteEntries(entries, after) {
       label: t("Annuler"),
       run: async () => {
         try {
-          const result = await api("/api/fichiers/annuler-suppression", { method: "POST", json: { paths: deleted } });
+          const result = await api("/api/files/cancel-deletion", { method: "POST", json: { paths: deleted } });
           toast(t`${countLabel(result.restored.length, t("élément remis"), t("éléments remis"))} en place`);
         } catch (error) {
           toast(error.message, true);

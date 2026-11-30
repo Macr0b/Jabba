@@ -68,7 +68,7 @@ function deviceKind() {
 
 /** L'adresse publique (domaine) si elle marche, sinon celle de Tailscale. */
 async function serverAddress(item) {
-  const domain = await api("/api/domaine").catch(() => null);
+  const domain = await api("/api/domain").catch(() => null);
   if (domain && domain.active && domain.dns_ok && domain.certificate_ok)
     return { url: `https://${domain.address}`, everywhere: true };
   return { url: item.link, everywhere: false };

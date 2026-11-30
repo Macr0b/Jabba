@@ -1,9 +1,9 @@
 """API de la Corbeille : lister, remettre en place, effacer pour de bon (disques et Nextcloud).
 
 Sommaire :
-  list_trash          GET  /api/corbeille
-  restore_from_trash  POST /api/corbeille/restaurer
-  erase_from_trash    POST /api/corbeille/effacer
+  list_trash          GET  /api/trash
+  restore_from_trash  POST /api/trash/restore
+  erase_from_trash    POST /api/trash/erase
 """
 
 import asyncio
@@ -17,12 +17,12 @@ from services import activity_log, disk_browser, files_source, nextcloud_files, 
 router = APIRouter()
 
 
-@router.get("/api/corbeille")
+@router.get("/api/trash")
 async def list_trash():
     return {"items": await trash.list_entries(), "kept": 30}
 
 
-@router.post("/api/corbeille/restaurer")
+@router.post("/api/trash/restore")
 async def restore_from_trash(request: Request):
     body = await request.json()
     path = await trash.restore_entry(str(body.get("id", "")), body.get("source"), body.get("origin"))
@@ -30,7 +30,7 @@ async def restore_from_trash(request: Request):
     return {"ok": True, "path": path}
 
 
-@router.post("/api/corbeille/effacer")
+@router.post("/api/trash/erase")
 async def erase_from_trash(request: Request):
     """Effacer pour de bon : un élément, ou toute la corbeille. Demande le mot de passe du serveur."""
     guard.require_admin(request, strong=True)

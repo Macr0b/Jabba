@@ -1,8 +1,8 @@
 """API du bloqueur de pubs (AdGuard Home), appareil par appareil.
 
 Sommaire :
-  GET  /api/adguard/appareils    list_devices (admin) : les appareils vus par AdGuard, filtrés ou non
-  POST /api/adguard/appareils    protect_device (admin) : {ip, protege} allume ou éteint le filtrage
+  GET  /api/adguard/devices    list_devices (admin) : les appareils vus par AdGuard, filtrés ou non
+  POST /api/adguard/devices    protect_device (admin) : {ip, protege} allume ou éteint le filtrage
 """
 
 import asyncio
@@ -15,13 +15,13 @@ from services import activity_log, ad_blocker
 router = APIRouter()
 
 
-@router.get("/api/adguard/appareils")
+@router.get("/api/adguard/devices")
 async def list_devices(request: Request):
     guard.require_admin(request)
     return await asyncio.to_thread(ad_blocker.devices)
 
 
-@router.post("/api/adguard/appareils")
+@router.post("/api/adguard/devices")
 async def protect_device(request: Request):
     guard.require_admin(request)
     body = await request.json()

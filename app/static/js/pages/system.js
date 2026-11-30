@@ -17,7 +17,7 @@ import { t } from "../core/i18n.js";
 
 pages.systeme = async () => {
   content.innerHTML = t`<div class="entete"><div><h1>Système</h1></div></div>${loadingHtml()}`;
-  const item = await api("/api/systeme");
+  const item = await api("/api/system");
   content.innerHTML = t`
     <div class="entete"><div><h1>Système</h1><p class="sous-titre">${escapeHtml(item.name)} · ${escapeHtml(item.os)}</p></div>
       <div class="actions"><a class="btn" href="#/sauvegardes">Sauvegardes</a><button class="btn btn-danger" id="reboot">Redémarrer le serveur</button></div></div>
@@ -52,7 +52,7 @@ pages.systeme = async () => {
     const element = $("#maj");
     if (element) element.innerHTML = t`<h2>Appli Jabba</h2><p class="note">${escapeHtml(entry.message)}</p>`;
   });
-  api("/api/journal?n=8")
+  api("/api/log?n=8")
     .then((events) => {
       const element = $("#journal-court");
       if (element)
@@ -70,7 +70,7 @@ pages.systeme = async () => {
     )
       return;
     try {
-      await api("/api/systeme/redemarrer", { method: "POST" });
+      await api("/api/system/restart", { method: "POST" });
       toast(t("Le serveur redémarre. Recharge la page dans une minute."));
     } catch (error) {
       toast(error.message, true);
@@ -141,7 +141,7 @@ function consumptionText(power, consumption) {
 async function appUpdateCard(check = false) {
   const element = $("#maj");
   if (!element) return;
-  const data = await api("/api/appli/maj" + (check ? "?verifier=1" : ""));
+  const data = await api("/api/app/update" + (check ? "?check=1" : ""));
   let body;
   if (!data.repository)
     body = t`<p class="note">Pas encore reliée à GitHub : les mises à jour se feront ici en un clic une fois le dépôt réglé.</p>`;
@@ -160,7 +160,7 @@ async function appUpdateCard(check = false) {
     if (!details.open || details.dataset.charge) return;
     details.dataset.charge = "1";
     try {
-      const versions = await api("/api/appli/versions");
+      const versions = await api("/api/app/versions");
       $("#versions").innerHTML =
         versions
           .map(
@@ -193,7 +193,7 @@ async function appUpdateCard(check = false) {
       )
         return;
       try {
-        await api("/api/appli/maj", { method: "POST" });
+        await api("/api/app/update", { method: "POST" });
         const start = Date.now();
         element.innerHTML = t`<h2>Appli Jabba</h2>
         <p style="margin:8px 0 6px"><strong>Installation de la ${escapeHtml(data.latest.version)}</strong></p>
@@ -212,7 +212,7 @@ async function appUpdateCard(check = false) {
         while (Date.now() - start < 20 * 60000) {
           await new Promise((result) => setTimeout(result, 3000));
           try {
-            const result = await api("/api/moi");
+            const result = await api("/api/me");
             if (result.version === data.latest.version) {
               render(t("Installée ! Rechargement…"), 100);
               percent = 100;
@@ -220,7 +220,7 @@ async function appUpdateCard(check = false) {
               setTimeout(() => location.reload(), 800);
               return;
             }
-            const info = await api("/api/appli/maj/etat");
+            const info = await api("/api/app/update/status");
             if (info.status === "echec") {
               element.innerHTML = t`<h2>Appli Jabba</h2>
               <div class="erreur" style="margin-top:8px"><strong>La version ${escapeHtml(info.version)} ne s'est pas installée.</strong> Ta version actuelle continue de fonctionner normalement.</div>

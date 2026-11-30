@@ -41,7 +41,7 @@ export function bindAccounts(context) {
       }
       if (
         await act(
-          `/api/nuage/comptes/${encodeURIComponent(element.dataset.valider)}`,
+          `/api/cloud/accounts/${encodeURIComponent(element.dataset.valider)}`,
           { action: "valider", rank },
           t("Compte validé"),
         )
@@ -62,7 +62,7 @@ export function bindAccounts(context) {
         return;
       if (
         await act(
-          `/api/nuage/comptes/${encodeURIComponent(element.dataset.refuser)}`,
+          `/api/cloud/accounts/${encodeURIComponent(element.dataset.refuser)}`,
           { action: "refuser" },
           t("Demande refusée"),
         )
@@ -75,7 +75,7 @@ export function bindAccounts(context) {
   content.querySelectorAll("[data-compte]").forEach((element) =>
     element.addEventListener("click", async () => {
       const item = cloud.accounts.find((item) => item.id === element.dataset.compte);
-      const url = `/api/nuage/comptes/${encodeURIComponent(item.id)}`;
+      const url = `/api/cloud/accounts/${encodeURIComponent(item.id)}`;
       const choices = [
         { text: t`Changer l'espace (${formatGigabytes(item.quota)})`, f: "espace" },
         { text: t("Groupes"), f: "groupes" },
@@ -202,7 +202,7 @@ export function bindAccounts(context) {
         confirmLabel: t("Créer"),
       });
       if (!answers || answers === "secondary") return;
-      const result = await act("/api/nuage/comptes", {
+      const result = await act("/api/cloud/accounts", {
         id: answers.id.trim().toLowerCase(),
         name: answers.name,
         email: answers.email,
@@ -226,7 +226,7 @@ export function bindCloudSettings(context) {
     if (
       value != null &&
       (await act(
-        "/api/nuage/reglages",
+        "/api/cloud/settings",
         { default_quota_gb: value },
         t`Nouveaux comptes : ${String(value).replace(".", ",")} Go`,
       ))
@@ -241,7 +241,7 @@ export function bindCloudSettings(context) {
       confirmLabel: t("Changer"),
     });
     const item = value && parseFloat(value.replace(",", "."));
-    if (item > 0 && (await act("/api/nuage/reglages", { cap_gb: item }, t`Plafond : ${value} Go`))) reload();
+    if (item > 0 && (await act("/api/cloud/settings", { cap_gb: item }, t`Plafond : ${value} Go`))) reload();
   };
 }
 

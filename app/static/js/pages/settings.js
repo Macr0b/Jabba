@@ -39,7 +39,7 @@ let currentSection = "moi";
 
 pages.reglages = async (params = new URLSearchParams()) => {
   content.innerHTML = t`<div class="entete"><div><h1>Réglages</h1></div></div>${loadingHtml()}`;
-  const entry = await api("/api/admin/etat");
+  const entry = await api("/api/admin/status");
   const asked = params.get("r");
   if (SECTIONS.some(([key]) => key === asked)) currentSection = asked;
   content.innerHTML = t`<div class="entete"><div><h1>Réglages</h1><p class="sous-titre">Ce qui se règle, rangé par rubrique. L'état du serveur est dans Système.</p></div></div>
@@ -125,8 +125,8 @@ function loadCards() {
 /** Jabba lui-même et ses outils à lui (adresses…) : leurs cartes, leur menu, leur consommation. */
 async function loadServerTools(reload) {
   const [tools, versions] = await Promise.all([
-    api("/api/outils"),
-    api("/api/outils-versions").catch(() => ({ tools: {}, read: 0 })),
+    api("/api/tools"),
+    api("/api/tools-versions").catch(() => ({ tools: {}, read: 0 })),
   ]);
   const grid = $("#outils-serveur");
   if (!grid) return;
@@ -141,7 +141,7 @@ async function loadServerTools(reload) {
   $("#verifier-versions").onclick = async (event) => {
     event.target.disabled = true;
     try {
-      await api("/api/outils-versions/verifier", { method: "POST" });
+      await api("/api/tools-versions/check", { method: "POST" });
     } catch (error) {
       toast(error.message, true);
     }
@@ -157,7 +157,7 @@ async function loadServerTools(reload) {
       ),
     ),
   );
-  api("/api/outils-conso")
+  api("/api/tools-usage")
     .then((usage) => {
       grid.querySelectorAll("[data-conso]").forEach((element) => {
         const measured = usage[element.dataset.conso];

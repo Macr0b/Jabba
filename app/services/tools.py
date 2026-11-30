@@ -142,7 +142,7 @@ def list_tools():
             }
             for tool in TOOLS
         ]
-    code, output, error_output = commands.run_action("liste_conteneurs")
+    code, output, error_output = commands.run_action("list_containers")
     if code != 0:
         raise ServiceError(500, "Docker ne répond pas : " + error_output[:200])
     return [

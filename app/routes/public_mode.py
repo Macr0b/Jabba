@@ -1,12 +1,12 @@
 """API de l'option « Serveur ouvert au public », et des demandes de fichiers par lien.
 
 Sommaire :
-  GET  /api/public/etat           public_state (ouvert ou non : léger, pour l'écran Fichiers)
+  GET  /api/public/status           public_state (ouvert ou non : léger, pour l'écran Fichiers)
   GET  /api/public                public_overview (réglages, liste « avant d'ouvrir », comptes inactifs)
-  POST /api/public/reglages       public_settings
-  POST /api/public/ouvrir         open_or_close (super admin, mot de passe récent)
+  POST /api/public/settings       public_settings
+  POST /api/public/open         open_or_close (super admin, mot de passe récent)
   POST /api/public/mentions       add_privacy_notice (ajoute les mentions RGPD à la charte d'inscription)
-  POST /api/demandes-fichiers     file_request (lien « déposer seulement » sur un dossier Nextcloud)
+  POST /api/file-requests     file_request (lien « déposer seulement » sur un dossier Nextcloud)
   interne : _visible
 """
 
@@ -27,7 +27,7 @@ def _visible(settings):
     return {key: value for key, value in settings.items() if key not in ("before", "last_inactive_alert")}
 
 
-@router.get("/api/public/etat")
+@router.get("/api/public/status")
 def public_state(request: Request):
     guard.require_admin(request)
     return {"active": public_mode.read()["active"]}
@@ -59,7 +59,7 @@ async def public_overview(request: Request):
     }
 
 
-@router.post("/api/public/reglages")
+@router.post("/api/public/settings")
 async def public_settings(request: Request):
     guard.require_super_admin(request)
     body = await request.json()
@@ -77,7 +77,7 @@ async def public_settings(request: Request):
     return _visible(settings)
 
 
-@router.post("/api/public/ouvrir")
+@router.post("/api/public/open")
 async def open_or_close(request: Request):
     session = guard.require_super_admin(request, strong=True)
     wanted = bool((await request.json()).get("active"))
@@ -105,7 +105,7 @@ async def add_privacy_notice(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/demandes-fichiers")
+@router.post("/api/file-requests")
 async def file_request(request: Request):
     guard.require_admin(request)
     if not public_mode.read()["active"]:

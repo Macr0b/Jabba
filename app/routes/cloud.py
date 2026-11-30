@@ -2,13 +2,13 @@
 
 Sommaire :
   outils communs : format_gigabytes, run_cloud_action, set_rank
-  GET  /api/nuage                    cloud_overview
-  POST /api/nuage/mettre-en-route    set_up_cloud
-  POST /api/nuage/reglages           cloud_settings
-  POST /api/nuage/charte             cloud_charter
-  GET  /api/nuage/attente            pending_signups
-  POST /api/nuage/comptes            add_cloud_account
-  POST /api/nuage/comptes/{uid}      cloud_account_action (un geste de ACCOUNT_ACTIONS)
+  GET  /api/cloud                    cloud_overview
+  POST /api/cloud/set-up    set_up_cloud
+  POST /api/cloud/settings           cloud_settings
+  POST /api/cloud/theme             cloud_charter
+  GET  /api/cloud/pending            pending_signups
+  POST /api/cloud/accounts            add_cloud_account
+  POST /api/cloud/accounts/{uid}      cloud_account_action (un geste de ACCOUNT_ACTIONS)
   interne : _approve, _refuse, _suspend, _change_rank, _delete, _set_quota, _set_group, _new_password
 Rangs, groupes et dossiers communs : routes/cloud_teams.py.
 """
@@ -39,12 +39,12 @@ def run_cloud_action(function, *a):
         raise HTTPException(400, str(error))
 
 
-@router.get("/api/nuage")
+@router.get("/api/cloud")
 def cloud_overview(request: Request):
     return cloud_overview_service.overview(guard.require_admin(request))
 
 
-@router.post("/api/nuage/mettre-en-route")
+@router.post("/api/cloud/set-up")
 def set_up_cloud(request: Request):
     guard.require_super_admin(request, strong=True)
     run_cloud_action(nextcloud_accounts.set_up)
@@ -56,7 +56,7 @@ def set_up_cloud(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/nuage/reglages")
+@router.post("/api/cloud/settings")
 async def cloud_settings(request: Request):
     guard.require_super_admin(request)
     body = await request.json()
@@ -79,7 +79,7 @@ async def cloud_settings(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/nuage/charte")
+@router.post("/api/cloud/theme")
 async def cloud_charter(request: Request):
     """La charte affichée sur le formulaire d'inscription (super admin)."""
     guard.require_super_admin(request)
@@ -91,14 +91,14 @@ async def cloud_charter(request: Request):
     return {"ok": True}
 
 
-@router.get("/api/nuage/attente")
+@router.get("/api/cloud/pending")
 def pending_signups(request: Request):
     """Nombre d'inscriptions qui attendent (léger : pour la pastille de l'Établi)."""
     guard.require_admin(request)
     return {"pending": len(nextcloud_accounts.read()["pending_seen"])}
 
 
-@router.post("/api/nuage/comptes")
+@router.post("/api/cloud/accounts")
 async def add_cloud_account(request: Request):
     """Un compte créé directement par un super admin (pour quelqu'un qui ne passe pas par l'inscription)."""
     guard.require_super_admin(request)
@@ -199,7 +199,7 @@ ACCOUNT_ACTIONS = {
 }
 
 
-@router.post("/api/nuage/comptes/{uid}")
+@router.post("/api/cloud/accounts/{uid}")
 async def cloud_account_action(uid: str, request: Request):
     body = await request.json()
     action = body.get("action")

@@ -1,9 +1,9 @@
 """API des dossiers partagés : un dossier (même d'un disque) donné à voir à un rang ou un groupe.
 
 Sommaire :
-  GET  /api/partages                 list_shared_folders
-  POST /api/partages                 share_folder (mot de passe redemandé)
-  POST /api/partages/{sid}/arreter   stop_sharing
+  GET  /api/shares                 list_shared_folders
+  POST /api/shares                 share_folder (mot de passe redemandé)
+  POST /api/shares/{sid}/stop   stop_sharing
   interne : _ocs
 """
 
@@ -21,7 +21,7 @@ def _ocs(method, url_path, data):
     return nextcloud_shares.nextcloud_ocs(method, url_path, data)
 
 
-@router.get("/api/partages")
+@router.get("/api/shares")
 def list_shared_folders(request: Request):
     guard.require_admin(request)
     return {
@@ -30,7 +30,7 @@ def list_shared_folders(request: Request):
     }
 
 
-@router.post("/api/partages")
+@router.post("/api/shares")
 async def share_folder(request: Request):
     """Partage un dossier de l'écran Fichiers avec un rang ou un groupe."""
     guard.require_admin(request, strong=True)
@@ -54,7 +54,7 @@ async def share_folder(request: Request):
     return share
 
 
-@router.post("/api/partages/{sid}/arreter")
+@router.post("/api/shares/{sid}/stop")
 def stop_sharing(sid: str, request: Request):
     guard.require_admin(request)
     state = nextcloud_accounts.read()

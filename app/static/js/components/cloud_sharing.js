@@ -26,7 +26,7 @@ export async function loadSharedFolders(cloud) {
   if (!list) return;
   let shared;
   try {
-    shared = await api("/api/partages");
+    shared = await api("/api/shares");
   } catch (error) {
     list.innerHTML = `<p class="note">${escapeHtml(error.message)}</p>`;
     return;
@@ -49,7 +49,7 @@ export async function loadSharedFolders(cloud) {
       });
       if (!confirmed) return;
       try {
-        await api(`/api/partages/${encodeURIComponent(share.id)}/arreter`, { method: "POST" });
+        await api(`/api/shares/${encodeURIComponent(share.id)}/stop`, { method: "POST" });
         toast(t("Partage arrêté"));
       } catch (error) {
         toast(error.message, true);
@@ -85,7 +85,7 @@ export function bindSharing(context) {
     if (!entry) return;
     if (
       await act(
-        "/api/nuage/dossiers",
+        "/api/cloud/folders",
         { action: "creer", name, group: item.id, mode: entry.mode },
         t`Dossier « ${name} » créé`,
       )
@@ -146,12 +146,12 @@ export function bindSharing(context) {
         }
         body.action = "supprimer";
       }
-      if (await act("/api/nuage/dossiers", body, t("C'est fait"))) reload();
+      if (await act("/api/cloud/folders", body, t("C'est fait"))) reload();
     }),
   );
 
   // rangs (compte du serveur)
-  const ranks = (json, ok) => act("/api/nuage/rangs", json, ok).then((result) => result && reload());
+  const ranks = (json, ok) => act("/api/cloud/ranks", json, ok).then((result) => result && reload());
   const rankAction = $("#rangs-actif");
   if (rankAction)
     rankAction.onclick = async () => {
@@ -222,7 +222,7 @@ export function bindSharing(context) {
       field: "",
       confirmLabel: t("Créer"),
     });
-    if (name && (await act("/api/nuage/groupes", { name }, t`Groupe « ${name} » créé`))) reload();
+    if (name && (await act("/api/cloud/groups", { name }, t`Groupe « ${name} » créé`))) reload();
   };
   content.querySelectorAll("[data-groupe]").forEach((element) =>
     element.addEventListener("click", async () => {
@@ -252,7 +252,7 @@ export function bindSharing(context) {
           }))
         )
           return;
-        if (await act("/api/nuage/groupes", { name: item.id, supprimer: true }, t("Groupe supprimé"))) reload();
+        if (await act("/api/cloud/groups", { name: item.id, supprimer: true }, t("Groupe supprimé"))) reload();
         return;
       }
       const member = choice.f === "ajouter";
@@ -267,7 +267,7 @@ export function bindSharing(context) {
       if (
         entry &&
         (await act(
-          `/api/nuage/comptes/${encodeURIComponent(entry.id)}`,
+          `/api/cloud/accounts/${encodeURIComponent(entry.id)}`,
           { action: "groupe", group: item.id, inside: member },
           t("C'est fait"),
         ))

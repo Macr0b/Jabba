@@ -94,7 +94,7 @@ def watch_power():
         )
     elif previous_value is False and on_mains:
         if power.POWER_STATE["shutdown_planned"]:
-            commands.run_action("annuler_arret_batterie")
+            commands.run_action("cancel_battery_shutdown")
             power.POWER_STATE["shutdown_planned"] = False
         notifications.send(
             "courant",
@@ -122,7 +122,7 @@ def watch_power():
         )
         # Avec un onduleur, l'arrêt passe par NUT : l'onduleur coupe ensuite sa prise, puis la rallume au
         # retour du courant, ce qui rallume le serveur (BIOS : « After Power Loss → Power On »).
-        commands.run_action("arret_onduleur" if on_ups else "arret_batterie")
+        commands.run_action("ups_shutdown" if on_ups else "battery_shutdown")
 
 
 def watch_space():
@@ -168,7 +168,7 @@ def watch_tools():
 
 
 def watch_system_updates():
-    if commands.run_action("redemarrage_requis")[0] == 0:
+    if commands.run_action("restart_required")[0] == 0:
         if not WATCH_STATE["restart_reported"]:
             WATCH_STATE["restart_reported"] = True
             auto = restart_policy.current_mode()["mode"] == "auto"

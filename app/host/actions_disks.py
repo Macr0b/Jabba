@@ -46,7 +46,7 @@ def _read_fstab(args):
 
 def _eject(args):
     # Le chemin est passé comme argument du shell ($1), jamais collé dans le texte de la commande.
-    return ["sh", "-c", 'sync && umount "$1"', "ejecter", folder_path(args.get("path"))], 120
+    return ["sh", "-c", 'sync && umount "$1"', "eject", folder_path(args.get("path"))], 120
 
 
 def _partitions(args):
@@ -198,27 +198,27 @@ def _cancel_battery_shutdown(args):
 
 
 ACTIONS = {
-    "nom_du_serveur": _server_name,
-    "espace_disques": _disk_space,
-    "smartctl_installe": _smartctl_installed,
-    "sante_disque": _disk_health,
-    "est_monte": _is_mounted,
-    "lire_fstab": _read_fstab,
-    "ejecter": _eject,
-    "liste_partitions": _partitions,
-    "etat_trim": _trim_state,
-    "activer_trim": _enable_trim,
-    "mesurer_fragmentation": _measure_fragmentation,
-    "defragmenter": _defragment,
-    "arbre_disques": _disk_tree,
-    "disque_present": _disk_present,
-    "reveiller_disque": _wake_disk,
-    "rearmer_disque": _rearm_disk,
-    "declarer_disque": _declare_disk,
-    "mode_disque": _disk_mode,
-    "oublier_disque": _forget_disk,
-    "installer_smartmontools": _install_smartmontools,
-    "arret_batterie": _battery_shutdown,
-    "arret_onduleur": _ups_shutdown,
-    "annuler_arret_batterie": _cancel_battery_shutdown,
+    "server_name": _server_name,
+    "disk_space": _disk_space,
+    "smartctl_installed": _smartctl_installed,
+    "disk_health": _disk_health,
+    "is_mounted": _is_mounted,
+    "read_fstab": _read_fstab,
+    "eject": _eject,
+    "list_partitions": _partitions,
+    "trim_state": _trim_state,
+    "enable_trim": _enable_trim,
+    "measure_fragmentation": _measure_fragmentation,
+    "defragment": _defragment,
+    "disk_tree": _disk_tree,
+    "disk_present": _disk_present,
+    "wake_disk": _wake_disk,
+    "rearm_disk": _rearm_disk,
+    "declare_disk": _declare_disk,
+    "disk_mode": _disk_mode,
+    "forget_disk": _forget_disk,
+    "install_smartmontools": _install_smartmontools,
+    "battery_shutdown": _battery_shutdown,
+    "ups_shutdown": _ups_shutdown,
+    "cancel_battery_shutdown": _cancel_battery_shutdown,
 }

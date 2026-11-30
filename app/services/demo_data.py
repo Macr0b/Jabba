@@ -14,7 +14,7 @@ HOME_STATE = {
     "system": {"total": 117 * G, "used": 9 * G},
     "data": {"total": 916 * G, "used": 12 * G},
     "duration": 3 * 86400 + 4 * 3600,
-    "redemarrage_requis": False,
+    "restart_required": False,
     "active_tools": 5,
     "tools_total": 5,
     "issues": [],
@@ -110,9 +110,9 @@ TOOLS = [
 SYSTEM = {
     "name": "jabba",
     "os": "Debian GNU/Linux 13 (trixie)",
-    "noyau": "6.12.48-amd64",
+    "kernel": "6.12.48-amd64",
     "duration": 3 * 86400 + 4 * 3600,
-    "redemarrage_requis": False,
+    "restart_required": False,
     "last_auto_update": "2026-11-03 06:12",
     "devices": [
         {"name": "macbook", "os": "macOS", "online": True},

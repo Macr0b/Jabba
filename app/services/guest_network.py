@@ -19,7 +19,7 @@ def wifi_address():
     """Interface et adresse IP du serveur sur le réseau local (celles de la route par défaut)."""
     if config.DEMO:
         return "eth0", "192.168.1.20"
-    _, output, _ = commands.run_action("route_reseau")
+    _, output, _ = commands.run_action("network_route")
     match = re.search(r"dev (\S+) .*src (\S+)", output)
     return (match.group(1), match.group(2)) if match else (None, None)
 
@@ -54,7 +54,7 @@ def closed_ports(state):
 
 def apply_firewall():
     """Les outils non cochés « Sur le Wi-Fi » ne sont plus joignables depuis le réseau local (Tailscale n'est pas touché).
-    Le service privilégié écrit lui-même les règles (action « pare_feu_wifi ») à partir des ports."""
+    Le service privilégié écrit lui-même les règles (action « wifi_firewall ») à partir des ports."""
     if config.DEMO:
         return True
     interface, _ = wifi_address()
@@ -62,7 +62,7 @@ def apply_firewall():
         return False
     try:
         code, _, error_output = commands.run_action(
-            "pare_feu_wifi", interface=interface, ports=closed_ports(guests.read())
+            "wifi_firewall", interface=interface, ports=closed_ports(guests.read())
         )
     except actions.ActionError as error:
         print("pare-feu :", error, flush=True)

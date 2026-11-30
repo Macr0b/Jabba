@@ -52,7 +52,7 @@ export function bindSecurityCard(entry, reload) {
     if (!answers || answers === "secondary") return;
     if (answers.new !== answers.confirmation) return toast(t("Les deux mots de passe ne sont pas identiques."), true);
     try {
-      await api("/api/admin/mot-de-passe", {
+      await api("/api/admin/password", {
         method: "POST",
         json: { old: answers.old, new: answers.new },
       });

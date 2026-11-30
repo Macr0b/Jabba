@@ -94,7 +94,7 @@ def check_password(user, password):
     if not password or is_locked():
         return False
     try:
-        code, _, _ = commands.run_action("verifier_mot_de_passe_serveur", input_text=password, user=user)
+        code, _, _ = commands.run_action("check_server_password", input_text=password, user=user)
     except actions.ActionError:
         return False
     if code == 1:
@@ -111,7 +111,7 @@ def change_password(user, new_value):
     if ":" in new_value or "\n" in new_value:
         raise ValueError("Le mot de passe du serveur ne peut pas contenir « : » ni de retour à la ligne.")
     try:
-        code, _, error_output = commands.run_action("changer_mot_de_passe_serveur", input_text=new_value, user=user)
+        code, _, error_output = commands.run_action("change_server_password", input_text=new_value, user=user)
     except actions.ActionError as error:
         raise ValueError(str(error))
     if code != 0:

@@ -1,15 +1,15 @@
 """API de connexion admin : se connecter, confirmer, se déconnecter, appareils connectés.
 
 Sommaire :
-  POST /api/admin/connexion          log_in (puis open_admin_session, ou la 2e étape)
-  POST /api/admin/confirmer          confirm_password (actions sensibles)
-  POST /api/admin/deconnexion        log_out
+  POST /api/admin/login          log_in (puis open_admin_session, ou la 2e étape)
+  POST /api/admin/confirm          confirm_password (actions sensibles)
+  POST /api/admin/logout        log_out
   GET  /api/sessions                 list_sessions
-  POST /api/sessions/{sid}/fermer    close_session
-  GET  /api/admin/etat               admin_state
-  POST /api/admin/mot-de-passe       change_server_password
+  POST /api/sessions/{sid}/close    close_session
+  GET  /api/admin/status               admin_state
+  POST /api/admin/password       change_server_password
   POST /api/admin/code               create_recovery_code
-  POST /api/admin/secours            use_recovery_code
+  POST /api/admin/recovery            use_recovery_code
 """
 
 from fastapi import APIRouter, HTTPException, Request
@@ -21,7 +21,7 @@ from services import activity_log, notifications
 router = APIRouter()
 
 
-@router.post("/api/admin/connexion")
+@router.post("/api/admin/login")
 async def log_in(request: Request):
     body = await request.json()
     account = guard.check_login(request, body.get("username"), body.get("password", ""))
@@ -46,7 +46,7 @@ def open_admin_session(request, account):
     return response
 
 
-@router.post("/api/admin/confirmer")
+@router.post("/api/admin/confirm")
 async def confirm_password(request: Request):
     """Redemander le mot de passe avant une action sensible."""
     session = guard.require_admin(request)
@@ -55,7 +55,7 @@ async def confirm_password(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/admin/deconnexion")
+@router.post("/api/admin/logout")
 def log_out(request: Request):
     sessions.close(request.state.jeton)
     response = JSONResponse({"ok": True})
@@ -75,7 +75,7 @@ def list_sessions(request: Request):
     return [{**session_entry, "current": session_entry["id"] == current} for session_entry in all_entries]
 
 
-@router.post("/api/sessions/{sid}/fermer")
+@router.post("/api/sessions/{sid}/close")
 def close_session(sid: str, request: Request):
     session = guard.require_admin(request)
     target = next((session_entry for session_entry in sessions.list_sessions() if session_entry["id"] == sid), None)
@@ -92,7 +92,7 @@ def close_session(sid: str, request: Request):
     return {"ok": True}
 
 
-@router.get("/api/admin/etat")
+@router.get("/api/admin/status")
 def admin_state(request: Request):
     session = request.state.session
     return {
@@ -103,7 +103,7 @@ def admin_state(request: Request):
     }
 
 
-@router.post("/api/admin/mot-de-passe")
+@router.post("/api/admin/password")
 async def change_server_password(request: Request):
     """Mot de passe du compte du serveur (super admin principal) : c'est aussi celui de sudo."""
     body = await request.json()
@@ -132,7 +132,7 @@ def create_recovery_code(request: Request):
     return {"code": server_password.generate_recovery_code()}
 
 
-@router.post("/api/admin/secours")
+@router.post("/api/admin/recovery")
 async def use_recovery_code(request: Request):
     body = await request.json()
     if server_password.is_locked():

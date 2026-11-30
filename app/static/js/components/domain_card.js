@@ -145,7 +145,7 @@ export function bindDomain() {
       enable.onclick = async () => {
         enable.disabled = true;
         try {
-          const result = await api("/api/domaine", {
+          const result = await api("/api/domain", {
             method: "POST",
             json: { domain: $("#domaine-nom").value.trim(), prefix: $("#domaine-prefixe").value.trim() },
           });
@@ -174,7 +174,7 @@ export function bindDomain() {
       saveKeys.onclick = () =>
         dnsCall(
           saveKeys,
-          "/api/domaine/ovh",
+          "/api/domain/ovh",
           {
             application_key: $("#ovh-ak").value,
             application_secret: $("#ovh-as").value,
@@ -187,20 +187,20 @@ export function bindDomain() {
       saveToken.onclick = () =>
         dnsCall(
           saveToken,
-          "/api/domaine/cloudflare",
+          "/api/domain/cloudflare",
           { token: $("#cf-jeton").value },
           t("Jeton enregistré : l'entrée DNS est réglée chez Cloudflare."),
         );
     const syncNow = $("#dns-regler");
-    if (syncNow) syncNow.onclick = () => dnsCall(syncNow, "/api/domaine/ovh/regler", {}, t("Entrée DNS vérifiée."));
+    if (syncNow) syncNow.onclick = () => dnsCall(syncNow, "/api/domain/ovh/sync", {}, t("Entrée DNS vérifiée."));
     const forgetToken = $("#cloudflare-oublier");
     if (forgetToken)
       forgetToken.onclick = () =>
-        dnsCall(forgetToken, "/api/domaine/cloudflare/oublier", {}, t("Jeton Cloudflare oublié."));
+        dnsCall(forgetToken, "/api/domain/cloudflare/forget", {}, t("Jeton Cloudflare oublié."));
     const forgetKey = $("#ovh-oublier");
     if (forgetKey)
       forgetKey.onclick = () =>
-        dnsCall(forgetKey, "/api/domaine/ovh/oublier", {}, (result) =>
+        dnsCall(forgetKey, "/api/domain/ovh/forget", {}, (result) =>
           result.ovh_revoked
             ? t("Clé OVH oubliée et révoquée chez OVH.")
             : t("Clé OVH oubliée. Révoque-la aussi chez OVH (Mes codes)."),
@@ -217,7 +217,7 @@ export function bindDomain() {
         });
         if (!ok) return;
         try {
-          render(await api("/api/domaine/retirer", { method: "POST" }));
+          render(await api("/api/domain/remove", { method: "POST" }));
           toast(t("Accès par le domaine fermé"));
         } catch (error) {
           toast(error.message, true);
@@ -226,7 +226,7 @@ export function bindDomain() {
   };
   const load = async () => {
     try {
-      render(await api("/api/domaine"));
+      render(await api("/api/domain"));
     } catch (error) {
       detail.innerHTML = `<p class="note">${escapeHtml(error.message)}</p>`;
     }

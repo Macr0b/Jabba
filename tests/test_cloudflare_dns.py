@@ -168,11 +168,11 @@ def test_saving_the_token_drops_the_ovh_key(cloudflare, monkeypatch):
     monkeypatch.setattr(route.domain_access, "status", lambda *a: {"dns_auto": dns_update.provider()})
     with TestClient(main.app, base_url="https://testserver") as client:
         client.post(
-            "/api/admin/connexion",
+            "/api/admin/login",
             json={"username": "serveur-demo", "password": "demo-mot-de-passe"},
             headers={"X-Jabba": "1"},
         )
-        answer = client.post("/api/domaine/cloudflare", json={"token": TOKEN}, headers={"X-Jabba": "1"})
+        answer = client.post("/api/domain/cloudflare", json={"token": TOKEN}, headers={"X-Jabba": "1"})
     assert answer.status_code == 200 and answer.json() == {"dns_auto": "cloudflare"}
     assert not ovh_dns.is_ready() and any("Clé OVH oubliée" in line and "révoquée" in line for line in log)
     assert revoked == [("POST", "/auth/logout")]

@@ -1,13 +1,13 @@
 """API de la santé des disques (lecture SMART).
 
 Sommaire :
-  GET  /api/disques/sante            health_summary
-  POST /api/disques/sante/activer    enable_health_checks (installe smartmontools : clic d'un super admin)
-  POST /api/disques/sante/verifier   check_now
-  GET  /api/disques/entretien        maintenance_summary (TRIM du SSD, fragmentation)
-  POST /api/disques/entretien/trim   enable_trim (super admin)
-  POST /api/disques/entretien/mesurer measure_fragmentation
-  POST /api/disques/entretien/defragmenter defragment_disk
+  GET  /api/disks/health            health_summary
+  POST /api/disks/health/enable    enable_health_checks (installe smartmontools : clic d'un super admin)
+  POST /api/disks/health/check   check_now
+  GET  /api/disks/maintenance        maintenance_summary (TRIM du SSD, fragmentation)
+  POST /api/disks/maintenance/trim   enable_trim (super admin)
+  POST /api/disks/maintenance/measure measure_fragmentation
+  POST /api/disks/maintenance/defragment defragment_disk
 """
 
 import asyncio
@@ -22,17 +22,17 @@ from services import activity_log, disk_health, disk_maintenance
 router = APIRouter()
 
 
-@router.get("/api/disques/sante")
+@router.get("/api/disks/health")
 def health_summary(request: Request):
     guard.require_admin(request)
     return disk_health.summary()
 
 
-@router.post("/api/disques/sante/activer")
+@router.post("/api/disks/health/enable")
 async def enable_health_checks(request: Request):
     guard.require_admin(request, "super", strong=True)
     if not config.DEMO and not disk_health.installed():
-        code, _, error_output = await asyncio.to_thread(commands.run_action, "installer_smartmontools")
+        code, _, error_output = await asyncio.to_thread(commands.run_action, "install_smartmontools")
         if code != 0:
             raise HTTPException(500, "Installation de smartmontools impossible : " + error_output[-200:])
     activity_log.record("disque", "Surveillance de la santé des disques activée", request.state.nom)
@@ -40,7 +40,7 @@ async def enable_health_checks(request: Request):
     return disk_health.summary()
 
 
-@router.post("/api/disques/sante/verifier")
+@router.post("/api/disks/health/check")
 async def check_now(request: Request):
     guard.require_admin(request)
     if not disk_health.installed():
@@ -49,13 +49,13 @@ async def check_now(request: Request):
     return disk_health.summary()
 
 
-@router.get("/api/disques/entretien")
+@router.get("/api/disks/maintenance")
 async def maintenance_summary(request: Request):
     guard.require_admin(request)
     return await asyncio.to_thread(disk_maintenance.summary)
 
 
-@router.post("/api/disques/entretien/trim")
+@router.post("/api/disks/maintenance/trim")
 async def enable_trim(request: Request):
     guard.require_admin(request, "super", strong=True)
     if not await asyncio.to_thread(disk_maintenance.enable_trim):
@@ -64,7 +64,7 @@ async def enable_trim(request: Request):
     return await asyncio.to_thread(disk_maintenance.summary)
 
 
-@router.post("/api/disques/entretien/mesurer")
+@router.post("/api/disks/maintenance/measure")
 def measure_fragmentation(request: Request):
     guard.require_admin(request)
     if not disk_maintenance.start_measure():
@@ -72,7 +72,7 @@ def measure_fragmentation(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/disques/entretien/defragmenter")
+@router.post("/api/disks/maintenance/defragment")
 async def defragment_disk(request: Request):
     guard.require_admin(request, strong=True)
     path = str((await request.json()).get("path", ""))

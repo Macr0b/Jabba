@@ -73,8 +73,8 @@ function sendOne(item) {
   return new Promise((resolve) => {
     const request = new XMLHttpRequest();
     const formData = new FormData();
-    formData.append("fichiers", item.file, item.file.name);
-    request.open("POST", "/api/fichiers/envoyer?chemin=" + encodeURIComponent(item.path));
+    formData.append("files", item.file, item.file.name);
+    request.open("POST", "/api/files/send?path=" + encodeURIComponent(item.path));
     request.setRequestHeader("X-Jabba", "1");
     request.upload.onprogress = (event) => {
       item.sent = event.loaded;

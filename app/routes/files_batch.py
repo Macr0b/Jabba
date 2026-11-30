@@ -1,8 +1,8 @@
 """API des actions groupées de l'écran Fichiers : télécharger en .zip, annuler une suppression.
 
 Sommaire :
-  GET  /api/fichiers/zip                    download_zip (plusieurs fichiers ou dossiers)
-  POST /api/fichiers/annuler-suppression    undo_delete (bouton « Annuler » après une suppression)
+  GET  /api/files/zip                    download_zip (plusieurs fichiers ou dossiers)
+  POST /api/files/cancel-deletion    undo_delete (bouton « Annuler » après une suppression)
 """
 
 import os
@@ -16,10 +16,10 @@ from services import activity_log, trash, zip_download
 router = APIRouter()
 
 
-@router.get("/api/fichiers/zip")
-async def download_zip(request: Request, chemin: list[str] = Query(default=[])):
-    output_path, name = await zip_download.build_zip(chemin)
-    count = len(chemin)
+@router.get("/api/files/zip")
+async def download_zip(request: Request, path: list[str] = Query(default=[])):
+    output_path, name = await zip_download.build_zip(path)
+    count = len(path)
     activity_log.record(
         "fichier", f"Téléchargement groupé : {count} élément{'s' if count > 1 else ''} ({name})", request.state.nom
     )
@@ -28,7 +28,7 @@ async def download_zip(request: Request, chemin: list[str] = Query(default=[])):
     )
 
 
-@router.post("/api/fichiers/annuler-suppression")
+@router.post("/api/files/cancel-deletion")
 async def undo_delete(request: Request):
     paths = (await request.json()).get("paths") or []
     if not isinstance(paths, list) or not paths:

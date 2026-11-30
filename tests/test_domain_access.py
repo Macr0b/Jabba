@@ -10,7 +10,7 @@ from services import domain_access
 
 
 def test_caddy_serves_only_the_nextcloud_address():
-    commande, _ = actions.build("acces_domaine", {"address": "Cloud.Exemple.fr", "port": 8081})
+    commande, _ = actions.build("domain_access", {"address": "Cloud.Exemple.fr", "port": 8081})
     assert (
         commande[:3] == ["sh", "-c", actions_tools.script("domain_install")]
         and commande[3] == actions_tools.DOMAIN_FOLDER
@@ -29,13 +29,13 @@ def test_caddy_serves_only_the_nextcloud_address():
 )
 def test_address_refused(adresse):
     with pytest.raises(actions.ActionError):
-        actions.build("acces_domaine", {"address": adresse, "port": 8081})
+        actions.build("domain_access", {"address": adresse, "port": 8081})
 
 
 @pytest.mark.parametrize("port", [22, 8443, "8081", True, 70000])
 def test_port_refused(port):
     with pytest.raises(actions.ActionError):
-        actions.build("acces_domaine", {"address": "cloud.exemple.fr", "port": port})
+        actions.build("domain_access", {"address": "cloud.exemple.fr", "port": port})
 
 
 @pytest.mark.skipif(not shutil.which("caddy"), reason="caddy absent (vérifié à la main)")
@@ -91,7 +91,7 @@ def serveur(tmp_path, monkeypatch):
 def test_open_then_close(serveur):
     settings = domain_access.enable("Exemple.fr", "cloud")
     assert settings == {"domain": "exemple.fr", "prefix": "cloud", "active": True}
-    assert serveur["requests"] == [("acces_domaine", {"address": "cloud.exemple.fr", "port": 8081})]
+    assert serveur["requests"] == [("domain_access", {"address": "cloud.exemple.fr", "port": 8081})]
     assert serveur["nextcloud"]["trusted_domains"] == ["localhost", "serveur-test.ts.net", "cloud.exemple.fr"]
     assert serveur["nextcloud"]["trusted_proxies"] == domain_access.LOCAL_PROXIES
     assert serveur["nextcloud"]["apps"] == [("app:install", "twofactor_totp")]  # double vérification
@@ -103,7 +103,7 @@ def test_open_then_close(serveur):
         "localhost",
         "serveur-test.ts.net",
     ]  # les autres adresses restent
-    assert serveur["requests"][-1] == ("retirer_acces_domaine", {})
+    assert serveur["requests"][-1] == ("remove_domain_access", {})
     assert domain_access.read()["active"] is False
 
 

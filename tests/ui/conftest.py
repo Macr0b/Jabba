@@ -107,7 +107,7 @@ def jabba_app():
     url = f"http://127.0.0.1:{port}"
     for _ in range(100):
         try:
-            urllib.request.urlopen(url + "/api/moi", timeout=1)
+            urllib.request.urlopen(url + "/api/me", timeout=1)
             break
         except OSError:
             time.sleep(0.1)

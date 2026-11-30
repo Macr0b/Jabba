@@ -18,7 +18,7 @@ def client():
 
 def log_in_as(client, identifier, password):
     client.cookies.clear()
-    r = client.post("/api/admin/connexion", json={"username": identifier, "password": password}, headers=H)
+    r = client.post("/api/admin/login", json={"username": identifier, "password": password}, headers=H)
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -31,9 +31,9 @@ def test_the_terminal_is_gone(client):
 
 def test_dockge_never_open_to_wifi(client):
     log_in_as(client, "serveur-demo", "demo-mot-de-passe")
-    r = client.post("/api/invites", json={"action": "wifi", "outil": "dockge", "wifi": True}, headers=H)
+    r = client.post("/api/guests", json={"action": "wifi", "outil": "dockge", "wifi": True}, headers=H)
     assert r.status_code == 403
-    r = client.post("/api/invites", json={"action": "wifi", "outil": "jellyfin", "wifi": True}, headers=H)
+    r = client.post("/api/guests", json={"action": "wifi", "outil": "jellyfin", "wifi": True}, headers=H)
     assert r.status_code == 200
 
 
@@ -45,17 +45,17 @@ def test_firewall_rules_always_block_dockge():
 
 def test_admin_api_without_session(client):
     client.cookies.clear()
-    assert client.get("/api/etat").status_code in (401, 403)
+    assert client.get("/api/status").status_code in (401, 403)
 
 
 def test_restart_choice(client):
     log_in_as(client, "serveur-demo", "demo-mot-de-passe")
-    assert client.get("/api/systeme/redemarrage", headers=H).json()["mode"] in ("auto", "manuel")
-    assert client.post("/api/systeme/redemarrage", json={"mode": "manuel"}, headers=H).status_code == 200
-    assert client.get("/api/systeme/redemarrage", headers=H).json() == {"mode": "manuel", "chosen": True}
-    assert client.post("/api/systeme/redemarrage", json={"mode": "reboot"}, headers=H).status_code == 400
-    assert client.post("/api/systeme/redemarrage", json={"mode": "auto"}, headers=H).status_code == 200
-    assert client.get("/api/systeme/redemarrage", headers=H).json()["mode"] == "auto"
+    assert client.get("/api/system/restart-policy", headers=H).json()["mode"] in ("auto", "manuel")
+    assert client.post("/api/system/restart-policy", json={"mode": "manuel"}, headers=H).status_code == 200
+    assert client.get("/api/system/restart-policy", headers=H).json() == {"mode": "manuel", "chosen": True}
+    assert client.post("/api/system/restart-policy", json={"mode": "reboot"}, headers=H).status_code == 400
+    assert client.post("/api/system/restart-policy", json={"mode": "auto"}, headers=H).status_code == 200
+    assert client.get("/api/system/restart-policy", headers=H).json()["mode"] == "auto"
     from services import activity_log
 
     assert any("Redémarrage après une mise à jour" in str(e) for e in activity_log.read(20))
@@ -67,8 +67,8 @@ def test_restart_choice_for_super_admin_only(client):
     new = "Un-mot-de-passe-solide-43"
     accounts.change_own_password("simple", new)
     log_in_as(client, "simple", new)
-    assert client.get("/api/systeme/redemarrage", headers=H).status_code == 200
-    assert client.post("/api/systeme/redemarrage", json={"mode": "manuel"}, headers=H).status_code == 403
+    assert client.get("/api/system/restart-policy", headers=H).status_code == 200
+    assert client.post("/api/system/restart-policy", json={"mode": "manuel"}, headers=H).status_code == 403
 
 
 def test_nextcloud_xml_read_with_the_safe_parser():
@@ -93,22 +93,20 @@ def test_wrong_passwords_block_only_their_author(client, monkeypatch):
     client.cookies.clear()
     curious = {**H, "X-Demo-Login": "curieux@exemple.fr"}
     for _ in range(server_password.MAX_ATTEMPTS):
-        client.post("/api/admin/connexion", json={"username": "serveur-demo", "password": "faux"}, headers=curious)
-    r = client.post("/api/admin/connexion", json={"username": "serveur-demo", "password": "faux"}, headers=curious)
+        client.post("/api/admin/login", json={"username": "serveur-demo", "password": "faux"}, headers=curious)
+    r = client.post("/api/admin/login", json={"username": "serveur-demo", "password": "faux"}, headers=curious)
     assert r.status_code == 429
-    r = client.post(
-        "/api/admin/connexion", json={"username": "serveur-demo", "password": "demo-mot-de-passe"}, headers=H
-    )
+    r = client.post("/api/admin/login", json={"username": "serveur-demo", "password": "demo-mot-de-passe"}, headers=H)
     assert r.status_code == 200  # l'admin, lui, se connecte normalement
 
 
 def test_shares_api(client):
     log_in_as(client, "serveur-demo", "demo-mot-de-passe")
-    r = client.get("/api/partages", headers=H)
+    r = client.get("/api/shares", headers=H)
     assert r.status_code == 200 and r.json()["shares"] == [] and set(r.json()["modes"]) == {"lecture", "ecriture"}
-    r = client.post("/api/partages", json={"path": "/R2-D2/Projets", "group": "membres", "mode": "lecture"}, headers=H)
+    r = client.post("/api/shares", json={"path": "/R2-D2/Projets", "group": "membres", "mode": "lecture"}, headers=H)
     assert r.status_code == 409  # pas de Nextcloud dans la démo
-    assert client.post("/api/partages/inconnu/arreter", headers=H).status_code == 400
+    assert client.post("/api/shares/inconnu/stop", headers=H).status_code == 400
 
 
 def test_interface_rechecked_on_every_open(client):
@@ -142,11 +140,11 @@ def test_disk_antivirus_through_the_api(client, tmp_path, monkeypatch):
     log_in_as(client, "serveur-demo", "demo-mot-de-passe")
     disks = client.get("/api/antivirus", headers=H).json()["disks"]
     assert disks[0] == {"path": "/srv/data", "name": "Disque de données", "monthly": True, "scan": None}
-    r = client.post("/api/antivirus/disques", json={"path": "/srv/data", "monthly": False}, headers=H)
+    r = client.post("/api/antivirus/disks", json={"path": "/srv/data", "monthly": False}, headers=H)
     assert r.status_code == 200
     assert client.get("/api/antivirus", headers=H).json()["disks"][0]["monthly"] is False
-    assert client.post("/api/antivirus/analyser", json={"path": "/etc"}, headers=H).status_code == 404
-    assert client.post("/api/antivirus/analyser", json={"path": "/srv/data"}, headers=H).status_code == 200
+    assert client.post("/api/antivirus/scan", json={"path": "/etc"}, headers=H).status_code == 404
+    assert client.post("/api/antivirus/scan", json={"path": "/srv/data"}, headers=H).status_code == 200
 
 
 def test_workshop_log_through_the_api(client, tmp_path, monkeypatch):
@@ -154,30 +152,28 @@ def test_workshop_log_through_the_api(client, tmp_path, monkeypatch):
 
     monkeypatch.setattr(workshop, "STATE_FILE", str(tmp_path / "atelier.json"))
     log_in_as(client, "serveur-demo", "demo-mot-de-passe")
-    assert client.get("/api/atelier", headers=H).status_code == 404  # pas activée
-    assert client.post("/api/etabli/atelier/installer", json={}, headers=H).status_code == 200
-    machine = client.post("/api/atelier/machines", json={"name": "Laser"}, headers=H).json()
-    r = client.post(f"/api/atelier/machines/{machine['id']}/journal", json={"title": "Miroir nettoyé"}, headers=H)
+    assert client.get("/api/workshop", headers=H).status_code == 404  # pas activée
+    assert client.post("/api/workbench/atelier/install", json={}, headers=H).status_code == 200
+    machine = client.post("/api/workshop/machines", json={"name": "Laser"}, headers=H).json()
+    r = client.post(f"/api/workshop/machines/{machine['id']}/log", json={"title": "Miroir nettoyé"}, headers=H)
     assert r.status_code == 200
-    assert (
-        client.post(f"/api/atelier/machines/{machine['id']}/journal", json={"title": ""}, headers=H).status_code == 400
-    )
-    assert client.get("/api/atelier/machines/inconnue", headers=H).status_code == 404
-    assert client.get("/api/atelier", headers=H).json()["machines"][0]["entries"] == 1
+    assert client.post(f"/api/workshop/machines/{machine['id']}/log", json={"title": ""}, headers=H).status_code == 400
+    assert client.get("/api/workshop/machines/inconnue", headers=H).status_code == 404
+    assert client.get("/api/workshop", headers=H).json()["machines"][0]["entries"] == 1
 
 
 def test_server_version_in_every_answer(client):
     """Sert aux fenêtres restées ouvertes pendant une mise à jour : elles se rechargent seules (core/api.js)."""
     from version import VERSION
 
-    assert client.get("/api/moi", headers=H).headers["X-Jabba-Version"] == VERSION
+    assert client.get("/api/me", headers=H).headers["X-Jabba-Version"] == VERSION
     assert client.get("/", headers=H).headers["X-Jabba-Version"] == VERSION
 
 
 def test_a_service_error_becomes_a_readable_answer(client):
     """Les services lèvent ServiceError (sans dépendre du serveur web) ; l'appli en fait {"detail": …} et le code."""
     log_in_as(client, "serveur-demo", "demo-mot-de-passe")
-    r = client.post("/api/outils/outil-qui-n-existe-pas/demarrer", headers=H)
+    r = client.post("/api/tools/outil-qui-n-existe-pas/start", headers=H)
     assert r.status_code == 404
     assert r.json() == {"detail": "Outil inconnu"}
 

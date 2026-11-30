@@ -25,7 +25,7 @@ let cloudTab = "comptes";
 
 pages.nuage = async () => {
   content.innerHTML = t`<div class="entete"><div><h1>Comptes Nextcloud</h1></div></div>${loadingHtml(4)}`;
-  const cloud = await api("/api/nuage");
+  const cloud = await api("/api/cloud");
   const superAdmin = cloud.rank === "super";
   const reload = () => pages.nuage().catch(showError);
   const act = async (url, json, ok) => {
@@ -55,7 +55,7 @@ pages.nuage = async () => {
       button.onclick = async () => {
         button.disabled = true;
         button.textContent = t("Installation… (1 à 2 minutes)");
-        await act("/api/nuage/mettre-en-route", {}, t("Comptes Nextcloud en route"));
+        await act("/api/cloud/set-up", {}, t("Comptes Nextcloud en route"));
         reload();
       };
     return;
@@ -176,7 +176,7 @@ pages.nuage = async () => {
   const choice = $("#charte-enregistrer");
   if (choice) {
     choice.onclick = async () => {
-      if (await act("/api/nuage/charte", { text: $("#nuage-charte").value }, t("Charte enregistrée"))) reload();
+      if (await act("/api/cloud/theme", { text: $("#nuage-charte").value }, t("Charte enregistrée"))) reload();
     };
     $("#charte-modele").onclick = () => {
       $("#nuage-charte").value = cloud.default_charter;

@@ -20,7 +20,7 @@ export function pickFolder({ title, start = "/", confirmLabel = t("Déplacer ici
     async function render() {
       let listing;
       try {
-        listing = await api("/api/fichiers?visite=0&chemin=" + encodeURIComponent(current));
+        listing = await api("/api/files?visit=0&path=" + encodeURIComponent(current));
       } catch (error) {
         toast(error.message, true);
         if (current !== "/") {

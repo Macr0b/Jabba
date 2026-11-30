@@ -1,10 +1,10 @@
 """Routes des adresses à part des outils (services/tool_addresses.py), réservées au super admin.
 
 Sommaire :
-  GET  /api/adresses              addresses_status : la clé est-elle là ? l'adresse de chaque outil
-  POST /api/adresses/cle          save_token : garde la clé d'accès Tailscale, puis crée les adresses qui manquent
-  POST /api/adresses/creer        create_addresses : crée les adresses qui manquent (clé déjà là)
-  POST /api/adresses/oublier-cle  forget_token
+  GET  /api/addresses              addresses_status : la clé est-elle là ? l'adresse de chaque outil
+  POST /api/addresses/key          save_token : garde la clé d'accès Tailscale, puis crée les adresses qui manquent
+  POST /api/addresses/create        create_addresses : crée les adresses qui manquent (clé déjà là)
+  POST /api/addresses/forget-key  forget_token
   interne : _installed
 """
 
@@ -22,13 +22,13 @@ def _installed():
     return {tool["id"] for tool in tools.list_tools()}
 
 
-@router.get("/api/adresses")
+@router.get("/api/addresses")
 async def addresses_status(request: Request):
     guard.require_super_admin(request)
     return tool_addresses.status(await asyncio.to_thread(_installed))
 
 
-@router.post("/api/adresses/cle")
+@router.post("/api/addresses/key")
 async def save_token(request: Request):
     guard.require_super_admin(request)
     body = await request.json()
@@ -41,7 +41,7 @@ async def save_token(request: Request):
     return tool_addresses.status(await asyncio.to_thread(_installed))
 
 
-@router.post("/api/adresses/creer")
+@router.post("/api/addresses/create")
 async def create_addresses(request: Request):
     guard.require_super_admin(request)
     installed = await asyncio.to_thread(_installed)
@@ -52,7 +52,7 @@ async def create_addresses(request: Request):
     return tool_addresses.status(installed)
 
 
-@router.post("/api/adresses/oublier-cle")
+@router.post("/api/addresses/forget-key")
 async def forget_token(request: Request):
     guard.require_super_admin(request)
     tool_addresses.forget_token()

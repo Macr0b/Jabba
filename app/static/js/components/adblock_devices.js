@@ -21,7 +21,7 @@ async function toggleDevice(button) {
   const protect = button.getAttribute("aria-checked") !== "true";
   button.disabled = true;
   try {
-    await api("/api/adguard/appareils", { method: "POST", json: { ip: button.dataset.appareil, protected: protect } });
+    await api("/api/adguard/devices", { method: "POST", json: { ip: button.dataset.appareil, protected: protect } });
     button.setAttribute("aria-checked", String(protect));
   } catch (error) {
     toast(error.message, true);
@@ -34,7 +34,7 @@ export async function renderAdblockDevices(panel) {
   panel.innerHTML = `<p class="note">${escapeHtml(t("Recherche des appareils…"))}</p>`;
   let result;
   try {
-    result = await api("/api/adguard/appareils");
+    result = await api("/api/adguard/devices");
   } catch (error) {
     panel.innerHTML = `<p class="note alerte-memoire">${escapeHtml(error.message)}</p>`;
     return;

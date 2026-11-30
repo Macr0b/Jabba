@@ -41,7 +41,7 @@ function wireSearch() {
 async function showSearchResults(query) {
   content.innerHTML = t`<div class="entete"><div><h1>Recherche</h1><p class="sous-titre">« ${escapeHtml(query)} »</p></div></div>${searchBarHtml(query)}${loadingHtml(4)}`;
   wireSearch();
-  const data = await api("/api/recherche?q=" + encodeURIComponent(query));
+  const data = await api("/api/search?q=" + encodeURIComponent(query));
   const element = data.items;
   content.innerHTML = t`
     <div class="entete"><div><h1>Recherche</h1><p class="sous-titre">${element.length} résultat${element.length > 1 ? "s" : ""} pour « ${escapeHtml(query)} »</p></div>
@@ -141,7 +141,7 @@ const locationsCache = { t: 0, v: null };
 async function readLocations() {
   if (locationsCache.v && Date.now() - locationsCache.t < 30000) return locationsCache.v;
   try {
-    const data = await api("/api/accueil/dossiers");
+    const data = await api("/api/home/folders");
     locationsCache.v = data.essentials;
     locationsCache.t = Date.now();
   } catch (_) {
@@ -245,10 +245,7 @@ pages.fichiers = async (params) => {
   const path = params.get("chemin") || "/";
   rememberFolder(path);
   content.innerHTML = t`<div class="entete"><div><h1>Fichiers</h1></div></div>${loadingHtml(5)}`;
-  const [data, locations] = await Promise.all([
-    api("/api/fichiers?chemin=" + encodeURIComponent(path)),
-    readLocations(),
-  ]);
+  const [data, locations] = await Promise.all([api("/api/files?path=" + encodeURIComponent(path)), readLocations()]);
   const parts = path.split("/").filter(Boolean);
   const link = (item) => "#/fichiers?chemin=" + encodeURIComponent(item);
   const thread = [
@@ -374,7 +371,7 @@ pages.fichiers = async (params) => {
       if (!name) return;
       if (/[\\/]/.test(name)) return toast(t("Le nom ne peut pas contenir / ou \\"), true);
       try {
-        await api("/api/fichiers/dossier", { method: "POST", json: { path: path + "/" + name } });
+        await api("/api/files/folder", { method: "POST", json: { path: path + "/" + name } });
         toast(t("Dossier créé"));
       } catch (error) {
         toast(error.message, true);

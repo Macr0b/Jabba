@@ -86,7 +86,7 @@ export function showUnreachable(type) {
     <p class="note">Rien n'est perdu : les fichiers restent sur le serveur. Dès qu'il répond, cette page se recharge toute seule.</p>`;
   const attempt = async () => {
     try {
-      const response = await fetch("/api/moi", { credentials: "same-origin", cache: "no-store" });
+      const response = await fetch("/api/me", { credentials: "same-origin", cache: "no-store" });
       if (response.ok) location.reload();
     } catch (_) {
       /* toujours injoignable */

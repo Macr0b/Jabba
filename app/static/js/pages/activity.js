@@ -31,7 +31,7 @@ export const activityLine = (event) => `<div class="evenement f-${escapeHtml(eve
 pages.journal = async (params) => {
   const family = params.get("famille") || "";
   content.innerHTML = t`<div class="entete"><div><h1>Journal</h1></div></div>${loadingHtml(5)}`;
-  const events = await api("/api/journal?n=300" + (family ? "&famille=" + encodeURIComponent(family) : ""));
+  const events = await api("/api/log?n=300" + (family ? "&family=" + encodeURIComponent(family) : ""));
   content.innerHTML = t`
     <div class="entete"><div><h1>Journal</h1><p class="sous-titre">Ce qui s'est passé sur le serveur</p></div>
       <div class="actions"><a class="btn" href="#/systeme">← Système</a></div></div>

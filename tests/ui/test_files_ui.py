@@ -20,7 +20,7 @@ def dossier(page):
     """Un dossier neuf rempli par l'écran lui-même (bouton « Envoyer des fichiers »)."""
     chemin = f"/Films et séries/Essais {uuid.uuid4().hex[:6]}"
     page.evaluate(
-        """async (chemin) => { await fetch("/api/fichiers/dossier", {method: "POST",
+        """async (chemin) => { await fetch("/api/files/folder", {method: "POST",
            headers: {"X-Jabba": "1", "Content-Type": "application/json"}, body: JSON.stringify({path: chemin})}); }""",
         chemin,
     )
@@ -32,7 +32,7 @@ def dossier(page):
     expect(page.locator(".envois")).to_have_count(0, timeout=6000)  # le panneau se retire tout seul
     yield chemin
     page.evaluate(
-        """async (chemin) => { await fetch("/api/fichiers/supprimer", {method: "POST",
+        """async (chemin) => { await fetch("/api/files/delete", {method: "POST",
            headers: {"X-Jabba": "1", "Content-Type": "application/json"}, body: JSON.stringify({path: chemin, folder: true})}); }""",
         chemin,
     )
@@ -141,7 +141,7 @@ def test_upload_error_then_retry(page, dossier):
 
 def create_folder(page, chemin):
     page.evaluate(
-        """async (chemin) => { await fetch("/api/fichiers/dossier", {method: "POST",
+        """async (chemin) => { await fetch("/api/files/folder", {method: "POST",
            headers: {"X-Jabba": "1", "Content-Type": "application/json"}, body: JSON.stringify({path: chemin})}); }""",
         chemin,
     )

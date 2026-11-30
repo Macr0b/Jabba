@@ -9,7 +9,7 @@ Sommaire :
   disk_params, run_disk_action : appeler disk_browser avec les bons réglages
   configured_disks, known_disks, disk_uuid, disk_is_present, plugged_disks, disk_path :
       quels disques existent et où ils sont montés
-  is_mounted  : vrai si un disque est monté sur `path` (action « est_monte » de la liste fermée)
+  is_mounted  : vrai si un disque est monté sur `path` (action « is_mounted » de la liste fermée)
   interne : _mount
 """
 
@@ -38,7 +38,7 @@ def files_source():
         return "disque"
     if time.time() - _SOURCE_CACHE["t"] < 15:
         return _SOURCE_CACHE["v"]
-    code, output, _ = commands.run_action("conteneur_actif", name="nextcloud")
+    code, output, _ = commands.run_action("container_running", name="nextcloud")
     value = "nextcloud" if code == 0 and output.strip() == "true" else "disque"
     _SOURCE_CACHE.update(t=time.time(), v=value)
     return value
@@ -102,9 +102,9 @@ def rescan_in_nextcloud(path):
 
 
 def is_mounted(path):
-    """Vrai si un disque est monté sur `path` (action « est_monte » de la liste fermée)."""
+    """Vrai si un disque est monté sur `path` (action « is_mounted » de la liste fermée)."""
     try:
-        return commands.run_action("est_monte", path=path)[0] == 0
+        return commands.run_action("is_mounted", path=path)[0] == 0
     except actions.ActionError:
         return False
 
@@ -112,10 +112,10 @@ def is_mounted(path):
 def _mount(path):
     """Ouvre le disque (un accès réveille l'ouverture automatique), sinon la réarme."""
     try:
-        commands.run_action("reveiller_disque", path=path)
+        commands.run_action("wake_disk", path=path)
         if is_mounted(path):
             return True
-        commands.run_action("rearmer_disque", path=path)
+        commands.run_action("rearm_disk", path=path)
     except actions.ActionError:
         return False
     return is_mounted(path)
@@ -125,7 +125,7 @@ def is_writable(path):
     """True si le disque monté sur `chemin` est déclaré en écriture dans /etc/fstab."""
     if config.DEMO:
         return bool(os.environ.get("JABBA_DEMO_ECRITURE"))
-    code, fstab, _ = commands.run_action("lire_fstab")
+    code, fstab, _ = commands.run_action("read_fstab")
     for line in fstab.splitlines():
         fields = line.split()
         if len(fields) >= 4 and not line.lstrip().startswith("#") and fields[1] == path:
@@ -175,7 +175,7 @@ _UUID_CACHE = {"t": 0, "v": {}}
 def disk_uuid(path):
     """Identifiant du disque monté sur `chemin`, lu dans /etc/fstab (gardé 1 minute)."""
     if time.time() - _UUID_CACHE["t"] > 60:
-        _, fstab, _ = commands.run_action("lire_fstab")
+        _, fstab, _ = commands.run_action("read_fstab")
         value = {}
         for line in fstab.splitlines():
             fields = line.split()

@@ -3,8 +3,8 @@
 Sommaire :
   VIEWABLE_TYPES, TEXT_EXTENSIONS : ce que la visionneuse sait montrer
   viewable_type, viewer_headers   : type et en-têtes d'un fichier à montrer
-  thumbnail                       GET /api/fichiers/apercu
-  view_file                       GET /api/fichiers/voir
+  thumbnail                       GET /api/files/preview
+  view_file                       GET /api/files/view
 """
 
 import asyncio
@@ -65,16 +65,16 @@ def viewer_headers(media_type, name):
     return entry
 
 
-@router.get("/api/fichiers/apercu")
-async def thumbnail(chemin: str, taille: int = 128):
-    chemin = nextcloud_files.clean_path(chemin)
-    taille = 256 if taille > 128 else 128
+@router.get("/api/files/preview")
+async def thumbnail(path: str, size: int = 128):
+    path = nextcloud_files.clean_path(path)
+    size = 256 if size > 128 else 128
     if config.DEMO and files_source.files_source() != "disque":
         raise HTTPException(404)
     if files_source.files_source() == "disque":
-        real_path = files_source.run_disk_action(lambda: disk_browser.read_path(chemin, *files_source.disk_params()))
+        real_path = files_source.run_disk_action(lambda: disk_browser.read_path(path, *files_source.disk_params()))
         try:
-            cache = await asyncio.to_thread(disk_browser.thumbnail, real_path, taille)
+            cache = await asyncio.to_thread(disk_browser.thumbnail, real_path, size)
         except disk_browser.Refusal as error:
             raise HTTPException(error.code, error.message)
         except Exception:  # noqa: BLE001 — image abîmée ou format inconnu
@@ -84,7 +84,7 @@ async def thumbnail(chemin: str, taille: int = 128):
     async with nextcloud_files.client() as dav_client:
         response = await dav_client.get(
             config.NC_URL + "/index.php/core/preview.png",
-            params={"file": chemin, "x": taille, "y": taille, "a": "1", "mode": "cover"},
+            params={"file": path, "x": size, "y": size, "a": "1", "mode": "cover"},
         )
     if response.status_code != 200 or not response.headers.get("content-type", "").startswith("image/"):
         raise HTTPException(404, "Pas d'aperçu")
@@ -95,24 +95,24 @@ async def thumbnail(chemin: str, taille: int = 128):
     )
 
 
-@router.get("/api/fichiers/voir")
-async def view_file(chemin: str, request: Request):
+@router.get("/api/files/view")
+async def view_file(path: str, request: Request):
     """Le fichier lui-même, à afficher dans l'appli (photos, PDF, vidéos, musique, textes)."""
-    chemin = nextcloud_files.clean_path(chemin)
-    name = chemin.rsplit("/", 1)[-1]
+    path = nextcloud_files.clean_path(path)
+    name = path.rsplit("/", 1)[-1]
     media_type = viewable_type(name)
     if not media_type:
         raise HTTPException(415, "Ce type de fichier ne s'affiche pas dans l'appli : télécharge-le.")
     if config.DEMO and files_source.files_source() != "disque":
         raise HTTPException(404, "Pas de fichiers en démo")
     if files_source.files_source() == "disque":
-        real_path = files_source.run_disk_action(lambda: disk_browser.read_path(chemin, *files_source.disk_params()))
+        real_path = files_source.run_disk_action(lambda: disk_browser.read_path(path, *files_source.disk_params()))
         return FileResponse(real_path, media_type=media_type, headers=viewer_headers(media_type, name))
     nextcloud_files.require_nextcloud()
     dav_client = nextcloud_files.client()
     headers = {"Range": request.headers["range"]} if "range" in request.headers else {}
     response = await dav_client.send(
-        dav_client.build_request("GET", nextcloud_files.dav_url(chemin), headers=headers), stream=True
+        dav_client.build_request("GET", nextcloud_files.dav_url(path), headers=headers), stream=True
     )
     if response.status_code >= 400:
         await response.aclose()

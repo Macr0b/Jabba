@@ -54,7 +54,7 @@ def _write(state):
 
 # ---------------------------------------------------------------- TRIM
 def _partitions():
-    code, output, _ = commands.run_action("liste_partitions")
+    code, output, _ = commands.run_action("list_partitions")
     if code != 0:
         return []
     try:
@@ -73,7 +73,7 @@ def trim_state(devices=None):
     if config.DEMO:
         return dict(DEMO["trim"])
     devices = _partitions() if devices is None else devices
-    code, output, _ = commands.run_action("etat_trim")
+    code, output, _ = commands.run_action("trim_state")
     fields = dict(line.split("=", 1) for line in output.splitlines() if "=" in line) if code == 0 else {}
     last = fields.get("LastTriggerUSec", "").strip()
     return {
@@ -86,7 +86,7 @@ def trim_state(devices=None):
 def enable_trim():
     if config.DEMO:
         return True
-    return commands.run_action("activer_trim")[0] == 0
+    return commands.run_action("enable_trim")[0] == 0
 
 
 # ---------------------------------------------------------------- fragmentation
@@ -99,7 +99,7 @@ def spinning_ext4_mounts(devices):
         mount_point = device.get("mountpoint") or ""
         if device.get("fstype") == "ext4" and rotational and mount_point:
             try:
-                actions.build("mesurer_fragmentation", {"path": mount_point})
+                actions.build("measure_fragmentation", {"path": mount_point})
             except actions.ActionError:
                 pass  # ni sous /srv, /mnt, /media : pas un disque de données
             else:
@@ -131,7 +131,7 @@ def measure_all(now=None):
     previous = state.get("disks", {})
     current = {}
     for disk in spinning_ext4_mounts(_partitions()):
-        code, output, _ = commands.run_action("mesurer_fragmentation", path=disk["path"])
+        code, output, _ = commands.run_action("measure_fragmentation", path=disk["path"])
         score = parse_score(output) if code == 0 else None
         current[disk["path"]] = {"name": disk["name"], "score": score, "read": int(now)}
         before = (previous.get(disk["path"]) or {}).get("score")
@@ -149,7 +149,7 @@ def measure_all(now=None):
 
 
 def defragment(path, by=""):
-    code, _, error_output = commands.run_action("defragmenter", path=path)
+    code, _, error_output = commands.run_action("defragment", path=path)
     activity_log.record("disque", f"Défragmentation de {path} " + ("terminée" if code == 0 else "échouée"), by)
     measure_all()
     return code == 0
@@ -177,7 +177,7 @@ def start_measure():
 
 
 def start_defragment(path, by=""):
-    actions.build("defragmenter", {"path": path})  # refuse un chemin hors liste avant de lancer
+    actions.build("defragment", {"path": path})  # refuse un chemin hors liste avant de lancer
     return _start(f"defragmentation : {path}", lambda: defragment(path, by))
 
 

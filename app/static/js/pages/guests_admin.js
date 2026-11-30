@@ -14,7 +14,7 @@ import { t } from "../core/i18n.js";
 // ------------------------------------------------------------ invités : réglages (admin)
 pages.invites = async () => {
   content.innerHTML = t`<div class="entete"><div><h1>Invités</h1></div></div>${loadingHtml(4)}`;
-  const settings = await api("/api/invites");
+  const settings = await api("/api/guests");
   content.innerHTML = t`
     <div class="entete"><div><h1>Invités</h1><p class="sous-titre">Ce que voient les personnes connectées à ton Wi-Fi, sans compte ni application.</p></div></div>
     <section class="carte pad">
@@ -24,7 +24,7 @@ pages.invites = async () => {
     ${
       settings.active
         ? t`<section class="carte pad acces-invites">
-      <div class="qr"><img src="/api/invites/qr.svg?c=${escapeHtml(settings.code)}" alt="QR code de l'accès invités" width="180" height="180"></div>
+      <div class="qr"><img src="/api/guests/qr.svg?c=${escapeHtml(settings.code)}" alt="QR code de l'accès invités" width="180" height="180"></div>
       <div><h2>Code d'accès : <span class="code-invite">${escapeHtml(settings.code)}</span></h2>
         <p class="note">Les invités scannent le QR code, connectés à ton Wi-Fi principal (pas le Wi-Fi invités de la box, isolé du serveur). Sans téléphone : ouvrir <strong>${escapeHtml(settings.url ? settings.url.split("/?")[0] : settings.local_name)}</strong> ou <strong>${escapeHtml(settings.local_name)}</strong>, puis taper le code.</p>
         <p class="note">Un appareil reste reconnu 7 jours. Changer le code fait sortir tout le monde.</p>
@@ -64,7 +64,7 @@ pages.invites = async () => {
   const reload = () => pages.invites().catch(showError);
   const send = async (body, ok) => {
     try {
-      await api("/api/invites", { method: "POST", json: body });
+      await api("/api/guests", { method: "POST", json: body });
       if (ok) toast(ok);
     } catch (error) {
       toast(error.message, true);
@@ -94,7 +94,7 @@ pages.invites = async () => {
       const printWindow = window.open("", "_blank");
       if (!printWindow) return toast(t("Autorise les fenêtres pour imprimer."), true);
       printWindow.document.write(
-        t`<title>Accès invités</title><body style="font-family:-apple-system,sans-serif;text-align:center;padding:40px"><h1>Wi-Fi : fichiers partagés</h1><img src="${location.origin}/api/invites/qr.svg" width="320"><p style="font-size:22px">Code : <b>${escapeHtml(settings.code)}</b></p><p>${escapeHtml(settings.url ? settings.url.split("/?")[0] : settings.local_name)}</p></body>`,
+        t`<title>Accès invités</title><body style="font-family:-apple-system,sans-serif;text-align:center;padding:40px"><h1>Wi-Fi : fichiers partagés</h1><img src="${location.origin}/api/guests/qr.svg" width="320"><p style="font-size:22px">Code : <b>${escapeHtml(settings.code)}</b></p><p>${escapeHtml(settings.url ? settings.url.split("/?")[0] : settings.local_name)}</p></body>`,
       );
       printWindow.document.close();
       // Impression dès que le QR code est affiché (lancée d'ici : aucun script dans la page imprimée).
@@ -147,7 +147,7 @@ function chooseFolder(path = "/") {
   return new Promise(async (resolve) => {
     let data;
     try {
-      data = await api("/api/invites/parcourir?chemin=" + encodeURIComponent(path));
+      data = await api("/api/guests/browse?path=" + encodeURIComponent(path));
     } catch (error) {
       toast(error.message, true);
       return resolve(null);

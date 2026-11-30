@@ -1,15 +1,15 @@
 """API de l'accès par le domaine (outil de l'Établi).
 
 Sommaire :
-  GET  /api/domaine          domain_status (la liste de vérification)
-  POST /api/domaine          enable_domain (super admin, mot de passe confirmé : ouvre Nextcloud sur Internet)
-  POST /api/domaine/retirer  disable_domain (super admin)
-  POST /api/domaine/cloudflare          cloudflare_token (super admin) : garde le jeton Cloudflare (la clé
+  GET  /api/domain          domain_status (la liste de vérification)
+  POST /api/domain          enable_domain (super admin, mot de passe confirmé : ouvre Nextcloud sur Internet)
+  POST /api/domain/remove  disable_domain (super admin)
+  POST /api/domain/cloudflare          cloudflare_token (super admin) : garde le jeton Cloudflare (la clé
                                         OVH est oubliée), puis règle l'entrée DNS
-  POST /api/domaine/cloudflare/oublier  cloudflare_forget (super admin)
-  POST /api/domaine/ovh      ovh_keys (super admin) : enregistre la clé OVH puis règle l'entrée DNS
-  POST /api/domaine/ovh/regler   ovh_sync (super admin) : règle l'entrée DNS maintenant (chez Cloudflare ou OVH)
-  POST /api/domaine/ovh/oublier  ovh_forget (super admin) : oublie la clé et la révoque chez OVH si elle le permet
+  POST /api/domain/cloudflare/forget  cloudflare_forget (super admin)
+  POST /api/domain/ovh      ovh_keys (super admin) : enregistre la clé OVH puis règle l'entrée DNS
+  POST /api/domain/ovh/sync   ovh_sync (super admin) : règle l'entrée DNS maintenant (chez Cloudflare ou OVH)
+  POST /api/domain/ovh/forget  ovh_forget (super admin) : oublie la clé et la révoque chez OVH si elle le permet
   interne : _sync_now, _ovh_forgotten
 """
 
@@ -24,13 +24,13 @@ from services import activity_log, cloudflare_dns, dns_update, domain_access, ov
 router = APIRouter()
 
 
-@router.get("/api/domaine")
+@router.get("/api/domain")
 async def domain_status(request: Request):
     guard.require_admin(request)
     return await asyncio.to_thread(domain_access.status)
 
 
-@router.post("/api/domaine")
+@router.post("/api/domain")
 async def enable_domain(request: Request):
     guard.require_super_admin(request, strong=True)
     body = await request.json()
@@ -46,7 +46,7 @@ async def enable_domain(request: Request):
     return await asyncio.to_thread(domain_access.status, settings)
 
 
-@router.post("/api/domaine/retirer")
+@router.post("/api/domain/remove")
 async def disable_domain(request: Request):
     guard.require_super_admin(request)
     settings = await asyncio.to_thread(domain_access.disable)
@@ -60,7 +60,7 @@ def _sync_now():
     return domain_access.status()
 
 
-@router.post("/api/domaine/cloudflare")
+@router.post("/api/domain/cloudflare")
 async def cloudflare_token(request: Request):
     guard.require_super_admin(request)
     body = await request.json()
@@ -81,7 +81,7 @@ async def cloudflare_token(request: Request):
         raise HTTPException(400, str(error))
 
 
-@router.post("/api/domaine/cloudflare/oublier")
+@router.post("/api/domain/cloudflare/forget")
 async def cloudflare_forget(request: Request):
     guard.require_super_admin(request)
     await asyncio.to_thread(cloudflare_dns.forget)
@@ -89,7 +89,7 @@ async def cloudflare_forget(request: Request):
     return await asyncio.to_thread(domain_access.status)
 
 
-@router.post("/api/domaine/ovh")
+@router.post("/api/domain/ovh")
 async def ovh_keys(request: Request):
     guard.require_super_admin(request)
     body = await request.json()
@@ -108,7 +108,7 @@ async def ovh_keys(request: Request):
         raise HTTPException(400, str(error))
 
 
-@router.post("/api/domaine/ovh/regler")
+@router.post("/api/domain/ovh/sync")
 async def ovh_sync(request: Request):
     guard.require_super_admin(request)
     try:
@@ -117,7 +117,7 @@ async def ovh_sync(request: Request):
         raise HTTPException(400, str(error))
 
 
-@router.post("/api/domaine/ovh/oublier")
+@router.post("/api/domain/ovh/forget")
 async def ovh_forget(request: Request):
     guard.require_super_admin(request)
     revoked = await asyncio.to_thread(ovh_dns.forget)

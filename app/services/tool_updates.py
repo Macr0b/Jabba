@@ -103,12 +103,12 @@ def _local_images(container_names):
     """Pour chaque conteneur : son image, ses empreintes connues et sa version (étiquette OCI)."""
     found = {}
     for name in container_names:
-        code, output, _ = commands.run_action("image_du_conteneur", name=name)
+        code, output, _ = commands.run_action("container_image", name=name)
         if code != 0 or "|" not in output:
             continue
         image, image_id = output.strip().split("|", 1)
         try:
-            code, output, _ = commands.run_action("details_image", image=image_id)
+            code, output, _ = commands.run_action("image_details", image=image_id)
         except actions.ActionError:
             continue
         if code != 0 or "|" not in output:

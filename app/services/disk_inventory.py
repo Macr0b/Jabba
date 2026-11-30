@@ -96,7 +96,7 @@ def list_disks():
 
         return DISKS
     files_source.wake_disks()
-    code, output, error_output = commands.run_action("arbre_disques")
+    code, output, error_output = commands.run_action("disk_tree")
     if code != 0:
         raise ServiceError(500, error_output[:200])
     tree = json.loads(output)["blockdevices"]

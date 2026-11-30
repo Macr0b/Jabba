@@ -93,21 +93,21 @@ def test_failed_copy_tools_restart(tmp_path):
 
 def test_move_actions():
     commande, _ = actions.build(
-        "demenager",
+        "server_move",
         {"disk": "/srv/data", "files": False, "unit": "jabba-demenage-1", "data": "/opt/stacks/j/donnees"},
     )
     assert "jabba-demenage-1" in commande and "outils.tar" in commande[6]
     for bad in ({"disk": "/etc", "files": False}, {"disk": "/srv/data", "files": "oui"}):
         with pytest.raises(actions.ActionError):
-            actions.build("demenager", {"unit": "jabba-demenage-1", "data": "/opt/stacks/j/donnees", **bad})
-    end = actions.build("fin_demenagement", {})[0]
+            actions.build("server_move", {"unit": "jabba-demenage-1", "data": "/opt/stacks/j/donnees", **bad})
+    end = actions.build("finish_server_move", {})[0]
     script = end[6]
     assert script.index("tailscale logout") < script.index("systemctl poweroff") and "sleep 30" in script
-    cancel_ = actions.build("annuler_demenagement", {"disk": "/srv/disques/R2"})[0]
+    cancel_ = actions.build("cancel_server_move", {"disk": "/srv/disques/R2"})[0]
     assert cancel_[-1] == "/srv/disques/R2" and "compose --project-directory" in cancel_[2]
     assert 'rm -rf "$copy" "$copy.tmp"' in cancel_[2]
     with pytest.raises(actions.ActionError):
-        actions.build("annuler_demenagement", {"disk": "/"})
+        actions.build("cancel_server_move", {"disk": "/"})
 
 
 @pytest.fixture
@@ -134,7 +134,7 @@ def test_disk_choice_and_states(card):
     with pytest.raises(server_move.ServiceError):
         server_move.start("/srv/disques/inconnu")
     server_move.start("/srv/disques/R2")
-    assert started_ones[0][0] == "demenager" and started_ones[0][1]["files"] is True
+    assert started_ones[0][0] == "server_move" and started_ones[0][1]["files"] is True
     started = json.loads((dossier / "demenagement.json").read_text())["started"]
     (dossier / "demenagement-etat.json").write_text(
         json.dumps({"start": started, "code": 12, "needed": 3 * 1024**3, "free": 0})
@@ -143,7 +143,7 @@ def test_disk_choice_and_states(card):
     (dossier / "demenagement-etat.json").write_text(json.dumps({"start": started, "end": started + 60, "code": 0}))
     assert server_move.state()["state"] == "pret"
     server_move.cancel()
-    assert started_ones[-1] == ("annuler_demenagement", {"disk": "/srv/disques/R2"})
+    assert started_ones[-1] == ("cancel_server_move", {"disk": "/srv/disques/R2"})
     assert server_move.state()["state"] == "rien"  # l'ancien résultat ne revient pas
 
 
@@ -161,9 +161,7 @@ def test_shutdown_frees_the_tailscale_names(card, monkeypatch):
     def run_action(nom, **k):
         started_ones.append((nom, k))
         output = (
-            json.dumps({"Self": {"DNSName": "serveur-test.tailnet-test.ts.net."}})
-            if nom == "appareils_tailscale"
-            else ""
+            json.dumps({"Self": {"DNSName": "serveur-test.tailnet-test.ts.net."}}) if nom == "tailscale_devices" else ""
         )
         return 0, output, ""
 
@@ -182,7 +180,7 @@ def test_shutdown_frees_the_tailscale_names(card, monkeypatch):
 
     monkeypatch.setattr(tool_addresses, "_api", api)
     assert server_move.finish() == {"ok": True, "freed_names": 2}
-    assert started_ones[0][0] == "fin_demenagement"  # l'arrêt est programmé avant de couper Tailscale
+    assert started_ones[0][0] == "finish_server_move"  # l'arrêt est programmé avant de couper Tailscale
     assert deleted == ["/device/1", "/device/2"]  # le serveur en dernier, jamais les autres appareils
 
 
@@ -190,7 +188,7 @@ def test_without_tailscale_key_shutdown_still_happens(card, monkeypatch):
     _, started_ones = card
     monkeypatch.setattr(server_move, "state", lambda: {"state": "pret"})
     monkeypatch.setattr(tool_addresses, "_token", lambda: None)
-    assert server_move.finish()["freed_names"] == 0 and started_ones[-1][0] == "fin_demenagement"
+    assert server_move.finish()["freed_names"] == 0 and started_ones[-1][0] == "finish_server_move"
 
 
 def test_addresses_rebuilt_on_their_own(monkeypatch):

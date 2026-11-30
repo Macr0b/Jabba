@@ -1,6 +1,6 @@
 """Outils à activer en option depuis l'Établi : leurs fichiers d'installation, fixés ici.
 
-Le service privilégié (host/actions.py, « installer_outil_option ») ne sait installer que ces
+Le service privilégié (host/actions.py, « install_optional_tool ») ne sait installer que ces
 outils-là, avec ces fichiers-là : l'appli ne lui envoie que le nom de l'outil (et, pour Time
 Machine, le mot de passe choisi par l'admin, sur l'entrée standard).
 Les données (photos, mots de passe, sauvegardes) restent quand on retire un outil.

@@ -17,7 +17,7 @@ import { t } from "../core/i18n.js";
 
 pages.accueil = async () => {
   content.innerHTML = t`<div class="entete"><div><h1>Bonjour</h1><p class="sous-titre">Ton serveur</p></div></div>${loadingHtml()}`;
-  const data = await api("/api/etat");
+  const data = await api("/api/status");
   const ok = !data.issues.length;
   content.innerHTML = t`
     <div class="entete">
@@ -59,7 +59,7 @@ export const folderLink = (item) => "#/fichiers?chemin=" + encodeURIComponent(it
 const TILE_ICONS = { racine: "dossier", espace: t("dossier ext"), disque: "disque", favori: "favori" };
 
 async function loadQuickAccess(arrangement = { order: [], hidden_items: [] }) {
-  const data = await api("/api/accueil/dossiers");
+  const data = await api("/api/home/folders");
   const tiles = $("#tuiles");
   const suggestions = $("#suggestions");
   if (!tiles) return;
@@ -88,7 +88,7 @@ async function loadQuickAccess(arrangement = { order: [], hidden_items: [] }) {
     element.addEventListener("click", async () => {
       const path = element.dataset.fav || element.dataset.ign;
       try {
-        await api("/api/favoris", {
+        await api("/api/favorites", {
           method: "POST",
           json: { path, action: element.dataset.fav ? "ajouter" : "ignorer" },
         });
@@ -103,7 +103,7 @@ async function loadQuickAccess(arrangement = { order: [], hidden_items: [] }) {
 
 // Fait d'un élément (tuile, ligne de dossier) une cible de dépôt de fichiers.
 export async function toggleFavorite(path, favorite) {
-  await api("/api/favoris", { method: "POST", json: { path, action: favorite ? "retirer" : "ajouter" } });
+  await api("/api/favorites", { method: "POST", json: { path, action: favorite ? "retirer" : "ajouter" } });
   toast(favorite ? t("Retiré de l'accès rapide") : t("Ajouté à l'accès rapide"));
 }
 
@@ -115,7 +115,7 @@ export function toolIcon(item, size = 40) {
   if (drawn) return `<span ${box}>${icon(drawn, Math.round(size * 0.5))}</span>`;
   const initial = escapeHtml((item.name || "?")[0].toUpperCase());
   if (!item.icon) return `<span ${box}>${initial}</span>`;
-  return `<span ${box}><img alt="" src="/api/icone/${encodeURIComponent(item.id)}" data-initiale="${initial}"></span>`;
+  return `<span ${box}><img alt="" src="/api/icon/${encodeURIComponent(item.id)}" data-initiale="${initial}"></span>`;
 }
 
 // Logo introuvable : on remet l'initiale. Écouté ici plutôt qu'avec onerror="…",

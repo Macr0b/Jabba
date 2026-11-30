@@ -155,7 +155,7 @@ from services import notifications
 
 # ---------------------------------------------------------------- mise à jour de l'appli
 def app_folder():
-    code, output, _ = commands.run_action("dossier_appli")
+    code, output, _ = commands.run_action("app_folder")
     data = output.strip()
     return data if code == 0 and re.fullmatch(r"/[\w./-]+", data) else None
 
@@ -168,8 +168,8 @@ def update_state():
     if not CURRENT_UPDATE["unit"]:
         return {"status": "aucune"}
     unit_name = CURRENT_UPDATE["unit"] + ".service"
-    _, active, _ = commands.run_action("etat_tache", unit=unit_name)
-    _, log, _ = commands.run_action("journal_tache", unit=unit_name)
+    _, active, _ = commands.run_action("task_state", unit=unit_name)
+    _, log, _ = commands.run_action("task_log", unit=unit_name)
     lines = [line for line in log.splitlines() if line.strip()]
     if active.strip() in ("active", "activating", "reloading"):
         return {

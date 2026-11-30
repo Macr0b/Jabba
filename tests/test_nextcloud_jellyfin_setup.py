@@ -38,7 +38,7 @@ def test_install_writes_the_settings(tmp_path):
     env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}"}
     read_items = {}
     for outil in ("nextcloud", "jellyfin"):
-        commande, _ = actions.build("installer_outil_option", {"outil": outil})
+        commande, _ = actions.build("install_optional_tool", {"outil": outil})
         commande[3] = str(tmp_path / outil)
         commande[6] = ""  # la préparation (dossiers de /srv, crontab) n'est pas jouée ici
         output = subprocess.run(commande, input="mot-de-passe-de-jabba-1234", text=True, capture_output=True, env=env)
@@ -190,7 +190,7 @@ def test_reinstall_keeps_the_settings(tmp_path):
     fake.mkdir()
     (fake / "docker").write_text("#!/bin/sh\ntrue\n")
     (fake / "docker").chmod(0o755)
-    commande, _ = actions.build("installer_outil_option", {"outil": "nextcloud"})
+    commande, _ = actions.build("install_optional_tool", {"outil": "nextcloud"})
     commande[3] = str(dossier)
     commande[6] = ""
     output = subprocess.run(
@@ -230,9 +230,9 @@ def test_without_a_jabba_account_nothing_is_set_up(vault, monkeypatch):
 
 
 def test_removing_nextcloud_removes_its_background_job():
-    commande, _ = actions.build("retirer_outil_option", {"outil": "nextcloud"})
+    commande, _ = actions.build("remove_optional_tool", {"outil": "nextcloud"})
     assert commande[-1] == catalog.NEXTCLOUD_CRON_REMOVE and "rm " not in " ".join(commande)
-    commande, _ = actions.build("retirer_outil_option", {"outil": "jellyfin"})
+    commande, _ = actions.build("remove_optional_tool", {"outil": "jellyfin"})
     assert commande[-1] == ""
 
 

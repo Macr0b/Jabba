@@ -45,7 +45,7 @@ async def guard(request: Request, call_next):
             return JSONResponse({"error": "Accès réservé à tes appareils Tailscale."}, status_code=403)
         request.state.user = login
         request.state.nom = request.headers.get("tailscale-user-name") or login
-        if request.url.path == "/api/moi":
+        if request.url.path == "/api/me":
             record_visit(login, request.state.nom, request)
     request.state.via = "tailscale"
     server_password.requester.set(request.state.user)  # les essais ratés se comptent par personne
@@ -95,7 +95,7 @@ def device_of(request):
     if time.time() - _DEVICES_CACHE["t"] > 120:
         names = {}
         try:
-            code, output, _ = commands.run_action("appareils_tailscale")
+            code, output, _ = commands.run_action("tailscale_devices")
             if code == 0:
                 status = json.loads(output)
                 for peer in list((status.get("Peer") or {}).values()) + [status.get("Self") or {}]:
@@ -142,17 +142,17 @@ PAGE_POLICY = (
 
 # Ce qui reste ouvert sans connexion admin (pages invités, connexion, mot de passe oublié).
 PUBLIC_PATHS = (
-    "/api/moi",
-    "/api/invite/",
-    "/api/admin/connexion",
-    "/api/admin/secours",
+    "/api/me",
+    "/api/guest/",
+    "/api/admin/login",
+    "/api/admin/recovery",
     "/api/admin/verification",  # 2e étape de la connexion (double vérification)
-    "/api/admin/cle/options",
-    "/api/comptes-oubli",
-    "/api/comptes-remise",
-    "/api/icone/",
+    "/api/admin/key/options",
+    "/api/account-forgotten",
+    "/api/account-reset",
+    "/api/icon/",
 )
-ALLOWED_WITH_TEMPORARY_PASSWORD = {"/api/comptes-moi/mot-de-passe", "/api/admin/deconnexion"}
+ALLOWED_WITH_TEMPORARY_PASSWORD = {"/api/my-account/password", "/api/admin/logout"}
 
 
 # ---------------------------------------------------------------- comptes admin
@@ -192,7 +192,7 @@ def server_user():
     """Le compte du serveur dont le mot de passe est celui du super admin principal (par défaut : le premier compte créé)."""
     if config.ADMIN_USER or config.DEMO:
         return config.ADMIN_USER or "demo"
-    _, output, _ = commands.run_action("compte_serveur")
+    _, output, _ = commands.run_action("server_account")
     return output.split(":", 1)[0] or "root"
 
 
@@ -203,7 +203,7 @@ def hostname():
     """Nom du serveur : c'est l'identifiant du super admin principal."""
     if "v" not in _HOSTNAME_CACHE:
         _HOSTNAME_CACHE["v"] = (
-            "serveur-demo" if config.DEMO else (commands.run_action("nom_du_serveur")[1].strip().lower() or "serveur")
+            "serveur-demo" if config.DEMO else (commands.run_action("server_name")[1].strip().lower() or "serveur")
         )
     return _HOSTNAME_CACHE["v"]
 
@@ -265,7 +265,7 @@ def session_info(account):
         "username": account["username"],
         "rank": account["rank"],
         "changer": bool(account.get("temporary")),
-        "compte_serveur": account["username"] == hostname(),
+        "server_account": account["username"] == hostname(),
     }
 
 

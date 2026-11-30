@@ -65,13 +65,13 @@ def _write(state):
 def installed():
     if config.DEMO:
         return True
-    code, output, _ = commands.run_action("conteneur_actif", name="antivirus")
+    code, output, _ = commands.run_action("container_running", name="antivirus")
     return code == 0 and output.strip() == "true"
 
 
 def _install():
     try:
-        code, _, error_output = commands.run_action("installer_antivirus")
+        code, _, error_output = commands.run_action("install_antivirus")
         if code == 0:
             activity_log.record("outil", "Antivirus installé")
         else:
@@ -97,7 +97,7 @@ def install():
 
 
 def remove():
-    removed = commands.run_action("retirer_antivirus")[0] == 0
+    removed = commands.run_action("remove_antivirus")[0] == 0
     if removed:
         state = _read()
         state["removed"] = True  # retiré par un admin : jamais réinstallé tout seul
@@ -200,7 +200,7 @@ def scan_files(paths):
     infected, done = {}, []
     for start in range(0, len(paths), actions_tools.MAX_SCAN_FILES):
         batch = paths[start : start + actions_tools.MAX_SCAN_FILES]
-        code, output, _ = commands.run_action("analyser_fichiers", paths=batch)
+        code, output, _ = commands.run_action("scan_files", paths=batch)
         if code not in (0, 1):
             break  # antivirus pas prêt (signatures en cours de chargement) : on réessaiera
         infected.update(parse_report(output))

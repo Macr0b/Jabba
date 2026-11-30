@@ -125,25 +125,25 @@ def test_outage_on_ups_then_shutdown_through_nut(watcher, monkeypatch):
     assert sent[-1][0] == "Coupure de courant" and "sur l'onduleur (80 %)" in sent[-1][1]
     watchers.watch_power()
     assert sent[-1][0].startswith("Batterie faible") and "se rallumera tout seul" in sent[-1][1]
-    assert started_ones == ["arret_onduleur"] and power.POWER_STATE["source"] == "onduleur"
+    assert started_ones == ["ups_shutdown"] and power.POWER_STATE["source"] == "onduleur"
     watchers.watch_power()  # le courant revient avant la fin de la minute : arrêt annulé
-    assert started_ones == ["arret_onduleur", "annuler_arret_batterie"] and sent[-1][0] == "Courant revenu"
+    assert started_ones == ["ups_shutdown", "cancel_battery_shutdown"] and sent[-1][0] == "Courant revenu"
 
 
 def test_laptop_still_shuts_down_as_before(watcher, monkeypatch):
     watchers, sent, started_ones = watcher
     monkeypatch.setattr(watchers.power, "read_power", lambda: (False, 10, "Discharging", "batterie"))
     watchers.watch_power()
-    assert started_ones == ["arret_batterie"] and "Rallume-le avec son bouton" in sent[-1][1]
+    assert started_ones == ["battery_shutdown"] and "Rallume-le avec son bouton" in sent[-1][1]
 
 
 def test_ups_read_by_the_server(tmp_path):
-    """Le script de l'action « alimentation », avec un faux upsc : une ligne UPS, rien si NUT ne répond pas."""
+    """Le script de l'action « power », avec un faux upsc : une ligne UPS, rien si NUT ne répond pas."""
     import subprocess
 
     from host import actions
 
-    commande, _ = actions.build("alimentation", {})
+    commande, _ = actions.build("power", {})
     fake = tmp_path / "bin"
     fake.mkdir()
     values_ = {"ups.status": "OB DISCHRG", "battery.charge": "54", "ups.load": "4", "ups.realpower.nominal": "360"}
@@ -164,9 +164,9 @@ def test_ups_read_by_the_server(tmp_path):
 def test_ups_shutdown_can_be_cancelled():
     from host import actions
 
-    commande, _ = actions.build("arret_onduleur", {})
+    commande, _ = actions.build("ups_shutdown", {})
     assert commande[-3:] == ["upsmon", "-c", "fsd"] and "--unit=jabba-arret" in commande
-    assert actions.build("annuler_arret_batterie", {})[0] == ["systemctl", "stop", "jabba-arret.timer"]
+    assert actions.build("cancel_battery_shutdown", {})[0] == ["systemctl", "stop", "jabba-arret.timer"]
 
 
 def test_watch_schedule():

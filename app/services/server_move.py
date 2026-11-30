@@ -112,7 +112,7 @@ def start(path, who=None):
     unit = f"jabba-demenage-{int(time.time())}"
     if not config.DEMO:
         code, _, error_output = commands.run_action(
-            "demenager", disk=path, files=choice["files"], unit=unit, data=backups.host_data_dir()
+            "server_move", disk=path, files=choice["files"], unit=unit, data=backups.host_data_dir()
         )
         if code != 0:
             raise ServiceError(500, "Lancement impossible : " + error_output[:200])
@@ -129,7 +129,7 @@ def cancel(who=None):
     if settings.get("unit") and backups.is_running(settings):
         raise ServiceError(409, "Attends la fin de la copie.")
     if not config.DEMO:
-        commands.run_action("annuler_demenagement", disk=settings["path"])
+        commands.run_action("cancel_server_move", disk=settings["path"])
     _write_settings({"unit": None, "path": None, "started": 0})
     activity_log.record("systeme", "Déménagement annulé : les outils repartent", who)
     return state()
@@ -139,7 +139,7 @@ def _tailscale_names():
     """Les noms Tailscale à libérer : les adresses à part des outils, puis le serveur lui-même (en dernier)."""
     names = [url.removeprefix("https://") for url in json_files.load(tool_addresses.ADDRESSES_FILE, {}).values()]
     try:
-        server = json.loads(commands.run_action("appareils_tailscale")[1])["Self"]["DNSName"].rstrip(".")
+        server = json.loads(commands.run_action("tailscale_devices")[1])["Self"]["DNSName"].rstrip(".")
     except (ValueError, KeyError, TypeError):
         server = ""
     return names + ([server] if server else [])
@@ -152,7 +152,7 @@ def finish(who=None):
     activity_log.record("systeme", "Déménagement : l'ancien serveur libère ses noms Tailscale et s'éteint", who)
     if config.DEMO:
         return {"ok": True, "freed_names": 0}
-    commands.run_action("fin_demenagement")  # dans 30 secondes : déconnexion de Tailscale, puis arrêt
+    commands.run_action("finish_server_move")  # dans 30 secondes : déconnexion de Tailscale, puis arrêt
     freed = 0
     try:
         devices = tool_addresses._api("GET", "/tailnet/-/devices")["devices"]

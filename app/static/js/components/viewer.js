@@ -22,14 +22,14 @@ export const THUMBNAIL_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "heic"
 export const extensionOf = (name) => (name.includes(".") ? name.split(".").pop().toLowerCase() : "");
 export const kindOf = (name) =>
   Object.keys(EXTENSIONS).find((item) => EXTENSIONS[item].includes(extensionOf(name))) || null;
-export const viewUrl = (item) => "/api/fichiers/voir?chemin=" + encodeURIComponent(item);
-export const downloadUrl = (item) => "/api/fichiers/telecharger?chemin=" + encodeURIComponent(item);
+export const viewUrl = (item) => "/api/files/view?path=" + encodeURIComponent(item);
+export const downloadUrl = (item) => "/api/files/download?path=" + encodeURIComponent(item);
 
 // size : 128 pour la liste, 256 pour la grille.
 export function entryIcon(entry, size = 128) {
   if (entry.folder) return `<span class="ic-dossier${entry.external ? " ext" : ""}" aria-hidden="true"></span>`;
   if (THUMBNAIL_EXTENSIONS.includes(extensionOf(entry.name))) {
-    return `<span class="vignette" aria-hidden="true"><img alt="" loading="lazy" src="/api/fichiers/apercu?chemin=${encodeURIComponent(entry.path)}&taille=${size}"></span>`;
+    return `<span class="vignette" aria-hidden="true"><img alt="" loading="lazy" src="/api/files/preview?path=${encodeURIComponent(entry.path)}&size=${size}"></span>`;
   }
   return `<span class="ic-fichier${kindOf(entry.name) ? " " + kindOf(entry.name) : ""}" aria-hidden="true"></span>`;
 }
@@ -122,7 +122,7 @@ viewerElement.addEventListener("close", () => {
 
 // Ouvre ce film dans Jellyfin. La première fois, Jabba demande la clé d'accès Jellyfin.
 async function watchInJellyfin(entry) {
-  const url = "/api/jellyfin/trouver?chemin=" + encodeURIComponent(entry.path);
+  const url = "/api/jellyfin/find?path=" + encodeURIComponent(entry.path);
   let response = await fetch(url, { credentials: "same-origin" });
   let body = await response.json().catch(() => ({}));
   if (response.status === 409 && body.detail && body.detail.jellyfin_key) {
@@ -135,7 +135,7 @@ async function watchInJellyfin(entry) {
       confirmLabel: t("Relier"),
     });
     if (!answers || answers === "secondary") return;
-    await api("/api/jellyfin/cle", { method: "POST", json: { key: answers.key } });
+    await api("/api/jellyfin/key", { method: "POST", json: { key: answers.key } });
     toast(t("Jabba est relié à Jellyfin"));
     response = await fetch(url, { credentials: "same-origin" });
     body = await response.json().catch(() => ({}));

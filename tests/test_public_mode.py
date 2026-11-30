@@ -123,7 +123,7 @@ def client(monkeypatch):
     second_factor.clear("serveur-demo")
     with TestClient(main.app, base_url="https://testserver") as c:
         c.cookies.clear()
-        c.post("/api/admin/connexion", json={"username": "serveur-demo", "password": "demo-mot-de-passe"}, headers=H)
+        c.post("/api/admin/login", json={"username": "serveur-demo", "password": "demo-mot-de-passe"}, headers=H)
         c.occ = occ
         yield c
     second_factor.clear("serveur-demo")
@@ -134,22 +134,22 @@ def client(monkeypatch):
 
 
 def test_opening_requires_two_factor(client):
-    r = client.post("/api/public/ouvrir", json={"active": True}, headers=H)
+    r = client.post("/api/public/open", json={"active": True}, headers=H)
     assert r.status_code == 400 and "double vérification" in r.json()["detail"]
     secret, _ = second_factor.start_app_enrolment("serveur-demo")
     second_factor.finish_app_enrolment("serveur-demo", totp.code_at(secret, time.time()))
     preview = client.get("/api/public").json()
     assert {p["id"]: p["ok"] for p in preview["ready"]}["double"] is True
-    r = client.post("/api/public/ouvrir", json={"active": True}, headers=H)
+    r = client.post("/api/public/open", json={"active": True}, headers=H)
     assert r.status_code == 200 and r.json()["active"] is True and "before" not in r.json()
     assert client.occ.config["core"]["shareapi_enforce_links_password"] == "yes"
-    client.post("/api/public/ouvrir", json={"active": False}, headers=H)
+    client.post("/api/public/open", json={"active": False}, headers=H)
     assert client.occ.config["core"]["shareapi_enforce_links_password"] == "no"
 
 
 def test_bounded_settings(client):
     r = client.post(
-        "/api/public/reglages",
+        "/api/public/settings",
         json={"organisation": "  Le   Fablab  ", "contact": "x" * 500, "inactive_months": 1, "expiry_days": 9999},
         headers=H,
     )
@@ -158,9 +158,9 @@ def test_bounded_settings(client):
 
 
 def test_notices_added_only_once(client):
-    client.post("/api/public/reglages", json={"organisation": "Le Fablab", "contact": "bureau@exemple"}, headers=H)
+    client.post("/api/public/settings", json={"organisation": "Le Fablab", "contact": "bureau@exemple"}, headers=H)
     client.post("/api/public/mentions", headers=H)
-    client.post("/api/public/reglages", json={"contact": "contact@exemple"}, headers=H)
+    client.post("/api/public/settings", json={"contact": "contact@exemple"}, headers=H)
     client.post("/api/public/mentions", headers=H)
     charter = client.occ.config["registration"]["additional_hint"]
     assert charter.startswith("Charte du lieu. Données personnelles : Le Fablab")
@@ -168,5 +168,5 @@ def test_notices_added_only_once(client):
 
 
 def test_file_request_refused_when_closed(client):
-    r = client.post("/api/demandes-fichiers", json={"path": "/Photos"}, headers=H)
+    r = client.post("/api/file-requests", json={"path": "/Photos"}, headers=H)
     assert r.status_code == 400 and "ouvert au public" in r.json()["detail"]

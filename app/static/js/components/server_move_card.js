@@ -35,7 +35,7 @@ async function watchCopy(card) {
   try {
     for (;;) {
       await new Promise((done) => setTimeout(done, 5000));
-      const data = await api("/api/demenagement");
+      const data = await api("/api/server-move");
       if (data.state !== "en cours" || !document.body.contains(card)) {
         render(card, data);
         return;
@@ -67,11 +67,11 @@ function render(card, data) {
         return;
       }
       button.disabled = true;
-      await api("/api/demenagement/terminer", { method: "POST" });
+      await api("/api/server-move/finish", { method: "POST" });
       card.innerHTML = t`${head}<p>L'ancien serveur s'éteint dans 30 secondes. Tu peux installer le nouveau.</p>`;
     };
     card.querySelector("[data-annuler]").onclick = async () => {
-      render(card, await api("/api/demenagement/annuler", { method: "POST" }));
+      render(card, await api("/api/server-move/cancel", { method: "POST" }));
       toast(t("Déménagement annulé : les outils repartent"));
     };
     return;
@@ -100,18 +100,18 @@ function render(card, data) {
       button.disabled = true;
       render(
         card,
-        await api("/api/demenagement/lancer", {
+        await api("/api/server-move/launch", {
           method: "POST",
           json: { path: card.querySelector("[data-disque]").value },
         }),
       );
     };
   const cancel = card.querySelector("[data-annuler]");
-  if (cancel) cancel.onclick = async () => render(card, await api("/api/demenagement/annuler", { method: "POST" }));
+  if (cancel) cancel.onclick = async () => render(card, await api("/api/server-move/cancel", { method: "POST" }));
 }
 
 export async function serverMoveCard() {
   const card = $("#demenagement");
   if (!card) return;
-  render(card, await api("/api/demenagement"));
+  render(card, await api("/api/server-move"));
 }

@@ -1,11 +1,11 @@
 """API des réglages invités (côté admin) : code, dossiers partagés, outils du Wi-Fi.
 
 Sommaire :
-  GET  /api/invites             guest_settings
-  GET  /api/invites/qr.svg      guest_qr_code
-  POST /api/invites             update_guest_settings (un geste de GUEST_ACTIONS)
+  GET  /api/guests             guest_settings
+  GET  /api/guests/qr.svg      guest_qr_code
+  POST /api/guests             update_guest_settings (un geste de GUEST_ACTIONS)
   interne : _switch, _new_code, _wifi, _mode_text, _add_folder, _change_folder
-  GET  /api/invites/parcourir   browse_shareable_folders
+  GET  /api/guests/browse   browse_shareable_folders
 """
 
 import os
@@ -21,7 +21,7 @@ from services.service_error import ServiceError
 router = APIRouter()
 
 
-@router.get("/api/invites")
+@router.get("/api/guests")
 def guest_settings(request: Request):
     guard.require_admin(request)
     try:
@@ -40,7 +40,7 @@ def guest_settings(request: Request):
     }
 
 
-@router.get("/api/invites/qr.svg")
+@router.get("/api/guests/qr.svg")
 def guest_qr_code(request: Request):
     guard.require_admin(request)
     import io
@@ -135,7 +135,7 @@ GUEST_ACTIONS = {
 }
 
 
-@router.post("/api/invites")
+@router.post("/api/guests")
 async def update_guest_settings(request: Request):
     session = guard.require_admin(request)
     body = await request.json()
@@ -147,23 +147,21 @@ async def update_guest_settings(request: Request):
     return {"ok": True}
 
 
-@router.get("/api/invites/parcourir")
-def browse_shareable_folders(request: Request, chemin: str = "/"):
+@router.get("/api/guests/browse")
+def browse_shareable_folders(request: Request, path: str = "/"):
     """Les dossiers du serveur, pour choisir ceux à partager (lecture directe du disque)."""
     guard.require_admin(request)
-    chemin = nextcloud_files.clean_path(chemin)
-    if chemin == "/":
+    path = nextcloud_files.clean_path(path)
+    if path == "/":
         guests.prepare_guest_folder()
         all_entries = {**disk_browser.roots(), **guest_network.shareable_roots()}
         folder_entries = [
             {"name": name, "path": "/" + name} for name, disk_path in all_entries.items() if os.path.isdir(disk_path)
         ]
         return {"path": "/", "items": folder_entries}
-    state = files_source.run_disk_action(
-        lambda: disk_browser.list_folder(chemin, guest_network.shareable_roots(), set())
-    )
+    state = files_source.run_disk_action(lambda: disk_browser.list_folder(path, guest_network.shareable_roots(), set()))
     return {
-        "path": chemin,
+        "path": path,
         "items": [
             {"name": entries["name"], "path": entries["path"]} for entries in state["items"] if entries["folder"]
         ],

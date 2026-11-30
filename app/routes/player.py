@@ -2,13 +2,13 @@
 
 Sommaire :
   outils : playback_source, media_info, jellyfin_key, jellyfin_index
-  GET  /api/jellyfin/trouver         find_in_jellyfin
-  POST /api/jellyfin/cle             save_jellyfin_key
-  GET  /api/lecture/infos            playback_info
-  POST /api/lecture/demarrer         start_playback
-  GET  /api/lecture/soustitres       playback_subtitles
-  GET  /api/lecture/{sid}/{nom}      playback_segment
-  POST /api/lecture/{sid}/arreter    stop_playback
+  GET  /api/jellyfin/find         find_in_jellyfin
+  POST /api/jellyfin/key             save_jellyfin_key
+  GET  /api/playback/info            playback_info
+  POST /api/playback/start         start_playback
+  GET  /api/playback/subtitles       playback_subtitles
+  GET  /api/playback/{sid}/{nom}      playback_segment
+  POST /api/playback/{sid}/stop    stop_playback
 """
 
 import asyncio
@@ -109,8 +109,8 @@ def jellyfin_index(key):
     return JELLYFIN_URL["index"]
 
 
-@router.get("/api/jellyfin/trouver")
-def find_in_jellyfin(chemin: str):
+@router.get("/api/jellyfin/find")
+def find_in_jellyfin(path: str):
     link = config.LINKS.get("jellyfin")
     if not link:
         raise HTTPException(404, "Jellyfin n'a pas d'adresse dans les réglages de l'appli (LIENS).")
@@ -118,7 +118,7 @@ def find_in_jellyfin(chemin: str):
     if not key:
         raise HTTPException(409, {"jellyfin_key": True, "message": "Jabba n'est pas encore relié à Jellyfin."})
     try:
-        identifier = jellyfin_index(key).get(chemin.rsplit("/", 1)[-1])
+        identifier = jellyfin_index(key).get(path.rsplit("/", 1)[-1])
     except httpx.HTTPError:
         raise HTTPException(502, "Jellyfin ne répond pas : vérifie qu'il est activé dans l'Établi.")
     if not identifier:
@@ -128,7 +128,7 @@ def find_in_jellyfin(chemin: str):
     return {"link": f"{link.rstrip('/')}/web/#/details?id={identifier}"}
 
 
-@router.post("/api/jellyfin/cle")
+@router.post("/api/jellyfin/key")
 async def save_jellyfin_key(request: Request):
     session = guard.require_admin(request, strong=True)
     key = str((await request.json()).get("key", "")).strip()
@@ -148,14 +148,14 @@ async def save_jellyfin_key(request: Request):
     return {"ok": True}
 
 
-@router.get("/api/lecture/infos")
-def playback_info(chemin: str):
-    media = media_info(chemin)
+@router.get("/api/playback/info")
+def playback_info(path: str):
+    media = media_info(path)
     media["direct"] = video_player.plays_directly(media)
     return media
 
 
-@router.post("/api/lecture/demarrer")
+@router.post("/api/playback/start")
 async def start_playback(request: Request):
     body = await request.json()
     path = body.get("path", "")
@@ -169,37 +169,37 @@ async def start_playback(request: Request):
     )
     return {
         "id": session_id,
-        "url": f"/api/lecture/{session_id}/index.m3u8",
+        "url": f"/api/playback/{session_id}/index.m3u8",
         "duration": media["duration"],
         "start": start,
     }
 
 
-@router.get("/api/lecture/soustitres")
-def playback_subtitles(chemin: str, piste: int, debut: float = 0):
+@router.get("/api/playback/subtitles")
+def playback_subtitles(path: str, track: int, start: float = 0):
     try:
-        vtt_text = video_player.subtitles(playback_source(chemin), piste, debut)
+        vtt_text = video_player.subtitles(playback_source(path), track, start)
     except (RuntimeError, subprocess.TimeoutExpired):
         raise HTTPException(415, "Sous-titres illisibles.")
     return Response(vtt_text, media_type="text/vtt; charset=utf-8")
 
 
-@router.get("/api/lecture/{sid}/{nom}")
-def playback_segment(sid: str, nom: str):
-    path = video_player.session_file(sid, nom)
+@router.get("/api/playback/{sid}/{name}")
+def playback_segment(sid: str, name: str):
+    path = video_player.session_file(sid, name)
     if not path:
         raise HTTPException(
             404 if video_player.session_error(sid) is None else 500,
             video_player.session_error(sid) or "Pas encore prêt.",
         )
-    if nom.endswith(".m3u8"):
+    if name.endswith(".m3u8"):
         # Lecture depuis le début de la liste (et pas « en direct », au dernier morceau produit)
         text = open(path).read().replace("#EXTM3U\n", "#EXTM3U\n#EXT-X-START:TIME-OFFSET=0,PRECISE=YES\n", 1)
         return Response(text, media_type="application/vnd.apple.mpegurl", headers={"Cache-Control": "no-store"})
     return FileResponse(path, media_type="video/mp2t", headers={"Cache-Control": "no-store"})
 
 
-@router.post("/api/lecture/{sid}/arreter")
+@router.post("/api/playback/{sid}/stop")
 def stop_playback(sid: str):
     video_player.stop(sid)
     return {"ok": True}

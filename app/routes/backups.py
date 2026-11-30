@@ -1,14 +1,14 @@
 """API des sauvegardes (restic, sur un disque branché au serveur).
 
 Sommaire :
-  GET  /api/sauvegardes              backup_state
-  POST /api/sauvegardes/activer      enable_backups
-  POST /api/sauvegardes/reglages     backup_settings
-  POST /api/sauvegardes/lancer       start_backup
-  GET  /api/sauvegardes/historique   backup_history
-  GET  /api/sauvegardes/parcourir    browse_backup
-  POST /api/sauvegardes/restaurer    restore_from_backup
-  POST /api/sauvegardes/phrase       show_passphrase
+  GET  /api/backups              backup_state
+  POST /api/backups/enable      enable_backups
+  POST /api/backups/settings     backup_settings
+  POST /api/backups/launch       start_backup
+  GET  /api/backups/history   backup_history
+  GET  /api/backups/browse    browse_backup
+  POST /api/backups/restore    restore_from_backup
+  POST /api/backups/passphrase       show_passphrase
 """
 
 import re
@@ -23,7 +23,7 @@ from services import activity_log, backups, files_source, notifications
 router = APIRouter()
 
 
-@router.get("/api/sauvegardes")
+@router.get("/api/backups")
 def backup_state(request: Request):
     guard.require_admin(request)
     settings = backups.follow_backup()
@@ -50,7 +50,7 @@ def backup_state(request: Request):
     }
 
 
-@router.post("/api/sauvegardes/activer")
+@router.post("/api/backups/enable")
 async def enable_backups(request: Request):
     """Met en route les sauvegardes vers un disque : installe restic si besoin et crée la phrase de passe (montrée une fois)."""
     session = guard.require_admin(request, "super", strong=True)
@@ -63,9 +63,9 @@ async def enable_backups(request: Request):
     if backups.is_running(settings):
         raise HTTPException(409, "Une sauvegarde est en cours.")
     if not config.DEMO:
-        code, _, _ = commands.run_action("restic_installe")
+        code, _, _ = commands.run_action("restic_installed")
         if code != 0:
-            code, _, error_output = commands.run_action("installer_restic")
+            code, _, error_output = commands.run_action("install_restic")
             if code != 0:
                 raise HTTPException(500, "Installation de restic impossible : " + error_output[-200:])
     new_value = None
@@ -78,7 +78,7 @@ async def enable_backups(request: Request):
     return {"ok": True, "phrase": new_value, "who": session["username"]}
 
 
-@router.post("/api/sauvegardes/reglages")
+@router.post("/api/backups/settings")
 async def backup_settings(request: Request):
     guard.require_admin(request, "super")
     body = await request.json()
@@ -107,14 +107,14 @@ async def backup_settings(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/sauvegardes/lancer")
+@router.post("/api/backups/launch")
 def start_backup(request: Request):
     guard.require_admin(request)
     backups.start_backup(request.state.nom)
     return {"ok": True}
 
 
-@router.get("/api/sauvegardes/historique")
+@router.get("/api/backups/history")
 def backup_history(request: Request):
     guard.require_admin(request)
     settings = backups.read()
@@ -127,20 +127,20 @@ def backup_history(request: Request):
         raise HTTPException(500, str(error))
 
 
-@router.get("/api/sauvegardes/parcourir")
-def browse_backup(request: Request, id: str, chemin: str = "/"):
+@router.get("/api/backups/browse")
+def browse_backup(request: Request, id: str, path: str = "/"):
     guard.require_admin(request)
     if not re.fullmatch(r"[0-9a-f]{8,64}", id):
         raise HTTPException(400, "Copie inconnue.")
     settings = backups.read()
     backups.require_readable(settings)
     try:
-        return {"items": backups.browse(settings, backups.host_data_dir(), id, chemin)}
+        return {"items": backups.browse(settings, backups.host_data_dir(), id, path)}
     except RuntimeError as error:
         raise HTTPException(500, str(error))
 
 
-@router.post("/api/sauvegardes/restaurer")
+@router.post("/api/backups/restore")
 async def restore_from_backup(request: Request):
     """Remet un fichier ou un dossier tel qu'il était, à côté (Restaurations), sans rien écraser."""
     guard.require_admin(request, strong=True)
@@ -158,7 +158,7 @@ async def restore_from_backup(request: Request):
     return {"ok": True, "target": target}
 
 
-@router.post("/api/sauvegardes/phrase")
+@router.post("/api/backups/passphrase")
 def show_passphrase(request: Request):
     """La phrase de passe, pour la recopier (super admin, mot de passe redemandé, noté au Journal)."""
     guard.require_admin(request, "super", strong=True)

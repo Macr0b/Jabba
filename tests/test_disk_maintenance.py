@@ -103,11 +103,11 @@ def serveur(tmp_path, monkeypatch):
     def action(nom, **args):
         runs.append((nom, args))
         actions.build(nom, args)  # tout passe par la liste fermée
-        if nom == "liste_partitions":
+        if nom == "list_partitions":
             return 0, json.dumps(LSBLK), ""
-        if nom == "mesurer_fragmentation":
+        if nom == "measure_fragmentation":
             return 0, f" Fragmentation score                 {etat['score']}\n", ""
-        if nom == "etat_trim":
+        if nom == "trim_state":
             return 0, etat["trim"], ""
         return 0, "", ""
 
@@ -124,15 +124,15 @@ def test_trim(serveur):
     etat["trim"] = "UnitFileState=disabled\nActiveState=inactive\nLastTriggerUSec=n/a\n"
     assert disk_maintenance.trim_state() == {"ssd": True, "active": False, "last": None}
     assert disk_maintenance.enable_trim() is True
-    assert ("activer_trim", {}) in runs
+    assert ("enable_trim", {}) in runs
 
 
 def test_measure_and_alert_once(serveur):
     etat, runs, alerts = serveur
     result = disk_maintenance.measure_all(now=1000)
     assert result["disks"] == {"/srv/disques/R2-D2": {"name": "R2-D2", "score": 12, "read": 1000}}
-    assert [n for n, a in runs if n == "mesurer_fragmentation"] == [
-        "mesurer_fragmentation"
+    assert [n for n, a in runs if n == "measure_fragmentation"] == [
+        "measure_fragmentation"
     ]  # le SSD n'est jamais mesuré
     assert alerts == []
     etat["score"] = 60

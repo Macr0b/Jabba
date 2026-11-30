@@ -32,10 +32,10 @@ def test_unknown_names_refused(accueil, bad):
 def test_api(accueil):
     with TestClient(main.app, base_url="https://testserver") as client:
         login = {"username": "serveur-demo", "password": "demo-mot-de-passe"}
-        assert client.post("/api/admin/connexion", json=login, headers=H).status_code == 200
-        assert client.get("/api/outils-favoris", headers=H).json() == {"tools": []}
-        answer = client.post("/api/outils-favoris", json={"id": "jellyfin", "favorite": True}, headers=H)
+        assert client.post("/api/admin/login", json=login, headers=H).status_code == 200
+        assert client.get("/api/tools-favorites", headers=H).json() == {"tools": []}
+        answer = client.post("/api/tools-favorites", json={"id": "jellyfin", "favorite": True}, headers=H)
         assert answer.json() == {"tools": ["jellyfin"]}
-        refused = client.post("/api/outils-favoris", json={"id": "../x", "favorite": True}, headers=H)
+        refused = client.post("/api/tools-favorites", json={"id": "../x", "favorite": True}, headers=H)
         assert refused.status_code == 400
-        assert client.get("/api/outils-favoris", headers=H).json() == {"tools": ["jellyfin"]}
+        assert client.get("/api/tools-favorites", headers=H).json() == {"tools": ["jellyfin"]}

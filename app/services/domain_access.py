@@ -2,7 +2,7 @@
 
 Chacun met son propre domaine (rien n'est écrit dans le code) : l'admin le saisit ici.
 Seul Nextcloud est ouvert, à l'adresse <préfixe>.<domaine> ; Jabba reste réservé à Tailscale.
-Caddy (host/actions.py, « acces_domaine ») reçoit Internet sur le port DOMAIN_PORT du serveur,
+Caddy (host/actions.py, « domain_access ») reçoit Internet sur le port DOMAIN_PORT du serveur,
 vers lequel la box redirige son port 443, et obtient tout seul le certificat HTTPS.
 
 Sommaire :
@@ -104,7 +104,7 @@ def enable(domain, prefix="cloud"):
     action_common.host_name(public_address)
     if not config.DEMO:
         code, _, error_output = commands.run_action(
-            "acces_domaine", address=public_address, port=tools.PORTS["nextcloud"]
+            "domain_access", address=public_address, port=tools.PORTS["nextcloud"]
         )
         if code != 0:
             raise RuntimeError(error_output.strip()[-300:] or "Caddy n'a pas pu démarrer.")
@@ -118,7 +118,7 @@ def enable(domain, prefix="cloud"):
 def disable():
     settings = read()
     if not config.DEMO:
-        commands.run_action("retirer_acces_domaine")
+        commands.run_action("remove_domain_access")
         if settings.get("domain"):
             _forget_in_nextcloud(address(settings))
     settings["active"] = False

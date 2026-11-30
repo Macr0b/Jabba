@@ -162,7 +162,7 @@ def _create(tool, who):
         url = f"https://{tool}.exemple.ts.net"
     else:
         key = _new_auth_key(tool)
-        code, output, error_output = commands.run_action("adresse_outil", input_text=key, outil=tool)
+        code, output, error_output = commands.run_action("tool_address", input_text=key, outil=tool)
         if code != 0:
             raise AddressError(error_output.strip()[-300:] or "Le conteneur d'adresse n'a pas démarré.")
         # « DEJA » : l'outil avait déjà son adresse (ancienne installation) ; on reprend sa machine.
@@ -173,7 +173,7 @@ def _create(tool, who):
 
         tool_setup.after_address(tool, url)
         if catalog.OPTIONAL_TOOLS.get(tool, {}).get("address_variable"):
-            commands.run_action("adresse_dans_outil", outil=tool, address=url.removeprefix("https://"))
+            commands.run_action("address_in_tool", outil=tool, address=url.removeprefix("https://"))
     with _LOCK:
         saved = json_files.load(ADDRESSES_FILE, {})
         saved[tool] = url

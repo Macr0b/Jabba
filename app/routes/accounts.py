@@ -1,14 +1,14 @@
 """API des comptes admin de Jabba : liste, création, rangs, mot de passe oublié.
 
 Sommaire :
-  GET  /api/comptes                    list_accounts
-  POST /api/comptes                    create_account
-  POST /api/comptes/{cid}              update_account (rang, Tailscale, nom, suppression)
-  POST /api/comptes-reglages           update_account_settings
-  POST /api/comptes-moi/mot-de-passe   change_my_password
-  POST /api/comptes-oubli              forgotten_password (demande de remise)
-  POST /api/comptes-demandes/{did}     answer_reset_request (le super admin accepte ou refuse)
-  POST /api/comptes-remise             collect_reset (le mot de passe provisoire, une seule fois)
+  GET  /api/accounts                    list_accounts
+  POST /api/accounts                    create_account
+  POST /api/accounts/{cid}              update_account (rang, Tailscale, nom, suppression)
+  POST /api/account-settings           update_account_settings
+  POST /api/my-account/password   change_my_password
+  POST /api/account-forgotten              forgotten_password (demande de remise)
+  POST /api/account-requests/{did}     answer_reset_request (le super admin accepte ou refuse)
+  POST /api/account-reset             collect_reset (le mot de passe provisoire, une seule fois)
 """
 
 from fastapi import APIRouter, HTTPException, Request
@@ -21,7 +21,7 @@ from services import activity_log, notifications
 router = APIRouter()
 
 
-@router.get("/api/comptes")
+@router.get("/api/accounts")
 def list_accounts(request: Request):
     session = guard.require_admin_space(request)
     accounts_list = accounts.list_accounts()
@@ -44,7 +44,7 @@ def list_accounts(request: Request):
     }
 
 
-@router.post("/api/comptes")
+@router.post("/api/accounts")
 async def create_account(request: Request):
     session = guard.require_admin_space(request)
     body = await request.json()
@@ -87,7 +87,7 @@ async def create_account(request: Request):
     return {"account": account, "password": password}
 
 
-@router.post("/api/comptes/{cid}")
+@router.post("/api/accounts/{cid}")
 async def update_account(cid: str, request: Request):
     session = guard.require_admin_space(request)
     body = await request.json()
@@ -129,7 +129,7 @@ async def update_account(cid: str, request: Request):
     return {"ok": True, "account": account}
 
 
-@router.post("/api/comptes-reglages")
+@router.post("/api/account-settings")
 async def update_account_settings(request: Request):
     session = guard.require_super_admin(request, strong=True)
     opened = bool((await request.json()).get("admin_space"))
@@ -142,7 +142,7 @@ async def update_account_settings(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/comptes-moi/mot-de-passe")
+@router.post("/api/my-account/password")
 async def change_my_password(request: Request):
     """Un admin (compte de l'appli) change son propre mot de passe. Accepté avec une session provisoire."""
     session = request.state.session
@@ -161,7 +161,7 @@ async def change_my_password(request: Request):
 
 
 # ---------------------------------------------------------------- comptes : mot de passe oublié
-@router.post("/api/comptes-oubli")
+@router.post("/api/account-forgotten")
 async def forgotten_password(request: Request):
     body = await request.json()
     if server_password.is_locked():
@@ -187,7 +187,7 @@ async def forgotten_password(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/comptes-demandes/{did}")
+@router.post("/api/account-requests/{did}")
 async def answer_reset_request(did: str, request: Request):
     session = guard.require_super_admin(request, strong=True)
     accept = bool((await request.json()).get("accepter"))
@@ -221,7 +221,7 @@ async def answer_reset_request(did: str, request: Request):
     return {"ok": True}
 
 
-@router.post("/api/comptes-remise")
+@router.post("/api/account-reset")
 def collect_reset(request: Request):
     """Le mot de passe provisoire, une seule fois, sur l'appareil de la personne concernée."""
     response = accounts.collect_reset(request.state.user)

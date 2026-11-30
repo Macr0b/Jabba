@@ -78,7 +78,7 @@ export function toolCardHtml(item, update = false, favorite = null) {
         running
           ? `<div class="actions">${openButtonsHtml(item)}${
               update
-                ? t`<button class="btn" data-action="mettre-a-jour" data-id="${escapeHtml(item.id)}">Mettre à jour</button>`
+                ? t`<button class="btn" data-action="upgrade" data-id="${escapeHtml(item.id)}">Mettre à jour</button>`
                 : ""
             }</div>${toolHint(item)}`
           : ""

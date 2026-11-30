@@ -42,9 +42,9 @@ def localhost_page(browser, jabba_app):
     p.evaluate(
         """async () => {
           const h = {"X-Jabba": "1"};
-          const etat = await (await fetch("/api/double")).json();
-          for (const cle of etat.cles || []) await fetch(`/api/double/cle/${cle.id}/retirer`, {method: "POST", headers: h});
-          if (etat.appli) await fetch("/api/double/appli/retirer", {method: "POST", headers: h});
+          const etat = await (await fetch("/api/two-factor")).json();
+          for (const cle of etat.cles || []) await fetch(`/api/two-factor/key/${cle.id}/remove`, {method: "POST", headers: h});
+          if (etat.appli) await fetch("/api/two-factor/app/remove", {method: "POST", headers: h});
         }"""
     )
     ctx.close()
@@ -63,7 +63,7 @@ def log_in(p):
     p.fill("input[name=username]", "serveur-demo")
     p.fill("input[name=password]", "demo-mot-de-passe")
     # on attend la réponse : la fenêtre se ferme avant, et recharger trop tôt couperait la connexion
-    with p.expect_response(lambda r: "/api/admin/connexion" in r.url):
+    with p.expect_response(lambda r: "/api/admin/login" in r.url):
         p.press("input[name=password]", "Enter")
 
 
@@ -101,7 +101,7 @@ def test_face_id_and_app(localhost_page):
     expect(p.locator("#ajouter-appli")).to_have_count(0)
 
     # déconnexion, puis connexion avec Face ID
-    p.evaluate("fetch('/api/admin/deconnexion', {method: 'POST', headers: {'X-Jabba': '1'}})")
+    p.evaluate("fetch('/api/admin/logout', {method: 'POST', headers: {'X-Jabba': '1'}})")
     p.wait_for_timeout(300)
     log_in(p)
     expect(p.locator("dialog[open] h2")).to_have_text("Deuxième vérification")
@@ -113,7 +113,7 @@ def test_face_id_and_app(localhost_page):
     expect(p.locator("#qui")).to_contain_text("serveur-demo")
 
     # puis avec l'appli : le code du créneau suivant (celui d'avant a servi)
-    p.evaluate("fetch('/api/admin/deconnexion', {method: 'POST', headers: {'X-Jabba': '1'}})")
+    p.evaluate("fetch('/api/admin/logout', {method: 'POST', headers: {'X-Jabba': '1'}})")
     p.wait_for_timeout(300)
     log_in(p)
     expect(p.locator("dialog[open] h2")).to_have_text("Deuxième vérification")

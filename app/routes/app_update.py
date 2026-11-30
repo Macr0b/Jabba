@@ -1,10 +1,10 @@
 """API de mise à jour de l'appli (versions publiées et signées sur GitHub).
 
 Sommaire :
-  GET  /api/appli/maj        update_info (version installée, dernière version publiée)
-  GET  /api/appli/versions   version_history (ce qui a changé à chaque version)
-  POST /api/appli/maj        install_update
-  GET  /api/appli/maj/etat   update_progress
+  GET  /api/app/update        update_info (version installée, dernière version publiée)
+  GET  /api/app/versions   version_history (ce qui a changé à chaque version)
+  POST /api/app/update        install_update
+  GET  /api/app/update/status   update_progress
 """
 
 import json
@@ -22,8 +22,8 @@ from version import VERSION
 router = APIRouter()
 
 
-@router.get("/api/appli/maj")
-def update_info(verifier: int = 0):
+@router.get("/api/app/update")
+def update_info(check: int = 0):
     if config.DEMO:
         return {
             "current": VERSION,
@@ -38,8 +38,8 @@ def update_info(verifier: int = 0):
             "available": True,
         }
     folder = app_update.app_folder()
-    ready = bool(config.REPOSITORY and folder and commands.run_action("appli_prete", folder=folder)[0] == 0)
-    latest = app_update.latest_release(config.REPOSITORY, force=bool(verifier)) if config.REPOSITORY else None
+    ready = bool(config.REPOSITORY and folder and commands.run_action("app_ready", folder=folder)[0] == 0)
+    latest = app_update.latest_release(config.REPOSITORY, force=bool(check)) if config.REPOSITORY else None
     return {
         "current": VERSION,
         "repository": config.REPOSITORY or None,
@@ -49,7 +49,7 @@ def update_info(verifier: int = 0):
     }
 
 
-@router.get("/api/appli/versions")
+@router.get("/api/app/versions")
 def version_history():
     """Historique des versions de l'appli : ce qui a changé à chaque mise à jour."""
     try:
@@ -59,7 +59,7 @@ def version_history():
         return []
 
 
-@router.post("/api/appli/maj")
+@router.post("/api/app/update")
 def install_update(request: Request):
     guard.require_admin(request, strong=True)
     if config.DEMO:
@@ -78,7 +78,7 @@ def install_update(request: Request):
     # Lancée par le serveur lui-même : elle continue pendant que l'appli redémarre.
     unit = f"jabba-maj-{int(time.time())}"
     try:
-        code, _, error_output = commands.run_action("installer_appli", folder=folder, tag=latest["tag"], unit=unit)
+        code, _, error_output = commands.run_action("install_app", folder=folder, tag=latest["tag"], unit=unit)
     except actions.ActionError as error:
         raise HTTPException(409, str(error))
     if code != 0:
@@ -87,7 +87,7 @@ def install_update(request: Request):
     return {"ok": True, "version": latest["version"]}
 
 
-@router.get("/api/appli/maj/etat")
+@router.get("/api/app/update/status")
 def update_progress(request: Request):
     guard.require_admin(request)
     if config.DEMO:

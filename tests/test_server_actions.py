@@ -13,20 +13,20 @@ from host import action_common, actions, actions_system, commands, host_service
 
 
 def test_known_actions():
-    assert actions.build("nom_du_serveur") == (["hostname"], 10)
-    assert actions.build("ejecter", {"path": "/srv/disques/R2-D2 (copie) l'été"})[0] == [
+    assert actions.build("server_name") == (["hostname"], 10)
+    assert actions.build("eject", {"path": "/srv/disques/R2-D2 (copie) l'été"})[0] == [
         "sh",
         "-c",
         'sync && umount "$1"',
-        "ejecter",
+        "eject",
         "/srv/disques/R2-D2 (copie) l'été",
     ]
-    assert actions.build("sante_disque", {"device": "/dev/nvme0n1", "sat_bridge": True})[0][-3:] == [
+    assert actions.build("disk_health", {"device": "/dev/nvme0n1", "sat_bridge": True})[0][-3:] == [
         "-d",
         "sat",
         "/dev/nvme0n1",
     ]
-    assert actions.build("espace_disques", {"paths": ["/", "/srv/data", "/mnt/x"]})[0][-3:] == [
+    assert actions.build("disk_space", {"paths": ["/", "/srv/data", "/mnt/x"]})[0][-3:] == [
         "/",
         "/srv/data",
         "/mnt/x",
@@ -39,22 +39,22 @@ def test_known_actions():
         ("rm", {}),
         ("sh", {"command": "id"}),
         ("", {}),
-        ("ejecter", {"path": "/etc"}),
-        ("ejecter", {"path": "/srv/../etc"}),
-        ("ejecter", {"path": "/srv/disques/x/../../../etc"}),
-        ("ejecter", {"path": "srv/disques/x"}),
-        ("ejecter", {"path": "/srv/disques/x\n; reboot"}),
-        ("ejecter", {"path": "/srv//x"}),
-        ("ejecter", {}),
-        ("est_monte", {"path": "/"}),
-        ("sante_disque", {"device": "/dev/sda; reboot"}),
-        ("sante_disque", {"device": "/etc/passwd"}),
-        ("sante_disque", {"device": "/dev/zram0"}),
-        ("espace_disques", {"paths": "/"}),
-        ("espace_disques", {"paths": []}),
-        ("espace_disques", {"paths": ["/home"]}),
-        ("espace_disques", {"paths": ["/srv/x"] * 33}),
-        ("nom_du_serveur", ["liste"]),
+        ("eject", {"path": "/etc"}),
+        ("eject", {"path": "/srv/../etc"}),
+        ("eject", {"path": "/srv/disques/x/../../../etc"}),
+        ("eject", {"path": "srv/disques/x"}),
+        ("eject", {"path": "/srv/disques/x\n; reboot"}),
+        ("eject", {"path": "/srv//x"}),
+        ("eject", {}),
+        ("is_mounted", {"path": "/"}),
+        ("disk_health", {"device": "/dev/sda; reboot"}),
+        ("disk_health", {"device": "/etc/passwd"}),
+        ("disk_health", {"device": "/dev/zram0"}),
+        ("disk_space", {"paths": "/"}),
+        ("disk_space", {"paths": []}),
+        ("disk_space", {"paths": ["/home"]}),
+        ("disk_space", {"paths": ["/srv/x"] * 33}),
+        ("server_name", ["liste"]),
     ],
 )
 def test_everything_else_is_refused(nom, args):
@@ -69,7 +69,7 @@ def test_the_service_runs_only_the_list():
         started.append(commande)
         return 0, "serveur-test\n", ""
 
-    assert host_service.handle(json.dumps({"action": "nom_du_serveur"}), fake) == {
+    assert host_service.handle(json.dumps({"action": "server_name"}), fake) == {
         "code": 0,
         "output": "serveur-test\n",
         "error": "",
@@ -78,7 +78,7 @@ def test_the_service_runs_only_the_list():
         '{"action": "rm", "args": {}}',
         "pas du json",
         "{}",
-        '{"action": "ejecter", "args": {"chemin": "/etc"}}',
+        '{"action": "eject", "args": {"chemin": "/etc"}}',
         "[]",
     ]:
         answer = host_service.handle(request_made, fake)
@@ -111,9 +111,9 @@ def test_through_the_service_socket(monkeypatch):
         time.sleep(0.02)
     assert oct(os.stat(chemin).st_mode)[-3:] == "660"
     monkeypatch.setattr(commands, "HOST_SOCKET", chemin)
-    assert commands.run_action("est_monte", path="/srv/disques/R2") == (0, "mountpoint -q /srv/disques/R2", "")
+    assert commands.run_action("is_mounted", path="/srv/disques/R2") == (0, "mountpoint -q /srv/disques/R2", "")
     with pytest.raises(actions.ActionError):
-        commands.run_action("ejecter", path="/etc")  # refusé avant même d'être envoyé
+        commands.run_action("eject", path="/etc")  # refusé avant même d'être envoyé
     # une demande trafiquée envoyée directement à la prise est refusée aussi
     with socket.socket(socket.AF_UNIX) as raw:
         raw.connect(chemin)
@@ -130,7 +130,7 @@ def test_through_the_service_socket(monkeypatch):
 def test_without_service_nothing_runs(monkeypatch):
     """Plus d'ancienne voie : sans le service, l'appli ne peut rien faire sur le serveur, et le dit."""
     monkeypatch.setattr(commands, "HOST_SOCKET", "/nulle/part.sock")
-    assert commands.run_action("lire_fstab") == (1, "", commands.NO_SERVICE)
+    assert commands.run_action("read_fstab") == (1, "", commands.NO_SERVICE)
 
 
 def test_service_isolated_in_compose():
@@ -162,25 +162,25 @@ def test_the_app_has_no_rights_on_the_server():
 
 def test_tool_gestures():
     commande, delai = actions.build(
-        "outil", {"folder": "/opt/stacks/nextcloud", "gesture": "demarrer", "address": "adresse-nextcloud"}
+        "tool", {"folder": "/opt/stacks/nextcloud", "gesture": "start", "address": "adresse-nextcloud"}
     )
-    assert commande[:2] == ["sh", "-c"] and commande[3:] == ["outil", "/opt/stacks/nextcloud", "adresse-nextcloud"]
+    assert commande[:2] == ["sh", "-c"] and commande[3:] == ["tool", "/opt/stacks/nextcloud", "adresse-nextcloud"]
     assert '"$1"' in commande[2] and "/opt" not in commande[2]  # le dossier n'est jamais dans le texte du script
-    assert actions.build("outil", {"folder": "/opt/dockge", "gesture": "redemarrer"})[0][-1] == ""
+    assert actions.build("tool", {"folder": "/opt/dockge", "gesture": "restart"})[0][-1] == ""
     for args in (
         {"folder": "/opt/stacks/x", "gesture": "rm"},
-        {"folder": "/etc", "gesture": "demarrer"},
-        {"folder": "/opt/stacks/../../etc", "gesture": "demarrer"},
-        {"folder": "/opt/stacks/x; reboot", "gesture": "demarrer"},
-        {"folder": "/opt/stacks/x", "gesture": "demarrer", "address": "x; reboot"},
+        {"folder": "/etc", "gesture": "start"},
+        {"folder": "/opt/stacks/../../etc", "gesture": "start"},
+        {"folder": "/opt/stacks/x; reboot", "gesture": "start"},
+        {"folder": "/opt/stacks/x", "gesture": "start", "address": "x; reboot"},
     ):
         with pytest.raises(actions.ActionError):
-            actions.build("outil", args)
+            actions.build("tool", args)
     for nom in ("", "-rf", "a b", "x;y"):
         with pytest.raises(actions.ActionError):
-            actions.build("conteneur_actif", {"name": nom})
+            actions.build("container_running", {"name": nom})
     with pytest.raises(actions.ActionError):
-        actions.build("details_image", {"image": "nextcloud:latest"})
+        actions.build("image_details", {"image": "nextcloud:latest"})
 
 
 def test_nextcloud_only_the_planned_commands():
@@ -209,7 +209,7 @@ def test_password_through_standard_input():
     assert commande[:2] == ["sh", "-c"] and "OC_PASS" in commande
     assert actions.check_input("nextcloud", "secret-tres-long") == "secret-tres-long"
     with pytest.raises(actions.ActionError):
-        actions.check_input("liste_conteneurs", "texte")  # aucune autre action ne reçoit de texte
+        actions.check_input("list_containers", "texte")  # aucune autre action ne reçoit de texte
     seen = []
 
     def runner(commande, delai, entry=None):
@@ -228,7 +228,7 @@ def test_password_through_standard_input():
         }
     )
     assert host_service.handle(request_made, runner)["code"] == 0 and seen == ["secret-tres-long"]
-    request_made = json.dumps({"action": "espace_disques", "args": {"paths": ["/"]}, "entry": "x"})
+    request_made = json.dumps({"action": "disk_space", "args": {"paths": ["/"]}, "entry": "x"})
     assert host_service.handle(request_made, runner)["code"] == host_service.REFUSED
 
 
@@ -250,26 +250,26 @@ def test_occ_goes_through_the_closed_list(monkeypatch):
 
 def test_system_actions_without_parameters():
     for nom in (
-        "version_systeme",
-        "noyau",
-        "redemarrage_requis",
-        "journal_mises_a_jour",
-        "appareils_tailscale",
-        "alimentation",
-        "redemarrer_serveur",
-        "lire_regle_redemarrage",
-        "minuteur_redemarrage",
-        "dossier_appli",
+        "system_version",
+        "kernel",
+        "restart_required",
+        "update_log",
+        "tailscale_devices",
+        "power",
+        "restart_server",
+        "read_restart_policy",
+        "restart_timer",
+        "app_folder",
     ):
         commande, delai = actions.build(nom, {})
         assert commande and 0 < delai <= 60
 
 
 def test_restart_rule():
-    commande, _ = actions.build("regle_redemarrage", {"mode": "auto"})
+    commande, _ = actions.build("set_restart_policy", {"mode": "auto"})
     assert commande[:2] == ["sh", "-c"] and commande[4] == "auto" and 'echo "$1" > "$2"' in commande[2]
     with pytest.raises(actions.ActionError):
-        actions.build("regle_redemarrage", {"mode": "auto; reboot"})
+        actions.build("set_restart_policy", {"mode": "auto; reboot"})
 
 
 def test_app_update_key_read_by_the_service(monkeypatch):
@@ -278,7 +278,7 @@ def test_app_update_key_read_by_the_service(monkeypatch):
     key = "ssh-ed25519 " + "A" * 68
     monkeypatch.setattr(app_update, "publication_key", lambda: key)
     commande, _ = actions.build(
-        "installer_appli", {"folder": "/opt/jabba", "tag": "v0.14.0", "unit": "jabba-maj-1700000000"}
+        "install_app", {"folder": "/opt/jabba", "tag": "v0.14.0", "unit": "jabba-maj-1700000000"}
     )
     assert commande[:2] == ["sh", "-c"] and commande[3:6] == ["tache", action_common.TASKS_DIR, "jabba-maj-1700000000"]
     script = commande[6]
@@ -290,10 +290,10 @@ def test_app_update_key_read_by_the_service(monkeypatch):
         {"folder": "/opt/jabba", "tag": "v0.14.0", "unit": "sshd"},
     ):
         with pytest.raises(actions.ActionError):
-            actions.build("installer_appli", args)
+            actions.build("install_app", args)
     monkeypatch.setattr(app_update, "publication_key", lambda: None)  # sans clé chez le service : rien ne s'installe
     with pytest.raises(actions.ActionError):
-        actions.build("installer_appli", {"folder": "/opt/jabba", "tag": "v0.14.0", "unit": "jabba-maj-1"})
+        actions.build("install_app", {"folder": "/opt/jabba", "tag": "v0.14.0", "unit": "jabba-maj-1"})
 
 
 def test_background_task_writes_then_runs_the_script(tmp_path):
@@ -309,10 +309,10 @@ def test_background_task_writes_then_runs_the_script(tmp_path):
 
 
 def test_task_tracking():
-    assert actions.build("etat_tache", {"unit": "jabba-maj-12"})[0][-1] == "jabba-maj-12"
+    assert actions.build("task_state", {"unit": "jabba-maj-12"})[0][-1] == "jabba-maj-12"
     for unite in ("ssh", "jabba-maj-", "jabba-maj-1;x", "--all"):
         with pytest.raises(actions.ActionError):
-            actions.build("journal_tache", {"unit": unite})
+            actions.build("task_log", {"unit": unite})
 
 
 # ---------------------------------------------------------------- disques : /etc/fstab modifié par le service
@@ -344,7 +344,7 @@ def test_disk_declared_set_then_forgotten(tmp_path):
     fstab = tmp_path / "fstab"
     fstab.write_text(FSTAB_START)
     declare = actions.build(
-        "declarer_disque", {"uuid": "1234-abcd", "format": "exfat", "folder": "Mes-photos", "name": "Mes photos"}
+        "declare_disk", {"uuid": "1234-abcd", "format": "exfat", "folder": "Mes-photos", "name": "Mes photos"}
     )[0]
     assert _run_on_fake_server(tmp_path, declare).returncode == 0
     lines = fstab.read_text().splitlines()
@@ -354,21 +354,21 @@ def test_disk_declared_set_then_forgotten(tmp_path):
     assert (tmp_path / "fstab.jabba-bak").read_text() == FSTAB_START
     assert _run_on_fake_server(tmp_path, declare).returncode == 3  # déjà déclaré : refusé
 
-    ecriture = actions.build("mode_disque", {"path": "/srv/disques/Mes-photos", "writable": True})[0]
+    ecriture = actions.build("disk_mode", {"path": "/srv/disques/Mes-photos", "writable": True})[0]
     assert _run_on_fake_server(tmp_path, ecriture).returncode == 0
     line = fstab.read_text().splitlines()[4]
     assert line.split()[3].startswith("rw,") and ",ro" not in line and "gid=33,umask=002" in line
     assert fstab.read_text().splitlines()[:4] == lines[:4]
-    reading = actions.build("mode_disque", {"path": "/srv/disques/Mes-photos", "writable": "oui"})[
+    reading = actions.build("disk_mode", {"path": "/srv/disques/Mes-photos", "writable": "oui"})[
         0
     ]  # seul True vaut écriture
     _run_on_fake_server(tmp_path, reading)
     assert fstab.read_text().splitlines()[4].split()[3].startswith("ro,")
-    absent = actions.build("mode_disque", {"path": "/srv/disques/Autre", "writable": True})[0]
+    absent = actions.build("disk_mode", {"path": "/srv/disques/Autre", "writable": True})[0]
     before = fstab.read_text()
     assert _run_on_fake_server(tmp_path, absent).returncode == 4 and fstab.read_text() == before
 
-    forget_ = actions.build("oublier_disque", {"path": "/srv/disques/Mes-photos", "name": "Mes photos"})[0]
+    forget_ = actions.build("forget_disk", {"path": "/srv/disques/Mes-photos", "name": "Mes photos"})[0]
     assert _run_on_fake_server(tmp_path, forget_).returncode == 0
     assert fstab.read_text() == FSTAB_START + "\n"
 
@@ -382,14 +382,14 @@ def test_disk_parameters_refused():
         {"uuid": "1234-abcd", "format": "exfat", "folder": "x", "name": "x\nUUID=1 / ext4"},
     ):
         with pytest.raises(actions.ActionError):
-            actions.build("declarer_disque", args)
+            actions.build("declare_disk", args)
     for chemin in ("/srv/data", "/etc", "/srv/disques/../data", "/srv/disques/"):
         with pytest.raises(actions.ActionError):
-            actions.build("oublier_disque", {"path": chemin, "name": "x"})
+            actions.build("forget_disk", {"path": chemin, "name": "x"})
     with pytest.raises(actions.ActionError):
-        actions.build("mode_disque", {"path": "/srv/data", "writable": False})  # le disque de données reste en écriture
+        actions.build("disk_mode", {"path": "/srv/data", "writable": False})  # le disque de données reste en écriture
     with pytest.raises(actions.ActionError):
-        actions.build("disque_present", {"uuid": "-o x"})
+        actions.build("disk_present", {"uuid": "-o x"})
 
 
 def test_usb_disk_added_automatically(tmp_path, monkeypatch):
@@ -414,24 +414,24 @@ def test_usb_disk_added_automatically(tmp_path, monkeypatch):
 
     def fake(action, input_text=None, **args):
         requests.append((action, args))
-        if action == "arbre_disques":
+        if action == "disk_tree":
             return 0, json.dumps(tree), ""
-        if action == "lire_fstab":
+        if action == "read_fstab":
             return 0, "UUID=aaaa / ext4 defaults 0 1\n", ""
         return 0, "", ""
 
     monkeypatch.setattr(commands, "run_action", fake)
     alerts = []
     auto_disks.scan(lambda: False, lambda *a: alerts.append(a[1]), lambda: [])
-    additions = [args for nom, args in requests if nom == "declarer_disque"]
+    additions = [args for nom, args in requests if nom == "declare_disk"]
     assert additions == [{"uuid": "5e5e-0002", "format": "exfat", "folder": "Vacances", "name": "Vacances"}]
-    actions.build("declarer_disque", additions[0])  # la demande passe la vérification du service
+    actions.build("declare_disk", additions[0])  # la demande passe la vérification du service
     assert auto_disks.known_disks() == {"Vacances": "/srv/disques/Vacances"}
     assert alerts == ["Disque illisible", "Nouveau disque : Vacances"]
 
     requests.clear()
     assert auto_disks.forget("Vacances")["uuid"] == "5e5e-0002"
-    assert requests == [("oublier_disque", {"path": "/srv/disques/Vacances", "name": "Vacances"})]
+    assert requests == [("forget_disk", {"path": "/srv/disques/Vacances", "name": "Vacances"})]
     assert auto_disks.known_disks() == {} and "5e5e-0002" in auto_disks.read()["forgotten_items"]
 
 
@@ -439,7 +439,7 @@ def test_usb_disk_added_automatically(tmp_path, monkeypatch):
 def test_wifi_firewall(tmp_path):
     import subprocess
 
-    commande, _ = actions.build("pare_feu_wifi", {"interface": "wlp2s0", "ports": [8096, 5001]})
+    commande, _ = actions.build("wifi_firewall", {"interface": "wlp2s0", "ports": [8096, 5001]})
     assert commande[3:] == ["pare-feu", "wlp2s0", "5001", "8096"]
     # Joué avec un faux iptables qui note ce qu'on lui demande.
     tools = tmp_path / "outils"
@@ -461,7 +461,7 @@ def test_wifi_firewall(tmp_path):
         {"interface": "wlp2s0", "ports": "80"},
     ):
         with pytest.raises(actions.ActionError):
-            actions.build("pare_feu_wifi", args)
+            actions.build("wifi_firewall", args)
 
 
 # ---------------------------------------------------------------- sauvegardes
@@ -522,7 +522,7 @@ def test_restic_always_restores_alongside():
 
 def test_start_backup_script_written_by_the_service():
     commande, _ = actions.build(
-        "lancer_sauvegarde", {**BACKUP, "sources": ["fichiers", "outils"], "unit": "jabba-sauvegarde-17"}
+        "start_backup", {**BACKUP, "sources": ["fichiers", "outils"], "unit": "jabba-sauvegarde-17"}
     )
     script = commande[6]
     assert (
@@ -533,9 +533,7 @@ def test_start_backup_script_written_by_the_service():
     assert commande[7:] == ["-p", "Nice=10", "-p", "IOSchedulingClass=idle", "bash"]
     for args in ({"sources": ["fichiers", "/root"]}, {"sources": []}, {"sources": "fichiers"}, {"unit": "sshd"}):
         with pytest.raises(actions.ActionError):
-            actions.build(
-                "lancer_sauvegarde", {**BACKUP, "sources": ["fichiers"], "unit": "jabba-sauvegarde-1", **args}
-            )
+            actions.build("start_backup", {**BACKUP, "sources": ["fichiers"], "unit": "jabba-sauvegarde-1", **args})
 
 
 def test_no_direct_command_outside_the_closed_list():
@@ -560,7 +558,7 @@ def test_old_disk_made_writable_for_nextcloud(tmp_path):
         "UUID=c2 /srv/disques/Linux ext4 ro,nofail,x-systemd.automount 0 0\n"
     )
     for chemin in ("/srv/disques/R2-D2", "/srv/disques/Linux"):
-        commande = actions.build("mode_disque", {"path": chemin, "writable": True})[0]
+        commande = actions.build("disk_mode", {"path": chemin, "writable": True})[0]
         assert _run_on_fake_server(tmp_path, commande).returncode == 0
     lines = fstab.read_text().splitlines()
     assert lines[1].split()[3] == "rw,nofail,x-systemd.automount,uid=1000,gid=33,umask=002"

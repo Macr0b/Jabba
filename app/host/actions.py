@@ -28,10 +28,10 @@ from host.actions_tools import AUTH_KEY, optional_password, optional_tool
 INPUT_ACTIONS = frozenset(
     {
         "nextcloud",
-        "verifier_mot_de_passe_serveur",
-        "changer_mot_de_passe_serveur",
-        "installer_outil_option",
-        "adresse_outil",
+        "check_server_password",
+        "change_server_password",
+        "install_optional_tool",
+        "tool_address",
     }
 )
 
@@ -47,15 +47,15 @@ def check_input(name, text):
 
 def host_input(name, args, text):
     """Le texte donné à la commande sur le serveur. Le mot de passe à vérifier, lui, ne quitte pas le service."""
-    if name == "verifier_mot_de_passe_serveur":
+    if name == "check_server_password":
         return None
-    if name == "installer_outil_option":
+    if name == "install_optional_tool":
         return optional_password(optional_tool(args)[0], text)
-    if name == "adresse_outil":
+    if name == "tool_address":
         if not AUTH_KEY.fullmatch(text or ""):
             raise ActionError("Clé d'inscription Tailscale refusée.")
         return text
-    if name == "changer_mot_de_passe_serveur":
+    if name == "change_server_password":
         if not text or ":" in text or "\n" in text:
             raise ActionError("Mot de passe refusé (ni « : » ni retour à la ligne).")
         return f"{args['user']}:{text}\n"
@@ -65,7 +65,7 @@ def host_input(name, args, text):
 def finish(name, result, text):
     """Pour une vérification de mot de passe, l'empreinte de /etc/shadow reste dans le service :
     l'appli reçoit seulement 0 (bon), 1 (mauvais) ou 2 (compte illisible ou verrouillé)."""
-    if name != "verifier_mot_de_passe_serveur":
+    if name != "check_server_password":
         return result
     from host import system_crypt
 

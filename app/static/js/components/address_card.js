@@ -83,14 +83,14 @@ export function bindAddresses(whenDone, whenNeeded) {
     const save = $("#adresses-enregistrer");
     if (save)
       save.onclick = () =>
-        call(save, "/api/adresses/cle", { key: $("#adresses-cle").value }, t("Création des adresses lancée."));
+        call(save, "/api/addresses/key", { key: $("#adresses-cle").value }, t("Création des adresses lancée."));
     const create = $("#adresses-creer");
-    if (create) create.onclick = () => call(create, "/api/adresses/creer", {}, t("Création des adresses lancée."));
+    if (create) create.onclick = () => call(create, "/api/addresses/create", {}, t("Création des adresses lancée."));
     const forget = $("#adresses-oublier");
-    if (forget) forget.onclick = () => call(forget, "/api/adresses/oublier-cle", {}, t("Clé Tailscale oubliée."));
+    if (forget) forget.onclick = () => call(forget, "/api/addresses/forget-key", {}, t("Clé Tailscale oubliée."));
   };
   const load = () =>
-    api("/api/adresses")
+    api("/api/addresses")
       .then(render)
       .catch((error) => {
         detail.innerHTML = `<p class="note alerte-memoire">${escapeHtml(error.message)}</p>`;

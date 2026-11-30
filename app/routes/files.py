@@ -28,23 +28,23 @@ from services import activity_log, disk_browser, files_source, home_data, nextcl
 router = APIRouter()
 
 
-@router.get("/api/fichiers")
-async def list_folder(chemin: str = "/", visite: int = 1):
+@router.get("/api/files")
+async def list_folder(path: str = "/", visit: int = 1):
     """`visite=0` : simple coup d'œil (sélecteur de dossier), sans compter dans les dossiers récents."""
-    chemin = nextcloud_files.clean_path(chemin)
+    path = nextcloud_files.clean_path(path)
     if files_source.files_source() == "disque":
-        listing = files_source.run_disk_action(lambda: disk_browser.list_folder(chemin, *files_source.disk_params()))
+        listing = files_source.run_disk_action(lambda: disk_browser.list_folder(path, *files_source.disk_params()))
     else:
         nextcloud_files.require_nextcloud()
-        listing = await nextcloud_files.read_folder(chemin)
+        listing = await nextcloud_files.read_folder(path)
         listing["source"] = "nextcloud"
-    if chemin != "/" and visite:
-        home_data.record_visit(chemin)
-    listing["favorite"] = chemin in home_data.read()["favorites"]
+    if path != "/" and visit:
+        home_data.record_visit(path)
+    listing["favorite"] = path in home_data.read()["favorites"]
     return listing
 
 
-@router.get("/api/accueil/dossiers")
+@router.get("/api/home/folders")
 async def home_folders():
     if files_source.files_source() == "disque":
         root = files_source.run_disk_action(lambda: disk_browser.list_folder("/", *files_source.disk_params()))
@@ -80,7 +80,7 @@ async def home_folders():
     return {"essentials": essentials, "favorites": favorites, "suggestions": suggestions[:2]}
 
 
-@router.post("/api/favoris")
+@router.post("/api/favorites")
 async def toggle_favorite(request: Request):
     body = await request.json()
     path = nextcloud_files.clean_path(body.get("path", ""))
@@ -99,7 +99,7 @@ async def toggle_favorite(request: Request):
     return {"ok": True, "favorite": path in listing["favorites"]}
 
 
-@router.post("/api/fichiers/dossier")
+@router.post("/api/files/folder")
 async def create_folder(request: Request):
     body = await request.json()
     path = nextcloud_files.clean_path(body.get("path", ""))
@@ -117,19 +117,19 @@ async def create_folder(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/fichiers/envoyer")
-async def upload_files(request: Request, chemin: str = "/"):
-    chemin = nextcloud_files.clean_path(chemin)
+@router.post("/api/files/send")
+async def upload_files(request: Request, path: str = "/"):
+    path = nextcloud_files.clean_path(path)
     form = await request.form()
     uploaded = []
     if files_source.files_source() == "disque":
         params = files_source.disk_params()
-        for upload in form.getlist("fichiers"):
+        for upload in form.getlist("files"):
             if not isinstance(upload, UploadFile) or not upload.filename:
                 continue
             name = os.path.basename(upload.filename.replace("\\", "/"))
             real_path = files_source.run_disk_action(
-                lambda file_name=name: disk_browser.upload_path(chemin, file_name, *params)
+                lambda file_name=name: disk_browser.upload_path(path, file_name, *params)
             )
             try:
                 output = safe_files.open_new_file(real_path)
@@ -140,10 +140,10 @@ async def upload_files(request: Request, chemin: str = "/"):
                     output.write(chunk)
             disk_browser.finish_upload(real_path)
             uploaded.append(name)
-        log_upload(request, chemin, uploaded)
+        log_upload(request, path, uploaded)
         return {"sent": uploaded}
     nextcloud_files.require_nextcloud()
-    for upload in form.getlist("fichiers"):
+    for upload in form.getlist("files"):
         if not isinstance(upload, UploadFile) or not upload.filename:
             continue
         name = os.path.basename(upload.filename.replace("\\", "/"))
@@ -156,10 +156,10 @@ async def upload_files(request: Request, chemin: str = "/"):
                 yield chunk
 
         async with nextcloud_files.client() as dav_client:
-            response = await dav_client.put(nextcloud_files.dav_url(f"{chemin}/{name}"), content=morceaux())
+            response = await dav_client.put(nextcloud_files.dav_url(f"{path}/{name}"), content=morceaux())
         await nextcloud_files.check_response(response, f"Envoi de {name}")
         uploaded.append(name)
-    log_upload(request, chemin, uploaded)
+    log_upload(request, path, uploaded)
     return {"sent": uploaded}
 
 
@@ -171,23 +171,23 @@ def log_upload(request, path, uploaded):
         )
 
 
-@router.get("/api/fichiers/telecharger")
-async def download_file(chemin: str):
-    chemin = nextcloud_files.clean_path(chemin)
+@router.get("/api/files/download")
+async def download_file(path: str):
+    path = nextcloud_files.clean_path(path)
     if files_source.files_source() == "disque":
-        real_path = files_source.run_disk_action(lambda: disk_browser.read_path(chemin, *files_source.disk_params()))
+        real_path = files_source.run_disk_action(lambda: disk_browser.read_path(path, *files_source.disk_params()))
         return FileResponse(real_path, filename=os.path.basename(real_path))
     nextcloud_files.require_nextcloud()
     if config.DEMO:
         raise HTTPException(404, "Pas de fichiers en démo")
     dav_client = nextcloud_files.client()
-    request_object = dav_client.build_request("GET", nextcloud_files.dav_url(chemin))
+    request_object = dav_client.build_request("GET", nextcloud_files.dav_url(path))
     response = await dav_client.send(request_object, stream=True)
     if response.status_code >= 400:
         await response.aclose()
         await dav_client.aclose()
         raise HTTPException(response.status_code, "Fichier introuvable")
-    name = chemin.rsplit("/", 1)[-1]
+    name = path.rsplit("/", 1)[-1]
 
     async def flux():
         try:
@@ -205,7 +205,7 @@ async def download_file(chemin: str):
     )
 
 
-@router.post("/api/fichiers/deplacer")
+@router.post("/api/files/move")
 async def move_item(request: Request):
     body = await request.json()
     source_path, destination = (
@@ -230,7 +230,7 @@ async def move_item(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/fichiers/supprimer")
+@router.post("/api/files/delete")
 async def delete_item(request: Request):
     body = await request.json()
     path = nextcloud_files.clean_path(body.get("path", ""))
@@ -261,7 +261,7 @@ async def delete_item(request: Request):
     return {"ok": True}
 
 
-@router.get("/api/recherche")
+@router.get("/api/search")
 async def search(q: str = ""):
     """Cherche par nom, partout : dans Nextcloud et directement sur les disques du serveur."""
     q = q.strip()

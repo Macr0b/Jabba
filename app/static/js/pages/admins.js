@@ -17,7 +17,7 @@ const ROLE_NAMES = { super: t("Super admin"), admin: t("Admin") };
 
 pages.utilisateurs = async () => {
   content.innerHTML = t`<div class="entete"><div><h1>Admins de Jabba</h1></div></div>${loadingHtml(4)}`;
-  const data = await api("/api/comptes");
+  const data = await api("/api/accounts");
   const superAdmin = data.me.rank === "super";
   const byLogin = Object.fromEntries(
     data.accounts.filter((item) => item.tailscale).map((item) => [item.tailscale, item]),
@@ -97,7 +97,7 @@ pages.utilisateurs = async () => {
       element.querySelectorAll("[data-session]").forEach((element) =>
         element.addEventListener("click", async () => {
           try {
-            await api(`/api/sessions/${encodeURIComponent(element.dataset.session)}/fermer`, { method: "POST" });
+            await api(`/api/sessions/${encodeURIComponent(element.dataset.session)}/close`, { method: "POST" });
             toast(t("Appareil déconnecté"));
           } catch (error) {
             toast(error.message, true);
@@ -113,7 +113,7 @@ pages.utilisateurs = async () => {
     element.addEventListener("click", async () => {
       const accept = !!element.dataset.accepter;
       try {
-        await api(`/api/comptes-demandes/${encodeURIComponent(element.dataset.accepter || element.dataset.refuser)}`, {
+        await api(`/api/account-requests/${encodeURIComponent(element.dataset.accepter || element.dataset.refuser)}`, {
           method: "POST",
           json: { accepter: accept },
         });
@@ -129,7 +129,7 @@ pages.utilisateurs = async () => {
     space.onclick = async () => {
       const opened = space.getAttribute("aria-checked") !== "true";
       try {
-        await api("/api/comptes-reglages", { method: "POST", json: { admin_space: opened } });
+        await api("/api/account-settings", { method: "POST", json: { admin_space: opened } });
       } catch (error) {
         toast(error.message, true);
       }
@@ -167,7 +167,7 @@ pages.utilisateurs = async () => {
     });
     if (!answers || answers === "secondary") return;
     try {
-      const data = await api("/api/comptes", {
+      const data = await api("/api/accounts", {
         method: "POST",
         json: {
           name: answers.name,
@@ -188,7 +188,7 @@ pages.utilisateurs = async () => {
       const item = data.accounts[+element.dataset.i];
       const action = async (body, ok) => {
         try {
-          await api(`/api/comptes/${encodeURIComponent(item.id)}`, { method: "POST", json: body });
+          await api(`/api/accounts/${encodeURIComponent(item.id)}`, { method: "POST", json: body });
           toast(ok);
         } catch (error) {
           toast(error.message, true);

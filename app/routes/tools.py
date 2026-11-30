@@ -1,17 +1,17 @@
 """API des outils (conteneurs Docker) : liste, icônes, démarrer, arrêter, mettre à jour.
 
 Sommaire :
-  GET  /api/outils                       list_tools
-  GET  /api/icone/{pid}                  tool_icon
-  POST /api/outils/{pid}/redemarrer      restart_tool
-  POST /api/outils/{pid}/demarrer        start_tool
-  POST /api/outils/{pid}/arreter         stop_tool
-  POST /api/outils/{pid}/mettre-a-jour   update_tool
-  GET  /api/outils-conso                 usage_per_tool (mémoire et processeur de chaque outil)
-  GET  /api/outils-versions              tool_versions (mise à jour disponible ?)
-  POST /api/outils-versions/verifier     check_tool_versions
-  GET  /api/outils-favoris               favorite_tools (les outils marqués d'une étoile, dans l'ordre)
-  POST /api/outils-favoris               set_favorite_tool ({id, favorite})
+  GET  /api/tools                       list_tools
+  GET  /api/icon/{pid}                  tool_icon
+  POST /api/tools/{pid}/restart      restart_tool
+  POST /api/tools/{pid}/start        start_tool
+  POST /api/tools/{pid}/stop         stop_tool
+  POST /api/tools/{pid}/upgrade   update_tool
+  GET  /api/tools-usage                 usage_per_tool (mémoire et processeur de chaque outil)
+  GET  /api/tools-versions              tool_versions (mise à jour disponible ?)
+  POST /api/tools-versions/check     check_tool_versions
+  GET  /api/tools-favorites               favorite_tools (les outils marqués d'une étoile, dans l'ordre)
+  POST /api/tools-favorites               set_favorite_tool ({id, favorite})
   interne : _tool_task
 """
 
@@ -28,12 +28,12 @@ from services import background_tasks, home_data, tool_updates, tool_usage, tool
 router = APIRouter()
 
 
-@router.get("/api/outils")
+@router.get("/api/tools")
 def list_tools():
     return tools.list_tools()
 
 
-@router.get("/api/icone/{pid}")
+@router.get("/api/icon/{pid}")
 def tool_icon(pid: str):
     if pid not in tools.PORTS or config.DEMO:
         raise HTTPException(404)
@@ -47,10 +47,10 @@ def tool_icon(pid: str):
 
 
 TOOL_TASKS = {
-    "redemarrer": "Redémarrage de {}",
-    "demarrer": "Activation de {}",
-    "arreter": "Désactivation de {}",
-    "mettre_a_jour": "Mise à jour de {}",
+    "restart": "Redémarrage de {}",
+    "start": "Activation de {}",
+    "stop": "Désactivation de {}",
+    "update": "Mise à jour de {}",
 }
 
 
@@ -60,48 +60,48 @@ def _tool_task(request, pid, gesture):
     tool = tools.find_tool(pid)
     args = {"folder": tool["folder"], "gesture": gesture, "address": tools.ADRESSES.get(pid, "")}
     try:
-        actions.build("outil", args)  # refusé tout de suite si le dossier n'est pas celui d'un outil
+        actions.build("tool", args)  # refusé tout de suite si le dossier n'est pas celui d'un outil
     except actions.ActionError as error:
         raise HTTPException(400, str(error))
-    return background_tasks.start_task(TOOL_TASKS[gesture].format(tool["name"]), "outil", args, request.state.nom, pid)
+    return background_tasks.start_task(TOOL_TASKS[gesture].format(tool["name"]), "tool", args, request.state.nom, pid)
 
 
-@router.post("/api/outils/{pid}/redemarrer")
+@router.post("/api/tools/{pid}/restart")
 def restart_tool(pid: str, request: Request):
-    return _tool_task(request, pid, "redemarrer")
+    return _tool_task(request, pid, "restart")
 
 
-@router.post("/api/outils/{pid}/demarrer")
+@router.post("/api/tools/{pid}/start")
 def start_tool(pid: str, request: Request):
-    return _tool_task(request, pid, "demarrer")
+    return _tool_task(request, pid, "start")
 
 
-@router.post("/api/outils/{pid}/arreter")
+@router.post("/api/tools/{pid}/stop")
 def stop_tool(pid: str, request: Request):
     if pid in tools.SYSTEM_TOOLS:
         raise HTTPException(400, "Cet outil fait partie du système.")
-    return _tool_task(request, pid, "arreter")
+    return _tool_task(request, pid, "stop")
 
 
-@router.post("/api/outils/{pid}/mettre-a-jour")
+@router.post("/api/tools/{pid}/upgrade")
 def update_tool(pid: str, request: Request):
     tool_updates.forget(pid)
-    return _tool_task(request, pid, "mettre_a_jour")
+    return _tool_task(request, pid, "update")
 
 
-@router.get("/api/outils-conso")
+@router.get("/api/tools-usage")
 async def usage_per_tool(request: Request):
     guard.require_admin(request)
     return await asyncio.to_thread(tool_usage.read_usage)
 
 
-@router.get("/api/outils-versions")
+@router.get("/api/tools-versions")
 def tool_versions(request: Request):
     guard.require_admin(request)
     return tool_updates.summary()
 
 
-@router.post("/api/outils-versions/verifier")
+@router.post("/api/tools-versions/check")
 async def check_tool_versions(request: Request):
     guard.require_admin(request)
     if config.DEMO:
@@ -109,12 +109,12 @@ async def check_tool_versions(request: Request):
     return await asyncio.to_thread(tool_updates.check_all)
 
 
-@router.get("/api/outils-favoris")
+@router.get("/api/tools-favorites")
 def favorite_tools():
     return {"tools": home_data.read()["favorite_tools"]}
 
 
-@router.post("/api/outils-favoris")
+@router.post("/api/tools-favorites")
 async def set_favorite_tool(request: Request):
     body = await request.json()
     try:

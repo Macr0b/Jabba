@@ -38,7 +38,7 @@ decorateNavigation();
 
 (async () => {
   try {
-    state.me = await api("/api/moi");
+    state.me = await api("/api/me");
     if (state.me.server) state.serverAccount = state.me.server.toLowerCase();
     if (state.me.admin && !state.me.admin.temporary)
       state.admin = {
@@ -62,7 +62,7 @@ decorateNavigation();
     if (code && state.me.mode === "invite") {
       history.replaceState(null, "", location.pathname + "#/invite");
       try {
-        await api("/api/invite/entrer", { method: "POST", json: { code } });
+        await api("/api/guest/enter", { method: "POST", json: { code } });
       } catch (error) {
         toast(error.message, true);
       }

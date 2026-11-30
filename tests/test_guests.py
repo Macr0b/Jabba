@@ -64,37 +64,37 @@ def test_old_location_taken_over(tmp_path, monkeypatch):
 
 def test_guest_journey(etat):
     c = wifi()
-    assert c.get("/api/moi").json()["server"] == "serveur-test"
-    assert c.post("/api/invite/entrer", json={"code": "0000"}, headers=H).status_code == 403
-    assert c.post("/api/invite/entrer", json={"code": "1234"}, headers=H).status_code == 200
-    r = c.get("/api/invite/fichiers", params={"d": "p", "chemin": "/"})
+    assert c.get("/api/me").json()["server"] == "serveur-test"
+    assert c.post("/api/guest/enter", json={"code": "0000"}, headers=H).status_code == 403
+    assert c.post("/api/guest/enter", json={"code": "1234"}, headers=H).status_code == 200
+    r = c.get("/api/guest/files", params={"d": "p", "path": "/"})
     assert [e["name"] for e in r.json()["items"]] == ["menu.txt"]
-    r = c.post("/api/invite/envoyer", params={"d": "p"}, files={"fichiers": ("../../evil.txt", b"x")}, headers=H)
+    r = c.post("/api/guest/send", params={"d": "p"}, files={"files": ("../../evil.txt", b"x")}, headers=H)
     assert r.json()["sent"] == ["evil.txt"]
 
 
 def test_no_way_out_of_the_folder(etat):
     c = wifi()
-    c.post("/api/invite/entrer", json={"code": "1234"}, headers=H)
+    c.post("/api/guest/enter", json={"code": "1234"}, headers=H)
     for chemin in ("/../..", "/..", "/.cache", "/%2e%2e"):
-        assert c.get("/api/invite/fichiers", params={"d": "p", "chemin": chemin}).status_code in (400, 404)
+        assert c.get("/api/guest/files", params={"d": "p", "path": chemin}).status_code in (400, 404)
 
 
 def test_administration_impossible(etat):
     c = wifi()
-    assert c.get("/api/etat").status_code == 404
-    assert c.post("/api/admin/connexion", json={}, headers=H).status_code == 404
+    assert c.get("/api/status").status_code == 404
+    assert c.post("/api/admin/login", json={}, headers=H).status_code == 404
 
 
 def test_outside_local_network_refused(etat):
-    assert wifi("8.8.8.8").get("/api/invite/etat").status_code == 403
+    assert wifi("8.8.8.8").get("/api/guest/status").status_code == 403
 
 
 def test_too_many_tries(etat):
     c = wifi("192.168.1.99")
     for _ in range(8):
-        c.post("/api/invite/entrer", json={"code": "0000"}, headers=H)
-    assert c.post("/api/invite/entrer", json={"code": "1234"}, headers=H).status_code == 429
+        c.post("/api/guest/enter", json={"code": "0000"}, headers=H)
+    assert c.post("/api/guest/enter", json={"code": "1234"}, headers=H).status_code == 429
 
 
 def test_door_log_cannot_pass_itself_off_as_the_app(tmp_path, monkeypatch):
@@ -152,7 +152,7 @@ def test_state_outside_the_guest_folders():
 
 def _enter():
     c = wifi()
-    c.post("/api/invite/entrer", json={"code": "1234"}, headers=H)
+    c.post("/api/guest/enter", json={"code": "1234"}, headers=H)
     return c
 
 
@@ -160,7 +160,7 @@ def test_drop_never_over_a_file(etat):
     _, share = etat
     c = _enter()
     for _ in range(2):
-        r = c.post("/api/invite/envoyer", params={"d": "p"}, files={"fichiers": ("menu.txt", b"nouveau")}, headers=H)
+        r = c.post("/api/guest/send", params={"d": "p"}, files={"files": ("menu.txt", b"nouveau")}, headers=H)
         assert r.status_code == 200
     assert (share / "menu.txt").read_text() == "menu"  # l'original n'a pas bougé
     assert (share / "menu (2).txt").read_text() == "nouveau" and (share / "menu (3).txt").exists()
@@ -171,21 +171,21 @@ def test_drop_never_follows_a_link(etat, tmp_path):
     _, share = etat
     outside = tmp_path / "dehors.txt"
     (share / "photo.jpg").symlink_to(outside)
-    r = _enter().post("/api/invite/envoyer", params={"d": "p"}, files={"fichiers": ("photo.jpg", b"x")}, headers=H)
+    r = _enter().post("/api/guest/send", params={"d": "p"}, files={"files": ("photo.jpg", b"x")}, headers=H)
     assert r.json()["sent"] == ["photo (2).jpg"] and not outside.exists()
 
 
 def test_drop_too_big_refused(etat, monkeypatch):
     _, share = etat
     monkeypatch.setattr(guests, "MAX_FILE_BYTES", 10)
-    r = _enter().post("/api/invite/envoyer", params={"d": "p"}, files={"fichiers": ("gros.bin", b"x" * 50)}, headers=H)
+    r = _enter().post("/api/guest/send", params={"d": "p"}, files={"files": ("gros.bin", b"x" * 50)}, headers=H)
     assert r.status_code == 413 and not (share / "gros.bin").exists()
 
 
 def test_drop_always_keeps_free_space(etat, monkeypatch):
     _, share = etat
     monkeypatch.setattr(guests, "KEEP_FREE_BYTES", 10**18)  # plus de place que n'en a aucun disque
-    r = _enter().post("/api/invite/envoyer", params={"d": "p"}, files={"fichiers": ("a.txt", b"x")}, headers=H)
+    r = _enter().post("/api/guest/send", params={"d": "p"}, files={"files": ("a.txt", b"x")}, headers=H)
     assert r.status_code == 507 and not (share / "a.txt").exists()
 
 

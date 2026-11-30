@@ -30,8 +30,8 @@ export function toolMenuHtml(item) {
   if (item.link && item.state && !item.system && item.id !== "nextcloud")
     entries.push({ action: "installer-appli", text: t("Installer sur cet appareil") });
   if (item.editable && item.state && item.state !== "arrêté" && !item.system)
-    entries.push({ action: "redemarrer", text: t("Redémarrer") });
-  if (item.editable && item.state) entries.push({ action: "mettre-a-jour", text: t("Mettre à jour") });
+    entries.push({ action: "restart", text: t("Redémarrer") });
+  if (item.editable && item.state) entries.push({ action: "upgrade", text: t("Mettre à jour") });
   entries.push({ action: "aide", text: t("Aide") }, { action: "infos", text: t("Informations") });
   if (item.installable !== false && canUninstall(item.id) && item.installed !== false)
     entries.push({ action: "desinstaller", text: t("Désinstaller"), danger: true });
@@ -42,8 +42,8 @@ export function toolMenuHtml(item) {
 /** Redémarrer ou mettre à jour un outil, après confirmation ; l'écran se recharge ensuite. */
 export async function runToolAction(item, action, reload) {
   const texts = {
-    redemarrer: [t`Redémarrer ${item.name} ?`, t("Il sera indisponible quelques secondes."), t("Redémarrer")],
-    "mettre-a-jour": [
+    restart: [t`Redémarrer ${item.name} ?`, t("Il sera indisponible quelques secondes."), t("Redémarrer")],
+    upgrade: [
       t`Mettre à jour ${item.name} ?`,
       t("Il sera indisponible pendant la mise à jour (1 à 5 minutes). Ses réglages et ses fichiers sont gardés."),
       t("Mettre à jour"),
@@ -51,7 +51,7 @@ export async function runToolAction(item, action, reload) {
   }[action];
   if (!(await confirmAction({ title: texts[0], text: texts[1], confirmLabel: texts[2] }))) return;
   try {
-    await followTask(await api(`/api/outils/${encodeURIComponent(item.id)}/${action}`, { method: "POST" }));
+    await followTask(await api(`/api/tools/${encodeURIComponent(item.id)}/${action}`, { method: "POST" }));
   } catch (error) {
     toast(error.message, true);
   }
@@ -90,7 +90,7 @@ async function removeLeftover(item, reload) {
   });
   if (!ok) return;
   try {
-    await followTask(await api(`/api/etabli/${encodeURIComponent(item.id)}/retirer-ancien`, { method: "POST" }));
+    await followTask(await api(`/api/workbench/${encodeURIComponent(item.id)}/remove-leftover`, { method: "POST" }));
     toast(t`${item.name} est désinstallé`);
     reload();
   } catch (error) {
@@ -105,7 +105,7 @@ export function bindToolMenus(scope, items, versions, reload) {
     if (!item) return;
     if (action === "desinstaller") return uninstall(item, reload);
     if (action === "retirer-ancien") return removeLeftover(item, reload);
-    if (action === "redemarrer" || action === "mettre-a-jour") return runToolAction(item, action, reload);
+    if (action === "restart" || action === "upgrade") return runToolAction(item, action, reload);
     const panel = scope.querySelector(`[data-panneau="${CSS.escape(id)}"]`);
     if (!panel) return;
     if (!panel.hidden && panel.dataset.contenu === action) {
@@ -134,7 +134,7 @@ export function bindToolMenus(scope, items, versions, reload) {
     }
     let usage = null;
     if (action === "infos") {
-      usage = await api("/api/outils-conso")
+      usage = await api("/api/tools-usage")
         .then((all) => all[id])
         .catch(() => null);
     }

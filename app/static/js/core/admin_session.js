@@ -56,7 +56,7 @@ export async function confirmPassword() {
   });
   if (!answers || answers === "secondary") return false;
   try {
-    await api("/api/admin/confirmer", { method: "POST", json: { password: answers.password } }, true);
+    await api("/api/admin/confirm", { method: "POST", json: { password: answers.password } }, true);
     return true;
   } catch (error) {
     toast(error.message, true);
@@ -66,7 +66,7 @@ export async function confirmPassword() {
 
 export async function logOut() {
   try {
-    await api("/api/admin/deconnexion", { method: "POST" }, true);
+    await api("/api/admin/logout", { method: "POST" }, true);
   } catch (_) {
     /* déjà déconnecté */
   }
@@ -95,7 +95,7 @@ export async function adminLogin() {
     identifier = answers.username.trim().toLowerCase();
     try {
       const data = await api(
-        "/api/admin/connexion",
+        "/api/admin/login",
         { method: "POST", json: { username: identifier, password: answers.password } },
         true,
       );
@@ -154,7 +154,7 @@ export async function chooseMyPassword(force = false) {
   }
   try {
     const data = await api(
-      "/api/comptes-moi/mot-de-passe",
+      "/api/my-account/password",
       { method: "POST", json: { old: answers.old || "", new: answers.new } },
       true,
     );
@@ -176,7 +176,7 @@ async function forgottenPassword(identifier) {
   });
   if (!answers || answers === "secondary") return;
   try {
-    const data = await api("/api/comptes-oubli", { method: "POST", json: { username: answers.username } }, true);
+    const data = await api("/api/account-forgotten", { method: "POST", json: { username: answers.username } }, true);
     if (data.server) return recoverPassword();
     await confirmAction({
       title: t("Demande envoyée"),
@@ -194,7 +194,7 @@ async function forgottenPassword(identifier) {
 export async function showPasswordReset() {
   let result;
   try {
-    result = await api("/api/comptes-remise", { method: "POST" });
+    result = await api("/api/account-reset", { method: "POST" });
   } catch (_) {
     return;
   }
@@ -264,7 +264,7 @@ async function recoverPassword() {
   if (answers.new !== answers.confirmation) return toast(t("Les deux mots de passe ne sont pas identiques."), true);
   try {
     const result = await api(
-      "/api/admin/secours",
+      "/api/admin/recovery",
       { method: "POST", json: { code: answers.code, new: answers.new } },
       true,
     );

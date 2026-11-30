@@ -50,7 +50,7 @@ def ts(tmp_path, monkeypatch):
 
     def action(nom, input_text=None, **args):
         actions_run.append((nom, input_text, args))
-        if nom == "adresse_outil":  # le conteneur s'inscrit : la machine apparaît dans Tailscale
+        if nom == "tool_address":  # le conteneur s'inscrit : la machine apparaît dans Tailscale
             fake.machines.append(
                 {
                     "id": f"n-{args['outil']}",
@@ -108,13 +108,13 @@ def test_addresses_created_then_key_forgotten(ts):
     keys = [a for a in ts.calls if a[1] == "/tailnet/-/keys"]
     assert len(keys) == 3 and all(a[2]["capabilities"]["devices"]["create"]["reusable"] is False for a in keys)
     assert all(a[2]["expirySeconds"] == 3600 for a in keys)
-    start = [a for a in ts.actions if a[0] == "adresse_outil"]
+    start = [a for a in ts.actions if a[0] == "tool_address"]
     assert [a[1] for a in start] == [AUTH, AUTH, AUTH] and all(TOKEN not in str(a) for a in ts.actions)
     # La machine ne doit pas expirer au bout de 6 mois.
     assert ("POST", "/device/n-paperless/key", {"keyExpiryDisabled": True}, f"Bearer {TOKEN}") in ts.calls
     # Paperless apprend sa nouvelle adresse ; Homebox n'en a pas besoin.
-    settings = [a for a in ts.actions if a[0] == "adresse_dans_outil"]
-    assert settings == [("adresse_dans_outil", None, {"outil": "paperless", "address": "paperless.tail1234.ts.net"})]
+    settings = [a for a in ts.actions if a[0] == "address_in_tool"]
+    assert settings == [("address_in_tool", None, {"outil": "paperless", "address": "paperless.tail1234.ts.net"})]
     assert tool_addresses.status(set())["key_ready"]  # gardée : les prochains outils auront leur adresse seuls
     assert tool_addresses.create_missing({"paperless"}, "rob") == []  # déjà là : rien à refaire
 
@@ -154,18 +154,18 @@ def test_without_key_nothing_runs(ts):
 def test_address_action_refuses_the_rest():
     for args in ({"outil": "jabba-app"}, {"outil": "../x"}, {"outil": "changedetection"}, {}):
         with pytest.raises(actions.ActionError):
-            actions.build("adresse_outil", args)
-    commande, _ = actions.build("adresse_outil", {"outil": "paperless"})
+            actions.build("tool_address", args)
+    commande, _ = actions.build("tool_address", {"outil": "paperless"})
     assert commande[-2:] == ["paperless", "8000"]  # le port vient du catalogue, pas de la demande
     with pytest.raises(actions.ActionError):
-        actions.host_input("adresse_outil", {"outil": "paperless"}, TOKEN)  # jamais la clé d'accès
-    assert actions.host_input("adresse_outil", {"outil": "paperless"}, AUTH) == AUTH
+        actions.host_input("tool_address", {"outil": "paperless"}, TOKEN)  # jamais la clé d'accès
+    assert actions.host_input("tool_address", {"outil": "paperless"}, AUTH) == AUTH
     for adresse in ("paperless.exemple.fr", "a b.ts.net", "x;rm.ts.net", "", None):
         with pytest.raises(actions.ActionError):
-            actions.build("adresse_dans_outil", {"outil": "paperless", "address": adresse})
+            actions.build("address_in_tool", {"outil": "paperless", "address": adresse})
     with pytest.raises(actions.ActionError):
-        actions.build("adresse_dans_outil", {"outil": "homebox", "address": "homebox.tail1234.ts.net"})
-    commande, _ = actions.build("adresse_dans_outil", {"outil": "paperless", "address": "paperless.tail1234.ts.net"})
+        actions.build("address_in_tool", {"outil": "homebox", "address": "homebox.tail1234.ts.net"})
+    commande, _ = actions.build("address_in_tool", {"outil": "paperless", "address": "paperless.tail1234.ts.net"})
     assert commande[-3:] == ["paperless", "PAPERLESS_URL", "paperless.tail1234.ts.net"]
 
 
@@ -217,7 +217,7 @@ def test_install_then_address_in_the_same_task(ts, monkeypatch):
 
     def action(nom, input_text=None, **args):
         started_ones.append(nom)
-        if nom == "adresse_outil":
+        if nom == "tool_address":
             ts.machines.append(
                 {
                     "id": "n-h",
@@ -231,7 +231,7 @@ def test_install_then_address_in_the_same_task(ts, monkeypatch):
     monkeypatch.setattr(background_tasks.commands, "run_action", action)
     monkeypatch.setattr(tool_addresses.commands, "run_action", action)
     task = optional_tools.install("homebox", "rob")
-    assert started_ones == ["installer_outil_option", "adresse_outil"]
+    assert started_ones == ["install_optional_tool", "tool_address"]
     assert task["state"] == "terminé" and "Adresse : https://homebox.tail1234.ts.net" in task["log"]
 
 
@@ -256,7 +256,7 @@ def test_script_keeps_the_container_of_another_stack(tmp_path):
         '#!/bin/sh\n[ "$1" = inspect ] && { echo adresses; exit 0; }\necho "$@" >> "$(dirname "$0")/appels"\n'
     )
     fake.chmod(0o755)
-    commande, _ = actions.build("adresse_outil", {"outil": "dockge"})
+    commande, _ = actions.build("tool_address", {"outil": "dockge"})
     output = subprocess.run(
         commande,
         input=AUTH,

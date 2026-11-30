@@ -61,7 +61,7 @@ def temperature():
 
 def disk_space(paths):
     try:
-        code, output, _ = commands.run_action("espace_disques", paths=paths)
+        code, output, _ = commands.run_action("disk_space", paths=paths)
     except actions.ActionError:
         return {}
     result = {}
@@ -79,7 +79,5 @@ def uptime():
 
 def server_name():
     return (
-        "Serveur-démo"
-        if config.DEMO
-        else (commands.run_action("nom_du_serveur")[1].strip().capitalize() or "Le serveur")
+        "Serveur-démo" if config.DEMO else (commands.run_action("server_name")[1].strip().capitalize() or "Le serveur")
     )

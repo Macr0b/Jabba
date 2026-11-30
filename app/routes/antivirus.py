@@ -2,10 +2,10 @@
 
 Sommaire :
   GET  /api/antivirus            antivirus_summary
-  POST /api/antivirus/installer  install_antivirus (super admin : télécharge l'image officielle ClamAV)
-  POST /api/antivirus/retirer    remove_antivirus (super admin)
-  POST /api/antivirus/disques    monthly_disk_scan (cocher un disque pour l'analyse du mois)
-  POST /api/antivirus/analyser   scan_disk_now (analyse complète d'un disque, tout de suite)
+  POST /api/antivirus/install  install_antivirus (super admin : télécharge l'image officielle ClamAV)
+  POST /api/antivirus/remove    remove_antivirus (super admin)
+  POST /api/antivirus/disks    monthly_disk_scan (cocher un disque pour l'analyse du mois)
+  POST /api/antivirus/scan   scan_disk_now (analyse complète d'un disque, tout de suite)
   interne : _disk_path
 """
 
@@ -27,7 +27,7 @@ async def antivirus_summary(request: Request):
     return summary
 
 
-@router.post("/api/antivirus/installer")
+@router.post("/api/antivirus/install")
 def install_antivirus(request: Request):
     guard.require_admin(request, "super", strong=True)
     if not antivirus.install():
@@ -36,7 +36,7 @@ def install_antivirus(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/antivirus/retirer")
+@router.post("/api/antivirus/remove")
 async def remove_antivirus(request: Request):
     guard.require_admin(request, "super", strong=True)
     if not await asyncio.to_thread(antivirus.remove):
@@ -52,7 +52,7 @@ def _disk_path(body):
     return path
 
 
-@router.post("/api/antivirus/disques")
+@router.post("/api/antivirus/disks")
 async def monthly_disk_scan(request: Request):
     guard.require_admin(request)
     body = await request.json()
@@ -65,7 +65,7 @@ async def monthly_disk_scan(request: Request):
     return {"ok": True}
 
 
-@router.post("/api/antivirus/analyser")
+@router.post("/api/antivirus/scan")
 async def scan_disk_now(request: Request):
     guard.require_admin(request)
     path = _disk_path(await request.json())

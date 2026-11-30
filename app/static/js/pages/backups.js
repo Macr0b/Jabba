@@ -51,7 +51,7 @@ pages.sauvegardes = async () => {
     backupFollower = null;
   }
   content.innerHTML = t`<div class="entete"><div><h1>Sauvegardes</h1></div></div>${loadingHtml()}`;
-  const data = await api("/api/sauvegardes");
+  const data = await api("/api/backups");
   const superAdmin = state.admin && state.admin.rank === "super";
   const diskPickerHtml = (selected) =>
     `<select id="sauv-disque">${data.disks.map((item) => `<option value="${escapeHtml(item.name)}"${item.name === selected ? " selected" : ""}>${escapeHtml(item.name)}</option>`).join("")}</select>`;
@@ -77,7 +77,7 @@ pages.sauvegardes = async () => {
         button.disabled = true;
         button.textContent = t("Mise en route…");
         try {
-          const data = await api("/api/sauvegardes/activer", {
+          const data = await api("/api/backups/enable", {
             method: "POST",
             json: { disk: $("#sauv-disque").value },
           });
@@ -137,7 +137,7 @@ pages.sauvegardes = async () => {
     </section>`;
   $("#sauv-lancer").onclick = async () => {
     try {
-      await api("/api/sauvegardes/lancer", { method: "POST" });
+      await api("/api/backups/launch", { method: "POST" });
       toast(t("Sauvegarde lancée"));
     } catch (error) {
       toast(error.message, true);
@@ -152,7 +152,7 @@ pages.sauvegardes = async () => {
   if (!superAdmin) return;
   const save = async (json, whatElse) => {
     try {
-      await api("/api/sauvegardes/reglages", { method: "POST", json });
+      await api("/api/backups/settings", { method: "POST", json });
       toast(whatElse);
     } catch (error) {
       toast(error.message, true);
@@ -186,7 +186,7 @@ pages.sauvegardes = async () => {
       return;
     }
     try {
-      await api("/api/sauvegardes/activer", { method: "POST", json: { disk: name } });
+      await api("/api/backups/enable", { method: "POST", json: { disk: name } });
       toast(t`Sauvegardes vers ${name}`);
     } catch (error) {
       toast(error.message, true);
@@ -195,7 +195,7 @@ pages.sauvegardes = async () => {
   };
   $("#sauv-phrase").onclick = async () => {
     try {
-      const data = await api("/api/sauvegardes/phrase", { method: "POST" });
+      const data = await api("/api/backups/passphrase", { method: "POST" });
       await showPassphrase(data.phrase, false);
     } catch (error) {
       toast(error.message, true);
@@ -206,7 +206,7 @@ pages.sauvegardes = async () => {
 async function snapshotList() {
   const element = $("#sauv-copies");
   element.innerHTML = t`<h2>Retrouver un fichier</h2>${loadingHtml(2)}`;
-  const { copies: snapshots } = await api("/api/sauvegardes/historique");
+  const { copies: snapshots } = await api("/api/backups/history");
   element.innerHTML = t`<div class="entete-carte"><h2>Retrouver un fichier</h2></div>
     <p class="note" style="margin:8px 0 12px">${snapshots.length ? t("Choisis la date de la copie.") : t("Aucune sauvegarde pour l'instant.")}</p>
     <div class="sauv-liste">${snapshots.map((item) => `<button class="sauv-ligne" data-copie="${escapeHtml(item.id)}"><span><strong>${escapeHtml(formatWhen(item.date))}</strong> <span class="note">${escapeHtml(new Date(item.date).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }))}</span></span><span>›</span></button>`).join("")}</div>`;
@@ -236,9 +236,8 @@ async function browseSnapshot(item, path) {
   if (!path) entries = item.paths.map((result) => ({ name: ROOT_NAMES[result] || result, path: result, folder: true }));
   else {
     element.querySelector(".sauv-liste").innerHTML = '<div class="squelette"></div>';
-    entries = (
-      await api(`/api/sauvegardes/parcourir?id=${encodeURIComponent(item.id)}&chemin=${encodeURIComponent(path)}`)
-    ).items;
+    entries = (await api(`/api/backups/browse?id=${encodeURIComponent(item.id)}&path=${encodeURIComponent(path)}`))
+      .items;
   }
   const parts = [];
   if (root) {
@@ -282,7 +281,7 @@ async function browseSnapshot(item, path) {
       element.disabled = true;
       element.textContent = t("Récupération…");
       try {
-        await api("/api/sauvegardes/restaurer", { method: "POST", json: { id: item.id, path: value } });
+        await api("/api/backups/restore", { method: "POST", json: { id: item.id, path: value } });
         toast(t`« ${name} » est dans Mes dossiers › Restaurations`);
         element.textContent = t("Récupéré");
       } catch (error) {

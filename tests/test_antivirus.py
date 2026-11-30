@@ -9,18 +9,16 @@ from services import antivirus
 
 
 def test_antivirus_actions():
-    commande, _ = actions.build(
-        "analyser_fichiers", {"paths": ["/srv/data/invites/a.pdf", "/srv/data/invites/b c.zip"]}
-    )
+    commande, _ = actions.build("scan_files", {"paths": ["/srv/data/invites/a.pdf", "/srv/data/invites/b c.zip"]})
     assert commande[:8] == ["docker", "exec", "antivirus", "clamdscan", "--no-summary", "--infected", "--fdpass", "--"]
     assert commande[8:] == ["/srv/data/invites/a.pdf", "/srv/data/invites/b c.zip"]
-    commande = actions.build("installer_antivirus")[0]
+    commande = actions.build("install_antivirus")[0]
     assert commande[3] == "/opt/stacks/antivirus" and 'printf "%s" "$1" > compose.yaml' in commande[2]
     compose = commande[4]
     assert "image: clamav/clamav:stable" in compose and "/srv:/srv:ro" in compose and "ports" not in compose
     for chemins in ([], ["/etc/passwd"], ["/mnt/x"], ["/srv/../etc"], ["/srv/x"] * 201, "/srv/x"):
         with pytest.raises(actions.ActionError):
-            actions.build("analyser_fichiers", {"paths": chemins})
+            actions.build("scan_files", {"paths": chemins})
 
 
 def test_report():
@@ -46,7 +44,7 @@ def drop(tmp_path, monkeypatch):
     answer = {"code": 0, "output": ""}
 
     def action(nom, **args):
-        assert nom == "analyser_fichiers"
+        assert nom == "scan_files"
         scans.append(sorted(args["paths"]))
         return answer["code"], answer["output"], ""
 

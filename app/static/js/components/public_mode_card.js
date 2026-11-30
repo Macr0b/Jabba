@@ -14,7 +14,7 @@ let publicCache = { value: false, time: 0 };
 export async function publicModeOpen() {
   if (Date.now() - publicCache.time < 60000) return publicCache.value;
   try {
-    publicCache = { value: (await api("/api/public/etat")).active, time: Date.now() };
+    publicCache = { value: (await api("/api/public/status")).active, time: Date.now() };
   } catch (_) {
     publicCache = { value: false, time: Date.now() };
   }
@@ -65,7 +65,7 @@ async function saveSettings(settings) {
   });
   if (!answers || answers === "secondary") return;
   try {
-    await api("/api/public/reglages", {
+    await api("/api/public/settings", {
       method: "POST",
       json: {
         ...answers,
@@ -130,7 +130,7 @@ export async function publicModeCard() {
   $("#public-bascule").onclick = async () => {
     try {
       publicCache.time = 0;
-      await api("/api/public/ouvrir", { method: "POST", json: { active: !settings.active } });
+      await api("/api/public/open", { method: "POST", json: { active: !settings.active } });
       toast(settings.active ? t("Serveur revenu en privé") : t("Mode public activé"));
     } catch (error) {
       toast(error.message, true);
@@ -154,7 +154,7 @@ export async function requestFiles(entry) {
   });
   if (!answers || answers === "secondary") return;
   try {
-    const result = await api("/api/demandes-fichiers", {
+    const result = await api("/api/file-requests", {
       method: "POST",
       json: { path: entry.path, days: +answers.days || 7, password: answers.password, title: entry.name },
     });

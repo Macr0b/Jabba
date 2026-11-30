@@ -357,12 +357,12 @@ def test_shared_folders_load(page):
     """La liste « Dossiers partagés » restait sur « Chargement… » (jamais demandée) : corrigé en 0.14."""
     import json
 
-    page.route("**/api/nuage", lambda route: route.fulfill(json=CLOUD_READY))
+    page.route("**/api/cloud", lambda route: route.fulfill(json=CLOUD_READY))
     share = {
         "shares": [{"id": "p1", "name": "Plans", "path": "/Plans", "group": "membres", "mode": "lecture"}],
         "modes": {"lecture": "Lecture"},
     }
-    page.route("**/api/partages", lambda route: route.fulfill(body=json.dumps(share), content_type="application/json"))
+    page.route("**/api/shares", lambda route: route.fulfill(body=json.dumps(share), content_type="application/json"))
     go_to(page, "nuage")
     page.locator('[data-onglet-btn="partage"]').click()
     expect(page.locator("#partages-liste")).not_to_contain_text("Chargement…")
