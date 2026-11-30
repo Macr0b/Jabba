@@ -38,27 +38,27 @@ const SECTIONS = [
 let currentSection = "moi";
 
 pages.reglages = async (params = new URLSearchParams()) => {
-  content.innerHTML = t`<div class="entete"><div><h1>Réglages</h1></div></div>${loadingHtml()}`;
+  content.innerHTML = t`<div class="header"><div><h1>Réglages</h1></div></div>${loadingHtml()}`;
   const entry = await api("/api/admin/status");
   const asked = params.get("r");
   if (SECTIONS.some(([key]) => key === asked)) currentSection = asked;
-  content.innerHTML = t`<div class="entete"><div><h1>Réglages</h1><p class="sous-titre">Ce qui se règle, rangé par rubrique. L'état du serveur est dans Système.</p></div></div>
-    <nav class="sous-onglets" role="tablist">${SECTIONS.map(
+  content.innerHTML = t`<div class="header"><div><h1>Réglages</h1><p class="subtitle">Ce qui se règle, rangé par rubrique. L'état du serveur est dans Système.</p></div></div>
+    <nav class="subtabs" role="tablist">${SECTIONS.map(
       ([key, name]) =>
-        `<button type="button" role="tab" data-onglet-btn="${key}" aria-selected="${key === currentSection}">${name}</button>`,
+        `<button type="button" role="tab" data-tab-btn="${key}" aria-selected="${key === currentSection}">${name}</button>`,
     ).join("")}</nav>
     ${sectionsHtml(entry)}`;
   const showSection = (key) => {
     currentSection = key;
-    content.querySelectorAll("[data-onglet]").forEach((element) => (element.hidden = element.dataset.onglet !== key));
+    content.querySelectorAll("[data-tab]").forEach((element) => (element.hidden = element.dataset.tab !== key));
     content
-      .querySelectorAll("[data-onglet-btn]")
-      .forEach((element) => element.setAttribute("aria-selected", String(element.dataset.ongletBtn === key)));
+      .querySelectorAll("[data-tab-btn]")
+      .forEach((element) => element.setAttribute("aria-selected", String(element.dataset.tabBtn === key)));
     history.replaceState(null, "", `#/reglages?r=${key}`);
   };
   content
-    .querySelectorAll("[data-onglet-btn]")
-    .forEach((element) => element.addEventListener("click", () => showSection(element.dataset.ongletBtn)));
+    .querySelectorAll("[data-tab-btn]")
+    .forEach((element) => element.addEventListener("click", () => showSection(element.dataset.tabBtn)));
   showSection(currentSection);
   const reload = () => pages.reglages().catch(showError);
   bindSecurityCard(entry, reload);
@@ -71,33 +71,33 @@ pages.reglages = async (params = new URLSearchParams()) => {
 
 function sectionsHtml(entry) {
   const superAdmin = state.admin && state.admin.rank === "super";
-  const card = (id, title) => `<section class="carte pad" id="${id}"><h2>${title}</h2>${loadingHtml()}</section>`;
+  const card = (id, title) => `<section class="card pad" id="${id}"><h2>${title}</h2>${loadingHtml()}</section>`;
   return t`
-    <div class="grille g2" data-onglet="moi">
-      <section class="carte pad" id="apparence"><h2>Apparence</h2></section>
+    <div class="grid g2" data-tab="moi">
+      <section class="card pad" id="appearance"><h2>Apparence</h2></section>
       ${card("double", t("Double vérification"))}
     </div>
-    <div class="grille g2" data-onglet="securite">
+    <div class="grid g2" data-tab="securite">
       ${securityCardHtml(entry)}
       ${superAdmin ? card("mes-codes", t("Mes codes")) : ""}
     </div>
-    <div class="grille g2" data-onglet="alertes">
+    <div class="grid g2" data-tab="alertes">
       ${card("alertes", t("Alertes"))}
       ${superAdmin ? card("surveillance", t("Si le serveur ne répond plus")) : ""}
     </div>
-    <div data-onglet="serveur">
-      <div class="grille g2">
+    <div data-tab="serveur">
+      <div class="grid g2">
         ${card("redem", t("Redémarrage après une mise à jour"))}
         ${card("public", t("Serveur ouvert au public"))}
         ${superAdmin ? card("demenagement", t("Déménager vers un nouvel ordinateur")) : ""}
       </div>
-      <h2 class="titre-section" style="margin-top:24px">Outils du serveur</h2>
-      <div class="grille g2" id="outils-serveur"></div>
-      <p class="note" id="versions-outils"></p>
+      <h2 class="section-title" style="margin-top:24px">Outils du serveur</h2>
+      <div class="grid g2" id="server-tools"></div>
+      <p class="note" id="tool-versions"></p>
     </div>
-    <div data-onglet="internet">
+    <div data-tab="internet">
       ${domainCardHtml()}
-      <div class="grille g2">${addressCardHtml()}</div>
+      <div class="grid g2">${addressCardHtml()}</div>
     </div>`;
 }
 
@@ -128,7 +128,7 @@ async function loadServerTools(reload) {
     api("/api/tools"),
     api("/api/tools-versions").catch(() => ({ tools: {}, read: 0 })),
   ]);
-  const grid = $("#outils-serveur");
+  const grid = $("#server-tools");
   if (!grid) return;
   const system = tools.filter((item) => item.system);
   const updateAvailable = (pid) => Boolean(versions.tools[pid] && !versions.tools[pid].up_to_date);
@@ -136,9 +136,9 @@ async function loadServerTools(reload) {
   const lastCheck = versions.read
     ? t` (dernier passage : ${escapeHtml(formatWhen(new Date(versions.read * 1000).toISOString()))})`
     : "";
-  $("#versions-outils").innerHTML =
-    t`Jabba regarde chaque jour si une version plus récente de chaque outil existe${lastCheck} et t'alerte. <button class="lien" type="button" id="verifier-versions">Vérifier maintenant</button>`;
-  $("#verifier-versions").onclick = async (event) => {
+  $("#tool-versions").innerHTML =
+    t`Jabba regarde chaque jour si une version plus récente de chaque outil existe${lastCheck} et t'alerte. <button class="link" type="button" id="check-versions">Vérifier maintenant</button>`;
+  $("#check-versions").onclick = async (event) => {
     event.target.disabled = true;
     try {
       await api("/api/tools-versions/check", { method: "POST" });
@@ -159,8 +159,8 @@ async function loadServerTools(reload) {
   );
   api("/api/tools-usage")
     .then((usage) => {
-      grid.querySelectorAll("[data-conso]").forEach((element) => {
-        const measured = usage[element.dataset.conso];
+      grid.querySelectorAll("[data-usage]").forEach((element) => {
+        const measured = usage[element.dataset.usage];
         if (measured)
           element.textContent = t`Mémoire ${formatBytes(measured.memory)} · processeur ${String(measured.cpu).replace(".", ",")} %`;
       });

@@ -41,7 +41,7 @@ export async function startVideo(entry) {
   } catch (error) {
     serverError = error.message || ""; // moteur indisponible ou fichier illisible : on essaie la lecture directe
   }
-  if (!$("#lecteur")) return;
+  if (!$("#player")) return;
   // Même lecteur pour toutes les vidéos : lu tel quel quand le navigateur sait le faire, converti sinon.
   return openPlayer(
     entry,
@@ -53,7 +53,7 @@ export async function startVideo(entry) {
 // Icônes du lecteur (traits blancs, comme les lecteurs vidéo habituels).
 
 async function openPlayer(entry, info, directPlay) {
-  const area = $("#lecteur");
+  const area = $("#player");
   if (!area) return;
   const defaultAudio = (info.audios.find((track) => track.default) || info.audios[0] || {}).index;
   const playback = {
@@ -68,34 +68,34 @@ async function openPlayer(entry, info, directPlay) {
   const texts = info.subtitles.filter((value) => value.text);
   area.innerHTML = t`
     <video playsinline webkit-playsinline disablepictureinpicture></video>
-    <div class="saut-indic gauche" id="saut-gauche" hidden></div><div class="saut-indic droite" id="saut-droite" hidden></div>
-    <div class="etat-lecteur" id="etat-lecteur">${directPlay ? t("Chargement…") : t("Le serveur prépare la vidéo…")}</div>
-    <div class="commandes">
-      <input type="range" class="barre" id="lect-barre" min="0" max="${Math.floor(info.duration)}" value="0" step="1" aria-label="Position">
-      <div class="ligne-commandes">
-        <div class="groupe">
-          <button class="icone-lect" type="button" id="lect-jouer" aria-label="Lecture">${PLAYER_ICONS.jouer}</button>
-          <span class="volume-groupe"><button class="icone-lect" type="button" id="lect-son" aria-label="Couper le son">${PLAYER_ICONS.sound}</button>
-          <input type="range" id="lect-volume" class="volume" min="0" max="1" step="0.05" value="1" aria-label="Volume"></span>
-          <span class="temps"><span id="lect-temps">0:00</span> / <span id="lect-duree">${readableTime(info.duration)}</span></span>
+    <div class="skip-hint left" id="skip-left" hidden></div><div class="skip-hint right" id="skip-right" hidden></div>
+    <div class="player-state" id="player-state">${directPlay ? t("Chargement…") : t("Le serveur prépare la vidéo…")}</div>
+    <div class="commands">
+      <input type="range" class="bar" id="player-bar" min="0" max="${Math.floor(info.duration)}" value="0" step="1" aria-label="Position">
+      <div class="command-row">
+        <div class="group">
+          <button class="player-icon" type="button" id="player-play" aria-label="Lecture">${PLAYER_ICONS.jouer}</button>
+          <span class="volume-group"><button class="player-icon" type="button" id="player-sound" aria-label="Couper le son">${PLAYER_ICONS.sound}</button>
+          <input type="range" id="player-volume" class="volume" min="0" max="1" step="0.05" value="1" aria-label="Volume"></span>
+          <span class="time"><span id="player-time">0:00</span> / <span id="player-duration">${readableTime(info.duration)}</span></span>
         </div>
-        <div class="groupe">
-          ${info.audios.length > 1 || texts.length ? t`<button class="icone-lect" type="button" id="lect-reglages" aria-label="Son et sous-titres" aria-expanded="false">${PLAYER_ICONS.reglages}</button>` : ""}
-          <button class="icone-lect" type="button" id="lect-incrustation" aria-label="Image dans l'image" hidden>${PLAYER_ICONS.picture_in_picture}</button>
-          <button class="icone-lect" type="button" id="lect-plein" aria-label="Plein écran">${PLAYER_ICONS.plein}</button>
+        <div class="group">
+          ${info.audios.length > 1 || texts.length ? t`<button class="player-icon" type="button" id="player-settings" aria-label="Son et sous-titres" aria-expanded="false">${PLAYER_ICONS.reglages}</button>` : ""}
+          <button class="player-icon" type="button" id="player-pip" aria-label="Image dans l'image" hidden>${PLAYER_ICONS.picture_in_picture}</button>
+          <button class="player-icon" type="button" id="player-fullscreen" aria-label="Plein écran">${PLAYER_ICONS.plein}</button>
         </div>
       </div>
-      <div class="menu-lect" id="lect-menu" hidden>
-        ${info.audios.length > 1 ? t`<label>Son<select id="lect-audio">${info.audios.map((track) => `<option value="${track.index}"${track.index === defaultAudio ? " selected" : ""}>${escapeHtml(track.name)}</option>`).join("")}</select></label>` : ""}
-        ${texts.length ? t`<label>Sous-titres<select id="lect-sous"><option value="">Aucun</option>${texts.map((value) => `<option value="${value.index}">${escapeHtml(value.name)}</option>`).join("")}</select></label>` : ""}
+      <div class="player-menu" id="player-menu" hidden>
+        ${info.audios.length > 1 ? t`<label>Son<select id="player-audio">${info.audios.map((track) => `<option value="${track.index}"${track.index === defaultAudio ? " selected" : ""}>${escapeHtml(track.name)}</option>`).join("")}</select></label>` : ""}
+        ${texts.length ? t`<label>Sous-titres<select id="player-subtitles"><option value="">Aucun</option>${texts.map((value) => `<option value="${value.index}">${escapeHtml(value.name)}</option>`).join("")}</select></label>` : ""}
       </div>
     </div>
-    <p class="note lect-info">${directPlay ? t("Lu directement") : t`Lu par le serveur (format ${escapeHtml((info.video.codec || "?").toUpperCase())})`}${info.subtitles.length > texts.length ? t(" · certains sous-titres sont des images : non affichés") : ""} · touche deux fois à gauche ou à droite de l'image : 10 s</p>`;
+    <p class="note player-info">${directPlay ? t("Lu directement") : t`Lu par le serveur (format ${escapeHtml((info.video.codec || "?").toUpperCase())})`}${info.subtitles.length > texts.length ? t(" · certains sous-titres sont des images : non affichés") : ""} · touche deux fois à gauche ou à droite de l'image : 10 s</p>`;
   const video = area.querySelector("video");
-  const bar = $("#lect-barre");
-  const timeLabel = $("#lect-temps");
-  const playButton = $("#lect-jouer");
-  const state = $("#etat-lecteur");
+  const bar = $("#player-bar");
+  const timeLabel = $("#player-time");
+  const playButton = $("#player-play");
+  const state = $("#player-state");
   const show = (message) => {
     state.textContent = message;
     state.hidden = !message;
@@ -143,7 +143,7 @@ async function openPlayer(entry, info, directPlay) {
             if (!info.duration && isFinite(video.duration)) {
               info.duration = video.duration;
               bar.max = String(Math.floor(video.duration));
-              $("#lect-duree").textContent = readableTime(video.duration);
+              $("#player-duration").textContent = readableTime(video.duration);
             }
             if (seconds) video.currentTime = seconds;
           },
@@ -293,7 +293,7 @@ async function openPlayer(entry, info, directPlay) {
   };
   // Comme YouTube : deux touches rapides à gauche ou à droite de l'image = −10 s / +10 s,
   // puis chaque touche suivante du même côté ajoute 10 s. Une seule touche = pause / lecture.
-  const indicator = { "-1": $("#saut-gauche"), 1: $("#saut-droite") };
+  const indicator = { "-1": $("#skip-left"), 1: $("#skip-right") };
   let tap = { t: 0, side: 0, streak: 0, timer: null, hidden: null };
   const showJump = (side) => {
     const element = indicator[side];
@@ -310,7 +310,7 @@ async function openPlayer(entry, info, directPlay) {
     const value = (event.clientX - rect.left) / rect.width;
     const side = value < 0.35 ? -1 : value > 0.65 ? 1 : 0;
     const now = Date.now();
-    const hidden = area.classList.contains("repos");
+    const hidden = area.classList.contains("idle");
     if (!playerMenu.hidden) {
       playerMenu.hidden = true;
       if (settingsButton) settingsButton.setAttribute("aria-expanded", "false");
@@ -351,13 +351,13 @@ async function openPlayer(entry, info, directPlay) {
       playButton.onclick();
     } else if (event.key === "m") {
       event.preventDefault();
-      $("#lect-son").onclick();
+      $("#player-sound").onclick();
     } else if (event.key === "f") {
       event.preventDefault();
-      $("#lect-plein").onclick();
-    } else if (event.key === "i" && !$("#lect-incrustation").hidden) {
+      $("#player-fullscreen").onclick();
+    } else if (event.key === "i" && !$("#player-pip").hidden) {
       event.preventDefault();
-      $("#lect-incrustation").onclick();
+      $("#player-pip").onclick();
     }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       const direction = event.key === "ArrowLeft" ? -1 : 1;
@@ -368,13 +368,13 @@ async function openPlayer(entry, info, directPlay) {
     }
   };
   document.addEventListener("keydown", keyboard);
-  const audio = $("#lect-audio");
+  const audio = $("#player-audio");
   if (audio)
     audio.onchange = () => {
       playback.audio = +audio.value;
       from(playback.start + video.currentTime);
     };
-  const subtitleTrack = $("#lect-sous");
+  const subtitleTrack = $("#player-subtitles");
   if (subtitleTrack)
     subtitleTrack.onchange = () => {
       playback.subtitle = subtitleTrack.value === "" ? null : +subtitleTrack.value;
@@ -384,8 +384,8 @@ async function openPlayer(entry, info, directPlay) {
   const isFullscreen = setupFullscreen(area, wakeControls);
   setupPictureInPicture(video, isFullscreen);
   // Son et sous-titres : un petit menu, comme les lecteurs habituels.
-  const playerMenu = $("#lect-menu");
-  const settingsButton = $("#lect-reglages");
+  const playerMenu = $("#player-menu");
+  const settingsButton = $("#player-settings");
   if (settingsButton)
     settingsButton.onclick = (event) => {
       event.stopPropagation();
@@ -397,10 +397,10 @@ async function openPlayer(entry, info, directPlay) {
   // Les commandes se cachent après 3 s sans toucher pendant la lecture ; un geste les fait revenir.
   let idleTimer = null;
   function wakeControls() {
-    area.classList.remove("repos");
+    area.classList.remove("idle");
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
-      if (!video.paused && playerMenu.hidden) area.classList.add("repos");
+      if (!video.paused && playerMenu.hidden) area.classList.add("idle");
     }, 3000);
   }
   area.addEventListener("pointermove", wakeControls);
@@ -408,9 +408,9 @@ async function openPlayer(entry, info, directPlay) {
   viewerElement.addEventListener(
     "cancel",
     (event) => {
-      if (area.classList.contains("plein")) {
+      if (area.classList.contains("full")) {
         event.preventDefault();
-        area.classList.remove("plein");
+        area.classList.remove("full");
       }
     },
     { once: true },

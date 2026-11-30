@@ -1,5 +1,5 @@
 /* Comptes Nextcloud et sous-onglets. */
-.nuage-compte {
+.cloud-account {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -14,57 +14,57 @@
   width: 100%;
   cursor: pointer;
 }
-.nuage-compte:first-child {
+.cloud-account:first-child {
   border-top: 0;
 }
-.nuage-compte:hover {
+.cloud-account:hover {
   background: var(--fond);
 }
-.nuage-qui {
+.cloud-who {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.nuage-badges {
+.cloud-badges {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 4px;
 }
-.nuage-badges:empty {
+.cloud-badges:empty {
   display: none;
 }
-.nuage-espace {
+.cloud-space {
   flex-shrink: 0;
   width: 150px;
   text-align: right;
   font-size: 14px;
 }
-.nuage-espace .jauge {
+.cloud-space .gauge {
   margin-top: 6px;
 }
-.nuage-attente {
+.cloud-pending {
   border-color: var(--alerte, #d97706);
   margin-top: 16px;
 }
-.carte .actions .btn-petit {
+.card .actions .btn-small {
   margin: 0;
 }
 @media (max-width: 600px) {
-  .nuage-compte {
+  .cloud-account {
     flex-direction: column;
     align-items: stretch;
   }
-  .nuage-espace {
+  .cloud-space {
     width: auto;
     text-align: left;
   }
 }
-.sauv-ligne > span.note {
+.backup-row > span.note {
   white-space: nowrap;
 }
 
 /* Sous-onglets d'une page (Comptes Nextcloud…) */
-.sous-onglets {
+.subtabs {
   display: flex;
   gap: 4px;
   margin: 4px 0 16px;
@@ -72,7 +72,7 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
-.sous-onglets button {
+.subtabs button {
   border: 0;
   background: none;
   color: var(--texte-3);
@@ -84,15 +84,15 @@
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
 }
-.sous-onglets button[aria-selected="true"] {
+.subtabs button[aria-selected="true"] {
   color: var(--texte);
   font-weight: 600;
   border-bottom-color: var(--accent);
 }
-.compteur[hidden] {
+.counter[hidden] {
   display: none;
 }
-.compteur {
+.counter {
   display: inline-block;
   min-width: 20px;
   padding: 1px 6px;
@@ -104,9 +104,9 @@
   text-align: center;
   margin-left: 4px;
 }
-[data-onglet][hidden] {
+[data-tab][hidden] {
   display: none !important;
 }
-.nuage-attente {
+.cloud-pending {
   margin-bottom: 16px;
 }

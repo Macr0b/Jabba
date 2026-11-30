@@ -50,7 +50,7 @@
 }
 
 /* Cartes au trait d'encre, angles à peine arrondis ; boutons rectangulaires. */
-[data-style="atelier"] .carte {
+[data-style="atelier"] .card {
   border: 1.5px solid var(--texte);
   border-radius: 6px;
   box-shadow: none;
@@ -58,33 +58,33 @@
 [data-style="atelier"] .btn {
   border-radius: 4px;
 }
-[data-style="atelier"] .btn:not(.btn-p) {
+[data-style="atelier"] .btn:not(.btn-primary) {
   border: 1.5px solid var(--texte);
 }
 
 /* Étiquettes et chiffres : police à chasse fixe, en minuscules, comme sur une façade d'appareil. */
-[data-style="atelier"] .titre-section,
-[data-style="atelier"] .mesure .etiq,
-[data-style="atelier"] .titre-groupe {
+[data-style="atelier"] .section-title,
+[data-style="atelier"] .measure .label,
+[data-style="atelier"] .group-title {
   font-family: var(--police-technique);
   text-transform: lowercase;
   font-weight: 400;
   font-size: 0.82rem;
 }
-[data-style="atelier"] .mesure .val,
-[data-style="atelier"] .pastille,
-[data-style="atelier"] [data-conso] {
+[data-style="atelier"] .measure .val,
+[data-style="atelier"] .badge,
+[data-style="atelier"] [data-usage] {
   font-family: var(--police-technique);
 }
-[data-style="atelier"] .pastille {
+[data-style="atelier"] .badge {
   border-radius: 4px;
 }
 
 /* Icône d'outil : un rond d'encre, le dessin en clair dedans. */
-[data-style="atelier"] .icone {
+[data-style="atelier"] .icon {
   color: var(--fond);
 }
-[data-style="atelier"] .icone::before {
+[data-style="atelier"] .icon::before {
   inset: 6%;
   border-radius: 50%;
   transform: none;
@@ -95,6 +95,6 @@
   color: var(--fond);
   border-radius: 50%;
 }
-[data-style="atelier"] .barre-laterale a.actif {
+[data-style="atelier"] .sidebar a.active {
   box-shadow: inset 3px 0 0 var(--accent);
 }

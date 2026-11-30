@@ -27,7 +27,7 @@ export const rememberedServer = {
   },
 };
 export let retryTimer = null;
-export let lastFailure = "reseau";
+export let lastFailure = "network";
 
 export function showUnreachable(type) {
   lastFailure = type;
@@ -41,7 +41,7 @@ export function showUnreachable(type) {
           t("Vérifie le Wi-Fi ou les données mobiles de cet appareil, puis réessaie."),
         ],
       ]
-    : type === "appli"
+    : type === "app"
       ? [
           [
             t("Une mise à jour est peut-être en cours"),
@@ -74,12 +74,12 @@ export function showUnreachable(type) {
             ),
           ],
         ];
-  document.body.classList.add("injoignable");
+  document.body.classList.add("unreachable");
   content.innerHTML = t`
-    <div class="entete"><div><h1>${type === "appli" ? t("Jabba ne répond pas") : t`${escapeHtml(name[0].toUpperCase() + name.slice(1))} est injoignable`}</h1>
-      <p class="sous-titre">${latest ? t("Dernier contact réussi ") + formatWhen(new Date(latest).toISOString()).toLowerCase() + ". " : ""}Nouvel essai automatique toutes les 10 secondes.</p></div>
-      <div class="actions"><a class="btn" href="#/aide">Aide</a><button class="btn btn-p" id="reessayer">Réessayer</button></div></div>
-    <section class="carte pad pistes">
+    <div class="header"><div><h1>${type === "app" ? t("Jabba ne répond pas") : t`${escapeHtml(name[0].toUpperCase() + name.slice(1))} est injoignable`}</h1>
+      <p class="subtitle">${latest ? t("Dernier contact réussi ") + formatWhen(new Date(latest).toISOString()).toLowerCase() + ". " : ""}Nouvel essai automatique toutes les 10 secondes.</p></div>
+      <div class="actions"><a class="btn" href="#/aide">Aide</a><button class="btn btn-primary" id="retry">Réessayer</button></div></div>
+    <section class="card pad tracks">
       <h2>Pistes, dans l'ordre</h2>
       <ol>${tracks.map(([value, data]) => `<li><strong>${value}</strong><span>${data}</span></li>`).join("")}</ol>
     </section>
@@ -92,7 +92,7 @@ export function showUnreachable(type) {
       /* toujours injoignable */
     }
   };
-  $("#reessayer").onclick = () => {
+  $("#retry").onclick = () => {
     toast(t("Nouvel essai…"));
     attempt();
   };
@@ -242,13 +242,13 @@ const HELP_TOPICS = [
 
 pages.aide = async () => {
   content.innerHTML = t`
-    <div class="entete"><div><h1>Aide</h1><p class="sous-titre">Pistes et solutions aux soucis les plus courants</p></div>
-      <div class="actions"><button class="btn" id="retour-aide">← Retour</button></div></div>
-    <section class="carte aide">${HELP_TOPICS.map(
+    <div class="header"><div><h1>Aide</h1><p class="subtitle">Pistes et solutions aux soucis les plus courants</p></div>
+      <div class="actions"><button class="btn" id="back-to-help">← Retour</button></div></div>
+    <section class="card help">${HELP_TOPICS.map(
       ([title, tracks], index) => `
-      <details${index === 0 && document.body.classList.contains("injoignable") ? " open" : ""}><summary>${escapeHtml(title)}</summary>
+      <details${index === 0 && document.body.classList.contains("unreachable") ? " open" : ""}><summary>${escapeHtml(title)}</summary>
         <ul>${tracks.map((value) => `<li>${escapeHtml(value)}</li>`).join("")}</ul></details>`,
     ).join("")}
     </section>`;
-  $("#retour-aide").onclick = () => (history.length > 1 ? history.back() : (location.hash = "#/accueil"));
+  $("#back-to-help").onclick = () => (history.length > 1 ? history.back() : (location.hash = "#/accueil"));
 };

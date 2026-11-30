@@ -31,17 +31,17 @@ export async function chooseQuota(title, current, cloud, superAdmin, unlimited =
 export function bindAccounts(context) {
   const { cloud, superAdmin, reload, act } = context;
   // à valider
-  content.querySelectorAll("[data-valider]").forEach((element) =>
+  content.querySelectorAll("[data-approve]").forEach((element) =>
     element.addEventListener("click", async () => {
       let rank = null;
       if (cloud.ranks_enabled && cloud.ranks.length) {
-        const chosen = await chooseRank(cloud, t`Rang de ${element.dataset.valider}`, null);
+        const chosen = await chooseRank(cloud, t`Rang de ${element.dataset.approve}`, null);
         if (!chosen) return;
         rank = chosen.id;
       }
       if (
         await act(
-          `/api/cloud/accounts/${encodeURIComponent(element.dataset.valider)}`,
+          `/api/cloud/accounts/${encodeURIComponent(element.dataset.approve)}`,
           { action: "approve", rank },
           t("Compte validé"),
         )
@@ -49,11 +49,11 @@ export function bindAccounts(context) {
         reload();
     }),
   );
-  content.querySelectorAll("[data-refuser]").forEach((element) =>
+  content.querySelectorAll("[data-refuse]").forEach((element) =>
     element.addEventListener("click", async () => {
       if (
         !(await confirmAction({
-          title: t`Refuser ${element.dataset.refuser} ?`,
+          title: t`Refuser ${element.dataset.refuse} ?`,
           text: t("La demande est supprimée. La personne pourra en refaire une."),
           confirmLabel: t("Refuser"),
           danger: true,
@@ -62,7 +62,7 @@ export function bindAccounts(context) {
         return;
       if (
         await act(
-          `/api/cloud/accounts/${encodeURIComponent(element.dataset.refuser)}`,
+          `/api/cloud/accounts/${encodeURIComponent(element.dataset.refuse)}`,
           { action: "refuse" },
           t("Demande refusée"),
         )
@@ -72,9 +72,9 @@ export function bindAccounts(context) {
   );
 
   // un compte
-  content.querySelectorAll("[data-compte]").forEach((element) =>
+  content.querySelectorAll("[data-account]").forEach((element) =>
     element.addEventListener("click", async () => {
-      const item = cloud.accounts.find((item) => item.id === element.dataset.compte);
+      const item = cloud.accounts.find((item) => item.id === element.dataset.account);
       const url = `/api/cloud/accounts/${encodeURIComponent(item.id)}`;
       const choices = [
         { text: t`Changer l'espace (${formatGigabytes(item.quota)})`, f: "space" },
@@ -178,7 +178,7 @@ export function bindAccounts(context) {
   );
 
   // ajouter
-  const addButton = $("#nuage-ajouter");
+  const addButton = $("#cloud-add");
   if (addButton)
     addButton.onclick = async () => {
       const answers = await formBody({
@@ -221,7 +221,7 @@ export function bindAccounts(context) {
 // Réglages (super admin) : espace des nouveaux comptes, plafond par compte.
 export function bindCloudSettings(context) {
   const { cloud, superAdmin, reload, act } = context;
-  $("#nuage-defaut").onclick = async () => {
+  $("#cloud-default").onclick = async () => {
     const value = await chooseQuota(t("Espace des nouveaux comptes"), null, cloud, false, false);
     if (
       value != null &&
@@ -233,7 +233,7 @@ export function bindCloudSettings(context) {
     )
       reload();
   };
-  $("#nuage-plafond").onclick = async () => {
+  $("#cloud-cap").onclick = async () => {
     const value = await confirmAction({
       title: t("Plafond par compte"),
       text: t("En Go. Un admin ne pourra pas donner plus à un compte."),
@@ -249,11 +249,11 @@ async function showCloudPassword(item, password) {
   await new Promise((resolve) => {
     dialogForm.innerHTML = t`<h2>Mot de passe Nextcloud</h2>
       <p>Donne-le à <strong>${escapeHtml(item.name)}</strong> (identifiant <strong>${escapeHtml(item.id)}</strong>). Il ne sera plus affiché. Conseille-lui de le changer dans Nextcloud (Paramètres personnels, Sécurité).</p>
-      <p class="code-secours">${escapeHtml(password)}</p>
-      <div class="actions"><button class="btn" type="button" id="copier-mdp">Copier</button><button class="btn btn-p" value="ok" type="submit">C'est noté</button></div>`;
+      <p class="recovery-code">${escapeHtml(password)}</p>
+      <div class="actions"><button class="btn" type="button" id="copy-password">Copier</button><button class="btn btn-primary" value="ok" type="submit">C'est noté</button></div>`;
     dialogElement.onclose = () => resolve();
     dialogElement.showModal();
-    $("#copier-mdp").onclick = async () => {
+    $("#copy-password").onclick = async () => {
       try {
         await navigator.clipboard.writeText(password);
         toast(t("Copié"));

@@ -1,5 +1,5 @@
 /* Double vérification : codes de secours, QR code de l'appli, bouton Face ID. */
-.codes-secours {
+.recovery-codes {
   columns: 2;
   margin: 0 0 14px;
   padding: 14px 14px 14px 36px;
@@ -14,13 +14,13 @@
   color: var(--texte);
   user-select: all;
 }
-.qr-double {
+.qr-two-factor {
   display: block;
   margin: 4px auto 10px;
   border-radius: 10px;
   background: #fff;
 }
-.cle-texte {
+.key-text {
   font:
     600 13px ui-monospace,
     SFMono-Regular,
@@ -29,11 +29,11 @@
   word-spacing: 4px;
   user-select: all;
 }
-.bouton-large {
+.wide-button {
   width: 100%;
   margin: 4px 0 14px;
   min-height: 44px;
 }
-.liste-appareils .appareil {
+.device-list .device {
   align-items: center;
 }

@@ -11,9 +11,9 @@ import { t } from "../core/i18n.js";
 
 function deviceRowHtml(device) {
   const where = device.tailscale ? t("Tailscale") : t("Maison");
-  return `<li class="ligne-appareil">
+  return `<li class="device-row">
       <div><strong>${escapeHtml(device.name)}</strong><div class="note">${escapeHtml(where)} · ${escapeHtml(device.ip)}</div></div>
-      <button class="interrupteur" role="switch" aria-checked="${device.protected}" aria-label="${escapeHtml(t`Bloqueur de pubs pour ${device.name}`)}" data-appareil="${escapeHtml(device.ip)}"><span></span></button>
+      <button class="switch" role="switch" aria-checked="${device.protected}" aria-label="${escapeHtml(t`Bloqueur de pubs pour ${device.name}`)}" data-device="${escapeHtml(device.ip)}"><span></span></button>
     </li>`;
 }
 
@@ -21,7 +21,7 @@ async function toggleDevice(button) {
   const protect = button.getAttribute("aria-checked") !== "true";
   button.disabled = true;
   try {
-    await api("/api/adguard/devices", { method: "POST", json: { ip: button.dataset.appareil, protected: protect } });
+    await api("/api/adguard/devices", { method: "POST", json: { ip: button.dataset.device, protected: protect } });
     button.setAttribute("aria-checked", String(protect));
   } catch (error) {
     toast(error.message, true);
@@ -36,11 +36,11 @@ export async function renderAdblockDevices(panel) {
   try {
     result = await api("/api/adguard/devices");
   } catch (error) {
-    panel.innerHTML = `<p class="note alerte-memoire">${escapeHtml(error.message)}</p>`;
+    panel.innerHTML = `<p class="note memory-alert">${escapeHtml(error.message)}</p>`;
     return;
   }
   if (!result.ready) {
-    panel.innerHTML = `<p class="note alerte-memoire">${escapeHtml(result.message)}</p>`;
+    panel.innerHTML = `<p class="note memory-alert">${escapeHtml(result.message)}</p>`;
     return;
   }
   const intro = t(
@@ -50,8 +50,8 @@ export async function renderAdblockDevices(panel) {
     "Aucun appareil vu pour l'instant : un appareil apparaît ici dès qu'il utilise le serveur comme DNS (réglage de la box, ou de l'appareil).",
   );
   panel.innerHTML = `<p class="note">${escapeHtml(intro)}</p>
-    ${result.devices.length ? `<ul class="liste-appareils">${result.devices.map(deviceRowHtml).join("")}</ul>` : `<p class="note">${escapeHtml(empty)}</p>`}`;
-  panel.querySelectorAll("[data-appareil]").forEach((button) => {
+    ${result.devices.length ? `<ul class="device-list">${result.devices.map(deviceRowHtml).join("")}</ul>` : `<p class="note">${escapeHtml(empty)}</p>`}`;
+  panel.querySelectorAll("[data-device]").forEach((button) => {
     button.onclick = () => toggleDevice(button);
   });
 }

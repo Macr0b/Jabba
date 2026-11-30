@@ -23,7 +23,7 @@ import { followTask } from "../core/tasks.js";
 export function toolMenuHtml(item) {
   const entries = [];
   if (item.id === "adguard-home" && item.installed !== false && item.state)
-    entries.push({ action: "appareils", text: t("Appareils") });
+    entries.push({ action: "devices", text: t("Appareils") });
   if (item.credentials && item.state) entries.push({ action: "credentials", text: t("Identifiants") });
   if (item.id === "nextcloud" && item.state && item.link)
     entries.push({ action: "connect", text: t("Connecter un ordinateur ou un téléphone") });
@@ -106,13 +106,13 @@ export function bindToolMenus(scope, items, versions, reload) {
     if (action === "uninstall") return uninstall(item, reload);
     if (action === "remove-leftover") return removeLeftover(item, reload);
     if (action === "restart" || action === "upgrade") return runToolAction(item, action, reload);
-    const panel = scope.querySelector(`[data-panneau="${CSS.escape(id)}"]`);
+    const panel = scope.querySelector(`[data-panel="${CSS.escape(id)}"]`);
     if (!panel) return;
     if (!panel.hidden && panel.dataset.contenu === action) {
       panel.hidden = true;
       return;
     }
-    if (action === "appareils") {
+    if (action === "devices") {
       panel.dataset.contenu = action;
       panel.hidden = false;
       return renderAdblockDevices(panel);

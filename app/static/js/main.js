@@ -46,12 +46,12 @@ decorateNavigation();
         rank: state.me.admin.rank,
         compte_serveur: state.me.admin.username === state.serverAccount,
       };
-    document.body.classList.toggle("mode-invite", state.me.mode === "guest");
-    $("#qui").innerHTML =
+    document.body.classList.toggle("guest-mode", state.me.mode === "guest");
+    $("#who").innerHTML =
       state.me.mode === "guest"
         ? t`Mode invité · v${escapeHtml(state.me.version)}`
-        : t`${escapeHtml(state.me.admin.username)} · ${state.me.admin.rank === "super" ? t("super admin") : "admin"}<br>v${escapeHtml(state.me.version)} · <a href="#" id="sortir">Se déconnecter</a>`;
-    const logoutLink = $("#sortir");
+        : t`${escapeHtml(state.me.admin.username)} · ${state.me.admin.rank === "super" ? t("super admin") : "admin"}<br>v${escapeHtml(state.me.version)} · <a href="#" id="sign-out">Se déconnecter</a>`;
+    const logoutLink = $("#sign-out");
     if (logoutLink)
       logoutLink.onclick = (event) => {
         event.preventDefault();

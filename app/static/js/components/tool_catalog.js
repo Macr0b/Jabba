@@ -22,14 +22,14 @@ const LOW_MEMORY = 0.5 * 1024 ** 3; // en dessous, le serveur risque de ramer
 export function memoryBarHtml(memory) {
   const percent = (bytes) => Math.max(0, Math.min(100, (bytes / (memory.total || 1)) * 100)).toFixed(1);
   const system = Math.max(memory.used - memory.tools, 0);
-  return `<div class="barre-memoire" role="img" aria-label="${escapeHtml(t`${formatBytes(memory.used)} utilisés sur ${formatBytes(memory.total)}`)}">
-      <span class="part-outils" style="width:${percent(memory.tools)}%"></span><span class="part-systeme" style="width:${percent(system)}%"></span>
+  return `<div class="memory-bar" role="img" aria-label="${escapeHtml(t`${formatBytes(memory.used)} utilisés sur ${formatBytes(memory.total)}`)}">
+      <span class="tools-part" style="width:${percent(memory.tools)}%"></span><span class="system-part" style="width:${percent(system)}%"></span>
     </div>
-    <div class="legende-memoire"><span><i class="part-outils"></i>${escapeHtml(t("Outils"))}</span><span><i class="part-systeme"></i>${escapeHtml(t("Système"))}</span><span><i></i>${escapeHtml(t("Libre"))}</span></div>`;
+    <div class="memory-legend"><span><i class="tools-part"></i>${escapeHtml(t("Outils"))}</span><span><i class="system-part"></i>${escapeHtml(t("Système"))}</span><span><i></i>${escapeHtml(t("Libre"))}</span></div>`;
 }
 
 export function memoryBannerHtml() {
-  return '<div id="etabli-memoire" class="note memoire-etabli"></div>';
+  return '<div id="workbench-memory" class="note workbench-memory"></div>';
 }
 
 // « Ajouter un outil » : les outils pas encore installés, rangés par usage.
@@ -51,12 +51,12 @@ function offerCardHtml(tool, memory) {
     : tooMuch
       ? t`Prend environ ${formatBytes(tool.memory)} : il n'en resterait que ${formatBytes(Math.max(remaining, 0))}. Mets d'abord un autre outil en pause.`
       : t`Prend environ ${formatBytes(tool.memory)} de mémoire : il en resterait ${formatBytes(remaining)}.`;
-  return `<article class="carte pad outil offre" data-offre="${escapeHtml(tool.id)}">
-      <div class="haut"><div class="titre-outil">${toolIcon({ id: tool.id, name: tool.name })}<div><h2>${escapeHtml(tool.name)}</h2><div class="role">${escapeHtml(tool.role)}</div></div></div>
-      <div class="haut-droite">${toolMenuHtml(tool)}</div></div>
-      <div class="pied-offre"><p class="note${tooMuch ? " alerte-memoire" : ""}">${cost}</p>
-      <button class="btn btn-p" type="button" data-activer="${escapeHtml(tool.id)}"${tooMuch ? " disabled" : ""}>${escapeHtml(tool.built_in ? t("Ajouter") : t("Installer"))}</button></div>
-      <div class="panneau-outil" data-panneau="${escapeHtml(tool.id)}" hidden></div>
+  return `<article class="card pad tool offer" data-offer="${escapeHtml(tool.id)}">
+      <div class="top"><div class="tool-title">${toolIcon({ id: tool.id, name: tool.name })}<div><h2>${escapeHtml(tool.name)}</h2><div class="role">${escapeHtml(tool.role)}</div></div></div>
+      <div class="top-right">${toolMenuHtml(tool)}</div></div>
+      <div class="offer-footer"><p class="note${tooMuch ? " memory-alert" : ""}">${cost}</p>
+      <button class="btn btn-primary" type="button" data-enable="${escapeHtml(tool.id)}"${tooMuch ? " disabled" : ""}>${escapeHtml(tool.built_in ? t("Ajouter") : t("Installer"))}</button></div>
+      <div class="tool-panel" data-panel="${escapeHtml(tool.id)}" hidden></div>
     </article>`;
 }
 
@@ -70,14 +70,14 @@ function offersHtml(off, memory, extras) {
     .map(([title, ids]) => {
       const html = ids.filter((id) => cards[id]).map((id) => cards[id]);
       return html.length
-        ? `<h3 class="titre-groupe">${escapeHtml(title)}</h3><div class="grille g2">${html.join("")}</div>`
+        ? `<h3 class="group-title">${escapeHtml(title)}</h3><div class="grid g2">${html.join("")}</div>`
         : "";
     })
     .join("");
 }
 
 async function enable(tool, scope, reload) {
-  const button = scope.querySelector(`[data-activer="${tool.id}"]`);
+  const button = scope.querySelector(`[data-enable="${tool.id}"]`);
   button.disabled = true;
   button.textContent = t("Installation…");
   try {
@@ -101,7 +101,7 @@ export function bindCatalog({ grid, offers, extras = {} }, reload, onCards) {
   api("/api/workbench/catalog")
     .then((result) => {
       const memory = result.memory;
-      const banner = $("#etabli-memoire");
+      const banner = $("#workbench-memory");
       if (banner)
         banner.innerHTML =
           t`Mémoire du serveur : <strong>${formatBytes(memory.used)}</strong> utilisés sur ${formatBytes(memory.total)}, dont ${formatBytes(memory.tools)} pour les outils. Libre : <strong>${formatBytes(memory.free)}</strong>.` +
@@ -113,10 +113,10 @@ export function bindCatalog({ grid, offers, extras = {} }, reload, onCards) {
       const off = result.tools.filter((tool) => !tool.installed);
       grid.insertAdjacentHTML("beforeend", builtInOn.map((tool) => toolCardHtml(tool)).join(""));
       offers.innerHTML = offersHtml(off, memory, extras);
-      offers.querySelectorAll("[data-activer]").forEach((button) => {
+      offers.querySelectorAll("[data-enable]").forEach((button) => {
         button.onclick = () =>
           enable(
-            off.find((tool) => tool.id === button.dataset.activer),
+            off.find((tool) => tool.id === button.dataset.enable),
             offers,
             reload,
           );

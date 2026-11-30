@@ -16,82 +16,82 @@ import { t } from "../core/i18n.js";
 const ROLE_NAMES = { super: t("Super admin"), admin: t("Admin") };
 
 pages.utilisateurs = async () => {
-  content.innerHTML = t`<div class="entete"><div><h1>Admins de Jabba</h1></div></div>${loadingHtml(4)}`;
+  content.innerHTML = t`<div class="header"><div><h1>Admins de Jabba</h1></div></div>${loadingHtml(4)}`;
   const data = await api("/api/accounts");
   const superAdmin = data.me.rank === "super";
   const byLogin = Object.fromEntries(
     data.accounts.filter((item) => item.tailscale).map((item) => [item.tailscale, item]),
   );
   content.innerHTML = t`
-    <div class="entete"><div><h1>Admins de Jabba</h1><p class="sous-titre">Les admins de l'appli, et qui se connecte. Tu es <strong>${escapeHtml(data.me.username)}</strong> · ${ROLE_NAMES[data.me.rank]}.</p></div>
-      <div class="actions"><a class="btn" href="#/nuage">Comptes Nextcloud</a><button class="btn btn-p" id="ajouter">Ajouter un admin</button></div></div>
+    <div class="header"><div><h1>Admins de Jabba</h1><p class="subtitle">Les admins de l'appli, et qui se connecte. Tu es <strong>${escapeHtml(data.me.username)}</strong> · ${ROLE_NAMES[data.me.rank]}.</p></div>
+      <div class="actions"><a class="btn" href="#/nuage">Comptes Nextcloud</a><button class="btn btn-primary" id="add">Ajouter un admin</button></div></div>
     ${data.requests
       .map(
         (
           item,
-        ) => t`<div class="bandeau demande"><span><strong>${escapeHtml(item.name)}</strong> (${escapeHtml(item.username)}) a oublié son mot de passe · demandé par ${escapeHtml(item.requester)}, ${escapeHtml(timeAgo(item.t))}.${item.other_person ? t(" <strong>Attention : demandé depuis le compte Tailscale de quelqu'un d'autre.</strong> Le mot de passe provisoire n'ira qu'à son compte à lui.") : ""}</span>
-      <span class="actions"><button class="btn btn-petit btn-p" data-accepter="${escapeHtml(item.id)}">Accepter</button><button class="btn btn-petit" data-refuser="${escapeHtml(item.id)}">Refuser</button></span></div>`,
+        ) => t`<div class="banner request"><span><strong>${escapeHtml(item.name)}</strong> (${escapeHtml(item.username)}) a oublié son mot de passe · demandé par ${escapeHtml(item.requester)}, ${escapeHtml(timeAgo(item.t))}.${item.other_person ? t(" <strong>Attention : demandé depuis le compte Tailscale de quelqu'un d'autre.</strong> Le mot de passe provisoire n'ira qu'à son compte à lui.") : ""}</span>
+      <span class="actions"><button class="btn btn-small btn-primary" data-accept="${escapeHtml(item.id)}">Accepter</button><button class="btn btn-small" data-refuse="${escapeHtml(item.id)}">Refuser</button></span></div>`,
       )
       .join("")}
-    ${!superAdmin && data.request_count ? t`<div class="bandeau"><span>${data.request_count} demande${data.request_count > 1 ? "s" : ""} de mot de passe en attente : seul un super admin peut y répondre.</span></div>` : ""}
-    <section class="carte tableau" aria-label="Comptes admin">
-      <div class="ligne titres"><span>Compte</span><span class="col-l">Rang</span><span class="col-l">Dernière connexion</span><span></span></div>
+    ${!superAdmin && data.request_count ? t`<div class="banner"><span>${data.request_count} demande${data.request_count > 1 ? "s" : ""} de mot de passe en attente : seul un super admin peut y répondre.</span></div>` : ""}
+    <section class="card table" aria-label="Comptes admin">
+      <div class="row titles"><span>Compte</span><span class="col-wide">Rang</span><span class="col-wide">Dernière connexion</span><span></span></div>
       ${data.accounts
         .map(
           (item, index) => `
-        <div class="ligne">
-          <span class="nom"><span class="avatar" aria-hidden="true">${escapeHtml((item.name || item.username)[0].toUpperCase())}</span>
-            <span>${escapeHtml(item.name)}<span class="detail-chemin">${escapeHtml(item.username)}${item.system ? t(" · mot de passe du serveur") : item.tailscale ? t(" · Tailscale : ") + escapeHtml(item.tailscale) : t(" · sans compte Tailscale")}${item.temporary ? t(" · mot de passe provisoire") : ""}</span>
+        <div class="row">
+          <span class="name"><span class="avatar" aria-hidden="true">${escapeHtml((item.name || item.username)[0].toUpperCase())}</span>
+            <span>${escapeHtml(item.name)}<span class="path-detail">${escapeHtml(item.username)}${item.system ? t(" · mot de passe du serveur") : item.tailscale ? t(" · Tailscale : ") + escapeHtml(item.tailscale) : t(" · sans compte Tailscale")}${item.temporary ? t(" · mot de passe provisoire") : ""}</span>
             <span class="mobile-detail">${ROLE_NAMES[item.rank]}</span></span></span>
-          <span class="col-l"><span class="pastille ${item.rank === "super" ? "p-alerte" : "p-gris"}">${ROLE_NAMES[item.rank]}</span></span>
-          <span class="gris col-l">${item.system ? "—" : escapeHtml(timeAgo(item.last_login))}</span>
+          <span class="col-wide"><span class="badge ${item.rank === "super" ? "p-warn" : "p-grey"}">${ROLE_NAMES[item.rank]}</span></span>
+          <span class="grey col-wide">${item.system ? "—" : escapeHtml(timeAgo(item.last_login))}</span>
           ${item.system ? "<span></span>" : t`<button class="btn-menu" data-i="${index}" aria-label="Actions pour ${escapeHtml(item.name)}">•••</button>`}
         </div>`,
         )
         .join("")}
     </section>
-    <section class="carte pad">
-      <label class="ligne-reglage"><span><strong>Espace ouvert à tous les admins</strong><br><span class="note">${data.settings.admin_space ? t("Tous les admins peuvent ajouter des comptes. Seul un super admin peut nommer ou retirer un super admin.") : t("Seul un super admin peut ouvrir cet espace.")}${superAdmin ? "" : t(" Réglé par le super admin.")}</span></span>
-        <button class="interrupteur" role="switch" aria-checked="${data.settings.admin_space}" id="espace"${superAdmin ? "" : " disabled"}><span></span></button></label>
+    <section class="card pad">
+      <label class="setting-row"><span><strong>Espace ouvert à tous les admins</strong><br><span class="note">${data.settings.admin_space ? t("Tous les admins peuvent ajouter des comptes. Seul un super admin peut nommer ou retirer un super admin.") : t("Seul un super admin peut ouvrir cet espace.")}${superAdmin ? "" : t(" Réglé par le super admin.")}</span></span>
+        <button class="switch" role="switch" aria-checked="${data.settings.admin_space}" id="space"${superAdmin ? "" : " disabled"}><span></span></button></label>
     </section>
-    <section class="carte pad">
+    <section class="card pad">
       <h2>Qui se connecte</h2>
       <p class="note" style="margin:6px 0 10px">Rempli tout seul par Tailscale : chaque personne qui ouvre l'appli, depuis quel appareil.</p>
-      <div class="journal">${
+      <div class="log">${
         data.visits
           .map(
-            (item) => `<div class="evenement">
-          <span class="famille">${data.owners.includes(item.login) ? t("Propriétaire") : byLogin[item.login] ? ROLE_NAMES[byLogin[item.login].rank] : t("Accès")}</span>
-          <span class="texte-ev">${escapeHtml(item.name)} <span class="note">· ${escapeHtml(item.login)}${item.device ? " · " + escapeHtml(item.device) : ""} · ${item.n || 1} visite${(item.n || 1) > 1 ? "s" : ""}</span></span>
-          <span class="note quand-ev">${escapeHtml(timeAgo(item.latest))}</span></div>`,
+            (item) => `<div class="event">
+          <span class="family">${data.owners.includes(item.login) ? t("Propriétaire") : byLogin[item.login] ? ROLE_NAMES[byLogin[item.login].rank] : t("Accès")}</span>
+          <span class="event-text">${escapeHtml(item.name)} <span class="note">· ${escapeHtml(item.login)}${item.device ? " · " + escapeHtml(item.device) : ""} · ${item.n || 1} visite${(item.n || 1) > 1 ? "s" : ""}</span></span>
+          <span class="note event-when">${escapeHtml(timeAgo(item.latest))}</span></div>`,
           )
           .join("") || t('<p class="note">Personne pour l\'instant.</p>')
       }</div>
       ${
         data.refusals.length
-          ? t`<h2 style="margin-top:16px">Accès refusés</h2><div class="journal">${data.refusals
+          ? t`<h2 style="margin-top:16px">Accès refusés</h2><div class="log">${data.refusals
               .map(
-                (item) => t`<div class="evenement f-admin"><span class="famille">Refusé</span>
-          <span class="texte-ev">${escapeHtml(item.login)}${item.device ? ` <span class="note">· ${escapeHtml(item.device)}</span>` : ""}</span><span class="note quand-ev">${escapeHtml(timeAgo(item.t))}</span></div>`,
+                (item) => t`<div class="event f-admin"><span class="family">Refusé</span>
+          <span class="event-text">${escapeHtml(item.login)}${item.device ? ` <span class="note">· ${escapeHtml(item.device)}</span>` : ""}</span><span class="note event-when">${escapeHtml(timeAgo(item.t))}</span></div>`,
               )
               .join("")}</div>`
           : ""
       }
       <p class="note" style="margin-top:10px">Pour donner l'accès à quelqu'un : ajoute-le comme admin avec son compte Tailscale. Les propriétaires sont ceux du fichier de réglages du serveur.</p>
     </section>
-    <section class="carte pad"><h2>Appareils connectés</h2>
+    <section class="card pad"><h2>Appareils connectés</h2>
       <p class="note" style="margin:6px 0 10px">Chaque appareil reste connecté 30 jours. Déconnecte celui que tu as perdu ou prêté.${superAdmin ? "" : t(" Tu vois tes propres appareils.")}</p>
-      <div class="journal" id="appareils"><div class="squelette"></div></div></section>`;
+      <div class="log" id="devices"><div class="skeleton"></div></div></section>`;
   api("/api/sessions")
     .then((seconds) => {
-      const element = $("#appareils");
+      const element = $("#devices");
       if (!element) return;
       element.innerHTML =
         seconds
           .map(
-            (item) => t`<div class="evenement"><span class="famille">${escapeHtml(item.username)}</span>
-      <span class="texte-ev">${escapeHtml(item.device || t("Appareil inconnu"))} <span class="note">· connecté ${escapeHtml(timeAgo(item.created))} · vu ${escapeHtml(timeAgo(item.seen))}</span></span>
-      <span>${item.current ? t('<span class="pastille p-ok">Cet appareil</span>') : t`<button class="btn btn-petit" data-session="${escapeHtml(item.id)}">Déconnecter</button>`}</span></div>`,
+            (item) => t`<div class="event"><span class="family">${escapeHtml(item.username)}</span>
+      <span class="event-text">${escapeHtml(item.device || t("Appareil inconnu"))} <span class="note">· connecté ${escapeHtml(timeAgo(item.created))} · vu ${escapeHtml(timeAgo(item.seen))}</span></span>
+      <span>${item.current ? t('<span class="badge p-ok">Cet appareil</span>') : t`<button class="btn btn-small" data-session="${escapeHtml(item.id)}">Déconnecter</button>`}</span></div>`,
           )
           .join("") || t('<p class="note">Aucun.</p>');
       element.querySelectorAll("[data-session]").forEach((element) =>
@@ -109,11 +109,11 @@ pages.utilisateurs = async () => {
     .catch(() => {});
 
   const reload = () => pages.utilisateurs().catch(showError);
-  content.querySelectorAll("[data-accepter],[data-refuser]").forEach((element) =>
+  content.querySelectorAll("[data-accept],[data-refuse]").forEach((element) =>
     element.addEventListener("click", async () => {
-      const accept = !!element.dataset.accepter;
+      const accept = !!element.dataset.accept;
       try {
-        await api(`/api/account-requests/${encodeURIComponent(element.dataset.accepter || element.dataset.refuser)}`, {
+        await api(`/api/account-requests/${encodeURIComponent(element.dataset.accept || element.dataset.refuse)}`, {
           method: "POST",
           json: { accepter: accept },
         });
@@ -124,7 +124,7 @@ pages.utilisateurs = async () => {
       reload();
     }),
   );
-  const space = $("#espace");
+  const space = $("#space");
   if (space && superAdmin)
     space.onclick = async () => {
       const opened = space.getAttribute("aria-checked") !== "true";
@@ -135,7 +135,7 @@ pages.utilisateurs = async () => {
       }
       reload();
     };
-  $("#ajouter").onclick = async () => {
+  $("#add").onclick = async () => {
     const answers = await formBody({
       title: t("Ajouter un admin"),
       text: t(
@@ -253,8 +253,8 @@ async function showTemporaryPassword(account, password) {
   await new Promise((resolve) => {
     dialogForm.innerHTML = t`<h2>Mot de passe provisoire</h2>
       <p>Donne-le à <strong>${escapeHtml(account.name)}</strong> (identifiant <strong>${escapeHtml(account.username)}</strong>). Il ne sera plus affiché, il sert une fois dans les 24 h, puis la personne choisit le sien.</p>
-      <p class="code-secours">${escapeHtml(password)}</p>
-      <div class="actions"><button class="btn btn-p" value="ok" type="submit">C'est noté</button></div>`;
+      <p class="recovery-code">${escapeHtml(password)}</p>
+      <div class="actions"><button class="btn btn-primary" value="ok" type="submit">C'est noté</button></div>`;
     dialogElement.onclose = () => resolve();
     dialogElement.showModal();
   });

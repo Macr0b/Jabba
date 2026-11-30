@@ -27,7 +27,7 @@ export function enableDrop(element, path, after) {
     if (!accepts(event)) return;
     event.preventDefault();
     counter++;
-    element.classList.add("cible");
+    element.classList.add("target");
   });
   element.addEventListener("dragover", (event) => {
     if (!accepts(event)) return;
@@ -37,7 +37,7 @@ export function enableDrop(element, path, after) {
   });
   element.addEventListener("dragleave", () => {
     counter = Math.max(0, counter - 1);
-    if (!counter) element.classList.remove("cible");
+    if (!counter) element.classList.remove("target");
   });
   element.addEventListener("drop", async (event) => {
     if (!accepts(event)) return;
@@ -45,7 +45,7 @@ export function enableDrop(element, path, after) {
     event.stopPropagation();
     event.jabbaPris = true;
     counter = 0;
-    element.classList.remove("cible");
+    element.classList.remove("target");
     if (event.dataTransfer.types.includes(JABBA_DRAG)) {
       const entries = dragged.filter((entry) => entry.path !== path);
       dragged = [];

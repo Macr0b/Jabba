@@ -13,10 +13,10 @@ import { toolIcon } from "../pages/home.js";
 
 export function antivirusOfferHtml() {
   const isSuper = state.admin && state.admin.rank === "super";
-  return t`<article class="carte pad outil" id="offre-antivirus">
-      <div class="haut"><div class="titre-outil">${toolIcon({ id: "antivirus", name: t("Antivirus") })}<div><h2>Antivirus</h2><div class="role">Analyse les fichiers qui arrivent et les disques choisis (ClamAV)</div></div></div></div>
+  return t`<article class="card pad tool" id="antivirus-offer">
+      <div class="top"><div class="tool-title">${toolIcon({ id: "antivirus", name: t("Antivirus") })}<div><h2>Antivirus</h2><div class="role">Analyse les fichiers qui arrivent et les disques choisis (ClamAV)</div></div></div></div>
       <p class="note">Les dépôts des invités sont analysés dans la minute, les nouveaux fichiers du disque de données chaque heure, et les disques que tu coches chaque semaine, la nuit. Un fichier infecté est mis à l'écart (jamais supprimé) et tu reçois une alerte. Il utilise environ 1 Go de mémoire et télécharge environ 300 Mo à l'installation.</p>
-      ${isSuper ? '<div class="actions"><button class="btn btn-p" type="button" id="installer-antivirus">' + t("Installer") + "</button></div>" : ""}
+      ${isSuper ? '<div class="actions"><button class="btn btn-primary" type="button" id="install-antivirus">' + t("Installer") + "</button></div>" : ""}
     </article>`;
 }
 
@@ -34,29 +34,29 @@ function disksHtml(disks) {
       : t("rien trouvé");
     return t`Analysé ${escapeHtml(formatWhen(new Date(scan.end * 1000).toISOString()))} : ${found}`;
   };
-  return t`<h3 class="petit-titre">Analyse des disques</h3>
+  return t`<h3 class="small-title">Analyse des disques</h3>
     <p class="note">Les disques cochés sont analysés en entier chaque mois, la nuit, un à la fois, sans ralentir le serveur ni le faire chauffer. Les nouveaux fichiers, eux, sont vus chaque heure.</p>
     ${disks
       .map(
-        (disk) => `<div class="ligne-reglage disque-antivirus">
+        (disk) => `<div class="setting-row antivirus-disk">
       <span><strong>${escapeHtml(disk.name)}</strong><br><span class="note">${lastScan(disk.scan)}</span></span>
       <span class="actions">
         <span class="note">${t("Chaque mois")}</span>
-        <button class="interrupteur" type="button" role="switch" aria-label="${escapeHtml(t`Analyser ${disk.name} chaque mois`)}" aria-checked="${disk.monthly}" data-chaque-mois="${escapeHtml(disk.path)}"><span></span></button>
-        <button class="btn" type="button" data-analyser="${escapeHtml(disk.path)}" ${busy ? "disabled" : ""}>${t("Analyser maintenant")}</button>
+        <button class="switch" type="button" role="switch" aria-label="${escapeHtml(t`Analyser ${disk.name} chaque mois`)}" aria-checked="${disk.monthly}" data-monthly="${escapeHtml(disk.path)}"><span></span></button>
+        <button class="btn" type="button" data-scan="${escapeHtml(disk.path)}" ${busy ? "disabled" : ""}>${t("Analyser maintenant")}</button>
       </span></div>`,
       )
       .join("")}`;
 }
 
 function bindDisks(detail, refresh) {
-  detail.querySelectorAll("[data-chaque-mois]").forEach((toggle) => {
+  detail.querySelectorAll("[data-monthly]").forEach((toggle) => {
     toggle.onclick = async () => {
       const enabled = toggle.getAttribute("aria-checked") !== "true";
       try {
         await api("/api/antivirus/disks", {
           method: "POST",
-          json: { path: toggle.dataset.chaqueMois, monthly: enabled },
+          json: { path: toggle.dataset.monthly, monthly: enabled },
         });
         toggle.setAttribute("aria-checked", String(enabled));
         toast(enabled ? t("Analysé chaque mois") : t("Plus analysé chaque mois"));
@@ -65,11 +65,11 @@ function bindDisks(detail, refresh) {
       }
     };
   });
-  detail.querySelectorAll("[data-analyser]").forEach((button) => {
+  detail.querySelectorAll("[data-scan]").forEach((button) => {
     button.onclick = async () => {
       button.disabled = true;
       try {
-        await api("/api/antivirus/scan", { method: "POST", json: { path: button.dataset.analyser } });
+        await api("/api/antivirus/scan", { method: "POST", json: { path: button.dataset.scan } });
         toast(t("Analyse lancée : elle peut durer plusieurs heures sur un gros disque."));
         refresh();
       } catch (error) {
@@ -82,7 +82,7 @@ function bindDisks(detail, refresh) {
 
 function detailHtml(summary) {
   const threats = summary.threats.length
-    ? t`<p class="note" style="color:var(--rouge)"><strong>${summary.threats.length} fichier${summary.threats.length > 1 ? "s" : ""} mis à l'écart :</strong></p><ul class="liste-inactifs">${summary.threats
+    ? t`<p class="note" style="color:var(--rouge)"><strong>${summary.threats.length} fichier${summary.threats.length > 1 ? "s" : ""} mis à l'écart :</strong></p><ul class="inactive-list">${summary.threats
         .map(
           (item) =>
             t`<li>${escapeHtml(item.file)} <span class="note">· ${escapeHtml(item.threat)} · ${escapeHtml(formatWhen(new Date(item.date * 1000).toISOString()))}</span></li>`,
@@ -97,11 +97,11 @@ function detailHtml(summary) {
         )
   } Les fichiers de plus de 100 Mo (vidéos) ne sont pas analysés.</p>${threats}
     ${disksHtml(summary.disks)}
-    ${state.admin && state.admin.rank === "super" ? t`<button class="lien" type="button" id="retirer-antivirus">Retirer l'antivirus</button>` : ""}`;
+    ${state.admin && state.admin.rank === "super" ? t`<button class="link" type="button" id="remove-antivirus">Retirer l'antivirus</button>` : ""}`;
 }
 
 export function bindAntivirus(refresh) {
-  const install = $("#installer-antivirus");
+  const install = $("#install-antivirus");
   if (install)
     install.onclick = async () => {
       install.disabled = true;
@@ -119,7 +119,7 @@ export function bindAntivirus(refresh) {
     .then((summary) => {
       detail.innerHTML = detailHtml(summary);
       bindDisks(detail, refresh);
-      const remove = $("#retirer-antivirus");
+      const remove = $("#remove-antivirus");
       if (remove)
         remove.onclick = async () => {
           const ok = await confirmAction({

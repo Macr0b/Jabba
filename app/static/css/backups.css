@@ -1,13 +1,13 @@
 /* Sauvegardes. */
-.carte > .ligne-reglage {
+.card > .setting-row {
   padding: 10px 0;
   border-top: 1px solid var(--bord-doux);
 }
-.sauv-liste {
+.backup-list {
   display: flex;
   flex-direction: column;
 }
-.sauv-ligne {
+.backup-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -22,15 +22,15 @@
   width: 100%;
   cursor: pointer;
 }
-div.sauv-ligne {
+div.backup-row {
   cursor: default;
 }
-.sauv-ligne:first-child {
+.backup-row:first-child {
   border-top: 0;
 }
-.sauv-ligne span {
+.backup-row span {
   overflow-wrap: anywhere;
 }
-button.sauv-ligne:hover {
+button.backup-row:hover {
   background: var(--fond);
 }

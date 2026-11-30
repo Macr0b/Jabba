@@ -1,16 +1,16 @@
 /* Mode invité. */
-body.mode-invite .barre-laterale a,
-body.mode-invite .onglets {
+body.guest-mode .sidebar a,
+body.guest-mode .tabs {
   display: none;
 }
-body.mode-invite main {
+body.guest-mode main {
   margin: 0 auto;
 }
-.centre {
+.center {
   text-align: center;
   margin-top: 16px;
 }
-.invite-accueil {
+.guest-home {
   text-align: center;
   padding: 40px 0 10px;
   display: flex;
@@ -18,18 +18,18 @@ body.mode-invite main {
   align-items: center;
   gap: 10px;
 }
-.logo.grand {
+.logo.big {
   width: 64px;
   height: 64px;
   border-radius: 18px;
   font-size: 30px;
 }
-.form-code {
+.code-form {
   display: flex;
   gap: 10px;
   margin-top: 12px;
 }
-.form-code input {
+.code-form input {
   font:
     600 28px/1 ui-monospace,
     Menlo,
@@ -43,45 +43,45 @@ body.mode-invite main {
   background: var(--carte);
   color: var(--texte);
 }
-.acces-invites {
+.guest-access {
   display: flex;
   gap: 24px;
   align-items: center;
   flex-wrap: wrap;
 }
-.acces-invites .qr img {
+.guest-access .qr img {
   display: block;
   border-radius: 12px;
   background: #fff;
   padding: 6px;
 }
-.acces-invites > div:last-child {
+.guest-access > div:last-child {
   flex: 1;
   min-width: 240px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.code-invite {
+.guest-code {
   font-family: ui-monospace, Menlo, monospace;
   letter-spacing: 0.15em;
   color: var(--accent);
 }
-.liste-dossiers {
+.folder-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
   max-height: 50vh;
   overflow: auto;
 }
-.liste-dossiers .btn {
+.folder-list .btn {
   justify-content: flex-start;
   display: flex;
   gap: 10px;
   align-items: center;
   text-align: left;
 }
-.tableau select {
+.table select {
   width: auto;
   padding: 6px 8px;
   font-size: 14px;

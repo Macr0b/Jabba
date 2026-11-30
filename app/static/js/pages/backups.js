@@ -20,11 +20,11 @@ async function showPassphrase(passphrase, first) {
     dialogForm.innerHTML = t`<h2>${first ? t("La clé de tes sauvegardes") : t("Phrase de passe des sauvegardes")}</h2>
       <p>Tes sauvegardes sont chiffrées avec cette phrase. <strong>Sans elle, personne ne peut les relire, toi non plus</strong>, par exemple si le serveur est perdu et qu'il faut tout récupérer sur un autre ordinateur.</p>
       <p>${first ? t("Elle ne sera plus affichée d'elle-même : enregistre-la maintenant dans l'app Mots de passe et note-la sur papier, rangée ailleurs que le disque.") : t("Garde-la dans l'app Mots de passe et sur papier.")}</p>
-      <p class="code-secours">${escapeHtml(passphrase)}</p>
-      <div class="actions"><button class="btn" type="button" id="copier-phrase">Copier</button><button class="btn btn-p" value="ok" type="submit">C'est noté</button></div>`;
+      <p class="recovery-code">${escapeHtml(passphrase)}</p>
+      <div class="actions"><button class="btn" type="button" id="copy-passphrase">Copier</button><button class="btn btn-primary" value="ok" type="submit">C'est noté</button></div>`;
     dialogElement.onclose = () => resolve();
     dialogElement.showModal();
-    $("#copier-phrase").onclick = async () => {
+    $("#copy-passphrase").onclick = async () => {
       try {
         await navigator.clipboard.writeText(passphrase);
         toast(t("Phrase copiée"));
@@ -37,12 +37,12 @@ async function showPassphrase(passphrase, first) {
 
 function backupStateHtml(item) {
   if (item.in_progress)
-    return t`<span class="pastille p-alerte">En cours</span> <span class="note">depuis ${timeOf(item.since)}</span>`;
+    return t`<span class="badge p-warn">En cours</span> <span class="note">depuis ${timeOf(item.since)}</span>`;
   const result = item.last;
-  if (!result) return t`<span class="pastille p-gris">Pas encore faite</span>`;
+  if (!result) return t`<span class="badge p-grey">Pas encore faite</span>`;
   if (!result.ok)
-    return t`<span class="pastille p-rouge">Échouée</span> <span class="note">${escapeHtml(timeAgo(result.end))}</span><br><span style="color:var(--rouge)">${escapeHtml(result.error)}</span>`;
-  return t`<span class="pastille p-ok">Réussie</span> <span class="note">${escapeHtml(timeAgo(result.end))} à ${timeOf(result.end)}, en ${shortDuration(result.duration)}</span>${result.warning ? `<br><span class="note">${escapeHtml(result.warning)}</span>` : ""}`;
+    return t`<span class="badge p-red">Échouée</span> <span class="note">${escapeHtml(timeAgo(result.end))}</span><br><span style="color:var(--rouge)">${escapeHtml(result.error)}</span>`;
+  return t`<span class="badge p-ok">Réussie</span> <span class="note">${escapeHtml(timeAgo(result.end))} à ${timeOf(result.end)}, en ${shortDuration(result.duration)}</span>${result.warning ? `<br><span class="note">${escapeHtml(result.warning)}</span>` : ""}`;
 }
 
 pages.sauvegardes = async () => {
@@ -50,28 +50,28 @@ pages.sauvegardes = async () => {
     clearTimeout(backupFollower);
     backupFollower = null;
   }
-  content.innerHTML = t`<div class="entete"><div><h1>Sauvegardes</h1></div></div>${loadingHtml()}`;
+  content.innerHTML = t`<div class="header"><div><h1>Sauvegardes</h1></div></div>${loadingHtml()}`;
   const data = await api("/api/backups");
   const superAdmin = state.admin && state.admin.rank === "super";
   const diskPickerHtml = (selected) =>
-    `<select id="sauv-disque">${data.disks.map((item) => `<option value="${escapeHtml(item.name)}"${item.name === selected ? " selected" : ""}>${escapeHtml(item.name)}</option>`).join("")}</select>`;
+    `<select id="backup-disk">${data.disks.map((item) => `<option value="${escapeHtml(item.name)}"${item.name === selected ? " selected" : ""}>${escapeHtml(item.name)}</option>`).join("")}</select>`;
   const what = t`<p class="note" style="margin:8px 0">Chaque nuit, une copie chiffrée part sur le disque choisi : tes dossiers (sans les films ni les téléchargements, qui existent ailleurs), les réglages des outils avec leurs bases, et ceux du serveur. Seules les nouveautés prennent de la place. On garde les ${data.keep.days} derniers jours, ${data.keep.weeks} semaines et ${data.keep.months} mois.</p>`;
   if (!data.ready) {
-    content.innerHTML = t`<div class="entete"><div><h1>Sauvegardes</h1><p class="sous-titre">Pas encore en route.</p></div></div>
-      <section class="carte pad"><h2>Mettre en route</h2>${what}
+    content.innerHTML = t`<div class="header"><div><h1>Sauvegardes</h1><p class="subtitle">Pas encore en route.</p></div></div>
+      <section class="card pad"><h2>Mettre en route</h2>${what}
         <p class="note" style="margin:8px 0 14px">La copie est rangée dans un dossier caché du disque (<code>.sauvegardes-jabba</code>), à côté de ce qu'il contient déjà. Un disque en lecture seule n'est ouvert en écriture que le temps de la copie.</p>
         ${
           data.disks.length
             ? superAdmin
-              ? t`<label class="note" for="sauv-disque">Disque des sauvegardes</label>${diskPickerHtml(data.disks[0].name)}
-          <div class="actions" style="margin-top:14px"><button class="btn btn-p" id="sauv-activer">Mettre en route</button></div>`
+              ? t`<label class="note" for="backup-disk">Disque des sauvegardes</label>${diskPickerHtml(data.disks[0].name)}
+          <div class="actions" style="margin-top:14px"><button class="btn btn-primary" id="backup-enable">Mettre en route</button></div>`
               : t('<p class="note">Seul un super admin peut les mettre en route.</p>')
             : t(
-                '<div class="bandeau"><span>Aucun disque externe : branche celui qui recevra les sauvegardes, il apparaîtra ici.</span></div>',
+                '<div class="banner"><span>Aucun disque externe : branche celui qui recevra les sauvegardes, il apparaîtra ici.</span></div>',
               )
         }
       </section>`;
-    const button = $("#sauv-activer");
+    const button = $("#backup-enable");
     if (button)
       button.onclick = async () => {
         button.disabled = true;
@@ -79,7 +79,7 @@ pages.sauvegardes = async () => {
         try {
           const data = await api("/api/backups/enable", {
             method: "POST",
-            json: { disk: $("#sauv-disque").value },
+            json: { disk: $("#backup-disk").value },
           });
           if (data.phrase) await showPassphrase(data.phrase, true);
           toast(t("Sauvegardes en route : la première peut partir tout de suite"));
@@ -92,13 +92,13 @@ pages.sauvegardes = async () => {
   }
   const result = data.last_success;
   content.innerHTML = t`
-    <div class="entete"><div><h1>Sauvegardes</h1><p class="sous-titre">${data.active ? t`Chaque nuit à ${escapeHtml(data.hour)}, vers ${escapeHtml(data.disk)}` : t("En pause")}</p></div>
-      <div class="actions"><button class="btn btn-p" id="sauv-lancer"${data.in_progress || !data.plugged ? " disabled" : ""}>${data.in_progress ? t("Sauvegarde en cours…") : t("Sauvegarder maintenant")}</button></div></div>
-    ${data.plugged ? "" : t`<div class="bandeau"><span>Le disque ${escapeHtml(data.disk)} n'est pas branché. ${data.active ? t("La sauvegarde partira toute seule dès qu'il reviendra.") : ""}</span></div>`}
-    <div class="grille g2">
-      <section class="carte pad"><h2>Dernière sauvegarde</h2>
+    <div class="header"><div><h1>Sauvegardes</h1><p class="subtitle">${data.active ? t`Chaque nuit à ${escapeHtml(data.hour)}, vers ${escapeHtml(data.disk)}` : t("En pause")}</p></div>
+      <div class="actions"><button class="btn btn-primary" id="backup-start"${data.in_progress || !data.plugged ? " disabled" : ""}>${data.in_progress ? t("Sauvegarde en cours…") : t("Sauvegarder maintenant")}</button></div></div>
+    ${data.plugged ? "" : t`<div class="banner"><span>Le disque ${escapeHtml(data.disk)} n'est pas branché. ${data.active ? t("La sauvegarde partira toute seule dès qu'il reviendra.") : ""}</span></div>`}
+    <div class="grid g2">
+      <section class="card pad"><h2>Dernière sauvegarde</h2>
         <p style="margin:10px 0">${backupStateHtml(data)}</p>
-        <dl class="cles">
+        <dl class="keys">
           <dt>Dernière réussie</dt><dd>${result ? `${escapeHtml(dayOf(result.end))} à ${timeOf(result.end)}` : t("Aucune")}</dd>
           ${
             result && result.size != null
@@ -109,33 +109,33 @@ pages.sauvegardes = async () => {
           <dt>Prochaine</dt><dd>${data.next ? (data.next * 1000 - Date.now() < 86400000 ? (+data.hour.slice(0, 2) < 12 ? t("Cette nuit") : t("Aujourd'hui")) : escapeHtml(formatWhen(new Date(data.next * 1000).toISOString()))) + ` à ${escapeHtml(data.hour)}` : t("En pause")}</dd>
         </dl>
       </section>
-      <section class="carte pad"><h2>Réglages</h2>${what}
+      <section class="card pad"><h2>Réglages</h2>${what}
         ${
           superAdmin
             ? t`
-        <label class="ligne-reglage"><span><strong>Sauvegarde chaque nuit</strong></span>
-          <button class="interrupteur" role="switch" aria-checked="${data.active}" id="sauv-actif" aria-label="Sauvegarde chaque nuit"><span></span></button></label>
-        <label class="ligne-reglage"><span><strong>Heure</strong><br><span class="note">Une sauvegarde manquée (serveur éteint, disque absent) part dès que possible.</span></span>
-          <input type="time" id="sauv-heure" value="${escapeHtml(data.hour)}" style="width:auto"></label>
+        <label class="setting-row"><span><strong>Sauvegarde chaque nuit</strong></span>
+          <button class="switch" role="switch" aria-checked="${data.active}" id="backup-enabled" aria-label="Sauvegarde chaque nuit"><span></span></button></label>
+        <label class="setting-row"><span><strong>Heure</strong><br><span class="note">Une sauvegarde manquée (serveur éteint, disque absent) part dès que possible.</span></span>
+          <input type="time" id="backup-time" value="${escapeHtml(data.hour)}" style="width:auto"></label>
         ${data.sources
           .map(
             (
               item,
-            ) => `<label class="ligne-reglage"><span><strong>${escapeHtml(item.name)}</strong><br><span class="note">${escapeHtml(item.detail)}</span></span>
-          <button class="interrupteur" role="switch" aria-checked="${item.active}" data-source="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}"><span></span></button></label>`,
+            ) => `<label class="setting-row"><span><strong>${escapeHtml(item.name)}</strong><br><span class="note">${escapeHtml(item.detail)}</span></span>
+          <button class="switch" role="switch" aria-checked="${item.active}" data-source="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}"><span></span></button></label>`,
           )
           .join("")}
-        <label class="ligne-reglage"><span><strong>Disque</strong></span><span style="min-width:140px">${diskPickerHtml(data.disk)}</span></label>
-        <div class="actions" style="margin-top:12px"><button class="btn" id="sauv-phrase">Revoir la phrase de passe</button></div>`
+        <label class="setting-row"><span><strong>Disque</strong></span><span style="min-width:140px">${diskPickerHtml(data.disk)}</span></label>
+        <div class="actions" style="margin-top:12px"><button class="btn" id="backup-passphrase">Revoir la phrase de passe</button></div>`
             : t`<p class="note">Seul un super admin peut changer ces réglages.</p>`
         }
       </section>
     </div>
-    <section class="carte pad" id="sauv-copies" style="margin-top:16px"><div class="entete-carte"><h2>Retrouver un fichier</h2></div>
+    <section class="card pad" id="backup-copies" style="margin-top:16px"><div class="card-header"><h2>Retrouver un fichier</h2></div>
       <p class="note" style="margin:8px 0 12px">Choisis une date, puis le fichier ou le dossier à récupérer. Il revient dans <strong>Mes dossiers › Restaurations</strong> : rien n'est remplacé.</p>
-      <div class="actions"><button class="btn" id="sauv-voir"${data.plugged ? "" : " disabled"}>Voir les sauvegardes</button></div>
+      <div class="actions"><button class="btn" id="backup-show"${data.plugged ? "" : " disabled"}>Voir les sauvegardes</button></div>
     </section>`;
-  $("#sauv-lancer").onclick = async () => {
+  $("#backup-start").onclick = async () => {
     try {
       await api("/api/backups/launch", { method: "POST" });
       toast(t("Sauvegarde lancée"));
@@ -144,7 +144,7 @@ pages.sauvegardes = async () => {
     }
     pages.sauvegardes().catch(showError);
   };
-  $("#sauv-voir").onclick = () => snapshotList().catch((entry) => toast(entry.message, true));
+  $("#backup-show").onclick = () => snapshotList().catch((entry) => toast(entry.message, true));
   if (data.in_progress)
     backupFollower = setTimeout(() => {
       if (location.hash.startsWith("#/sauvegardes")) pages.sauvegardes().catch(showError);
@@ -159,9 +159,9 @@ pages.sauvegardes = async () => {
     }
     pages.sauvegardes().catch(showError);
   };
-  $("#sauv-actif").onclick = () =>
+  $("#backup-enabled").onclick = () =>
     save({ active: !data.active }, data.active ? t("Sauvegardes en pause") : t("Sauvegardes réactivées"));
-  $("#sauv-heure").onchange = (event) =>
+  $("#backup-time").onchange = (event) =>
     event.target.value && save({ hour: event.target.value }, t`Chaque nuit à ${event.target.value}`);
   content
     .querySelectorAll("[data-source]")
@@ -173,7 +173,7 @@ pages.sauvegardes = async () => {
         ),
       ),
     );
-  $("#sauv-disque").onchange = async (event) => {
+  $("#backup-disk").onchange = async (event) => {
     const name = event.target.value;
     if (
       !(await confirmAction({
@@ -193,7 +193,7 @@ pages.sauvegardes = async () => {
     }
     pages.sauvegardes().catch(showError);
   };
-  $("#sauv-phrase").onclick = async () => {
+  $("#backup-passphrase").onclick = async () => {
     try {
       const data = await api("/api/backups/passphrase", { method: "POST" });
       await showPassphrase(data.phrase, false);
@@ -204,15 +204,15 @@ pages.sauvegardes = async () => {
 };
 
 async function snapshotList() {
-  const element = $("#sauv-copies");
+  const element = $("#backup-copies");
   element.innerHTML = t`<h2>Retrouver un fichier</h2>${loadingHtml(2)}`;
   const { copies: snapshots } = await api("/api/backups/history");
-  element.innerHTML = t`<div class="entete-carte"><h2>Retrouver un fichier</h2></div>
+  element.innerHTML = t`<div class="card-header"><h2>Retrouver un fichier</h2></div>
     <p class="note" style="margin:8px 0 12px">${snapshots.length ? t("Choisis la date de la copie.") : t("Aucune sauvegarde pour l'instant.")}</p>
-    <div class="sauv-liste">${snapshots.map((item) => `<button class="sauv-ligne" data-copie="${escapeHtml(item.id)}"><span><strong>${escapeHtml(formatWhen(item.date))}</strong> <span class="note">${escapeHtml(new Date(item.date).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }))}</span></span><span>›</span></button>`).join("")}</div>`;
-  element.querySelectorAll("[data-copie]").forEach((element) =>
+    <div class="backup-list">${snapshots.map((item) => `<button class="backup-row" data-copy="${escapeHtml(item.id)}"><span><strong>${escapeHtml(formatWhen(item.date))}</strong> <span class="note">${escapeHtml(new Date(item.date).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }))}</span></span><span>›</span></button>`).join("")}</div>`;
+  element.querySelectorAll("[data-copy]").forEach((element) =>
     element.addEventListener("click", () => {
-      const item = snapshots.find((item) => item.id === element.dataset.copie);
+      const item = snapshots.find((item) => item.id === element.dataset.copy);
       browseSnapshot(item, null).catch((entry) => toast(entry.message, true));
     }),
   );
@@ -224,7 +224,7 @@ const ROOT_NAMES = {
   "/etc": t("Réglages du serveur"),
 };
 async function browseSnapshot(item, path) {
-  const element = $("#sauv-copies");
+  const element = $("#backup-copies");
   const date = new Date(item.date).toLocaleString("fr-FR", {
     day: "numeric",
     month: "long",
@@ -235,7 +235,7 @@ async function browseSnapshot(item, path) {
   let entries;
   if (!path) entries = item.paths.map((result) => ({ name: ROOT_NAMES[result] || result, path: result, folder: true }));
   else {
-    element.querySelector(".sauv-liste").innerHTML = '<div class="squelette"></div>';
+    element.querySelector(".backup-list").innerHTML = '<div class="skeleton"></div>';
     entries = (await api(`/api/backups/browse?id=${encodeURIComponent(item.id)}&path=${encodeURIComponent(path)}`))
       .items;
   }
@@ -248,27 +248,27 @@ async function browseSnapshot(item, path) {
       parts.push([value, accumulator]);
     }
   }
-  element.innerHTML = t`<div class="entete-carte"><h2>Copie du ${escapeHtml(date)}</h2><button class="btn btn-petit" id="sauv-dates">Autre date</button></div>
-    <div class="fil" style="margin:10px 0"><a href="#" data-aller="">Début</a>${parts.map(([item, value]) => `<span class="sep">›</span><a href="#" data-aller="${escapeHtml(value)}">${escapeHtml(item)}</a>`).join("")}</div>
-    <div class="sauv-liste">${
+  element.innerHTML = t`<div class="card-header"><h2>Copie du ${escapeHtml(date)}</h2><button class="btn btn-small" id="backup-dates">Autre date</button></div>
+    <div class="breadcrumb" style="margin:10px 0"><a href="#" data-go="">Début</a>${parts.map(([item, value]) => `<span class="sep">›</span><a href="#" data-go="${escapeHtml(value)}">${escapeHtml(item)}</a>`).join("")}</div>
+    <div class="backup-list">${
       entries
         .map(
-          (item) => `<div class="sauv-ligne">
-        ${item.folder ? `<a href="#" data-aller="${escapeHtml(item.path)}"><strong>${escapeHtml(item.name)}</strong></a>` : `<span>${escapeHtml(item.name)} <span class="note">${formatBytes(item.size)}</span></span>`}
-        ${path ? t`<button class="btn btn-petit" data-restaurer="${escapeHtml(item.path)}">Récupérer</button>` : ""}</div>`,
+          (item) => `<div class="backup-row">
+        ${item.folder ? `<a href="#" data-go="${escapeHtml(item.path)}"><strong>${escapeHtml(item.name)}</strong></a>` : `<span>${escapeHtml(item.name)} <span class="note">${formatBytes(item.size)}</span></span>`}
+        ${path ? t`<button class="btn btn-small" data-restore="${escapeHtml(item.path)}">Récupérer</button>` : ""}</div>`,
         )
         .join("") || t('<p class="note">Dossier vide.</p>')
     }</div>`;
-  $("#sauv-dates").onclick = () => snapshotList().catch((entry) => toast(entry.message, true));
-  element.querySelectorAll("[data-aller]").forEach((element) =>
+  $("#backup-dates").onclick = () => snapshotList().catch((entry) => toast(entry.message, true));
+  element.querySelectorAll("[data-go]").forEach((element) =>
     element.addEventListener("click", (event) => {
       event.preventDefault();
-      browseSnapshot(item, element.dataset.aller || null).catch((entry) => toast(entry.message, true));
+      browseSnapshot(item, element.dataset.go || null).catch((entry) => toast(entry.message, true));
     }),
   );
-  element.querySelectorAll("[data-restaurer]").forEach((element) =>
+  element.querySelectorAll("[data-restore]").forEach((element) =>
     element.addEventListener("click", async () => {
-      const value = element.dataset.restaurer;
+      const value = element.dataset.restore;
       const name = value.split("/").pop();
       if (
         !(await confirmAction({

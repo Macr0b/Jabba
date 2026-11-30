@@ -12,28 +12,28 @@ import { confirmAction, toast } from "./dialogs.js";
 import { toolIcon } from "../pages/home.js";
 
 export function domainCardHtml() {
-  return t`<h2 class="titre-section">Accès depuis Internet</h2>
-    <div class="grille g2"><article class="carte pad outil" id="carte-domaine">
-      <div class="haut"><div class="titre-outil">${toolIcon({ id: "domaine", name: t("Domaine") })}<div><h2>Accès par le domaine</h2><div class="role">Nextcloud joignable de partout, en HTTPS (Jabba reste privé)</div></div></div></div>
-      <div id="domaine-detail"><p class="note">Chargement…</p></div>
+  return t`<h2 class="section-title">Accès depuis Internet</h2>
+    <div class="grid g2"><article class="card pad tool" id="domain-card">
+      <div class="top"><div class="tool-title">${toolIcon({ id: "domaine", name: t("Domaine") })}<div><h2>Accès par le domaine</h2><div class="role">Nextcloud joignable de partout, en HTTPS (Jabba reste privé)</div></div></div></div>
+      <div id="domain-detail"><p class="note">Chargement…</p></div>
     </article></div>`;
 }
 
 /** Une étape de la liste : faite ou à faire, avec ce qu'il faut faire. */
 function stepHtml(done, title, text, waiting = t("À faire")) {
-  return `<li class="etape-domaine${done ? " faite" : ""}">
-    <span class="pastille ${done ? "p-ok" : "p-gris"}">${done ? t("Fait") : waiting}</span>
+  return `<li class="domain-step${done ? " faite" : ""}">
+    <span class="badge ${done ? "p-ok" : "p-grey"}">${done ? t("Fait") : waiting}</span>
     <div><strong>${title}</strong><p class="note">${text}</p></div></li>`;
 }
 
 function formHtml(settings, isSuper) {
   if (!isSuper) return t`<p class="note">Seul le super admin peut ouvrir Nextcloud sur Internet.</p>`;
   return t`<p class="note">Indique ton nom de domaine (acheté chez OVH, Gandi…). Seul Nextcloud sera ouvert, à l'adresse « préfixe.domaine ». Jabba, lui, reste réservé à Tailscale.</p>
-    <div class="formulaire-domaine">
-      <label class="champ"><span>Domaine</span><input type="text" id="domaine-nom" value="${escapeHtml(settings.domain || "")}" placeholder="exemple.fr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <label class="champ"><span>Préfixe pour Nextcloud</span><input type="text" id="domaine-prefixe" value="${escapeHtml(settings.prefix || "cloud")}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <div class="domain-form">
+      <label class="field"><span>Domaine</span><input type="text" id="domain-name" value="${escapeHtml(settings.domain || "")}" placeholder="exemple.fr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="field"><span>Préfixe pour Nextcloud</span><input type="text" id="domain-prefix" value="${escapeHtml(settings.prefix || "cloud")}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     </div>
-    <div class="actions"><button class="btn btn-p" type="button" id="domaine-activer">Ouvrir Nextcloud sur Internet</button></div>`;
+    <div class="actions"><button class="btn btn-primary" type="button" id="domain-enable">Ouvrir Nextcloud sur Internet</button></div>`;
 }
 
 function checklistHtml(settings, isSuper) {
@@ -42,9 +42,9 @@ function checklistHtml(settings, isSuper) {
   const prefix = escapeHtml(settings.prefix || "@");
   const pointing = settings.dns.length ? escapeHtml(settings.dns.join(", ")) : t("rien pour l'instant");
   const ready = settings.dns_ok && settings.certificate_ok;
-  return t`<p><span class="pastille ${ready ? "p-ok" : "p-alerte"}">${ready ? t("En ligne") : t("En préparation")}</span>
+  return t`<p><span class="badge ${ready ? "p-ok" : "p-warn"}">${ready ? t("En ligne") : t("En préparation")}</span>
       ${ready ? `<a href="https://${address}" target="_blank" rel="noopener">https://${address}</a>` : address}</p>
-    <ol class="etapes-domaine">
+    <ol class="domain-steps">
       ${stepHtml(
         Boolean(settings.router_ip),
         t("Une adresse Internet à toi"),
@@ -85,14 +85,15 @@ function checklistHtml(settings, isSuper) {
     <p class="note">${t("Double vérification : Jabba l'a installée dans Nextcloud. Chacun l'active pour son compte (Paramètres personnels → Sécurité → TOTP), avec une appli de codes comme Authenticator, et garde ses codes de secours.")}</p>
     ${isSuper ? dnsHtml(settings) : ""}
     <div class="actions">
-      <button class="btn" type="button" id="domaine-verifier">Revérifier</button>
-      ${isSuper ? t`<button class="btn" type="button" id="domaine-retirer">Fermer l'accès</button>` : ""}
+      <button class="btn" type="button" id="domain-check">Revérifier</button>
+      ${isSuper ? t`<button class="btn" type="button" id="domain-remove">Fermer l'accès</button>` : ""}
     </div>`;
 }
 
 /** L'entrée DNS réglée par Jabba chez Cloudflare ou OVH : un jeton (ou une clé) donné une fois, puis plus rien à faire. */
 function dnsHtml(settings) {
-  if (!settings.dns_auto) return t`<div class="bloc-ovh">${cloudflareFormHtml(settings)}${ovhFormHtml(settings)}</div>`;
+  if (!settings.dns_auto)
+    return t`<div class="ovh-block">${cloudflareFormHtml(settings)}${ovhFormHtml(settings)}</div>`;
   const prefix = escapeHtml(settings.prefix || "cloud");
   const name = settings.dns_auto === "cloudflare" ? t("Cloudflare") : "OVH";
   // Domaine passé d'OVH à Cloudflare : le jeton se colle ici, la clé OVH est alors oubliée (et révoquée).
@@ -100,9 +101,9 @@ function dnsHtml(settings) {
     settings.dns_auto === "ovh"
       ? t`<details><summary>Le domaine est passé chez Cloudflare ?</summary>${cloudflareFormHtml(settings)}</details>`
       : "";
-  return t`<div class="bloc-ovh"><h3>DNS réglé par Jabba (${name})</h3>
+  return t`<div class="ovh-block"><h3>DNS réglé par Jabba (${name})</h3>
     <p class="note">Jabba ne touche qu'à l'entrée ${prefix} : il la crée chez ${name} si elle manque et corrige son adresse si celle de ta box change (vérifié chaque heure). Le reste du domaine n'est jamais modifié.</p>
-    <div class="actions"><button class="btn" type="button" id="dns-regler">Régler maintenant</button><button class="lien" type="button" id="${settings.dns_auto}-oublier">${settings.dns_auto === "cloudflare" ? t("Oublier le jeton") : t("Oublier la clé")}</button></div>${moved}</div>`;
+    <div class="actions"><button class="btn" type="button" id="dns-set">Régler maintenant</button><button class="link" type="button" id="${settings.dns_auto}-oublier">${settings.dns_auto === "cloudflare" ? t("Oublier le jeton") : t("Oublier la clé")}</button></div>${moved}</div>`;
 }
 
 function cloudflareFormHtml(settings) {
@@ -116,8 +117,8 @@ function cloudflareFormHtml(settings) {
     </ol>
     <p class="note">Garde l'entrée ${prefix} en « DNS uniquement » (nuage gris) : le certificat HTTPS se fait sur le serveur.</p>
     <p><a class="btn" href="${escapeHtml(settings.cloudflare_link)}" target="_blank" rel="noopener">Créer le jeton chez Cloudflare</a></p>
-    <label class="champ"><span>Jeton Cloudflare</span><input type="password" id="cf-jeton" autocomplete="off"></label>
-    <div class="actions"><button class="btn btn-p" type="button" id="cf-enregistrer">Enregistrer et régler le DNS</button></div>`;
+    <label class="field"><span>Jeton Cloudflare</span><input type="password" id="cf-token" autocomplete="off"></label>
+    <div class="actions"><button class="btn btn-primary" type="button" id="cf-save">Enregistrer et régler le DNS</button></div>`;
 }
 
 function ovhFormHtml(settings) {
@@ -128,26 +129,26 @@ function ovhFormHtml(settings) {
       <li>Recopie ici les trois codes affichés par OVH.</li>
     </ol>
     <p><a class="btn" href="${escapeHtml(settings.ovh_link)}" target="_blank" rel="noopener">Créer la clé chez OVH</a></p>
-    <label class="champ"><span>Application key</span><input type="text" id="ovh-ak" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-    <label class="champ"><span>Application secret</span><input type="password" id="ovh-as" autocomplete="off"></label>
-    <label class="champ"><span>Consumer key</span><input type="password" id="ovh-ck" autocomplete="off"></label>
-    <div class="actions"><button class="btn" type="button" id="ovh-enregistrer">Enregistrer et régler le DNS</button></div></details>`;
+    <label class="field"><span>Application key</span><input type="text" id="ovh-ak" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="field"><span>Application secret</span><input type="password" id="ovh-as" autocomplete="off"></label>
+    <label class="field"><span>Consumer key</span><input type="password" id="ovh-ck" autocomplete="off"></label>
+    <div class="actions"><button class="btn" type="button" id="ovh-save">Enregistrer et régler le DNS</button></div></details>`;
 }
 
 export function bindDomain() {
-  const detail = $("#domaine-detail");
+  const detail = $("#domain-detail");
   if (!detail) return;
   const isSuper = Boolean(state.admin && state.admin.rank === "super");
   const render = (settings) => {
     detail.innerHTML = settings.active ? checklistHtml(settings, isSuper) : formHtml(settings, isSuper);
-    const enable = $("#domaine-activer");
+    const enable = $("#domain-enable");
     if (enable)
       enable.onclick = async () => {
         enable.disabled = true;
         try {
           const result = await api("/api/domain", {
             method: "POST",
-            json: { domain: $("#domaine-nom").value.trim(), prefix: $("#domaine-prefixe").value.trim() },
+            json: { domain: $("#domain-name").value.trim(), prefix: $("#domain-prefix").value.trim() },
           });
           toast(t("Caddy est en place : suis les étapes pour finir."));
           render(result);
@@ -156,7 +157,7 @@ export function bindDomain() {
           enable.disabled = false;
         }
       };
-    const check = $("#domaine-verifier");
+    const check = $("#domain-check");
     if (check) check.onclick = () => load();
     const dnsCall = async (button, path, json, done) => {
       button.disabled = true;
@@ -169,7 +170,7 @@ export function bindDomain() {
         button.disabled = false;
       }
     };
-    const saveKeys = $("#ovh-enregistrer");
+    const saveKeys = $("#ovh-save");
     if (saveKeys)
       saveKeys.onclick = () =>
         dnsCall(
@@ -182,16 +183,16 @@ export function bindDomain() {
           },
           t("Clé enregistrée : l'entrée DNS est réglée chez OVH."),
         );
-    const saveToken = $("#cf-enregistrer");
+    const saveToken = $("#cf-save");
     if (saveToken)
       saveToken.onclick = () =>
         dnsCall(
           saveToken,
           "/api/domain/cloudflare",
-          { token: $("#cf-jeton").value },
+          { token: $("#cf-token").value },
           t("Jeton enregistré : l'entrée DNS est réglée chez Cloudflare."),
         );
-    const syncNow = $("#dns-regler");
+    const syncNow = $("#dns-set");
     if (syncNow) syncNow.onclick = () => dnsCall(syncNow, "/api/domain/ovh/sync", {}, t("Entrée DNS vérifiée."));
     const forgetToken = $("#cloudflare-oublier");
     if (forgetToken)
@@ -205,7 +206,7 @@ export function bindDomain() {
             ? t("Clé OVH oubliée et révoquée chez OVH.")
             : t("Clé OVH oubliée. Révoque-la aussi chez OVH (Mes codes)."),
         );
-    const remove = $("#domaine-retirer");
+    const remove = $("#domain-remove");
     if (remove)
       remove.onclick = async () => {
         const ok = await confirmAction({

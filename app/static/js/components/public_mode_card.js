@@ -22,10 +22,10 @@ export async function publicModeOpen() {
 }
 
 function readinessHtml(items) {
-  return `<ul class="liste-pret">${items
+  return `<ul class="ready-list">${items
     .map(
       (item) =>
-        `<li class="${item.ok ? "ok" : "a-faire"}"><span aria-hidden="true">${item.ok ? "✓" : "•"}</span> ${escapeHtml(item.text)}${item.ok ? "" : t(' <span class="note">(à faire)</span>')}</li>`,
+        `<li class="${item.ok ? "ok" : "todo"}"><span aria-hidden="true">${item.ok ? "✓" : "•"}</span> ${escapeHtml(item.text)}${item.ok ? "" : t(' <span class="note">(à faire)</span>')}</li>`,
     )
     .join("")}</ul>`;
 }
@@ -33,7 +33,7 @@ function readinessHtml(items) {
 function inactiveHtml(accounts, months) {
   if (!accounts.length) return t`<p class="note">Aucun compte sans connexion depuis plus de ${months} mois.</p>`;
   return t`<p class="note">${accounts.length} compte${accounts.length > 1 ? "s" : ""} sans connexion depuis plus de ${months} mois : préviens-les, puis supprime-les depuis <a href="#/nuage">Comptes Nextcloud</a>.</p>
-    <ul class="liste-inactifs">${accounts
+    <ul class="inactive-list">${accounts
       .map(
         (account) =>
           `<li>${escapeHtml(account.name)} <span class="note">· ${account.inactive_since == null ? t("jamais connecté") : account.inactive_since + " jours"}</span></li>`,
@@ -85,8 +85,8 @@ export async function publicModeCard() {
   const overview = await api("/api/public");
   const settings = overview.settings;
   const isSuper = state.admin && state.admin.rank === "super";
-  element.innerHTML = t`<div class="entete-carte"><h2>Serveur ouvert au public</h2>
-      <span class="pastille ${settings.active ? "p-ok" : "p-gris"}">${settings.active ? t("Ouvert") : t("Privé")}</span></div>
+  element.innerHTML = t`<div class="card-header"><h2>Serveur ouvert au public</h2>
+      <span class="badge ${settings.active ? "p-ok" : "p-grey"}">${settings.active ? t("Ouvert") : t("Privé")}</span></div>
     <p class="note" style="margin:6px 0 10px">Pour un fablab ou une association : des personnes que tu ne connais pas auront un compte. ${
       settings.active
         ? t(
@@ -96,22 +96,22 @@ export async function publicModeCard() {
             "Cette option impose mot de passe et date limite aux liens publics de Nextcloud, ajoute les mentions RGPD à l'inscription et surveille les comptes inactifs. Elle n'ouvre rien sur Internet : brancher le domaine reste une étape à part.",
           )
     }</p>
-    <h3 class="petit-titre">Avant d'ouvrir</h3>
+    <h3 class="small-title">Avant d'ouvrir</h3>
     ${readinessHtml(overview.ready)}
-    ${settings.active ? t`<h3 class="petit-titre">Comptes inactifs</h3>${inactiveHtml(overview.inactive, settings.inactive_months)}` : ""}
+    ${settings.active ? t`<h3 class="small-title">Comptes inactifs</h3>${inactiveHtml(overview.inactive, settings.inactive_months)}` : ""}
     ${
       isSuper
         ? t`<div class="actions" style="margin-top:12px">
-      <button class="btn" type="button" id="public-reglages">Réglages</button>
-      ${overview.nextcloud ? t('<button class="btn" type="button" id="public-mentions">Ajouter les mentions RGPD à l\'inscription</button>') : ""}
-      <button class="btn${settings.active ? " btn-danger" : " btn-p"}" type="button" id="public-bascule">${settings.active ? t("Revenir en privé") : t("Ouvrir au public")}</button>
+      <button class="btn" type="button" id="public-settings">Réglages</button>
+      ${overview.nextcloud ? t('<button class="btn" type="button" id="public-notices">Ajouter les mentions RGPD à l\'inscription</button>') : ""}
+      <button class="btn${settings.active ? " btn-danger" : " btn-primary"}" type="button" id="public-toggle">${settings.active ? t("Revenir en privé") : t("Ouvrir au public")}</button>
     </div>`
         : ""
     }`;
   const refresh = () => publicModeCard().catch((error) => toast(error.message, true));
   if (!isSuper) return;
-  $("#public-reglages").onclick = () => saveSettings(settings).then(refresh);
-  const notice = $("#public-mentions");
+  $("#public-settings").onclick = () => saveSettings(settings).then(refresh);
+  const notice = $("#public-notices");
   if (notice)
     notice.onclick = async () => {
       const ok = await confirmAction({
@@ -127,7 +127,7 @@ export async function publicModeCard() {
         toast(error.message, true);
       }
     };
-  $("#public-bascule").onclick = async () => {
+  $("#public-toggle").onclick = async () => {
     try {
       publicCache.time = 0;
       await api("/api/public/open", { method: "POST", json: { active: !settings.active } });

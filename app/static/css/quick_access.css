@@ -1,10 +1,10 @@
 /* Accueil : l'accès rapide. */
-.tuiles {
+.tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 12px;
 }
-.tuile {
+.tile {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -12,28 +12,28 @@
   color: var(--texte);
   min-height: 104px;
 }
-.tuile:hover {
+.tile:hover {
   background: var(--survol);
 }
-.nom-tuile {
+.tile-name {
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.vide-tuile {
+.tile-empty {
   border: 2px dashed var(--bord);
   border-radius: 14px;
   justify-content: center;
 }
-.ic-tuile {
+.ic-tile {
   width: 30px;
   height: 24px;
   border-radius: 5px;
   background: var(--dossier);
   position: relative;
 }
-.ic-tuile.ext::after {
+.ic-tile.ext::after {
   content: "";
   position: absolute;
   right: -3px;
@@ -44,13 +44,13 @@
   background: var(--texte-4);
   border: 2px solid var(--carte);
 }
-.ic-tuile.disque {
+.ic-tile.disk {
   width: 30px;
   height: 22px;
   border-radius: 6px;
   background: var(--texte-3);
 }
-.ic-tuile.disque::after {
+.ic-tile.disk::after {
   content: "";
   position: absolute;
   right: 5px;
@@ -60,12 +60,12 @@
   border-radius: 50%;
   background: var(--vert);
 }
-.ic-tuile.favori {
+.ic-tile.favorite {
   background: none;
   width: auto;
   height: 24px;
 }
-.ic-tuile.favori::before {
+.ic-tile.favorite::before {
   content: "★";
   color: #e0a800;
   font-size: 24px;
@@ -79,21 +79,21 @@
   flex-wrap: wrap;
 }
 @media (max-width: 760px) {
-  .tuiles {
+  .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 /* Favoris : les outils marqués d'une étoile, en tuiles plus grandes (icône de l'outil en tête). */
-.tuiles-outils {
+.tool-tiles {
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
 }
-.tuile-outil {
+.tool-tile {
   min-height: 132px;
 }
-.tuile-outil.eteint {
+.tool-tile.off {
   opacity: 0.6;
 }
-.vide-favoris {
+.favorites-empty {
   max-width: 560px;
 }

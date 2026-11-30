@@ -21,13 +21,13 @@ h2 {
 }
 
 /* Cartes plus rondes, boutons en pilule. */
-.carte {
+.card {
   border-radius: 18px;
 }
 .btn {
   border-radius: 999px;
 }
-.btn-p {
+.btn-primary {
   font-weight: 500;
 }
 
@@ -39,26 +39,26 @@ h2 {
 }
 
 /* Navigation : une icône devant chaque écran ; l'écran ouvert est marqué d'un trait à gauche. */
-.barre-laterale a {
+.sidebar a {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.barre-laterale a .ico {
+.sidebar a .ico {
   flex: none;
   opacity: 0.85;
 }
-.barre-laterale a.actif {
+.sidebar a.active {
   box-shadow: inset 3px 0 0 var(--accent);
   color: var(--accent-fonce);
 }
-.onglets a .ico {
+.tabs a .ico {
   display: block;
   margin: 0 auto 3px;
 }
 
 /* Icône d'outil : un carré arrondi tourné en losange, derrière le dessin (qui reste droit). */
-.icone {
+.icon {
   position: relative;
   isolation: isolate;
   background: none;
@@ -66,7 +66,7 @@ h2 {
   color: var(--accent);
   font-weight: 600;
 }
-.icone::before {
+.icon::before {
   content: "";
   position: absolute;
   inset: 14%;
@@ -75,19 +75,19 @@ h2 {
   background: var(--accent-doux);
   transform: rotate(45deg);
 }
-.outil.eteint .icone {
+.tool.off .icon {
   color: var(--texte-3);
 }
 
 /* Curseur allumé, pastilles : la couleur de Jabba. */
-.interrupteur[aria-checked="true"] {
+.switch[aria-checked="true"] {
   background: var(--accent);
 }
-.pastille {
+.badge {
   border-radius: 999px;
 }
 
 /* Titres de section : un peu d'air avant le contenu qu'ils annoncent. */
-section > .titre-section {
+section > .section-title {
   margin-bottom: 12px;
 }

@@ -1,5 +1,5 @@
 /* Fichiers : choix de l'emplacement (Mes fichiers, espaces, disques branchés). */
-.emplacements {
+.slots {
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -7,10 +7,10 @@
   margin: 6px 0 4px;
   scrollbar-width: none;
 }
-.emplacements::-webkit-scrollbar {
+.slots::-webkit-scrollbar {
   display: none;
 }
-.puce-emplacement {
+.slot-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -24,19 +24,19 @@
   font-size: 14px;
   text-decoration: none;
 }
-.puce-emplacement:hover {
+.slot-chip:hover {
   background: var(--survol);
 }
-.puce-emplacement.actif {
+.slot-chip.active {
   background: var(--accent-doux);
   border-color: var(--accent);
   color: var(--accent);
 }
-.puce-emplacement .ic-dossier {
+.slot-chip .ic-folder {
   width: 16px;
   height: 12px;
 }
-.ic-disque {
+.ic-disk {
   width: 16px;
   height: 12px;
   border-radius: 3px;
@@ -44,7 +44,7 @@
   position: relative;
   flex-shrink: 0;
 }
-.ic-disque::after {
+.ic-disk::after {
   content: "";
   position: absolute;
   right: 3px;
@@ -54,7 +54,7 @@
   border-radius: 50%;
   background: var(--carte);
 }
-.ic-maison {
+.ic-home {
   width: 14px;
   height: 12px;
   background: currentColor;

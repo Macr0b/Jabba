@@ -95,8 +95,8 @@ export async function renderConnectDevice(panel, item) {
   panel.innerHTML = t`<p class="note">Comme Dropbox : un dossier sur l'ordinateur, synchronisé avec le serveur dans les deux sens. Sur le téléphone, tes fichiers à la demande.</p>
     <h3>Sur cet appareil (${escapeHtml(names[kind])})</h3>
     ${stepsHtml(kind)}
-    <label class="champ"><span>Adresse du serveur</span><input type="text" readonly value="${escapeHtml(url)}" data-adresse></label>
-    <div class="actions"><button class="btn btn-p" type="button" data-copier>Copier l'adresse</button></div>
+    <label class="field"><span>Adresse du serveur</span><input type="text" readonly value="${escapeHtml(url)}" data-address></label>
+    <div class="actions"><button class="btn btn-primary" type="button" data-copy-text>Copier l'adresse</button></div>
     <p class="note">${
       everywhere
         ? t("Cette adresse marche partout, sans Tailscale : la même pour tes proches.")
@@ -107,12 +107,12 @@ export async function renderConnectDevice(panel, item) {
     ${others
       .map((other) => `<details><summary>${escapeHtml(names[other])}</summary>${stepsHtml(other)}</details>`)
       .join("")}`;
-  panel.querySelector("[data-copier]").onclick = async () => {
+  panel.querySelector("[data-copy-text]").onclick = async () => {
     try {
       await navigator.clipboard.writeText(url);
       toast(t("Adresse copiée"));
     } catch {
-      panel.querySelector("[data-adresse]").select();
+      panel.querySelector("[data-address]").select();
     }
   };
 }

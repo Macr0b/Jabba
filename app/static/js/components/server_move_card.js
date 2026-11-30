@@ -49,7 +49,7 @@ async function watchCopy(card) {
 function render(card, data) {
   const head = t`<h2>Déménager vers un nouvel ordinateur</h2>`;
   if (data.state === "running") {
-    card.innerHTML = t`${head}<p class="note">Copie en cours. Les outils sont arrêtés pour que rien ne change pendant la copie. Selon la taille des fichiers, de quelques minutes à quelques heures : tu peux fermer cette page.</p><div class="squelette" style="margin-top:10px"></div>`;
+    card.innerHTML = t`${head}<p class="note">Copie en cours. Les outils sont arrêtés pour que rien ne change pendant la copie. Selon la taille des fichiers, de quelques minutes à quelques heures : tu peux fermer cette page.</p><div class="skeleton" style="margin-top:10px"></div>`;
     watchCopy(card);
     return;
   }
@@ -57,9 +57,9 @@ function render(card, data) {
     card.innerHTML = t`${head}<p><strong>La copie est prête.</strong> Les outils restent arrêtés sur ce serveur.</p>
       <ol class="note">${STEPS_AFTER.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
       <p class="note">Avant d'installer le nouveau, éteins celui-ci : il libère ses noms dans Tailscale, et le nouveau reprend les mêmes adresses. Tu ne pourras plus l'ouvrir à distance.</p>
-      <div class="actions"><button class="btn" type="button" data-annuler>Annuler le déménagement</button>
-      <button class="btn btn-danger" type="button" data-eteindre>Éteindre l'ancien serveur</button></div>`;
-    card.querySelector("[data-eteindre]").onclick = async (event) => {
+      <div class="actions"><button class="btn" type="button" data-cancel>Annuler le déménagement</button>
+      <button class="btn btn-danger" type="button" data-power-off>Éteindre l'ancien serveur</button></div>`;
+    card.querySelector("[data-power-off]").onclick = async (event) => {
       const button = event.currentTarget;
       if (!button.dataset.sur) {
         button.dataset.sur = "1";
@@ -70,7 +70,7 @@ function render(card, data) {
       await api("/api/server-move/finish", { method: "POST" });
       card.innerHTML = t`${head}<p>L'ancien serveur s'éteint dans 30 secondes. Tu peux installer le nouveau.</p>`;
     };
-    card.querySelector("[data-annuler]").onclick = async () => {
+    card.querySelector("[data-cancel]").onclick = async () => {
       render(card, await api("/api/server-move/cancel", { method: "POST" }));
       toast(t("Déménagement annulé : les outils repartent"));
     };
@@ -78,17 +78,17 @@ function render(card, data) {
   }
   const failed =
     data.state === "rate"
-      ? t`<p class="erreur">La copie n'a pas abouti : ${escapeHtml(data.error)} Les outils sont repartis.</p>`
+      ? t`<p class="error">La copie n'a pas abouti : ${escapeHtml(data.error)} Les outils sont repartis.</p>`
       : "";
   card.innerHTML = t`${head}${failed}<p class="note">Pour passer sur un autre ordinateur sans rien perdre : comptes, outils, réglages de Jabba, Nextcloud et ses fichiers, Jellyfin… Jabba copie tout sur un disque, puis le script d'installation du nouvel ordinateur remet tout en place.</p>
     ${
       data.disks.length
-        ? t`<label class="champ"><span>Copier sur</span><select data-disque>${diskOptions(data.disks)}</select></label>
+        ? t`<label class="field"><span>Copier sur</span><select data-disk>${diskOptions(data.disks)}</select></label>
       <p class="note">Le plus simple : le disque de données, que tu mets dans le nouvel ordinateur (seuls les réglages y sont ajoutés). Sinon, un disque USB qui a la place pour tout.</p>
-      <div class="actions">${data.state === "rate" ? t`<button class="btn" type="button" data-annuler>Effacer la copie ratée</button>` : ""}<button class="btn btn-p" type="button" data-lancer>Préparer le déménagement</button></div>`
+      <div class="actions">${data.state === "rate" ? t`<button class="btn" type="button" data-cancel>Effacer la copie ratée</button>` : ""}<button class="btn btn-primary" type="button" data-start>Préparer le déménagement</button></div>`
         : t`<p class="note">Branche un disque USB pour y copier le serveur.</p>`
     }`;
-  const start = card.querySelector("[data-lancer]");
+  const start = card.querySelector("[data-start]");
   if (start)
     start.onclick = async (event) => {
       const button = event.currentTarget;
@@ -102,11 +102,11 @@ function render(card, data) {
         card,
         await api("/api/server-move/launch", {
           method: "POST",
-          json: { path: card.querySelector("[data-disque]").value },
+          json: { path: card.querySelector("[data-disk]").value },
         }),
       );
     };
-  const cancel = card.querySelector("[data-annuler]");
+  const cancel = card.querySelector("[data-cancel]");
   if (cancel) cancel.onclick = async () => render(card, await api("/api/server-move/cancel", { method: "POST" }));
 }
 

@@ -34,7 +34,7 @@ export const SHORTCUTS = [
 const LONG_PRESS_MS = 550;
 let current = null; // {entries, context, selected: Set, anchor, focus}
 
-const items = () => [...content.querySelectorAll(".element[data-i]")];
+const items = () => [...content.querySelectorAll(".item[data-i]")];
 const selectedEntries = () => [...current.selected].sort((a, b) => a - b).map((index) => current.entries[index]);
 
 function setSelected(index, selected) {
@@ -45,12 +45,12 @@ function setSelected(index, selected) {
 function refresh() {
   items().forEach((element) => {
     const selected = current.selected.has(+element.dataset.i);
-    element.classList.toggle("choisi", selected);
-    const box = element.querySelector("input[data-choix]");
+    element.classList.toggle("chosen", selected);
+    const box = element.querySelector("input[data-choice]");
     if (box) box.checked = selected;
   });
   document.body.classList.toggle("selection-active", current.selected.size > 0);
-  const toggle = $("#tout-selectionner");
+  const toggle = $("#select-all");
   if (toggle) toggle.textContent = allSelected() ? t("Tout désélectionner") : t("Tout sélectionner");
   renderBar();
 }
@@ -76,15 +76,15 @@ export function toggleAll() {
 }
 
 function renderBar() {
-  let bar = $("#barre-selection");
+  let bar = $("#selection-bar");
   if (!current.selected.size) {
     if (bar) bar.remove();
     return;
   }
   if (!bar) {
     bar = document.createElement("div");
-    bar.id = "barre-selection";
-    bar.className = "barre-selection";
+    bar.id = "selection-bar";
+    bar.className = "selection-bar";
     bar.setAttribute("role", "toolbar");
     bar.setAttribute("aria-label", t("Actions sur la sélection"));
     content.appendChild(bar);
@@ -93,10 +93,10 @@ function renderBar() {
   const writable = current.context.folder.writable && selectedEntries().every((entry) => entry.writable);
   const everything = allSelected();
   bar.innerHTML = t`<strong>${count} sélectionné${count > 1 ? "s" : ""}</strong>
-    ${everything ? t('<button class="btn btn-petit" type="button" data-action="select-none">Tout désélectionner</button>') : t('<button class="btn btn-petit" type="button" data-action="select-all">Tout sélectionner</button>')}
-    <button class="btn btn-petit" type="button" data-action="download">Télécharger</button>
-    ${writable ? t('<button class="btn btn-petit" type="button" data-action="move">Déplacer</button><button class="btn btn-petit btn-danger" type="button" data-action="trash">Corbeille</button>') : ""}
-    ${everything ? "" : t('<button class="btn btn-petit" type="button" data-action="select-none" aria-label="Tout désélectionner">✕</button>')}`;
+    ${everything ? t('<button class="btn btn-small" type="button" data-action="select-none">Tout désélectionner</button>') : t('<button class="btn btn-small" type="button" data-action="select-all">Tout sélectionner</button>')}
+    <button class="btn btn-small" type="button" data-action="download">Télécharger</button>
+    ${writable ? t('<button class="btn btn-small" type="button" data-action="move">Déplacer</button><button class="btn btn-small btn-danger" type="button" data-action="trash">Corbeille</button>') : ""}
+    ${everything ? "" : t('<button class="btn btn-small" type="button" data-action="select-none" aria-label="Tout désélectionner">✕</button>')}`;
   bar.querySelectorAll("[data-action]").forEach((button) => {
     button.onclick = () => runOnSelection(button.dataset.action);
   });
@@ -152,7 +152,7 @@ function onKey(event) {
   if (typing) return;
   const command = event.metaKey || event.ctrlKey;
   const focused = current.focus != null ? current.entries[current.focus] : null;
-  const columns = content.querySelector(".grille-fichiers") ? columnCount() : 1;
+  const columns = content.querySelector(".files-grid") ? columnCount() : 1;
   const handlers = {
     ArrowDown: () => moveFocus(columns, event.shiftKey),
     ArrowUp: () => moveFocus(-columns, event.shiftKey),
@@ -171,7 +171,7 @@ function onKey(event) {
     F2: () =>
       focused && focused.writable && current.context.folder.writable && renameEntry(focused, current.context.after),
     "/": () => {
-      const search = content.querySelector("#form-recherche input");
+      const search = content.querySelector("#search-form input");
       if (search) search.focus();
     },
   };
@@ -201,7 +201,7 @@ export function attachSelection(entries, context) {
     const index = +element.dataset.i;
     element.tabIndex = position === 0 ? 0 : -1;
     element.addEventListener("focus", () => (current.focus = index));
-    const box = element.querySelector("input[data-choix]");
+    const box = element.querySelector("input[data-choice]");
     if (box)
       box.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -215,7 +215,7 @@ export function attachSelection(entries, context) {
     element.addEventListener(
       "click",
       (event) => {
-        if (event.target.closest("input[data-choix], .btn-menu")) return;
+        if (event.target.closest("input[data-choice], .btn-menu")) return;
         if (element.dataset.appuiLong) {
           delete element.dataset.appuiLong;
           event.preventDefault();
@@ -242,9 +242,9 @@ export function attachSelection(entries, context) {
       element.addEventListener("dragstart", (event) => {
         const moving = current.selected.has(index) ? selectedEntries() : [entries[index]];
         startDrag(event, moving);
-        element.classList.add("glisse");
+        element.classList.add("dragging");
       });
-      element.addEventListener("dragend", () => element.classList.remove("glisse"));
+      element.addEventListener("dragend", () => element.classList.remove("dragging"));
     }
     element.addEventListener("contextmenu", (event) => {
       event.preventDefault();

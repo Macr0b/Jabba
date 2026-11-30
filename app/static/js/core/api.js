@@ -39,11 +39,11 @@ export async function api(path, options = {}, secondAttempt = false) {
   try {
     result = await fetch(path, item);
   } catch (_) {
-    throw Object.assign(new Error(t("Le serveur ne répond pas.")), { unreachable: "reseau" });
+    throw Object.assign(new Error(t("Le serveur ne répond pas.")), { unreachable: "network" });
   }
   if (reloadIfOutdated(result, (item.method || "GET").toUpperCase())) return new Promise(() => {});
   if (result.status >= 502 && result.status <= 504)
-    throw Object.assign(new Error(t("L'appli Jabba ne répond pas sur le serveur.")), { unreachable: "appli" });
+    throw Object.assign(new Error(t("L'appli Jabba ne répond pas sur le serveur.")), { unreachable: "app" });
   let body = null;
   try {
     body = await result.json();
@@ -77,13 +77,13 @@ export function formBody({ title, text = "", fields, confirmLabel = t("Valider")
           item.cache
             ? `<input type="text" name="${item.name}" value="${escapeHtml(item.value || "")}" autocomplete="${item.autocomplete || "off"}" hidden>`
             : item.options
-              ? `<label class="champ"><span>${escapeHtml(item.label)}</span><select name="${item.name}">${item.options.map((entry) => `<option value="${escapeHtml(entry[0])}"${entry[0] === item.value ? " selected" : ""}>${escapeHtml(entry[1])}</option>`).join("")}</select></label>`
-              : `<label class="champ"><span>${escapeHtml(item.label)}</span><input type="${item.type || "text"}" name="${item.name}" value="${escapeHtml(item.value || "")}" placeholder="${escapeHtml(item.hint || "")}" autocomplete="${item.autocomplete || "off"}" autocapitalize="off" spellcheck="false"></label>`,
+              ? `<label class="field"><span>${escapeHtml(item.label)}</span><select name="${item.name}">${item.options.map((entry) => `<option value="${escapeHtml(entry[0])}"${entry[0] === item.value ? " selected" : ""}>${escapeHtml(entry[1])}</option>`).join("")}</select></label>`
+              : `<label class="field"><span>${escapeHtml(item.label)}</span><input type="${item.type || "text"}" name="${item.name}" value="${escapeHtml(item.value || "")}" placeholder="${escapeHtml(item.hint || "")}" autocomplete="${item.autocomplete || "off"}" autocapitalize="off" spellcheck="false"></label>`,
         )
         .join("")}
-      ${secondary ? `<button class="lien" value="secondary" type="submit">${escapeHtml(secondary)}</button>` : ""}
+      ${secondary ? `<button class="link" value="secondary" type="submit">${escapeHtml(secondary)}</button>` : ""}
       <div class="actions"><button class="btn" value="no" type="submit" formnovalidate>Annuler</button>
-      <button class="btn btn-p" value="yes" type="submit">${escapeHtml(confirmLabel)}</button></div>`;
+      <button class="btn btn-primary" value="yes" type="submit">${escapeHtml(confirmLabel)}</button></div>`;
     dialogElement.onclose = () => {
       dialogForm.onkeydown = null;
       if (dialogElement.returnValue === "secondary") return resolve("secondary");

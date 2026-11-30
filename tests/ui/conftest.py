@@ -146,10 +146,10 @@ def page(request, browser, jabba_app):
     p.on("pageerror", lambda e: errors.append(str(e)))
     # Tout ce que la politique de sécurité de la page bloque est une erreur aussi.
     p.on("console", lambda m: errors.append(m.text) if "Content Security Policy" in m.text else None)
-    p.appareil = request.param
+    p.device = request.param
     p.goto(jabba_app + "/")
-    p.wait_for_selector("#connexion", state="attached")
-    p.evaluate("document.querySelector('#connexion').click()")
+    p.wait_for_selector("#login", state="attached")
+    p.evaluate("document.querySelector('#login').click()")
     p.fill("input[name=username]", "serveur-demo")
     p.fill("input[name=password]", "demo-mot-de-passe")
     p.press("input[name=password]", "Enter")

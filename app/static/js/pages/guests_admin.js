@@ -13,50 +13,50 @@ import { t } from "../core/i18n.js";
 
 // ------------------------------------------------------------ invités : réglages (admin)
 pages.invites = async () => {
-  content.innerHTML = t`<div class="entete"><div><h1>Invités</h1></div></div>${loadingHtml(4)}`;
+  content.innerHTML = t`<div class="header"><div><h1>Invités</h1></div></div>${loadingHtml(4)}`;
   const settings = await api("/api/guests");
   content.innerHTML = t`
-    <div class="entete"><div><h1>Invités</h1><p class="sous-titre">Ce que voient les personnes connectées à ton Wi-Fi, sans compte ni application.</p></div></div>
-    <section class="carte pad">
-      <label class="ligne-reglage"><span><strong>Accès invités</strong><br><span class="note">${settings.active ? t("Ouvert : avec le code, un invité sur ton Wi-Fi voit les dossiers ci-dessous.") : t("Fermé : la page invités n'affiche rien.")}</span></span>
-        <button class="interrupteur" role="switch" aria-checked="${settings.active}" id="actif"><span></span></button></label>
+    <div class="header"><div><h1>Invités</h1><p class="subtitle">Ce que voient les personnes connectées à ton Wi-Fi, sans compte ni application.</p></div></div>
+    <section class="card pad">
+      <label class="setting-row"><span><strong>Accès invités</strong><br><span class="note">${settings.active ? t("Ouvert : avec le code, un invité sur ton Wi-Fi voit les dossiers ci-dessous.") : t("Fermé : la page invités n'affiche rien.")}</span></span>
+        <button class="switch" role="switch" aria-checked="${settings.active}" id="active-switch"><span></span></button></label>
     </section>
     ${
       settings.active
-        ? t`<section class="carte pad acces-invites">
+        ? t`<section class="card pad guest-access">
       <div class="qr"><img src="/api/guests/qr.svg?c=${escapeHtml(settings.code)}" alt="QR code de l'accès invités" width="180" height="180"></div>
-      <div><h2>Code d'accès : <span class="code-invite">${escapeHtml(settings.code)}</span></h2>
+      <div><h2>Code d'accès : <span class="guest-code">${escapeHtml(settings.code)}</span></h2>
         <p class="note">Les invités scannent le QR code, connectés à ton Wi-Fi principal (pas le Wi-Fi invités de la box, isolé du serveur). Sans téléphone : ouvrir <strong>${escapeHtml(settings.url ? settings.url.split("/?")[0] : settings.local_name)}</strong> ou <strong>${escapeHtml(settings.local_name)}</strong>, puis taper le code.</p>
         <p class="note">Un appareil reste reconnu 7 jours. Changer le code fait sortir tout le monde.</p>
-        <div class="actions"><button class="btn" id="code">Nouveau code</button><button class="btn" id="imprimer">Imprimer</button></div></div>
+        <div class="actions"><button class="btn" id="code">Nouveau code</button><button class="btn" id="print">Imprimer</button></div></div>
     </section>`
         : ""
     }
-    <h2 class="titre-section">Dossiers partagés</h2>
-    <section class="carte tableau">
+    <h2 class="section-title">Dossiers partagés</h2>
+    <section class="card table">
       ${
         settings.folders
           .map(
             (
               item,
-            ) => t`<div class="ligne"><span class="nom"><span class="ic-dossier" aria-hidden="true"></span><span>${escapeHtml(item.name)}<span class="detail-chemin">${escapeHtml(item.path)}</span></span></span>
-        <span class="col-l"><select data-mode="${escapeHtml(item.id)}" aria-label="Droits sur ${escapeHtml(item.name)}"><option value="read"${item.mode === "read" ? " selected" : ""}>Lecture seule</option><option value="drop"${item.mode === "drop" ? " selected" : ""}>Lire et déposer</option></select></span>
-        <span></span><button class="btn-menu" data-retirer="${escapeHtml(item.id)}" aria-label="Retirer ${escapeHtml(item.name)}">✕</button></div>`,
+            ) => t`<div class="row"><span class="name"><span class="ic-folder" aria-hidden="true"></span><span>${escapeHtml(item.name)}<span class="path-detail">${escapeHtml(item.path)}</span></span></span>
+        <span class="col-wide"><select data-mode="${escapeHtml(item.id)}" aria-label="Droits sur ${escapeHtml(item.name)}"><option value="read"${item.mode === "read" ? " selected" : ""}>Lecture seule</option><option value="drop"${item.mode === "drop" ? " selected" : ""}>Lire et déposer</option></select></span>
+        <span></span><button class="btn-menu" data-remove="${escapeHtml(item.id)}" aria-label="Retirer ${escapeHtml(item.name)}">✕</button></div>`,
           )
-          .join("") || t('<div class="vide">Aucun dossier partagé.</div>')
+          .join("") || t('<div class="empty">Aucun dossier partagé.</div>')
       }
-      <div class="depot"><button class="btn" id="ajouter-dossier">Partager un dossier</button></div>
+      <div class="drop-zone"><button class="btn" id="add-folder">Partager un dossier</button></div>
     </section>
-    <h2 class="titre-section">Outils sur le Wi-Fi</h2>
-    <section class="carte pad">
+    <h2 class="section-title">Outils sur le Wi-Fi</h2>
+    <section class="card pad">
       <p class="note" style="margin:0 0 12px">Un outil coché est joignable depuis ton Wi-Fi (par les invités, la télé…) et apparaît sur leur page. Décoché, il n'est joignable que par Tailscale. Chaque outil garde son propre mot de passe.</p>
       ${
         settings.tools
           .map(
             (
               item,
-            ) => `<label class="ligne-reglage" style="margin-bottom:12px"><span><strong>${escapeHtml(item.name)}</strong> <span class="note">· port ${item.port}${item.active ? "" : t(" · désactivé dans l'établi")}</span><br><span class="note">${escapeHtml(item.role)}</span></span>
-        <button class="interrupteur" role="switch" aria-checked="${item.wifi}" data-wifi="${escapeHtml(item.id)}"><span></span></button></label>`,
+            ) => `<label class="setting-row" style="margin-bottom:12px"><span><strong>${escapeHtml(item.name)}</strong> <span class="note">· port ${item.port}${item.active ? "" : t(" · désactivé dans l'établi")}</span><br><span class="note">${escapeHtml(item.role)}</span></span>
+        <button class="switch" role="switch" aria-checked="${item.wifi}" data-wifi="${escapeHtml(item.id)}"><span></span></button></label>`,
           )
           .join("") || t('<p class="note">Aucun outil.</p>')
       }
@@ -71,7 +71,7 @@ pages.invites = async () => {
     }
     reload();
   };
-  $("#actif").onclick = () =>
+  $("#active-switch").onclick = () =>
     send(
       { action: "active", active: !settings.active },
       settings.active ? t("Accès invités fermé") : t("Accès invités ouvert"),
@@ -88,7 +88,7 @@ pages.invites = async () => {
       )
         send({ action: "code" }, "Nouveau code créé");
     };
-  const printButton = $("#imprimer");
+  const printButton = $("#print");
   if (printButton)
     printButton.onclick = () => {
       const printWindow = window.open("", "_blank");
@@ -109,7 +109,7 @@ pages.invites = async () => {
         send({ action: "folder_mode", id: selected.dataset.mode, mode: selected.value }, "Enregistré"),
       ),
     );
-  content.querySelectorAll("[data-retirer]").forEach((element) =>
+  content.querySelectorAll("[data-remove]").forEach((element) =>
     element.addEventListener("click", async () => {
       if (
         await confirmAction({
@@ -118,7 +118,7 @@ pages.invites = async () => {
           confirmLabel: t("Retirer"),
         })
       )
-        send({ action: "remove_folder", id: element.dataset.retirer }, "Dossier retiré");
+        send({ action: "remove_folder", id: element.dataset.remove }, "Dossier retiré");
     }),
   );
   content
@@ -131,7 +131,7 @@ pages.invites = async () => {
         ),
       ),
     );
-  $("#ajouter-dossier").onclick = async () => {
+  $("#add-folder").onclick = async () => {
     const path = await chooseFolder();
     if (!path) return;
     const item = await chooseFromMenu(t`Partager « ${path.split("/").pop()} »`, [
@@ -154,17 +154,17 @@ function chooseFolder(path = "/") {
     }
     const parent = path === "/" ? null : path.split("/").slice(0, -1).join("/") || "/";
     dialogForm.innerHTML = t`<h2>Choisir un dossier</h2><p class="note">${escapeHtml(path === "/" ? t("Dossiers du serveur") : path)}</p>
-      <div class="liste-dossiers">${parent !== null ? t`<button class="btn" type="button" data-aller="${escapeHtml(parent)}">‹ Retour</button>` : ""}
-      ${data.items.map((item) => `<button class="btn" type="button" data-aller="${escapeHtml(item.path)}"><span class="ic-dossier" aria-hidden="true"></span> ${escapeHtml(item.name)}</button>`).join("") || t('<p class="note">Pas de sous-dossier.</p>')}</div>
-      <div class="actions"><button class="btn" value="no" type="submit">Annuler</button>${path !== "/" ? t`<button class="btn btn-p" value="yes" type="submit">Choisir ce dossier</button>` : ""}</div>`;
+      <div class="folder-list">${parent !== null ? t`<button class="btn" type="button" data-go="${escapeHtml(parent)}">‹ Retour</button>` : ""}
+      ${data.items.map((item) => `<button class="btn" type="button" data-go="${escapeHtml(item.path)}"><span class="ic-folder" aria-hidden="true"></span> ${escapeHtml(item.name)}</button>`).join("") || t('<p class="note">Pas de sous-dossier.</p>')}</div>
+      <div class="actions"><button class="btn" value="no" type="submit">Annuler</button>${path !== "/" ? t`<button class="btn btn-primary" value="yes" type="submit">Choisir ce dossier</button>` : ""}</div>`;
     dialogElement.onclose = () => resolve(dialogElement.returnValue === "yes" ? path : null);
     dialogElement.returnValue = "";
     if (!dialogElement.open) dialogElement.showModal();
-    dialogForm.querySelectorAll("[data-aller]").forEach((element) =>
+    dialogForm.querySelectorAll("[data-go]").forEach((element) =>
       element.addEventListener("click", () => {
         dialogElement.onclose = null;
         dialogElement.close();
-        chooseFolder(element.dataset.aller).then(resolve);
+        chooseFolder(element.dataset.go).then(resolve);
       }),
     );
   });

@@ -13,7 +13,7 @@ import { t } from "./i18n.js";
 state.me = null;
 export function showError(entry) {
   if (entry && entry.unreachable) return showUnreachable(entry.unreachable);
-  content.innerHTML = t`<div class="entete"><div><h1>Oups</h1></div></div>${errorHtml(entry)}`;
+  content.innerHTML = t`<div class="header"><div><h1>Oups</h1></div></div>${errorHtml(entry)}`;
 }
 
 // Chaque navigation a un numéro. Un écran lent qui finit après qu'on soit passé à un autre
@@ -30,7 +30,7 @@ export async function router() {
   if (state.me && state.me.mode === "guest" && page !== "aide") page = "invite";
   // Sans réponse du serveur : écran « serveur injoignable » (l'Aide reste ouverte).
   if (!state.me && page !== "aide") return showUnreachable(lastFailure);
-  if (page !== "ouvrir") document.body.classList.remove("plein-ecran");
+  if (page !== "ouvrir") document.body.classList.remove("fullscreen");
   document.querySelectorAll("[data-page]").forEach((element) => {
     const active =
       element.dataset.page === page ||
@@ -42,7 +42,7 @@ export async function router() {
         )) ||
       (element.dataset.page === "fichiers" && page === "corbeille") ||
       (element.dataset.page === "systeme" && ["journal", "sauvegardes"].includes(page));
-    element.classList.toggle("actif", active);
+    element.classList.toggle("active", active);
     if (active) element.setAttribute("aria-current", "page");
     else element.removeAttribute("aria-current");
   });

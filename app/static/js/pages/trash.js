@@ -13,35 +13,35 @@ import { showError } from "../core/router.js";
 import { loadingHtml } from "../core/tasks.js";
 
 pages.corbeille = async () => {
-  content.innerHTML = t`<div class="entete"><div><h1>Corbeille</h1></div></div>${loadingHtml(4)}`;
+  content.innerHTML = t`<div class="header"><div><h1>Corbeille</h1></div></div>${loadingHtml(4)}`;
   const data = await api("/api/trash");
   const element = data.items;
   const days = (value) => Math.max(0, data.kept - Math.floor((Date.now() / 1000 - value) / 86400));
   content.innerHTML = t`
-    <div class="entete"><div><h1>Corbeille</h1><p class="sous-titre">Ce que tu as supprimé, gardé ${data.kept} jours puis effacé tout seul.</p></div>
-      <div class="actions"><a class="btn" href="#/fichiers">← Fichiers</a>${element.length ? t`<button class="btn btn-danger" id="vider">Vider la corbeille</button>` : ""}</div></div>
-    <section class="carte tableau" aria-label="Éléments supprimés">
-      <div class="ligne titres"><span>Nom</span><span class="col-l">Taille</span><span class="col-l">Supprimé</span><span></span></div>
+    <div class="header"><div><h1>Corbeille</h1><p class="subtitle">Ce que tu as supprimé, gardé ${data.kept} jours puis effacé tout seul.</p></div>
+      <div class="actions"><a class="btn" href="#/fichiers">← Fichiers</a>${element.length ? t`<button class="btn btn-danger" id="empty-trash">Vider la corbeille</button>` : ""}</div></div>
+    <section class="card table" aria-label="Éléments supprimés">
+      <div class="row titles"><span>Nom</span><span class="col-wide">Taille</span><span class="col-wide">Supprimé</span><span></span></div>
       ${
         element.length
           ? element
               .map(
                 (item, index) => t`
-        <div class="ligne">
-          <span class="nom">${item.folder ? '<span class="ic-dossier" aria-hidden="true"></span>' : `<span class="ic-fichier${kindOf(item.name) ? " " + kindOf(item.name) : ""}" aria-hidden="true"></span>`}
-            <span>${escapeHtml(item.name)}<span class="detail-chemin">${item.origin ? t("Venait de ") + escapeHtml(item.origin) : t("Origine inconnue")} · encore ${days(item.deleted)} j</span></span></span>
-          <span class="gris col-l">${formatBytes(item.size)}</span>
-          <span class="gris col-l">${formatWhen(new Date(item.deleted * 1000).toISOString())}</span>
+        <div class="row">
+          <span class="name">${item.folder ? '<span class="ic-folder" aria-hidden="true"></span>' : `<span class="ic-file${kindOf(item.name) ? " " + kindOf(item.name) : ""}" aria-hidden="true"></span>`}
+            <span>${escapeHtml(item.name)}<span class="path-detail">${item.origin ? t("Venait de ") + escapeHtml(item.origin) : t("Origine inconnue")} · encore ${days(item.deleted)} j</span></span></span>
+          <span class="grey col-wide">${formatBytes(item.size)}</span>
+          <span class="grey col-wide">${formatWhen(new Date(item.deleted * 1000).toISOString())}</span>
           <button class="btn-menu" data-i="${index}" aria-label="Actions pour ${escapeHtml(item.name)}">•••</button>
         </div>`,
               )
               .join("")
-          : t`<div class="vide">La corbeille est vide.</div>`
+          : t`<div class="empty">La corbeille est vide.</div>`
       }
     </section>
     <p class="note">Restaurer remet l'élément à sa place. Effacer pour de bon demande le mot de passe du serveur.</p>`;
   const reload = () => pages.corbeille().catch(showError);
-  const emptyButton = $("#vider");
+  const emptyButton = $("#empty-trash");
   if (emptyButton)
     emptyButton.onclick = async () => {
       if (

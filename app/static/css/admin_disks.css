@@ -1,29 +1,29 @@
 /* Connexion admin, disques et dépôts. */
-.disque .parts {
+.disk .section-parts {
   margin-top: 12px;
   display: flex;
   flex-direction: column;
 }
-.disque .part {
+.disk .section-part {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 12px;
   padding: 12px 0;
   border-top: 1px solid var(--bord-doux);
 }
-.disque .part .jauge {
+.disk .section-part .gauge {
   grid-column: 1 / -1;
   margin-top: 4px;
 }
 
-.champ {
+.field {
   display: flex;
   flex-direction: column;
   gap: 6px;
   font-size: 14px;
   color: var(--texte-2);
 }
-.champ input {
+.field input {
   font: inherit;
   padding: 11px 12px;
   border-radius: 10px;
@@ -31,7 +31,7 @@
   background: var(--fond);
   color: var(--texte);
 }
-.lien {
+.link {
   background: none;
   border: 0;
   padding: 2px 0;
@@ -42,7 +42,7 @@
   font-size: 14px;
   text-align: left;
 }
-.code-secours {
+.recovery-code {
   font:
     600 18px/1.6 ui-monospace,
     SFMono-Regular,
@@ -57,7 +57,7 @@
   color: var(--texte);
   user-select: all;
 }
-.reglages-disque {
+.disk-settings {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
@@ -68,7 +68,7 @@
   border-top: 1px dashed var(--bord);
   flex-wrap: wrap;
 }
-.ligne-reglage {
+.setting-row {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -76,18 +76,18 @@
   min-width: 220px;
   justify-content: space-between;
 }
-.cible {
+.target {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   background: var(--accent-doux) !important;
 }
 
 /* Partitions techniques (démarrage, swap) : repliées, on n'y touche jamais. */
-.parts-techniques summary {
+.technical-parts summary {
   cursor: pointer;
   padding: 10px 0 4px;
   min-height: 24px;
 }
-.parts-techniques[open] summary {
+.technical-parts[open] summary {
   margin-bottom: 4px;
 }

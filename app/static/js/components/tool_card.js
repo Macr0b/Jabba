@@ -15,14 +15,14 @@ import { toolMenuHtml } from "./tool_menu.js";
 // L'état d'un outil, en clair : [classe de la pastille, texte].
 const STATUS = {
   active: ["p-ok", t("En marche")],
-  partial: ["p-alerte", t("En partie arrêté")],
-  down: ["p-rouge", t("En panne")],
-  stopped: ["p-gris", t("En pause · ne consomme rien")],
+  partial: ["p-warn", t("En partie arrêté")],
+  down: ["p-red", t("En panne")],
+  stopped: ["p-grey", t("En pause · ne consomme rien")],
 };
 
 export function statusHtml(item) {
-  const [badge, text] = STATUS[item.state] || ["p-gris", item.state];
-  return `<span class="pastille ${badge}">${escapeHtml(text)}</span>`;
+  const [badge, text] = STATUS[item.state] || ["p-grey", item.state];
+  return `<span class="badge ${badge}">${escapeHtml(text)}</span>`;
 }
 
 /** Comment se servir d'un outil qui n'a pas de page à ouvrir. */
@@ -43,17 +43,17 @@ export function openLink(item) {
 /** L'étoile : vide, l'outil n'est pas dans les Favoris ; pleine, il y est. */
 export function starHtml(item, favorite) {
   const label = favorite ? t`Retirer ${item.name} des favoris` : t`Ajouter ${item.name} aux favoris`;
-  return `<button class="etoile-outil" type="button" aria-pressed="${favorite}" aria-label="${escapeHtml(label)}" data-favori-outil="${escapeHtml(item.id)}">${icon("star", 20)}</button>`;
+  return `<button class="tool-star" type="button" aria-pressed="${favorite}" aria-label="${escapeHtml(label)}" data-favorite-tool="${escapeHtml(item.id)}">${icon("star", 20)}</button>`;
 }
 
 /** « Ouvrir » (dans l'appli si l'outil l'accepte) ; Nextcloud a ses fichiers et sa gestion des comptes. */
 function openButtonsHtml(item) {
-  if (item.page) return t`<a class="btn btn-p" href="${escapeHtml(item.page)}">Ouvrir</a>`;
+  if (item.page) return t`<a class="btn btn-primary" href="${escapeHtml(item.page)}">Ouvrir</a>`;
   if (!item.link) return "";
   if (item.id === "nextcloud")
-    return t`<a class="btn btn-p" href="#/fichiers">Mes fichiers</a><a class="btn" href="#/nuage">Comptes<span class="compteur" id="attente-nuage" hidden></span></a><a class="btn" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">Nextcloud ↗</a>`;
-  if (item.in_app) return t`<a class="btn btn-p" href="#/ouvrir?outil=${encodeURIComponent(item.id)}">Ouvrir</a>`;
-  return t`<a class="btn btn-p" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">Ouvrir</a>`;
+    return t`<a class="btn btn-primary" href="#/fichiers">Mes fichiers</a><a class="btn" href="#/nuage">Comptes<span class="counter" id="cloud-pending-list" hidden></span></a><a class="btn" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">Nextcloud ↗</a>`;
+  if (item.in_app) return t`<a class="btn btn-primary" href="#/ouvrir?outil=${encodeURIComponent(item.id)}">Ouvrir</a>`;
+  return t`<a class="btn btn-primary" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">Ouvrir</a>`;
 }
 
 /** `update` : une version plus récente existe. `favorite` : true / false pour montrer l'étoile. */
@@ -61,18 +61,18 @@ export function toolCardHtml(item, update = false, favorite = null) {
   const running = item.state !== "stopped";
   const toggle =
     item.editable && !item.system
-      ? `<button class="interrupteur" role="switch" aria-checked="${running}" aria-label="${escapeHtml(running ? t`Mettre ${item.name} en pause` : t`Remettre ${item.name} en marche`)}" data-bascule="${escapeHtml(item.id)}"><span></span></button>`
+      ? `<button class="switch" role="switch" aria-checked="${running}" aria-label="${escapeHtml(running ? t`Mettre ${item.name} en pause` : t`Remettre ${item.name} en marche`)}" data-toggle="${escapeHtml(item.id)}"><span></span></button>`
       : "";
   const trouble =
     item.state === "down" || item.state === "partial"
-      ? `<p class="note alerte-memoire">${escapeHtml(t("Essaie Redémarrer, dans le menu •••."))}</p>`
+      ? `<p class="note memory-alert">${escapeHtml(t("Essaie Redémarrer, dans le menu •••."))}</p>`
       : "";
-  return `<article class="carte pad outil${running ? "" : " eteint"}" data-carte="${escapeHtml(item.id)}">
-      <div class="haut">
-        <div class="titre-outil">${toolIcon(item)}<div><h2>${escapeHtml(item.name)}</h2><div class="role">${escapeHtml(item.role)}</div></div></div>
-        <div class="haut-droite">${favorite === null || item.system ? "" : starHtml(item, favorite)}${toggle}${toolMenuHtml(item)}</div>
+  return `<article class="card pad tool${running ? "" : " off"}" data-card="${escapeHtml(item.id)}">
+      <div class="top">
+        <div class="tool-title">${toolIcon(item)}<div><h2>${escapeHtml(item.name)}</h2><div class="role">${escapeHtml(item.role)}</div></div></div>
+        <div class="top-right">${favorite === null || item.system ? "" : starHtml(item, favorite)}${toggle}${toolMenuHtml(item)}</div>
       </div>
-      <div class="etat-outil">${statusHtml(item)}${update ? `<span class="pastille p-alerte">${escapeHtml(t("Mise à jour disponible"))}</span>` : ""}${running ? `<span class="note" data-conso="${escapeHtml(item.id)}"></span>` : ""}</div>
+      <div class="tool-state">${statusHtml(item)}${update ? `<span class="badge p-warn">${escapeHtml(t("Mise à jour disponible"))}</span>` : ""}${running ? `<span class="note" data-usage="${escapeHtml(item.id)}"></span>` : ""}</div>
       ${trouble}
       ${
         running
@@ -84,6 +84,6 @@ export function toolCardHtml(item, update = false, favorite = null) {
           : ""
       }
       ${item.id === "antivirus" && running ? '<div id="antivirus-detail"></div>' : ""}
-      <div class="panneau-outil" data-panneau="${escapeHtml(item.id)}" hidden></div>
+      <div class="tool-panel" data-panel="${escapeHtml(item.id)}" hidden></div>
     </article>`;
 }

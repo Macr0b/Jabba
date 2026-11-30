@@ -47,10 +47,10 @@
   --dossier: light-dark(#4cb59f, #2f9d86);
   --sur-accent: light-dark(#fff, #05201b); /* texte posé sur la couleur d'accent */
 }
-:root[data-theme="clair"] {
+:root[data-theme="light"] {
   color-scheme: light;
 }
-:root[data-theme="sombre"] {
+:root[data-theme="dark"] {
   color-scheme: dark;
 }
 

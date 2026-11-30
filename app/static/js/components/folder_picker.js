@@ -32,22 +32,22 @@ export function pickFolder({ title, start = "/", confirmLabel = t("Déplacer ici
       const folders = listing.items.filter((entry) => entry.folder && !blocked(entry.path));
       const writable = listing.writable && current !== "/" && !blocked(current);
       dialogForm.innerHTML = t`<h2>${escapeHtml(title)}</h2>
-        <p class="chemin-choisi"><span class="note">Dans :</span> <strong>${escapeHtml(current === "/" ? t("Tous les emplacements") : current)}</strong></p>
-        <div class="liste-dossiers" role="list">
-          ${current !== "/" ? t('<button class="ligne-dossier" type="button" data-aller=".." role="listitem">↑ Dossier parent</button>') : ""}
-          ${folders.map((entry) => `<button class="ligne-dossier" type="button" data-aller="${escapeHtml(entry.path)}" role="listitem"><span class="ic-dossier" aria-hidden="true"></span>${escapeHtml(entry.name)}<span aria-hidden="true">›</span></button>`).join("")}
+        <p class="chosen-path"><span class="note">Dans :</span> <strong>${escapeHtml(current === "/" ? t("Tous les emplacements") : current)}</strong></p>
+        <div class="folder-list" role="list">
+          ${current !== "/" ? t('<button class="folder-row" type="button" data-go=".." role="listitem">↑ Dossier parent</button>') : ""}
+          ${folders.map((entry) => `<button class="folder-row" type="button" data-go="${escapeHtml(entry.path)}" role="listitem"><span class="ic-folder" aria-hidden="true"></span>${escapeHtml(entry.name)}<span aria-hidden="true">›</span></button>`).join("")}
           ${folders.length ? "" : t('<p class="note">Aucun sous-dossier.</p>')}
         </div>
         ${writable ? "" : `<p class="note">${current === "/" ? t("Ouvre un dossier pour y déplacer.") : t("Ce dossier est en lecture seule.")}</p>`}
         <div class="actions"><button class="btn" value="no" type="submit" formnovalidate>Annuler</button>
-        <button class="btn btn-p" value="yes" type="submit"${writable ? "" : " disabled"}>${escapeHtml(confirmLabel)}</button></div>`;
-      dialogForm.querySelectorAll("[data-aller]").forEach((button) => {
+        <button class="btn btn-primary" value="yes" type="submit"${writable ? "" : " disabled"}>${escapeHtml(confirmLabel)}</button></div>`;
+      dialogForm.querySelectorAll("[data-go]").forEach((button) => {
         button.onclick = () => {
-          current = button.dataset.aller === ".." ? parentOf(current) : button.dataset.aller;
+          current = button.dataset.go === ".." ? parentOf(current) : button.dataset.go;
           render();
         };
       });
-      const first = dialogForm.querySelector("[data-aller]");
+      const first = dialogForm.querySelector("[data-go]");
       if (first) first.focus();
     }
 

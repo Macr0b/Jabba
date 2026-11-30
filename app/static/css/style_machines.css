@@ -55,7 +55,7 @@
 [data-style="machines"] body {
   background: var(--fond);
 }
-[data-style="machines"] .carte {
+[data-style="machines"] .card {
   border-radius: 10px;
 }
 [data-style="machines"] .btn {
@@ -63,25 +63,25 @@
 }
 
 /* Étiquettes, pastilles et chiffres : police technique, en capitales espacées pour les étiquettes. */
-[data-style="machines"] .titre-section,
-[data-style="machines"] .mesure .etiq,
-[data-style="machines"] .titre-groupe {
+[data-style="machines"] .section-title,
+[data-style="machines"] .measure .label,
+[data-style="machines"] .group-title {
   font-family: var(--police-technique);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 0.78rem;
 }
-[data-style="machines"] .mesure .val,
-[data-style="machines"] .pastille,
-[data-style="machines"] [data-conso] {
+[data-style="machines"] .measure .val,
+[data-style="machines"] .badge,
+[data-style="machines"] [data-usage] {
   font-family: var(--police-technique);
 }
-[data-style="machines"] .pastille {
+[data-style="machines"] .badge {
   border-radius: 6px;
 }
 
 /* Icône d'outil : un carré, comme un voyant de façade, sans losange. */
-[data-style="machines"] .icone::before {
+[data-style="machines"] .icon::before {
   inset: 8%;
   border-radius: 8px;
   transform: none;

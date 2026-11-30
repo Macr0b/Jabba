@@ -12,8 +12,8 @@ import { chooseLanguage, LANGUAGE, LANGUAGES, t } from "../core/i18n.js";
 
 const THEMES = [
   ["auto", t("Comme l'appareil")],
-  ["clair", t("Clair")],
-  ["sombre", t("Sombre")],
+  ["light", t("Clair")],
+  ["dark", t("Sombre")],
 ];
 // Les styles : [valeur, nom, ce qu'il évoque]. Feuilles style_*.css ; « cube » est celui de base.
 const STYLES = [
@@ -23,9 +23,9 @@ const STYLES = [
 ];
 // Couleur de la barre d'état de l'iPhone : celle du fond, pour chaque style en clair et en sombre.
 const THEME_COLORS = {
-  cube: { clair: "#EEF4F2", sombre: "#0B1514" },
-  machines: { clair: "#F4EFE6", sombre: "#17140F" },
-  atelier: { clair: "#F3F1EC", sombre: "#151412" },
+  cube: { light: "#EEF4F2", dark: "#0B1514" },
+  machines: { light: "#F4EFE6", dark: "#17140F" },
+  atelier: { light: "#F3F1EC", dark: "#151412" },
 };
 
 function saved(key, fallback) {
@@ -37,7 +37,8 @@ function saved(key, fallback) {
 }
 
 function savedTheme() {
-  return saved("jabba-theme", "auto");
+  const theme = saved("jabba-theme", "auto");
+  return { clair: "light", sombre: "dark" }[theme] || theme; // choix d'avant la 0.18
 }
 
 function savedStyle() {
@@ -48,7 +49,7 @@ function updateBarColor() {
   const theme = savedTheme();
   const colors = THEME_COLORS[savedStyle()] || THEME_COLORS.cube;
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-    const followsDevice = meta.media.includes("dark") ? "sombre" : "clair";
+    const followsDevice = meta.media.includes("dark") ? "dark" : "light";
     meta.content = colors[theme === "auto" ? followsDevice : theme];
   });
 }
@@ -68,7 +69,7 @@ export function applyStyle(style) {
 
 export function applyTheme(theme) {
   const root = document.documentElement;
-  if (theme === "clair" || theme === "sombre") root.dataset.theme = theme;
+  if (theme === "light" || theme === "dark") root.dataset.theme = theme;
   else delete root.dataset.theme;
   try {
     if (theme === "auto") localStorage.removeItem("jabba-theme");
@@ -80,19 +81,19 @@ export function applyTheme(theme) {
 }
 
 export function appearanceCard() {
-  const element = $("#apparence");
+  const element = $("#appearance");
   if (!element) return;
   const current = savedTheme();
   const currentStyle = savedStyle();
   element.innerHTML = t`<h2>Apparence</h2>
     <p class="note" style="margin:6px 0 12px">Pour cet appareil seulement.</p>
-    <div class="choix-style" role="radiogroup" aria-label="Style">${STYLES.map(
+    <div class="style-choice" role="radiogroup" aria-label="Style">${STYLES.map(
       ([value, label, hint]) =>
-        `<label class="option-style" data-apercu="${value}"><input type="radio" name="style" value="${value}"${value === currentStyle ? " checked" : ""}><span class="pastilles-style" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>${label}</strong><br><span class="note">${hint}</span></span></label>`,
+        `<label class="style-option" data-preview="${value}"><input type="radio" name="style" value="${value}"${value === currentStyle ? " checked" : ""}><span class="style-badges" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>${label}</strong><br><span class="note">${hint}</span></span></label>`,
     ).join("")}</div>
-    <div class="choix-theme" role="radiogroup" aria-label="Thème">${THEMES.map(
+    <div class="theme-choice" role="radiogroup" aria-label="Thème">${THEMES.map(
       ([value, label]) =>
-        `<label class="option-theme"><input type="radio" name="theme" value="${value}"${value === current ? " checked" : ""}><span>${label}</span></label>`,
+        `<label class="theme-option"><input type="radio" name="theme" value="${value}"${value === current ? " checked" : ""}><span>${label}</span></label>`,
     ).join("")}</div>`;
   element.querySelectorAll('input[name="theme"]').forEach((input) => {
     input.onchange = () => applyTheme(input.value);
@@ -104,12 +105,12 @@ export function appearanceCard() {
   if (Object.keys(LANGUAGES).length > 1) {
     element.insertAdjacentHTML(
       "beforeend",
-      `<label class="ligne-reglage" style="margin-top:12px"><span>${t("Langue")}</span><select id="langue">${Object.entries(
+      `<label class="setting-row" style="margin-top:12px"><span>${t("Langue")}</span><select id="language">${Object.entries(
         LANGUAGES,
       )
         .map(([code, name]) => `<option value="${code}"${code === LANGUAGE ? " selected" : ""}>${name}</option>`)
         .join("")}</select></label>`,
     );
-    $("#langue").onchange = (event) => chooseLanguage(event.target.value);
+    $("#language").onchange = (event) => chooseLanguage(event.target.value);
   }
 }

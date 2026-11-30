@@ -8,7 +8,7 @@ import { t } from "../core/i18n.js";
 // action (facultatif) : {label, run} → un bouton dans le message, par exemple « Annuler ».
 export function toast(text, isError = false, action = null) {
   const element = document.createElement("div");
-  element.className = "toast" + (isError ? " err" : "") + (action ? " avec-action" : "");
+  element.className = "toast" + (isError ? " err" : "") + (action ? " with-action" : "");
   element.setAttribute("role", isError ? "alert" : "status");
   const message = document.createElement("span");
   message.textContent = text;
@@ -28,14 +28,14 @@ export function toast(text, isError = false, action = null) {
   setTimeout(() => element.remove(), isError ? 7000 : action ? 10000 : 3500);
 }
 
-export const dialogElement = $("#dialogue");
-export const dialogForm = $("#dialogue-form");
+export const dialogElement = $("#dialog");
+export const dialogForm = $("#dialog-form");
 export function confirmAction({ title, text = "", field = null, confirmLabel = "OK", danger = false }) {
   return new Promise((resolve) => {
     dialogForm.innerHTML = t`<h2>${escapeHtml(title)}</h2>${text ? `<p>${escapeHtml(text)}</p>` : ""}
       ${field !== null ? `<input type="text" name="field" value="${escapeHtml(field)}" aria-label="${escapeHtml(title)}" autocomplete="off" autocapitalize="off">` : ""}
       <div class="actions"><button class="btn" value="no" type="submit">Annuler</button>
-      <button class="btn ${danger ? "btn-danger" : "btn-p"}" value="yes" type="submit">${escapeHtml(confirmLabel)}</button></div>`;
+      <button class="btn ${danger ? "btn-danger" : "btn-primary"}" value="yes" type="submit">${escapeHtml(confirmLabel)}</button></div>`;
     dialogElement.onclose = () => {
       const ok = dialogElement.returnValue === "yes";
       const value = field !== null ? dialogForm.field.value.trim() : true;

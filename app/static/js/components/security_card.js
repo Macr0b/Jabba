@@ -12,18 +12,18 @@ import { confirmAction, toast } from "./dialogs.js";
 
 /** `entry` : la réponse de /api/admin/etat. */
 export function securityCardHtml(entry) {
-  return t`<section class="carte pad"><div class="entete-carte"><h2>Sécurité</h2><a class="btn btn-petit" href="#/utilisateurs">Admins de Jabba</a></div>
-    <p class="note" id="connecte-admin">${entry.connected ? t`Connecté en admin : <strong>${escapeHtml(entry.connected.username)}</strong> · ${entry.connected.rank === "super" ? t("super admin") : "admin"}` : t("Pas connecté en admin.")}</p>
+  return t`<section class="card pad"><div class="card-header"><h2>Sécurité</h2><a class="btn btn-small" href="#/utilisateurs">Admins de Jabba</a></div>
+    <p class="note" id="admin-signed-in">${entry.connected ? t`Connecté en admin : <strong>${escapeHtml(entry.connected.username)}</strong> · ${entry.connected.rank === "super" ? t("super admin") : "admin"}` : t("Pas connecté en admin.")}</p>
     <p class="note" style="margin:8px 0 14px">Le mot de passe du serveur protège les actions sensibles : activer un outil, mettre à jour, redémarrer, régler ou oublier un disque, supprimer un dossier entier, effacer la corbeille.</p>
-    ${entry.code_exists ? "" : t`<div class="bandeau" style="margin-bottom:12px"><span>Aucun code de secours : crée-le maintenant, il sert si tu oublies le mot de passe.</span></div>`}
-    <div class="actions"><button class="btn" id="changer-mdp">${entry.connected && entry.connected.username !== entry.server ? t("Changer mon mot de passe") : t("Changer le mot de passe du serveur")}</button>
-    <button class="btn" id="code-secours">${entry.code_exists ? t("Nouveau code de secours") : t("Créer le code de secours")}</button></div>
+    ${entry.code_exists ? "" : t`<div class="banner" style="margin-bottom:12px"><span>Aucun code de secours : crée-le maintenant, il sert si tu oublies le mot de passe.</span></div>`}
+    <div class="actions"><button class="btn" id="change-password">${entry.connected && entry.connected.username !== entry.server ? t("Changer mon mot de passe") : t("Changer le mot de passe du serveur")}</button>
+    <button class="btn" id="recovery-code">${entry.code_exists ? t("Nouveau code de secours") : t("Créer le code de secours")}</button></div>
   </section>`;
 }
 
 /** `reload` : réaffiche l'écran (après un nouveau code de secours). */
 export function bindSecurityCard(entry, reload) {
-  $("#changer-mdp").onclick = async () => {
+  $("#change-password").onclick = async () => {
     if (entry.connected && entry.connected.username !== entry.server) {
       await chooseMyPassword(false);
       return;
@@ -62,7 +62,7 @@ export function bindSecurityCard(entry, reload) {
       toast(error.message, true);
     }
   };
-  $("#code-secours").onclick = async () => {
+  $("#recovery-code").onclick = async () => {
     if (
       entry.code_exists &&
       !(await confirmAction({

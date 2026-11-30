@@ -202,12 +202,12 @@ export async function showPasswordReset() {
   await new Promise((resolve) => {
     dialogForm.innerHTML = t`<h2>Ton mot de passe provisoire</h2>
       <p>Identifiant : <strong>${escapeHtml(result.username)}</strong>. Ce mot de passe ne sera <strong>plus affiché</strong> : il sert une fois, dans les 24 h, puis tu choisis le tien.</p>
-      <p class="code-secours">${escapeHtml(result.password)}</p>
-      <div class="actions"><button class="btn" type="button" id="copier-code">Copier</button><button class="btn btn-p" value="ok" type="submit">Me connecter</button></div>`;
+      <p class="recovery-code">${escapeHtml(result.password)}</p>
+      <div class="actions"><button class="btn" type="button" id="copy-code">Copier</button><button class="btn btn-primary" value="ok" type="submit">Me connecter</button></div>`;
     dialogElement.onclose = () => resolve();
     dialogElement.returnValue = "";
     dialogElement.showModal();
-    $("#copier-code").onclick = async () => {
+    $("#copy-code").onclick = async () => {
       try {
         await navigator.clipboard.writeText(result.password);
         toast(t("Copié"));
@@ -224,11 +224,11 @@ export async function showRecoveryCode(code) {
   await new Promise((resolve) => {
     dialogForm.innerHTML = t`<h2>Ton code de secours</h2>
       <p>Il sert si tu oublies le mot de passe du serveur. Il ne sera <strong>plus jamais affiché</strong> : enregistre-le maintenant dans l'app Mots de passe (dans les notes de l'entrée « ${escapeHtml(state.serverAccount)} ») et note-le sur papier.</p>
-      <p class="code-secours">${escapeHtml(code)}</p>
-      <div class="actions"><button class="btn" type="button" id="copier-code">Copier</button><button class="btn btn-p" value="ok" type="submit">C'est noté</button></div>`;
+      <p class="recovery-code">${escapeHtml(code)}</p>
+      <div class="actions"><button class="btn" type="button" id="copy-code">Copier</button><button class="btn btn-primary" value="ok" type="submit">C'est noté</button></div>`;
     dialogElement.onclose = () => resolve();
     dialogElement.showModal();
-    $("#copier-code").onclick = async () => {
+    $("#copy-code").onclick = async () => {
       try {
         await navigator.clipboard.writeText(code);
         toast(t("Code copié"));

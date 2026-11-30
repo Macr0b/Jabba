@@ -24,7 +24,7 @@ const CLOUD_TABS = [
 let cloudTab = "comptes";
 
 pages.nuage = async () => {
-  content.innerHTML = t`<div class="entete"><div><h1>Comptes Nextcloud</h1></div></div>${loadingHtml(4)}`;
+  content.innerHTML = t`<div class="header"><div><h1>Comptes Nextcloud</h1></div></div>${loadingHtml(4)}`;
   const cloud = await api("/api/cloud");
   const superAdmin = cloud.rank === "super";
   const reload = () => pages.nuage().catch(showError);
@@ -39,18 +39,18 @@ pages.nuage = async () => {
     }
   };
   if (!cloud.state.present) {
-    content.innerHTML = t`<div class="entete"><div><h1>Comptes Nextcloud</h1></div></div>
-      <section class="carte pad"><p>Nextcloud n'est pas allumé. Active-le dans l'<a href="#/outils">Établi</a>, puis reviens ici.</p></section>`;
+    content.innerHTML = t`<div class="header"><div><h1>Comptes Nextcloud</h1></div></div>
+      <section class="card pad"><p>Nextcloud n'est pas allumé. Active-le dans l'<a href="#/outils">Établi</a>, puis reviens ici.</p></section>`;
     return;
   }
   if (!cloud.state.ready) {
-    content.innerHTML = t`<div class="entete"><div><h1>Comptes Nextcloud</h1><p class="sous-titre">Pas encore en route.</p></div></div>
-      <section class="carte pad"><h2>Mettre en route</h2>
+    content.innerHTML = t`<div class="header"><div><h1>Comptes Nextcloud</h1><p class="subtitle">Pas encore en route.</p></div></div>
+      <section class="card pad"><h2>Mettre en route</h2>
         <p class="note" style="margin:8px 0">Comme Dropbox : chacun peut demander un compte, et un super admin le valide ici. Chaque compte a <strong>5 Go</strong> par défaut, que les admins peuvent changer sans dépasser le plafond. Des <strong>dossiers communs</strong> peuvent être partagés avec tous les membres ou avec un groupe.</p>
         <p class="note" style="margin:8px 0 14px">Jabba installe deux applis officielles de Nextcloud (inscription, dossiers communs) et pose les réglages. Les comptes déjà créés ne changent pas.</p>
-        ${superAdmin ? t('<div class="actions"><button class="btn btn-p" id="nuage-route">Mettre en route</button></div>') : t('<p class="note">Seul un super admin peut le faire.</p>')}
+        ${superAdmin ? t('<div class="actions"><button class="btn btn-primary" id="cloud-route">Mettre en route</button></div>') : t('<p class="note">Seul un super admin peut le faire.</p>')}
       </section>`;
-    const button = $("#nuage-route");
+    const button = $("#cloud-route");
     if (button)
       button.onclick = async () => {
         button.disabled = true;
@@ -64,13 +64,13 @@ pages.nuage = async () => {
   const others = cloud.accounts.filter((item) => item.state !== "pending");
   const accountRow = (item) => {
     const value = item.quota && item.used != null ? Math.min(100, Math.round((100 * item.used) / item.quota)) : 0;
-    return `<button class="nuage-compte" data-compte="${escapeHtml(item.id)}">
-      <span class="nuage-qui"><strong>${escapeHtml(item.name)}</strong> <span class="note">${escapeHtml(item.id)}${item.email ? " · " + escapeHtml(item.email) : ""}</span>
-        <span class="nuage-badges">${item.cloud_rank ? `<span class="pastille p-ok">${escapeHtml((cloud.ranks.find((rank) => rank.id === item.cloud_rank) || {}).name || "")}</span>` : ""}${item.state === "suspended" ? t('<span class="pastille p-rouge">Suspendu</span>') : ""}${item.admin ? t('<span class="pastille p-gris">Admin Nextcloud</span>') : ""}${item.groups
+    return `<button class="cloud-account" data-account="${escapeHtml(item.id)}">
+      <span class="cloud-who"><strong>${escapeHtml(item.name)}</strong> <span class="note">${escapeHtml(item.id)}${item.email ? " · " + escapeHtml(item.email) : ""}</span>
+        <span class="cloud-badges">${item.cloud_rank ? `<span class="badge p-ok">${escapeHtml((cloud.ranks.find((rank) => rank.id === item.cloud_rank) || {}).name || "")}</span>` : ""}${item.state === "suspended" ? t('<span class="badge p-red">Suspendu</span>') : ""}${item.admin ? t('<span class="badge p-grey">Admin Nextcloud</span>') : ""}${item.groups
           .filter((item) => item !== cloud.all && item !== "admin" && !item.startsWith("rang-"))
-          .map((item) => `<span class="pastille p-gris">${escapeHtml(item)}</span>`)
+          .map((item) => `<span class="badge p-grey">${escapeHtml(item)}</span>`)
           .join("")}</span></span>
-      <span class="nuage-espace"><span>${item.used != null ? formatBytes(item.used) + " / " : ""}${formatGigabytes(item.quota)}</span>${item.quota ? `<span class="jauge"><span style="width:${value}%;${value >= 90 ? "background:var(--rouge)" : ""}"></span></span>` : ""}</span>
+      <span class="cloud-space"><span>${item.used != null ? formatBytes(item.used) + " / " : ""}${formatGigabytes(item.quota)}</span>${item.quota ? `<span class="gauge"><span style="width:${value}%;${value >= 90 ? "background:var(--rouge)" : ""}"></span></span>` : ""}</span>
     </button>`;
   };
   const access = (item) =>
@@ -81,40 +81,40 @@ pages.nuage = async () => {
       )
       .join(" · ") || t("Personne");
   content.innerHTML = t`
-    <div class="entete"><div><h1>Comptes Nextcloud</h1><p class="sous-titre">${others.length} compte${others.length > 1 ? "s" : ""} · ${formatGigabytes(cloud.promised)} promis${cloud.space ? t` · ${formatGigabytes(cloud.space.total - cloud.space.used)} libres sur le disque de données` : ""}</p></div>
-      <div class="actions"><a class="btn" href="#/utilisateurs">Admins de Jabba</a>${superAdmin ? t('<button class="btn btn-p" id="nuage-ajouter">Ajouter un compte</button>') : ""}</div></div>
+    <div class="header"><div><h1>Comptes Nextcloud</h1><p class="subtitle">${others.length} compte${others.length > 1 ? "s" : ""} · ${formatGigabytes(cloud.promised)} promis${cloud.space ? t` · ${formatGigabytes(cloud.space.total - cloud.space.used)} libres sur le disque de données` : ""}</p></div>
+      <div class="actions"><a class="btn" href="#/utilisateurs">Admins de Jabba</a>${superAdmin ? t('<button class="btn btn-primary" id="cloud-add">Ajouter un compte</button>') : ""}</div></div>
     ${
       pending.length
-        ? t`<section class="carte pad nuage-attente"><h2>À valider</h2>
+        ? t`<section class="card pad cloud-pending"><h2>À valider</h2>
       ${pending
         .map(
           (
             item,
-          ) => `<div class="sauv-ligne"><span><strong>${escapeHtml(item.name)}</strong> <span class="note">${escapeHtml(item.id)}${item.email ? " · " + escapeHtml(item.email) : ""}</span></span>
-        ${superAdmin ? t`<span class="actions"><button class="btn btn-petit" data-refuser="${escapeHtml(item.id)}">Refuser</button><button class="btn btn-p btn-petit" data-valider="${escapeHtml(item.id)}">Valider</button></span>` : t('<span class="note">Un super admin doit valider</span>')}</div>`,
+          ) => `<div class="backup-row"><span><strong>${escapeHtml(item.name)}</strong> <span class="note">${escapeHtml(item.id)}${item.email ? " · " + escapeHtml(item.email) : ""}</span></span>
+        ${superAdmin ? t`<span class="actions"><button class="btn btn-small" data-refuse="${escapeHtml(item.id)}">Refuser</button><button class="btn btn-primary btn-small" data-approve="${escapeHtml(item.id)}">Valider</button></span>` : t('<span class="note">Un super admin doit valider</span>')}</div>`,
         )
         .join("")}
     </section>`
         : ""
     }
-    <nav class="sous-onglets" role="tablist">${CLOUD_TABS.filter(([key]) => key !== "reglages" || superAdmin)
+    <nav class="subtabs" role="tablist">${CLOUD_TABS.filter(([key]) => key !== "reglages" || superAdmin)
       .map(
         ([key, name]) =>
-          `<button type="button" role="tab" data-onglet-btn="${key}" aria-selected="${key === cloudTab}">${name}${key === "comptes" && pending.length ? ` <span class="compteur">${pending.length}</span>` : ""}</button>`,
+          `<button type="button" role="tab" data-tab-btn="${key}" aria-selected="${key === cloudTab}">${name}${key === "comptes" && pending.length ? ` <span class="counter">${pending.length}</span>` : ""}</button>`,
       )
       .join("")}</nav>
-    <div data-onglet="comptes">
-    <section class="carte pad"><h2>Comptes</h2>
-      <div class="sauv-liste">${others.map(accountRow).join("") || t('<p class="note">Aucun compte.</p>')}</div></section>
+    <div data-tab="comptes">
+    <section class="card pad"><h2>Comptes</h2>
+      <div class="backup-list">${others.map(accountRow).join("") || t('<p class="note">Aucun compte.</p>')}</div></section>
     </div>
-    <div class="grille g2" data-onglet="partage">
-      <section class="carte pad"><div class="entete-carte"><h2>Dossiers communs</h2><button class="btn btn-petit" id="nuage-dossier">Nouveau</button></div>
+    <div class="grid g2" data-tab="partage">
+      <section class="card pad"><div class="card-header"><h2>Dossiers communs</h2><button class="btn btn-small" id="cloud-folder">Nouveau</button></div>
         <p class="note" style="margin:6px 0 8px">Ils apparaissent dans le Nextcloud de chaque personne qui y a accès.</p>
-        <div class="sauv-liste">${cloud.folders.map((item) => `<button class="sauv-ligne" data-dossier="${item.id}"><span><strong>${escapeHtml(item.name)}</strong><br><span class="note">${access(item)}</span></span><span class="note">${formatBytes(item.size)}${item.quota ? " / " + formatGigabytes(item.quota) : ""}</span></button>`).join("") || t('<p class="note">Aucun pour l\'instant.</p>')}</div></section>
-      <section class="carte pad" id="partages"><div class="entete-carte"><h2>Dossiers partagés</h2></div>
+        <div class="backup-list">${cloud.folders.map((item) => `<button class="backup-row" data-folder="${item.id}"><span><strong>${escapeHtml(item.name)}</strong><br><span class="note">${access(item)}</span></span><span class="note">${formatBytes(item.size)}${item.quota ? " / " + formatGigabytes(item.quota) : ""}</span></button>`).join("") || t('<p class="note">Aucun pour l\'instant.</p>')}</div></section>
+      <section class="card pad" id="shares"><div class="card-header"><h2>Dossiers partagés</h2></div>
         <p class="note" style="margin:6px 0 8px">Un dossier existant (même sur un disque), donné à voir à un rang ou un groupe. Pour en ajouter : Fichiers, menu du dossier, « Partager avec… ».</p>
-        <div class="sauv-liste" id="partages-liste"><p class="note">Chargement…</p></div></section>
-      <section class="carte pad"><div class="entete-carte"><h2>Rangs</h2>${cloud.creator ? t`<button class="interrupteur" role="switch" aria-checked="${cloud.ranks_enabled}" id="rangs-actif" aria-label="Utiliser des rangs"><span></span></button>` : ""}</div>
+        <div class="backup-list" id="shares-list"><p class="note">Chargement…</p></div></section>
+      <section class="card pad"><div class="card-header"><h2>Rangs</h2>${cloud.creator ? t`<button class="switch" role="switch" aria-checked="${cloud.ranks_enabled}" id="ranks-enabled" aria-label="Utiliser des rangs"><span></span></button>` : ""}</div>
         <p class="note" style="margin:6px 0 8px">${
           cloud.ranks_enabled
             ? t(
@@ -126,34 +126,34 @@ pages.nuage = async () => {
         }${cloud.creator ? "" : t(" Seul le compte du serveur règle les rangs.")}</p>
         ${
           cloud.ranks_enabled
-            ? `<div class="sauv-liste">${
+            ? `<div class="backup-list">${
                 [...cloud.ranks]
                   .reverse()
                   .map(
                     (rank) =>
-                      `<button class="sauv-ligne" data-rang="${escapeHtml(rank.id)}"${cloud.creator ? "" : " disabled"}><span><strong>${escapeHtml(rank.name)}</strong></span><span class="note">${rank.members} personne${rank.members > 1 ? "s" : ""}</span></button>`,
+                      `<button class="backup-row" data-rank="${escapeHtml(rank.id)}"${cloud.creator ? "" : " disabled"}><span><strong>${escapeHtml(rank.name)}</strong></span><span class="note">${rank.members} personne${rank.members > 1 ? "s" : ""}</span></button>`,
                   )
                   .join("") || t('<p class="note">Aucun rang pour l\'instant.</p>')
               }</div>
-        ${cloud.creator ? t('<div class="actions" style="margin-top:10px"><button class="btn btn-petit" id="rang-nouveau">Nouveau rang</button></div>') : ""}`
+        ${cloud.creator ? t('<div class="actions" style="margin-top:10px"><button class="btn btn-small" id="rank-new">Nouveau rang</button></div>') : ""}`
             : ""
         }
       </section>
-      <section class="carte pad"><div class="entete-carte"><h2>Groupes</h2><button class="btn btn-petit" id="nuage-groupe">Nouveau</button></div>
+      <section class="card pad"><div class="card-header"><h2>Groupes</h2><button class="btn btn-small" id="cloud-group">Nouveau</button></div>
         <p class="note" style="margin:6px 0 8px">Pour donner un dossier commun à quelques personnes (le fablab, la famille…). Chaque compte validé fait partie de « Tous les membres ».</p>
-        <div class="sauv-liste">${cloud.groups.map((item) => `<button class="sauv-ligne" data-groupe="${escapeHtml(item.id)}"><span><strong>${escapeHtml(groupLabel(item.id, cloud))}</strong></span><span class="note">${item.members.length} membre${item.members.length > 1 ? "s" : ""}</span></button>`).join("")}</div></section>
+        <div class="backup-list">${cloud.groups.map((item) => `<button class="backup-row" data-group="${escapeHtml(item.id)}"><span><strong>${escapeHtml(groupLabel(item.id, cloud))}</strong></span><span class="note">${item.members.length} membre${item.members.length > 1 ? "s" : ""}</span></button>`).join("")}</div></section>
     </div>
-    <div class="grille g2" data-onglet="reglages">
+    <div class="grid g2" data-tab="reglages">
       ${
         superAdmin
-          ? t`<section class="carte pad"><h2>Charte d'inscription</h2>
+          ? t`<section class="card pad"><h2>Charte d'inscription</h2>
         <p class="note" style="margin:6px 0 10px">Affichée sur le formulaire « S'inscrire » de Nextcloud : ce que la personne accepte en créant son compte.</p>
-        <textarea id="nuage-charte" rows="9" maxlength="${cloud.charter_max}" style="width:100%">${escapeHtml(cloud.charter)}</textarea>
-        <div class="actions" style="margin-top:10px"><button class="btn" id="charte-modele">Reprendre le modèle</button><button class="btn btn-p" id="charte-enregistrer">Enregistrer</button></div>
+        <textarea id="cloud-charter" rows="9" maxlength="${cloud.charter_max}" style="width:100%">${escapeHtml(cloud.charter)}</textarea>
+        <div class="actions" style="margin-top:10px"><button class="btn" id="charter-template">Reprendre le modèle</button><button class="btn btn-primary" id="charter-save">Enregistrer</button></div>
       </section>
-      <section class="carte pad"><h2>Réglages</h2>
-        <label class="ligne-reglage"><span><strong>Espace des nouveaux comptes</strong></span><button class="btn btn-petit" id="nuage-defaut">${escapeHtml(cloud.state.default_quota.replace(" GB", " Go").replace(" MB", " Mo"))}</button></label>
-        <label class="ligne-reglage"><span><strong>Plafond par compte</strong><br><span class="note">Un admin ne peut pas donner plus. Un super admin, si.</span></span><button class="btn btn-petit" id="nuage-plafond">${cloud.cap_gb} Go</button></label>
+      <section class="card pad"><h2>Réglages</h2>
+        <label class="setting-row"><span><strong>Espace des nouveaux comptes</strong></span><button class="btn btn-small" id="cloud-default">${escapeHtml(cloud.state.default_quota.replace(" GB", " Go").replace(" MB", " Mo"))}</button></label>
+        <label class="setting-row"><span><strong>Plafond par compte</strong><br><span class="note">Un admin ne peut pas donner plus. Un super admin, si.</span></span><button class="btn btn-small" id="cloud-cap">${cloud.cap_gb} Go</button></label>
         <p class="note" style="margin-top:10px">Inscription : lien « S'inscrire » sur la page de connexion de Nextcloud. Tant que Nextcloud n'a pas d'adresse publique, seuls ceux qui ont accès au serveur peuvent l'ouvrir. L'adresse e-mail n'est pas vérifiée (pas encore de serveur d'e-mails).</p>
       </section>`
           : ""
@@ -162,24 +162,24 @@ pages.nuage = async () => {
   // Onglets : un seul visible à la fois, et on revient sur le même après une action.
   const showTab = (key) => {
     cloudTab = key;
-    content.querySelectorAll("[data-onglet]").forEach((element) => {
-      element.hidden = element.dataset.onglet !== key;
+    content.querySelectorAll("[data-tab]").forEach((element) => {
+      element.hidden = element.dataset.tab !== key;
     });
     content
-      .querySelectorAll("[data-onglet-btn]")
-      .forEach((element) => element.setAttribute("aria-selected", String(element.dataset.ongletBtn === key)));
+      .querySelectorAll("[data-tab-btn]")
+      .forEach((element) => element.setAttribute("aria-selected", String(element.dataset.tabBtn === key)));
   };
   content
-    .querySelectorAll("[data-onglet-btn]")
-    .forEach((element) => element.addEventListener("click", () => showTab(element.dataset.ongletBtn)));
-  showTab(content.querySelector(`[data-onglet-btn="${cloudTab}"]`) ? cloudTab : "comptes");
-  const choice = $("#charte-enregistrer");
+    .querySelectorAll("[data-tab-btn]")
+    .forEach((element) => element.addEventListener("click", () => showTab(element.dataset.tabBtn)));
+  showTab(content.querySelector(`[data-tab-btn="${cloudTab}"]`) ? cloudTab : "comptes");
+  const choice = $("#charter-save");
   if (choice) {
     choice.onclick = async () => {
-      if (await act("/api/cloud/theme", { text: $("#nuage-charte").value }, t("Charte enregistrée"))) reload();
+      if (await act("/api/cloud/theme", { text: $("#cloud-charter").value }, t("Charte enregistrée"))) reload();
     };
-    $("#charte-modele").onclick = () => {
-      $("#nuage-charte").value = cloud.default_charter;
+    $("#charter-template").onclick = () => {
+      $("#cloud-charter").value = cloud.default_charter;
     };
   }
 

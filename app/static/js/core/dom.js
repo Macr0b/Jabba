@@ -6,7 +6,7 @@
 /* Appli Jabba — interface. Aucune dépendance externe. */
 
 export const $ = (value, result = document) => result.querySelector(value);
-export const content = $("#contenu");
+export const content = $("#content");
 export const escapeHtml = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,

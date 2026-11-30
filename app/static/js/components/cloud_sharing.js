@@ -22,7 +22,7 @@ export async function chooseRank(cloud, title, current) {
 
 // Les dossiers partagés (avec « Arrêter le partage »), chargés à part : l'écran s'affiche sans les attendre.
 export async function loadSharedFolders(cloud) {
-  const list = $("#partages-liste");
+  const list = $("#shares-list");
   if (!list) return;
   let shared;
   try {
@@ -35,12 +35,12 @@ export async function loadSharedFolders(cloud) {
     shared.shares
       .map(
         (share) =>
-          t`<div class="sauv-ligne"><span><strong>${escapeHtml(share.name)}</strong><br><span class="note">${escapeHtml(share.path)} · ${escapeHtml(groupLabel(share.group, cloud))} : ${escapeHtml((shared.modes[share.mode] || "").toLowerCase())}</span></span><button class="btn btn-petit" data-arreter="${escapeHtml(share.id)}">Arrêter</button></div>`,
+          t`<div class="backup-row"><span><strong>${escapeHtml(share.name)}</strong><br><span class="note">${escapeHtml(share.path)} · ${escapeHtml(groupLabel(share.group, cloud))} : ${escapeHtml((shared.modes[share.mode] || "").toLowerCase())}</span></span><button class="btn btn-small" data-stop="${escapeHtml(share.id)}">Arrêter</button></div>`,
       )
       .join("") || t('<p class="note">Aucun pour l\'instant.</p>');
-  list.querySelectorAll("[data-arreter]").forEach((button) =>
+  list.querySelectorAll("[data-stop]").forEach((button) =>
     button.addEventListener("click", async () => {
-      const share = shared.shares.find((item) => item.id === button.dataset.arreter);
+      const share = shared.shares.find((item) => item.id === button.dataset.stop);
       const confirmed = await confirmAction({
         title: t`Arrêter le partage de « ${share.name} » ?`,
         text: t("Les personnes n'y auront plus accès. Les fichiers ne bougent pas."),
@@ -68,7 +68,7 @@ export function bindSharing(context) {
       title,
       Object.entries(cloud.modes).map(([key, item]) => ({ text: `${item.name} : ${item.detail}`, mode: key })),
     );
-  $("#nuage-dossier").onclick = async () => {
+  $("#cloud-folder").onclick = async () => {
     const name = await confirmAction({
       title: t("Nouveau dossier commun"),
       text: t("Son nom, tel qu'il apparaîtra dans Nextcloud."),
@@ -92,9 +92,9 @@ export function bindSharing(context) {
     )
       reload();
   };
-  content.querySelectorAll("[data-dossier]").forEach((element) =>
+  content.querySelectorAll("[data-folder]").forEach((element) =>
     element.addEventListener("click", async () => {
-      const item = cloud.folders.find((item) => item.id === +element.dataset.dossier);
+      const item = cloud.folders.find((item) => item.id === +element.dataset.folder);
       const choice = await chooseFromMenu(item.name, [
         { text: t("Qui y a accès"), f: "access" },
         { text: t`Taille maximale (${item.quota ? formatGigabytes(item.quota) : "aucune"})`, f: "quota" },
@@ -152,7 +152,7 @@ export function bindSharing(context) {
 
   // rangs (compte du serveur)
   const ranks = (json, ok) => act("/api/cloud/ranks", json, ok).then((result) => result && reload());
-  const rankAction = $("#rangs-actif");
+  const rankAction = $("#ranks-enabled");
   if (rankAction)
     rankAction.onclick = async () => {
       if (
@@ -172,7 +172,7 @@ export function bindSharing(context) {
         cloud.ranks_enabled ? t("Rangs désactivés") : t("Rangs activés"),
       );
     };
-  const rankName = $("#rang-nouveau");
+  const rankName = $("#rank-new");
   if (rankName)
     rankName.onclick = async () => {
       const name = await confirmAction({
@@ -183,9 +183,9 @@ export function bindSharing(context) {
       });
       if (name) ranks({ action: "create", name }, t`Rang « ${name} » créé`);
     };
-  content.querySelectorAll("[data-rang]").forEach((element) =>
+  content.querySelectorAll("[data-rank]").forEach((element) =>
     element.addEventListener("click", async () => {
-      const rank = cloud.ranks.find((item) => item.id === element.dataset.rang);
+      const rank = cloud.ranks.find((item) => item.id === element.dataset.rank);
       const index = cloud.ranks.indexOf(rank);
       const choices = [{ text: t("Renommer"), f: "rename" }];
       if (index < cloud.ranks.length - 1) choices.push({ text: t("Monter d'un cran"), f: "up" });
@@ -215,7 +215,7 @@ export function bindSharing(context) {
   );
 
   // groupes
-  $("#nuage-groupe").onclick = async () => {
+  $("#cloud-group").onclick = async () => {
     const name = await confirmAction({
       title: t("Nouveau groupe"),
       text: t("Par exemple : Fablab, Famille…"),
@@ -224,9 +224,9 @@ export function bindSharing(context) {
     });
     if (name && (await act("/api/cloud/groups", { name }, t`Groupe « ${name} » créé`))) reload();
   };
-  content.querySelectorAll("[data-groupe]").forEach((element) =>
+  content.querySelectorAll("[data-group]").forEach((element) =>
     element.addEventListener("click", async () => {
-      const item = cloud.groups.find((item) => item.id === element.dataset.groupe);
+      const item = cloud.groups.find((item) => item.id === element.dataset.group);
       const names = item.members.map((id) => (cloud.accounts.find((item) => item.id === id) || { name: id }).name);
       if (item.id === cloud.all)
         return confirmAction({

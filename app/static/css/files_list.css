@@ -1,5 +1,5 @@
 /* Écran Fichiers : tri, grille, sélection multiple, barre d'actions, envois, raccourcis. */
-.outils-liste {
+.tools-list {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -8,25 +8,25 @@
   font-size: 14px;
   color: var(--texte-3);
 }
-.choix-tri {
+.sort-choice {
   white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.choix-tri select {
+.sort-choice select {
   min-height: 32px;
 }
-.bascule-vue {
+.view-toggle {
   display: flex;
   gap: 4px;
 }
-.bascule-vue .btn.actif {
+.view-toggle .btn.active {
   background: var(--accent-doux);
   color: var(--accent-fonce);
   border-color: var(--accent);
 }
-.raccourcis {
+.shortcuts {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 4px 14px;
@@ -37,10 +37,10 @@
   border: 1px solid var(--bord);
   border-radius: 10px;
 }
-.raccourcis[hidden] {
+.shortcuts[hidden] {
   display: none;
 }
-.raccourcis dd {
+.shortcuts dd {
   margin: 0;
   color: var(--texte-3);
 }
@@ -56,7 +56,7 @@ kbd {
   border-radius: 5px;
   background: var(--fond);
 }
-button.tri {
+button.sort {
   border: 0;
   background: none;
   font: inherit;
@@ -65,12 +65,12 @@ button.tri {
   padding: 4px 0;
   min-height: 24px;
 }
-button.tri.actif {
+button.sort.active {
   color: var(--texte);
 }
 
 /* Cases à cocher : visibles au survol, au clavier, ou dès qu'une sélection a commencé. */
-.element .case {
+.item .checkbox {
   width: 24px;
   height: 24px;
   margin: 0;
@@ -79,40 +79,40 @@ button.tri.actif {
   opacity: 0;
   cursor: pointer;
 }
-.element:hover .case,
-.element:focus-within .case,
-.selection-active .element .case,
-.element .case:focus-visible {
+.item:hover .checkbox,
+.item:focus-within .checkbox,
+.selection-active .item .checkbox,
+.item .checkbox:focus-visible {
   opacity: 1;
 }
 @media (hover: none) {
-  .element .case {
+  .item .checkbox {
     display: none;
   }
-  .selection-active .element .case {
+  .selection-active .item .checkbox {
     display: block;
   }
 }
-.element {
+.item {
   -webkit-touch-callout: none;
   outline-offset: -2px;
 }
-.element:focus-visible {
+.item:focus-visible {
   outline: 2px solid var(--accent);
 }
-.tableau .ligne.element.choisi,
-.tuile-fichier.choisi {
+.table .row.item.chosen,
+.file-tile.chosen {
   background: var(--accent-doux);
 }
 
 /* Grille de vignettes */
-.grille-fichiers {
+.files-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 12px;
   padding: 14px;
 }
-.tuile-fichier {
+.file-tile {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -123,21 +123,21 @@ button.tri.actif {
   text-align: center;
   min-width: 0;
 }
-.tuile-fichier:hover {
+.file-tile:hover {
   background: var(--survol);
 }
-.tuile-fichier .case {
+.file-tile .checkbox {
   position: absolute;
   top: 8px;
   left: 8px;
   z-index: 1;
 }
-.tuile-fichier .btn-menu {
+.file-tile .btn-menu {
   position: absolute;
   top: 4px;
   right: 4px;
 }
-.apercu-tuile {
+.tile-preview {
   width: 100%;
   aspect-ratio: 1;
   display: flex;
@@ -147,23 +147,23 @@ button.tri.actif {
   overflow: hidden;
   background: var(--bord-doux);
 }
-.apercu-tuile .vignette {
+.tile-preview .thumbnail {
   width: 100%;
   height: 100%;
   margin: 0;
   border-radius: 0;
 }
-.apercu-tuile .ic-dossier {
+.tile-preview .ic-folder {
   width: 64px;
   height: 50px;
   border-radius: 6px;
 }
-.apercu-tuile .ic-fichier {
+.tile-preview .ic-file {
   width: 44px;
   height: 56px;
   border-width: 3px;
 }
-.nom-tuile-fichier {
+.file-tile-name {
   width: 100%;
   font-weight: 500;
   font-size: 14px;
@@ -171,12 +171,12 @@ button.tri.actif {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.nom-tuile-fichier a {
+.file-tile-name a {
   color: var(--texte);
 }
 
 /* Barre d'actions de la sélection, collée en bas de l'écran */
-.barre-selection {
+.selection-bar {
   position: sticky;
   bottom: 16px;
   z-index: 15;
@@ -193,12 +193,12 @@ button.tri.actif {
   border: 1px solid var(--bord);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
 }
-.barre-selection strong {
+.selection-bar strong {
   margin-right: 6px;
 }
 
 /* Message avec bouton (« Annuler ») */
-.toast.avec-action {
+.toast.with-action {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -216,7 +216,7 @@ button.tri.actif {
 }
 
 /* Envois de fichiers : un avancement par fichier */
-.envois {
+.uploads {
   position: fixed;
   left: 20px;
   bottom: 20px;
@@ -231,21 +231,21 @@ button.tri.actif {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
   font-size: 14px;
 }
-.envois-titre {
+.uploads-title {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-bottom: 8px;
 }
-.envois-titre .btn {
+.uploads-title .btn {
   margin-left: auto;
 }
-.envois ul {
+.uploads ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.envoi {
+.upload {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 10px;
@@ -253,55 +253,55 @@ button.tri.actif {
   padding: 6px 0;
   border-top: 1px solid var(--bord-doux);
 }
-.envoi-nom {
+.upload-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.envoi-erreur {
+.upload-error {
   display: block;
   color: var(--rouge);
   font-size: 12px;
   white-space: normal;
 }
-.envoi progress {
+.upload progress {
   grid-column: 1 / -1;
   width: 100%;
   height: 4px;
   accent-color: var(--accent);
 }
-.envoi[data-etat="done"] progress {
+.upload[data-state="done"] progress {
   accent-color: var(--vert, #3da06a);
 }
-.envoi-etat.ok {
+.upload-state.ok {
   color: var(--vert, #3da06a);
   font-weight: 700;
 }
 @media (max-width: 760px) {
-  .envois {
+  .uploads {
     left: 10px;
     bottom: calc(80px + env(safe-area-inset-bottom));
   }
-  .barre-selection {
+  .selection-bar {
     bottom: calc(80px + env(safe-area-inset-bottom));
   }
-  .grille-fichiers {
+  .files-grid {
     grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     gap: 8px;
     padding: 10px;
   }
-  #aide-clavier {
+  #keyboard-help {
     display: none;
   }
 }
 
 /* Sélecteur de dossier (Déplacer vers…) */
-.chemin-choisi {
+.chosen-path {
   margin: 0 0 10px;
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.liste-dossiers {
+.folder-list {
   display: flex;
   flex-direction: column;
   max-height: min(50vh, 360px);
@@ -310,7 +310,7 @@ button.tri.actif {
   border: 1px solid var(--bord);
   border-radius: 10px;
 }
-.ligne-dossier {
+.folder-row {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -324,28 +324,28 @@ button.tri.actif {
   text-align: left;
   cursor: pointer;
 }
-.ligne-dossier:last-child {
+.folder-row:last-child {
   border-bottom: 0;
 }
-.ligne-dossier:hover,
-.ligne-dossier:focus-visible {
+.folder-row:hover,
+.folder-row:focus-visible {
   background: var(--survol);
 }
-.ligne-dossier > span:last-child {
+.folder-row > span:last-child {
   margin-left: auto;
   color: var(--texte-3);
 }
-.liste-dossiers .note {
+.folder-list .note {
   padding: 10px 12px;
   margin: 0;
 }
 
 /* Glisser pour déplacer */
-.element.glisse {
+.item.dragging {
   opacity: 0.5;
 }
-.element.cible,
-.fil a.cible {
+.item.target,
+.breadcrumb a.target {
   outline: 2px dashed var(--accent);
   outline-offset: 2px;
   background: var(--accent-doux);

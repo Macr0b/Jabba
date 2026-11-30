@@ -23,18 +23,18 @@ const FAMILIES = {
   cloud: t("Nextcloud"),
   system: t("Système"),
 };
-export const activityLine = (event) => `<div class="evenement f-${escapeHtml(event.family)}">
-    <span class="famille">${FAMILIES[event.family] || t("Système")}</span>
-    <span class="texte-ev">${escapeHtml(event.text)}${event.who ? ` <span class="note">· ${escapeHtml(event.who)}</span>` : ""}</span>
-    <span class="note quand-ev">${formatWhen(new Date(event.t * 1000).toISOString())}</span></div>`;
+export const activityLine = (event) => `<div class="event f-${escapeHtml(event.family)}">
+    <span class="family">${FAMILIES[event.family] || t("Système")}</span>
+    <span class="event-text">${escapeHtml(event.text)}${event.who ? ` <span class="note">· ${escapeHtml(event.who)}</span>` : ""}</span>
+    <span class="note event-when">${formatWhen(new Date(event.t * 1000).toISOString())}</span></div>`;
 
 pages.journal = async (params) => {
   const family = params.get("famille") || "";
-  content.innerHTML = t`<div class="entete"><div><h1>Journal</h1></div></div>${loadingHtml(5)}`;
+  content.innerHTML = t`<div class="header"><div><h1>Journal</h1></div></div>${loadingHtml(5)}`;
   const events = await api("/api/log?n=300" + (family ? "&family=" + encodeURIComponent(family) : ""));
   content.innerHTML = t`
-    <div class="entete"><div><h1>Journal</h1><p class="sous-titre">Ce qui s'est passé sur le serveur</p></div>
+    <div class="header"><div><h1>Journal</h1><p class="subtitle">Ce qui s'est passé sur le serveur</p></div>
       <div class="actions"><a class="btn" href="#/systeme">← Système</a></div></div>
-    <div class="filtres">${[["", t("Tout")], ...Object.entries(FAMILIES)].map(([key, value]) => `<a class="filtre${key === family ? " actif" : ""}" href="#/journal${key ? "?famille=" + key : ""}">${value}</a>`).join("")}</div>
-    <section class="carte pad journal">${events.length ? events.map(activityLine).join("") : t('<p class="note">Rien pour l\'instant.</p>')}</section>`;
+    <div class="filters">${[["", t("Tout")], ...Object.entries(FAMILIES)].map(([key, value]) => `<a class="filter${key === family ? " active" : ""}" href="#/journal${key ? "?famille=" + key : ""}">${value}</a>`).join("")}</div>
+    <section class="card pad log">${events.length ? events.map(activityLine).join("") : t('<p class="note">Rien pour l\'instant.</p>')}</section>`;
 };

@@ -33,24 +33,24 @@ function showLogin(panel, item, login) {
     : t`Le compte que tu as noté pour ${escapeHtml(item.name)}. Jabba le garde pour toi.`;
   const actions = login.created_by_jabba
     ? ""
-    : t`<div class="actions"><button class="btn" type="button" data-modifier>Modifier</button><button class="lien" type="button" data-oublier>Oublier</button></div>`;
+    : t`<div class="actions"><button class="btn" type="button" data-edit>Modifier</button><button class="link" type="button" data-forget>Oublier</button></div>`;
   panel.innerHTML = t`<p class="note">${intro}</p>
-    <dl class="identifiants-outil">
-      <dt>Identifiant</dt><dd><code>${escapeHtml(login.username)}</code> <button class="lien" type="button" data-copier="username">Copier</button></dd>
-      <dt>Mot de passe</dt><dd><code data-secret>${hidden}</code> <button class="lien" type="button" data-afficher>Afficher</button> <button class="lien" type="button" data-copier="password">Copier</button></dd>
+    <dl class="tool-credentials">
+      <dt>Identifiant</dt><dd><code>${escapeHtml(login.username)}</code> <button class="link" type="button" data-copy-text="username">Copier</button></dd>
+      <dt>Mot de passe</dt><dd><code data-secret>${hidden}</code> <button class="link" type="button" data-show>Afficher</button> <button class="link" type="button" data-copy-text="password">Copier</button></dd>
     </dl>${actions}`;
-  panel.querySelectorAll("[data-copier]").forEach((button) => {
-    button.onclick = () => copy(login[button.dataset.copier]);
+  panel.querySelectorAll("[data-copy-text]").forEach((button) => {
+    button.onclick = () => copy(login[button.dataset.copyText]);
   });
   const secret = panel.querySelector("[data-secret]");
-  panel.querySelector("[data-afficher]").onclick = (event) => {
+  panel.querySelector("[data-show]").onclick = (event) => {
     const shown = secret.textContent !== hidden;
     secret.textContent = shown ? hidden : login.password;
     event.target.textContent = shown ? t("Afficher") : t("Masquer");
   };
-  const edit = panel.querySelector("[data-modifier]");
+  const edit = panel.querySelector("[data-edit]");
   if (edit) edit.onclick = () => showForm(panel, item, login);
-  const forget = panel.querySelector("[data-oublier]");
+  const forget = panel.querySelector("[data-forget]");
   if (forget)
     forget.onclick = async () => {
       try {
@@ -65,13 +65,13 @@ function showLogin(panel, item, login) {
 
 function showForm(panel, item, login) {
   panel.innerHTML = t`<p class="note">Note ici l'identifiant et le mot de passe que tu utilises dans ${escapeHtml(item.name)} : Jabba les garde pour toi, et seul le super admin peut les revoir.</p>
-    <div class="formulaire-identifiants">
-      <label class="champ"><span>Identifiant</span><input type="text" data-champ="identifiant" value="${escapeHtml((login && login.username) || "")}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <label class="champ"><span>Mot de passe</span><input type="text" class="saisie-secrete" data-champ="mot_de_passe" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <div class="credentials-form">
+      <label class="field"><span>Identifiant</span><input type="text" data-field="identifiant" value="${escapeHtml((login && login.username) || "")}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="field"><span>Mot de passe</span><input type="text" class="secret-input" data-field="mot_de_passe" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     </div>
-    <div class="actions"><button class="btn btn-p" type="button" data-enregistrer>Enregistrer</button>${login ? t`<button class="lien" type="button" data-annuler>Annuler</button>` : ""}</div>`;
-  const field = (name) => panel.querySelector(`[data-champ="${name}"]`);
-  panel.querySelector("[data-enregistrer]").onclick = async (event) => {
+    <div class="actions"><button class="btn btn-primary" type="button" data-save>Enregistrer</button>${login ? t`<button class="link" type="button" data-cancel>Annuler</button>` : ""}</div>`;
+  const field = (name) => panel.querySelector(`[data-field="${name}"]`);
+  panel.querySelector("[data-save]").onclick = async (event) => {
     event.target.disabled = true;
     try {
       const saved = await api(loginUrl(item), {
@@ -85,7 +85,7 @@ function showForm(panel, item, login) {
       event.target.disabled = false;
     }
   };
-  const cancel = panel.querySelector("[data-annuler]");
+  const cancel = panel.querySelector("[data-cancel]");
   if (cancel) cancel.onclick = () => showLogin(panel, item, login);
 }
 
@@ -95,6 +95,6 @@ export async function renderToolLogin(panel, item) {
     showLogin(panel, item, await api(loginUrl(item)));
   } catch (error) {
     if (error.status === 404 && !item.jabba_credentials) return showForm(panel, item, null);
-    panel.innerHTML = `<p class="note alerte-memoire">${escapeHtml(error.message)}</p>`;
+    panel.innerHTML = `<p class="note memory-alert">${escapeHtml(error.message)}</p>`;
   }
 }

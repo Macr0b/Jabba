@@ -18,22 +18,22 @@ function partitionsHtml(partitions) {
   return partitions
     .map(
       (item) => `
-  <div class="part">
+  <div class="section-part">
     <div><strong>${escapeHtml(item.label || item.name)}</strong> <span class="note">· ${escapeHtml(item.type || "?")} · ${formatBytes(item.size)}</span><div class="note">${escapeHtml(item.role)}${item.mount && item.role !== item.mount ? " · " + escapeHtml(item.mount) : ""}</div></div>
     <div class="note">${item.usage ? formatBytes(item.usage.used) + t(" utilisés") : ""}</div>
-    ${item.usage ? `<div class="jauge"><span style="width:${formatPercent(item.usage)}%"></span></div>` : ""}
+    ${item.usage ? `<div class="gauge"><span style="width:${formatPercent(item.usage)}%"></span></div>` : ""}
     ${
       item.jabba_disk
-        ? t`<div class="reglages-disque">
-      <label class="ligne-reglage"><span><strong>Écriture autorisée</strong><br><span class="note">${item.jabba_disk.writable ? t("On peut ajouter et modifier des fichiers. Éjecte avant de débrancher.") : t("Lecture seule : tu peux débrancher à tout moment.")}</span></span>
-        <button class="interrupteur" role="switch" aria-checked="${item.jabba_disk.writable}" data-mode="${escapeHtml(item.jabba_disk.name)}"><span></span></button></label>
-      <div class="actions"><button class="btn" data-ejecter="${escapeHtml(item.jabba_disk.name)}">Éjecter</button>
-      ${item.jabba_disk.auto ? t`<button class="btn btn-danger" data-oublier="${escapeHtml(item.jabba_disk.name)}">Oublier ce disque</button>` : ""}</div>
+        ? t`<div class="disk-settings">
+      <label class="setting-row"><span><strong>Écriture autorisée</strong><br><span class="note">${item.jabba_disk.writable ? t("On peut ajouter et modifier des fichiers. Éjecte avant de débrancher.") : t("Lecture seule : tu peux débrancher à tout moment.")}</span></span>
+        <button class="switch" role="switch" aria-checked="${item.jabba_disk.writable}" data-mode="${escapeHtml(item.jabba_disk.name)}"><span></span></button></label>
+      <div class="actions"><button class="btn" data-eject="${escapeHtml(item.jabba_disk.name)}">Éjecter</button>
+      ${item.jabba_disk.auto ? t`<button class="btn btn-danger" data-forget="${escapeHtml(item.jabba_disk.name)}">Oublier ce disque</button>` : ""}</div>
     </div>`
         : ""
     }
-    ${item.forgotten ? t`<div class="reglages-disque"><span class="note">Disque oublié : il n'est plus ajouté tout seul.</span><button class="btn" data-reprendre="${escapeHtml(item.forgotten)}">Utiliser ce disque</button></div>` : ""}
-    ${item.unreadable && !item.mount ? t`<div class="reglages-disque"><span class="note">Format ${escapeHtml(item.unreadable)} : illisible par le serveur. Pour l'utiliser ici, reformate-le en exFAT depuis le Mac (Utilitaire de disque).</span></div>` : ""}
+    ${item.forgotten ? t`<div class="disk-settings"><span class="note">Disque oublié : il n'est plus ajouté tout seul.</span><button class="btn" data-resume="${escapeHtml(item.forgotten)}">Utiliser ce disque</button></div>` : ""}
+    ${item.unreadable && !item.mount ? t`<div class="disk-settings"><span class="note">Format ${escapeHtml(item.unreadable)} : illisible par le serveur. Pour l'utiliser ici, reformate-le en exFAT depuis le Mac (Utilitaire de disque).</span></div>` : ""}
   </div>`,
     )
     .join("");
@@ -42,8 +42,8 @@ function partitionsHtml(partitions) {
 let disksRefresh = 0;
 pages.disques = async () => {
   const tick = ++disksRefresh;
-  if (!content.querySelector(".disque"))
-    content.innerHTML = t`<div class="entete"><div><h1>Disques</h1></div></div>${loadingHtml()}`;
+  if (!content.querySelector(".disk"))
+    content.innerHTML = t`<div class="header"><div><h1>Disques</h1></div></div>${loadingHtml()}`;
   const disks = await api("/api/disks");
   // Un disque qu'on branche apparaît tout seul : on regarde toutes les 10 secondes.
   const fingerprint = JSON.stringify(disks);
@@ -58,21 +58,21 @@ pages.disques = async () => {
     setTimeout(follow, 10000);
   }, 10000);
   content.innerHTML = t`
-    <div class="entete"><div><h1>Disques</h1><p class="sous-titre">Ce qui est branché sur le serveur</p></div>
-      <button class="btn" id="rafraichir">Actualiser</button></div>
-    <section class="carte pad" id="sante-disques"><h2>Santé des disques</h2><div class="squelette" style="margin-top:10px"></div></section>
-    <div class="grille g2">${disks
+    <div class="header"><div><h1>Disques</h1><p class="subtitle">Ce qui est branché sur le serveur</p></div>
+      <button class="btn" id="refresh">Actualiser</button></div>
+    <section class="card pad" id="disk-health"><h2>Santé des disques</h2><div class="skeleton" style="margin-top:10px"></div></section>
+    <div class="grid g2">${disks
       .map(
         (item) => `
-      <article class="carte pad disque">
-        <div class="entete"><div><h2>${escapeHtml(item.title || item.model || item.name)}</h2><div class="note">${escapeHtml(item.genre || "")} · ${formatBytes(item.size)}${item.model ? " · " + escapeHtml(item.model) : ""}</div></div></div>
-        <div class="parts">${
+      <article class="card pad disk">
+        <div class="header"><div><h2>${escapeHtml(item.title || item.model || item.name)}</h2><div class="note">${escapeHtml(item.genre || "")} · ${formatBytes(item.size)}${item.model ? " · " + escapeHtml(item.model) : ""}</div></div></div>
+        <div class="section-parts">${
           item.partitions.length
             ? partitionsHtml(item.partitions.filter((part) => !part.technical)) +
               (item.partitions.some((part) => part.technical)
-                ? t`<details class="parts-techniques"><summary class="note">Partitions techniques (${item.partitions.filter((part) => part.technical).length}) : on n'y touche pas</summary>${partitionsHtml(item.partitions.filter((part) => part.technical))}</details>`
+                ? t`<details class="technical-parts"><summary class="note">Partitions techniques (${item.partitions.filter((part) => part.technical).length}) : on n'y touche pas</summary>${partitionsHtml(item.partitions.filter((part) => part.technical))}</details>`
                 : "")
-            : t`<div class="note part">Aucune partition lisible</div>`
+            : t`<div class="note section-part">Aucune partition lisible</div>`
         }
         </div>
       </article>`,
@@ -80,9 +80,9 @@ pages.disques = async () => {
       .join("")}
     </div>
     <p class="note">Branche un disque USB : il est ajouté tout seul en quelques secondes, en lecture seule, et apparaît dans Fichiers, Nextcloud et Jellyfin (dossier /disques). Formats lisibles : exFAT, FAT, NTFS, ext4. Le réglage « Écriture autorisée » et « Oublier » demandent le mot de passe du serveur ; « Éjecter » est toujours libre.</p>`;
-  $("#rafraichir").onclick = () => pages.disques().catch(showError);
+  $("#refresh").onclick = () => pages.disques().catch(showError);
   diskHealthCard().catch((error) => {
-    const element = $("#sante-disques");
+    const element = $("#disk-health");
     if (element) element.innerHTML = t`<h2>Santé des disques</h2><p class="note">${escapeHtml(error.message)}</p>`;
   });
   content.querySelectorAll("[data-mode]").forEach((element) =>
@@ -110,9 +110,9 @@ pages.disques = async () => {
       pages.disques().catch(showError);
     }),
   );
-  content.querySelectorAll("[data-oublier]").forEach((element) =>
+  content.querySelectorAll("[data-forget]").forEach((element) =>
     element.addEventListener("click", async () => {
-      const name = element.dataset.oublier;
+      const name = element.dataset.forget;
       if (
         !(await confirmAction({
           title: t`Oublier ${name} ?`,
@@ -133,10 +133,10 @@ pages.disques = async () => {
       pages.disques().catch(showError);
     }),
   );
-  content.querySelectorAll("[data-reprendre]").forEach((element) =>
+  content.querySelectorAll("[data-resume]").forEach((element) =>
     element.addEventListener("click", async () => {
       try {
-        await api("/api/disks/resume", { method: "POST", json: { uuid: element.dataset.reprendre } });
+        await api("/api/disks/resume", { method: "POST", json: { uuid: element.dataset.resume } });
         toast(t("Le disque sera ajouté dans quelques secondes"));
       } catch (error) {
         toast(error.message, true);
@@ -144,9 +144,9 @@ pages.disques = async () => {
       setTimeout(() => pages.disques().catch(showError), 4000);
     }),
   );
-  content.querySelectorAll("[data-ejecter]").forEach((element) =>
+  content.querySelectorAll("[data-eject]").forEach((element) =>
     element.addEventListener("click", async () => {
-      const name = element.dataset.ejecter;
+      const name = element.dataset.eject;
       element.disabled = true;
       element.textContent = t("Éjection…");
       try {

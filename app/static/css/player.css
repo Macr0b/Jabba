@@ -1,10 +1,10 @@
 /* Lecteur vidéo : image, commandes, barre de progression, menus, plein écran. */
 /* Lecteur vidéo */
-.corps-vision > .lecteur {
+.viewer-body > .player {
   align-self: stretch;
   justify-self: stretch;
 }
-.lecteur {
+.player {
   width: 100%;
   min-height: 0;
   display: grid;
@@ -12,7 +12,7 @@
   gap: 8px;
   position: relative;
 }
-.lecteur video {
+.player video {
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -22,16 +22,16 @@
   grid-row: 1;
   grid-column: 1;
 }
-.lecteur .message-vision,
-.lecteur > p.note:first-child {
+.player .viewer-message,
+.player > p.note:first-child {
   align-self: center;
   justify-self: center;
 }
-.lecteur:fullscreen {
+.player:fullscreen {
   background: #000;
   padding: 0;
 }
-.etat-lecteur {
+.player-state {
   position: absolute;
   top: 40%;
   left: 50%;
@@ -44,14 +44,14 @@
   pointer-events: none;
   z-index: 2;
 }
-.lect-info {
+.player-info {
   color: #8a909c;
   margin: 0;
   font-size: 12px;
 }
 
 /* Commandes par-dessus l'image, en bas, comme les lecteurs vidéo habituels */
-.lecteur .commandes {
+.player .commands {
   grid-row: 1;
   grid-column: 1;
   align-self: end;
@@ -63,19 +63,19 @@
   color: #fff;
   transition: opacity 0.25s;
 }
-.ligne-commandes {
+.command-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.ligne-commandes .groupe {
+.command-row .group {
   display: flex;
   align-items: center;
   gap: 2px;
   min-width: 0;
 }
-.icone-lect {
+.player-icon {
   width: 42px;
   height: 42px;
   display: inline-flex;
@@ -90,18 +90,18 @@
   -webkit-tap-highlight-color: transparent;
   flex-shrink: 0;
 }
-.icone-lect svg {
+.player-icon svg {
   width: 26px;
   height: 26px;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
 }
-.icone-lect:hover {
+.player-icon:hover {
   background: rgba(255, 255, 255, 0.12);
 }
-.icone-lect:focus-visible {
+.player-icon:focus-visible {
   outline: 2px solid #8fb3ff;
 }
-.commandes .temps {
+.commands .time {
   font-variant-numeric: tabular-nums;
   font-size: 13px;
   color: #fff;
@@ -110,7 +110,7 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 /* Barre de progression fine, qui grossit au survol ou au doigt */
-.commandes input.barre {
+.commands input.bar {
   -webkit-appearance: none;
   appearance: none;
   display: block;
@@ -121,23 +121,23 @@
   cursor: pointer;
   --pct: 0%;
 }
-.commandes input.barre::-webkit-slider-runnable-track {
+.commands input.bar::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
   background: linear-gradient(to right, #8fb3ff var(--pct), rgba(255, 255, 255, 0.3) var(--pct));
   transition: height 0.15s;
 }
-.commandes input.barre::-moz-range-track {
+.commands input.bar::-moz-range-track {
   height: 4px;
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.3);
 }
-.commandes input.barre::-moz-range-progress {
+.commands input.bar::-moz-range-progress {
   height: 4px;
   border-radius: 2px;
   background: #8fb3ff;
 }
-.commandes input.barre::-webkit-slider-thumb {
+.commands input.bar::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 14px;
   height: 14px;
@@ -148,27 +148,27 @@
   transform: scale(0.8);
   transition: transform 0.15s;
 }
-.commandes input.barre::-moz-range-thumb {
+.commands input.bar::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 50%;
   background: #8fb3ff;
   border: 0;
 }
-.commandes input.barre:hover::-webkit-slider-runnable-track,
-.commandes input.barre:active::-webkit-slider-runnable-track {
+.commands input.bar:hover::-webkit-slider-runnable-track,
+.commands input.bar:active::-webkit-slider-runnable-track {
   height: 6px;
 }
-.commandes input.barre:hover::-webkit-slider-thumb,
-.commandes input.barre:active::-webkit-slider-thumb {
+.commands input.bar:hover::-webkit-slider-thumb,
+.commands input.bar:active::-webkit-slider-thumb {
   transform: scale(1.15);
   margin-top: -4px;
 }
-.volume-groupe {
+.volume-group {
   display: inline-flex;
   align-items: center;
 }
-.commandes input.volume {
+.commands input.volume {
   width: 0;
   opacity: 0;
   transition:
@@ -177,19 +177,19 @@
   accent-color: #fff;
   cursor: pointer;
 }
-.volume-groupe:hover input.volume,
-.commandes input.volume:focus-visible {
+.volume-group:hover input.volume,
+.commands input.volume:focus-visible {
   width: 80px;
   opacity: 1;
   margin-right: 4px;
 }
 @media (hover: none) {
-  .commandes input.volume {
+  .commands input.volume {
     display: none;
   }
 } /* iPhone : le volume se règle avec les boutons du téléphone */
 /* Menu son / sous-titres, au-dessus du bouton ⚙ */
-.menu-lect {
+.player-menu {
   position: absolute;
   right: 12px;
   bottom: 64px;
@@ -204,17 +204,17 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
-.menu-lect[hidden] {
+.player-menu[hidden] {
   display: none;
 }
-.menu-lect label {
+.player-menu label {
   display: flex;
   flex-direction: column;
   gap: 4px;
   font-size: 12px;
   color: #a9afbb;
 }
-.menu-lect select {
+.player-menu select {
   background: #2a2e37;
   color: #fff;
   border: 0;
@@ -225,7 +225,7 @@
 }
 
 /* Touches à gauche / à droite pour ±10 s */
-.saut-indic {
+.skip-hint {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -241,20 +241,20 @@
   pointer-events: none;
   background: radial-gradient(circle at center, rgba(255, 255, 255, 0.18), transparent 60%);
 }
-.saut-indic.gauche {
+.skip-hint.left {
   left: 0;
   border-radius: 0 50% 50% 0;
 }
-.saut-indic.droite {
+.skip-hint.right {
   right: 0;
   border-radius: 50% 0 0 50%;
 }
-.lecteur video {
+.player video {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 /* Plein écran (y compris notre plein écran à nous sur iPhone) */
-.lecteur.plein {
+.player.full {
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -262,29 +262,29 @@
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   border-radius: 0;
 }
-.lecteur.plein,
-.lecteur:fullscreen {
+.player.full,
+.player:fullscreen {
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
 }
-.lecteur.plein video,
-.lecteur:fullscreen video {
+.player.full video,
+.player:fullscreen video {
   border-radius: 0;
 }
-.lecteur.plein .commandes,
-.lecteur:fullscreen .commandes {
+.player.full .commands,
+.player:fullscreen .commands {
   border-radius: 0;
   padding: 40px 18px calc(10px + env(safe-area-inset-bottom));
 }
-.lecteur.plein .lect-info,
-.lecteur:fullscreen .lect-info {
+.player.full .player-info,
+.player:fullscreen .player-info {
   display: none;
 }
 /* Au repos (lecture en cours, rien touché depuis 3 s) : tout disparaît */
-.lecteur.repos .commandes {
+.player.idle .commands {
   opacity: 0;
   pointer-events: none;
 }
-.lecteur.repos video {
+.player.idle video {
   cursor: none;
 }

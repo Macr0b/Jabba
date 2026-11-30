@@ -47,9 +47,9 @@
     <link rel="stylesheet" href="/static/css/style_atelier.css" />
   </head>
   <body>
-    <div class="appli">
-      <nav class="barre-laterale" aria-label="Navigation">
-        <div class="marque"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z" /><path d="M3 7.5 12 12.5l9-5M12 12.5v9" /></svg></span><span>Jabba</span></div>
+    <div class="app">
+      <nav class="sidebar" aria-label="Navigation">
+        <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z" /><path d="M3 7.5 12 12.5l9-5M12 12.5v9" /></svg></span><span>Jabba</span></div>
         <a href="#/accueil" data-page="accueil">Accueil</a>
         <a href="#/outils" data-page="outils">Établi</a>
         <a href="#/favoris" data-page="favoris">Favoris</a>
@@ -59,12 +59,12 @@
         <a href="#/nuage" data-page="comptes">Comptes</a>
         <a href="#/systeme" data-page="systeme">Système</a>
         <a href="#/reglages" data-page="reglages">Réglages</a>
-        <div class="espace"></div>
-        <a href="#/aide" data-page="aide" class="lien-aide">Aide</a>
-        <div class="qui" id="qui"></div>
+        <div class="space"></div>
+        <a href="#/aide" data-page="aide" class="help-link">Aide</a>
+        <div class="who" id="who"></div>
       </nav>
-      <main id="contenu" tabindex="-1"></main>
-      <nav class="onglets" aria-label="Navigation">
+      <main id="content" tabindex="-1"></main>
+      <nav class="tabs" aria-label="Navigation">
         <a href="#/accueil" data-page="accueil">Accueil</a>
         <a href="#/outils" data-page="outils">Établi</a>
         <a href="#/fichiers" data-page="fichiers">Fichiers</a>
@@ -72,8 +72,8 @@
       </nav>
     </div>
     <div id="toasts" aria-live="polite"></div>
-    <dialog id="visionneuse" class="visionneuse" aria-label="Visionneuse"></dialog>
-    <dialog id="dialogue"><form method="dialog" id="dialogue-form"></form></dialog>
+    <dialog id="viewer" class="viewer" aria-label="Visionneuse"></dialog>
+    <dialog id="dialog"><form method="dialog" id="dialog-form"></form></dialog>
     <script type="module" src="/static/js/main.js"></script>
   </body>
 </html>

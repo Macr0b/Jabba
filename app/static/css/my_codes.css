@@ -1,9 +1,9 @@
 /* Mes codes (Système) : trois groupes, un code par ligne avec ce qu'il ouvre. */
-.titre-codes {
+.codes-title {
   font-size: 0.95rem;
   margin: 14px 0 6px;
 }
-.liste-codes {
+.codes-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -12,28 +12,28 @@
 }
 
 /* La fiche à imprimer : invisible à l'écran ; à l'impression, elle seule, en noir sur blanc. */
-#fiche-codes {
+#codes-sheet {
   display: none;
 }
 @media print {
-  body.impression-codes > *:not(#fiche-codes) {
+  body.codes-print > *:not(#codes-sheet) {
     display: none !important;
   }
-  body.impression-codes #fiche-codes {
+  body.codes-print #codes-sheet {
     display: block;
     color: #000;
     background: #fff;
     font-size: 12pt;
     padding: 0;
   }
-  #fiche-codes h1 {
+  #codes-sheet h1 {
     font-size: 18pt;
   }
-  #fiche-codes li {
+  #codes-sheet li {
     margin: 0 0 14pt;
     break-inside: avoid;
   }
-  #fiche-codes .ligne-a-remplir {
+  #codes-sheet .blank-line {
     border-bottom: 1px solid #000;
     height: 26pt;
   }

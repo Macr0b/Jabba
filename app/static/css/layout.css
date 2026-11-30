@@ -1,9 +1,9 @@
 /* La charpente de l'appli : barre latérale, zone principale, onglets, en-tête d'écran. */
-.appli {
+.app {
   display: flex;
   min-height: 100vh;
 }
-.barre-laterale {
+.sidebar {
   width: 232px;
   flex-shrink: 0;
   background: var(--carte);
@@ -16,7 +16,7 @@
   top: 0;
   height: 100vh;
 }
-.marque {
+.brand {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -34,23 +34,23 @@
   place-items: center;
   font-size: 16px;
 }
-.barre-laterale a {
+.sidebar a {
   padding: 11px 12px;
   border-radius: 8px;
   color: var(--texte-2);
 }
-.barre-laterale a:hover {
+.sidebar a:hover {
   background: var(--survol);
 }
-.barre-laterale a.actif {
+.sidebar a.active {
   background: var(--accent-doux);
   color: var(--accent-fonce);
   font-weight: 600;
 }
-.espace {
+.space {
   flex: 1;
 }
-.qui {
+.who {
   padding: 12px;
   font-size: 13px;
   color: var(--texte-3);
@@ -65,18 +65,18 @@ main {
   outline: none;
   max-width: 1200px;
 }
-.onglets {
+.tabs {
   display: none;
 }
 
-.entete {
+.header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
 }
-.sous-titre {
+.subtitle {
   margin: 6px 0 0;
   color: var(--texte-3);
 }

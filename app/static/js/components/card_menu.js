@@ -13,13 +13,13 @@ export function menuHtml(id, label, items) {
         `<li role="none"><button type="button" role="menuitem" class="${item.danger ? "danger" : ""}" data-menu-action="${item.action}">${item.text}</button></li>`,
     )
     .join("");
-  return `<span class="menu-carte">
+  return `<span class="card-menu">
       <button class="btn-menu" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="${label}" data-menu="${id}">•••</button>
-      <ul class="liste-menu" role="menu" hidden>${entries}</ul></span>`;
+      <ul class="menu-list" role="menu" hidden>${entries}</ul></span>`;
 }
 
 function closeAll(except) {
-  document.querySelectorAll(".menu-carte .liste-menu:not([hidden])").forEach((list) => {
+  document.querySelectorAll(".card-menu .menu-list:not([hidden])").forEach((list) => {
     if (list === except) return;
     list.hidden = true;
     list.previousElementSibling.setAttribute("aria-expanded", "false");
@@ -32,7 +32,7 @@ let documentBound = false;
 export function bindMenus(scope, onChoice) {
   if (!documentBound) {
     document.addEventListener("click", (event) => {
-      if (!event.target.closest(".menu-carte")) closeAll();
+      if (!event.target.closest(".card-menu")) closeAll();
     });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") closeAll();

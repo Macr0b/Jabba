@@ -1,10 +1,10 @@
 /* Carte « Apparence » : trois choix côte à côte (Comme l'appareil, Clair, Sombre). */
-.choix-theme {
+.theme-choice {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.option-theme {
+.theme-option {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -16,13 +16,13 @@
   cursor: pointer;
   font-size: 14px;
 }
-.option-theme:has(input:checked) {
+.theme-option:has(input:checked) {
   border-color: var(--accent);
   background: var(--accent-doux);
   color: var(--accent-fonce);
   font-weight: 600;
 }
-.option-theme input {
+.theme-option input {
   width: 18px;
   height: 18px;
   margin: 0;
@@ -30,13 +30,13 @@
 }
 
 /* Choix du style : une carte par style, avec trois pastilles de ses couleurs (fond, carte, accent). */
-.choix-style {
+.style-choice {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 8px;
   margin-bottom: 12px;
 }
-.option-style {
+.style-option {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -47,55 +47,55 @@
   cursor: pointer;
   font-size: 14px;
 }
-.option-style:has(input:checked) {
+.style-option:has(input:checked) {
   border-color: var(--accent);
   background: var(--accent-doux);
 }
-.option-style input {
+.style-option input {
   width: 18px;
   height: 18px;
   margin: 0;
   accent-color: var(--accent);
 }
-.pastilles-style {
+.style-badges {
   display: inline-flex;
   flex: none;
 }
-.pastilles-style i {
+.style-badges i {
   width: 16px;
   height: 16px;
   border-radius: 50%;
   border: 1px solid var(--bord);
   margin-left: -5px;
 }
-.pastilles-style i:first-child {
+.style-badges i:first-child {
   margin-left: 0;
 }
 /* Les couleurs de chaque style, en dur : on montre le style lui-même, pas celui qui est affiché. */
-[data-apercu="cube"] .pastilles-style i:nth-child(1) {
+[data-preview="cube"] .style-badges i:nth-child(1) {
   background: #0b1514;
 }
-[data-apercu="cube"] .pastilles-style i:nth-child(2) {
+[data-preview="cube"] .style-badges i:nth-child(2) {
   background: #eef4f2;
 }
-[data-apercu="cube"] .pastilles-style i:nth-child(3) {
+[data-preview="cube"] .style-badges i:nth-child(3) {
   background: #3fd1b1;
 }
-[data-apercu="machines"] .pastilles-style i:nth-child(1) {
+[data-preview="machines"] .style-badges i:nth-child(1) {
   background: #17140f;
 }
-[data-apercu="machines"] .pastilles-style i:nth-child(2) {
+[data-preview="machines"] .style-badges i:nth-child(2) {
   background: #f4efe6;
 }
-[data-apercu="machines"] .pastilles-style i:nth-child(3) {
+[data-preview="machines"] .style-badges i:nth-child(3) {
   background: #f2a33a;
 }
-[data-apercu="atelier"] .pastilles-style i:nth-child(1) {
+[data-preview="atelier"] .style-badges i:nth-child(1) {
   background: #1b1a17;
 }
-[data-apercu="atelier"] .pastilles-style i:nth-child(2) {
+[data-preview="atelier"] .style-badges i:nth-child(2) {
   background: #f3f1ec;
 }
-[data-apercu="atelier"] .pastilles-style i:nth-child(3) {
+[data-preview="atelier"] .style-badges i:nth-child(3) {
   background: #e8542b;
 }

@@ -10,10 +10,10 @@ import { api } from "../core/api.js";
 import { escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
-const CARD = "[data-carte], [data-offre], [data-integre]";
+const CARD = "[data-card], [data-offer], [data-builtin]";
 
 function cardId(card) {
-  return card.dataset.carte || card.dataset.offre || card.dataset.integre;
+  return card.dataset.card || card.dataset.offer || card.dataset.builtin;
 }
 
 function cards(grid) {
@@ -31,7 +31,7 @@ export function loadArrangement(screen) {
  */
 export function applyArrangement(grid, arrangement, { pausedLast = false } = {}) {
   const rank = new Map(arrangement.order.map((id, index) => [id, index]));
-  const paused = (card) => (pausedLast && card.classList.contains("eteint") ? 1 : 0);
+  const paused = (card) => (pausedLast && card.classList.contains("off") ? 1 : 0);
   cards(grid)
     .map((card, index) => ({
       card,
@@ -39,18 +39,18 @@ export function applyArrangement(grid, arrangement, { pausedLast = false } = {})
     }))
     .sort((a, b) => paused(a.card) - paused(b.card) || a.key - b.key)
     .forEach(({ card }) => {
-      card.classList.toggle("carte-masquee", arrangement.hidden_items.includes(cardId(card)));
+      card.classList.toggle("card-hidden", arrangement.hidden_items.includes(cardId(card)));
       grid.appendChild(card);
     });
 }
 
 function controlsHtml(card) {
-  const name = card.querySelector("h2, .etiq, .nom-tuile")?.textContent || "";
-  const hidden = card.classList.contains("carte-masquee");
-  return `<div class="deplacer-carte">
-      <button class="btn btn-petit" type="button" data-monter aria-label="${escapeHtml(t`Monter ${name}`)}">↑</button>
-      <button class="btn btn-petit" type="button" data-descendre aria-label="${escapeHtml(t`Descendre ${name}`)}">↓</button>
-      <button class="btn btn-petit" type="button" data-masquer aria-pressed="${hidden}">${hidden ? escapeHtml(t("Afficher")) : escapeHtml(t("Masquer"))}</button>
+  const name = card.querySelector("h2, .label, .tile-name")?.textContent || "";
+  const hidden = card.classList.contains("card-hidden");
+  return `<div class="move-card">
+      <button class="btn btn-small" type="button" data-up aria-label="${escapeHtml(t`Monter ${name}`)}">↑</button>
+      <button class="btn btn-small" type="button" data-down aria-label="${escapeHtml(t`Descendre ${name}`)}">↓</button>
+      <button class="btn btn-small" type="button" data-hide aria-pressed="${hidden}">${hidden ? escapeHtml(t("Afficher")) : escapeHtml(t("Masquer"))}</button>
     </div>`;
 }
 
@@ -58,7 +58,7 @@ async function save(screen, grid) {
   const all = cards(grid);
   const body = {
     order: all.map(cardId),
-    hidden_items: all.filter((card) => card.classList.contains("carte-masquee")).map(cardId),
+    hidden_items: all.filter((card) => card.classList.contains("card-hidden")).map(cardId),
   };
   try {
     await api(`/api/arrangement/${screen}`, { method: "PUT", json: body });
@@ -78,9 +78,9 @@ export function bindOrdering(button, grids) {
     button.textContent = active ? t("Terminé") : t("Ranger");
     button.setAttribute("aria-pressed", String(active));
     for (const { grid, screen } of grids) {
-      grid.classList.toggle("rangement", active);
+      grid.classList.toggle("arranging", active);
       cards(grid).forEach((card) => {
-        card.querySelector(".deplacer-carte")?.remove();
+        card.querySelector(".move-card")?.remove();
         card.draggable = active;
         if (active) card.insertAdjacentHTML("afterbegin", controlsHtml(card));
       });
@@ -89,17 +89,17 @@ export function bindOrdering(button, grids) {
   };
   for (const { grid } of grids) {
     grid.addEventListener("click", (event) => {
-      const control = event.target.closest("[data-monter], [data-descendre], [data-masquer]");
-      if (!control || !grid.classList.contains("rangement")) return;
+      const control = event.target.closest("[data-up], [data-down], [data-hide]");
+      if (!control || !grid.classList.contains("arranging")) return;
       event.preventDefault(); // une tuile est un lien : pas de navigation pendant le rangement
       const card = control.closest(CARD);
-      if (control.hasAttribute("data-masquer")) {
-        const hidden = card.classList.toggle("carte-masquee");
+      if (control.hasAttribute("data-hide")) {
+        const hidden = card.classList.toggle("card-hidden");
         control.setAttribute("aria-pressed", String(hidden));
         control.textContent = hidden ? t("Afficher") : t("Masquer");
         return;
       }
-      const up = control.hasAttribute("data-monter");
+      const up = control.hasAttribute("data-up");
       const sibling = up ? card.previousElementSibling : card.nextElementSibling;
       if (!sibling || !sibling.matches(CARD)) return;
       if (up) grid.insertBefore(card, sibling);
@@ -107,7 +107,7 @@ export function bindOrdering(button, grids) {
       control.focus();
     });
     grid.addEventListener("dragstart", (event) => {
-      if (grid.classList.contains("rangement")) dragged = event.target.closest(CARD);
+      if (grid.classList.contains("arranging")) dragged = event.target.closest(CARD);
     });
     grid.addEventListener("dragover", (event) => {
       if (!dragged || dragged.parentElement !== grid) return;

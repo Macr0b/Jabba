@@ -1,6 +1,6 @@
 /* Les briques de chaque écran : cartes, grilles, mesures, jauges, pastilles, bandeaux, boutons,
    raccourcis, notes, listes clé-valeur, chargement et erreurs. */
-.carte {
+.card {
   background: var(--carte);
   border: 1px solid var(--bord);
   border-radius: 14px;
@@ -8,7 +8,7 @@
 .pad {
   padding: 18px 20px;
 }
-.grille {
+.grid {
   display: grid;
   gap: 14px;
 }
@@ -18,36 +18,36 @@
 .g2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.mesure .etiq {
+.measure .label {
   font-size: 13px;
   color: var(--texte-3);
 }
-.mesure .val {
+.measure .val {
   font-size: 26px;
   font-weight: 700;
   margin-top: 4px;
   font-variant-numeric: tabular-nums;
 }
-.mesure .detail {
+.measure .detail {
   font-size: 13px;
   color: var(--texte-3);
   margin-top: 2px;
 }
-.jauge {
+.gauge {
   height: 6px;
   background: var(--bord-doux);
   border-radius: 99px;
   margin-top: 10px;
   overflow: hidden;
 }
-.jauge > span {
+.gauge > span {
   display: block;
   height: 100%;
   background: var(--accent);
   border-radius: 99px;
 }
 
-.pastille {
+.badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -57,7 +57,7 @@
   font-size: 13px;
   white-space: nowrap;
 }
-.pastille::before {
+.badge::before {
   content: "";
   width: 8px;
   height: 8px;
@@ -68,20 +68,20 @@
   background: var(--vert-doux);
   color: var(--vert-texte);
 }
-.p-alerte {
+.p-warn {
   background: var(--alerte-doux);
   color: var(--alerte-texte);
 }
-.p-rouge {
+.p-red {
   background: var(--rouge-doux);
   color: var(--rouge);
 }
-.p-gris {
+.p-grey {
   background: var(--bord-doux);
   color: var(--texte-3);
 }
 
-.bandeau {
+.banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -115,20 +115,20 @@
   opacity: 0.55;
   cursor: default;
 }
-.btn-p {
+.btn-primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--sur-accent);
   font-weight: 600;
 }
-.btn-p:hover {
+.btn-primary:hover {
   background: var(--accent-fonce);
   border-color: var(--accent-fonce);
 }
 .btn-danger {
   color: var(--rouge);
 }
-.btn-petit {
+.btn-small {
   padding: 6px 10px;
   min-height: 32px;
   font-size: 13px;
@@ -139,7 +139,7 @@
   flex-wrap: wrap;
 }
 
-.liste-raccourcis a {
+.shortcut-list a {
   display: flex;
   justify-content: space-between;
   padding: 14px 20px;
@@ -147,18 +147,18 @@
   color: var(--texte);
   font-weight: 500;
 }
-.liste-raccourcis a:last-child {
+.shortcut-list a:last-child {
   border-bottom: 0;
 }
-.liste-raccourcis a span:last-child {
+.shortcut-list a span:last-child {
   color: var(--texte-4);
   font-weight: 400;
 }
-.liste-raccourcis a:hover {
+.shortcut-list a:hover {
   background: var(--survol);
 }
 
-.vide {
+.empty {
   padding: 30px 20px;
   text-align: center;
   color: var(--texte-3);
@@ -167,7 +167,7 @@
   font-size: 13px;
   color: var(--texte-3);
 }
-.lecture-seule {
+.read-only {
   display: inline-block;
   font-size: 12px;
   padding: 3px 9px;
@@ -179,26 +179,26 @@
   font-weight: 500;
 }
 
-.cles {
+.keys {
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);
   gap: 10px 16px;
 }
-.cles dt {
+.keys dt {
   color: var(--texte-3);
 }
-.cles dd {
+.keys dd {
   margin: 0;
   font-weight: 500;
 }
-.appareil {
+.device {
   display: flex;
   justify-content: space-between;
   padding: 10px 0;
   border-top: 1px solid var(--bord-doux);
 }
 
-.squelette {
+.skeleton {
   height: 18px;
   background: var(--bord-doux);
   border-radius: 6px;
@@ -209,7 +209,7 @@
     opacity: 0.5;
   }
 }
-.erreur {
+.error {
   padding: 16px 18px;
   border-radius: 12px;
   background: var(--rouge-doux);

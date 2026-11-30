@@ -25,11 +25,11 @@ function openEntry(list, index) {
   else location.href = downloadUrl(entry.path);
 }
 
-const searchBarHtml = (query = "") => t`<form class="recherche" id="form-recherche" role="search">
+const searchBarHtml = (query = "") => t`<form class="search" id="search-form" role="search">
     <input type="search" name="q" value="${escapeHtml(query)}" placeholder="Chercher un fichier ou un dossier, partout" aria-label="Chercher" autocomplete="off" enterkeyhint="search">
   </form>`;
 function wireSearch() {
-  const element = $("#form-recherche");
+  const element = $("#search-form");
   if (element)
     element.onsubmit = (event) => {
       event.preventDefault();
@@ -39,39 +39,39 @@ function wireSearch() {
 }
 
 async function showSearchResults(query) {
-  content.innerHTML = t`<div class="entete"><div><h1>Recherche</h1><p class="sous-titre">« ${escapeHtml(query)} »</p></div></div>${searchBarHtml(query)}${loadingHtml(4)}`;
+  content.innerHTML = t`<div class="header"><div><h1>Recherche</h1><p class="subtitle">« ${escapeHtml(query)} »</p></div></div>${searchBarHtml(query)}${loadingHtml(4)}`;
   wireSearch();
   const data = await api("/api/search?q=" + encodeURIComponent(query));
   const element = data.items;
   content.innerHTML = t`
-    <div class="entete"><div><h1>Recherche</h1><p class="sous-titre">${element.length} résultat${element.length > 1 ? "s" : ""} pour « ${escapeHtml(query)} »</p></div>
+    <div class="header"><div><h1>Recherche</h1><p class="subtitle">${element.length} résultat${element.length > 1 ? "s" : ""} pour « ${escapeHtml(query)} »</p></div>
       <div class="actions"><a class="btn" href="#/fichiers">← Fichiers</a></div></div>
     ${searchBarHtml(query)}
-    <section class="carte tableau" aria-label="Résultats">
+    <section class="card table" aria-label="Résultats">
       ${
         element.length
           ? element
               .map(
                 (item, index) => `
-        <div class="ligne">
-          <span class="nom">${entryIcon(item)}
-            <span><a href="#" data-ouvrir="${index}">${escapeHtml(item.name)}</a>
-            <span class="detail-chemin"><a href="${folderLink(item.path.split("/").slice(0, -1).join("/") || "/")}">${escapeHtml(item.path.split("/").slice(0, -1).join("/") || "/")}</a></span></span></span>
-          <span class="gris col-l">${item.folder ? t("Dossier") : formatBytes(item.size)}</span>
-          <span class="gris col-l">${formatWhen(item.modified)}</span>
+        <div class="row">
+          <span class="name">${entryIcon(item)}
+            <span><a href="#" data-open="${index}">${escapeHtml(item.name)}</a>
+            <span class="path-detail"><a href="${folderLink(item.path.split("/").slice(0, -1).join("/") || "/")}">${escapeHtml(item.path.split("/").slice(0, -1).join("/") || "/")}</a></span></span></span>
+          <span class="grey col-wide">${item.folder ? t("Dossier") : formatBytes(item.size)}</span>
+          <span class="grey col-wide">${formatWhen(item.modified)}</span>
           <span></span>
         </div>`,
               )
               .join("")
-          : t`<div class="vide">Rien trouvé. Essaie un autre mot, ou une partie du nom.</div>`
+          : t`<div class="empty">Rien trouvé. Essaie un autre mot, ou une partie du nom.</div>`
       }
     </section>
     ${data.full ? "" : t`<p class="note">La recherche s'est arrêtée avant la fin (trop de fichiers). Précise ta recherche.</p>`}`;
   wireSearch();
-  content.querySelectorAll("[data-ouvrir]").forEach((node) =>
+  content.querySelectorAll("[data-open]").forEach((node) =>
     node.addEventListener("click", (event) => {
       event.preventDefault();
-      openEntry(element, +node.dataset.ouvrir);
+      openEntry(element, +node.dataset.open);
     }),
   );
 }
@@ -103,13 +103,13 @@ function goInHistory(direction) {
 function navigationBarHtml(path, link, root) {
   const history = filesHistory;
   const parent = "/" + path.split("/").filter(Boolean).slice(0, -1).join("/");
-  return t`<div class="nav-fichiers" role="group" aria-label="Navigation">
-    <button class="btn btn-petit" id="nav-prec" title="Précédent (⌘[)" aria-label="Précédent"${history.pos > 0 ? "" : " disabled"}>‹</button>
-    <button class="btn btn-petit" id="nav-suiv" title="Suivant (⌘])" aria-label="Suivant"${history.pos < history.stack.length - 1 ? "" : " disabled"}>›</button>
+  return t`<div class="files-nav" role="group" aria-label="Navigation">
+    <button class="btn btn-small" id="nav-prev" title="Précédent (⌘[)" aria-label="Précédent"${history.pos > 0 ? "" : " disabled"}>‹</button>
+    <button class="btn btn-small" id="nav-next" title="Suivant (⌘])" aria-label="Suivant"${history.pos < history.stack.length - 1 ? "" : " disabled"}>›</button>
     ${
       path !== "/"
-        ? t`<a class="btn btn-petit" href="${link(parent)}" title="Dossier parent (⌘↑)">↑ Dossier parent</a>
-    <a class="btn btn-petit" href="${link("/")}" title="Revenir au début">⌂ ${escapeHtml(root)}</a>`
+        ? t`<a class="btn btn-small" href="${link(parent)}" title="Dossier parent (⌘↑)">↑ Dossier parent</a>
+    <a class="btn btn-small" href="${link("/")}" title="Revenir au début">⌂ ${escapeHtml(root)}</a>`
         : ""
     }
   </div>`;
@@ -154,11 +154,11 @@ function locationPickerHtml(list, path, link) {
   const active = [...list].filter(
     (item) => item.path !== "/" && (path === item.path || path.startsWith(item.path + "/")),
   )[0];
-  return t`<nav class="emplacements" aria-label="Emplacement">${list
+  return t`<nav class="slots" aria-label="Emplacement">${list
     .map((item) => {
       const selected = active ? active === item : item.path === "/";
-      const icon = item.type === "disk" ? "ic-disque" : item.type === "root" ? "ic-maison" : "ic-dossier";
-      return `<a class="puce-emplacement${selected ? " actif" : ""}" href="${link(item.path)}"${selected ? ' aria-current="true"' : ""}><span class="${icon}" aria-hidden="true"></span>${escapeHtml(item.name)}</a>`;
+      const icon = item.type === "disk" ? "ic-disk" : item.type === "root" ? "ic-home" : "ic-folder";
+      return `<a class="slot-chip${selected ? " active" : ""}" href="${link(item.path)}"${selected ? ' aria-current="true"' : ""}><span class="${icon}" aria-hidden="true"></span>${escapeHtml(item.name)}</a>`;
     })
     .join("")}</nav>`;
 }
@@ -172,7 +172,7 @@ const SORT_OPTIONS = [
   ["size", -1, t("Taille (gros d'abord)")],
   ["size", 1, t("Taille (petit d'abord)")],
 ];
-const DEFAULT_VIEW = { view: "liste", sort: "name", direction: 1 };
+const DEFAULT_VIEW = { view: "list", sort: "name", direction: 1 };
 const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
 
 function readViewPreferences(path) {
@@ -183,11 +183,13 @@ function readViewPreferences(path) {
     return { ...DEFAULT_VIEW };
   }
 }
-// Choix gardés avant la 0.17 : noms français (vue, tri, sens), à relire une fois.
+// Choix gardés avant la 0.17 (vue, tri, sens) ou la 0.18 (liste, grille) : noms français, à relire une fois.
 const OLD_SORT_KEYS = { nom: "name", taille: "size", modifie: "modified" };
+const OLD_VIEWS = { liste: "list", grille: "grid" };
 function fromOldNames(saved) {
-  if (!("vue" in saved || "tri" in saved || "sens" in saved)) return saved;
-  return { view: saved.vue || "liste", sort: OLD_SORT_KEYS[saved.tri] || "name", direction: saved.sens || 1 };
+  if (!("vue" in saved || "tri" in saved || "sens" in saved))
+    return { ...saved, view: OLD_VIEWS[saved.view] || saved.view };
+  return { view: OLD_VIEWS[saved.vue] || "list", sort: OLD_SORT_KEYS[saved.tri] || "name", direction: saved.sens || 1 };
 }
 function saveViewPreferences(path, preferences) {
   try {
@@ -210,31 +212,31 @@ function sortEntries(list, key, direction) {
 }
 
 const checkboxHtml = (item, index) =>
-  t`<input type="checkbox" class="case" data-choix="${index}" aria-label="Sélectionner ${escapeHtml(item.name)}">`;
+  t`<input type="checkbox" class="checkbox" data-choice="${index}" aria-label="Sélectionner ${escapeHtml(item.name)}">`;
 const nameLinkHtml = (item, index, link) =>
   item.folder
     ? `<a href="${link(item.path)}">${escapeHtml(item.name)}</a>`
-    : `<a href="${downloadUrl(item.path)}" data-ouvrir="${index}">${escapeHtml(item.name)}</a>`;
-const dropTarget = (item) => (item.folder && item.writable ? ` data-dossier="${escapeHtml(item.path)}"` : "");
+    : `<a href="${downloadUrl(item.path)}" data-open="${index}">${escapeHtml(item.name)}</a>`;
+const dropTarget = (item) => (item.folder && item.writable ? ` data-folder="${escapeHtml(item.path)}"` : "");
 
 function rowHtml(item, index, link) {
   return t`
-        <div class="ligne element" data-i="${index}"${dropTarget(item)}>
-          <span class="nom">${checkboxHtml(item, index)}${entryIcon(item)}
+        <div class="row item" data-i="${index}"${dropTarget(item)}>
+          <span class="name">${checkboxHtml(item, index)}${entryIcon(item)}
             <span>${nameLinkHtml(item, index, link)}
             <span class="mobile-detail">${formatBytes(item.size)} · ${formatWhen(item.modified)}</span></span></span>
-          <span class="gris col-l">${formatBytes(item.size)}</span>
-          <span class="gris col-l">${formatWhen(item.modified)}</span>
+          <span class="grey col-wide">${formatBytes(item.size)}</span>
+          <span class="grey col-wide">${formatWhen(item.modified)}</span>
           <button class="btn-menu" type="button" aria-label="Actions pour ${escapeHtml(item.name)}">•••</button>
         </div>`;
 }
 
 function tileHtml(item, index, link) {
   return t`
-        <div class="tuile-fichier element" data-i="${index}"${dropTarget(item)}>
+        <div class="file-tile item" data-i="${index}"${dropTarget(item)}>
           ${checkboxHtml(item, index)}
-          <span class="apercu-tuile">${entryIcon(item, 256)}</span>
-          <span class="nom-tuile-fichier">${nameLinkHtml(item, index, link)}</span>
+          <span class="tile-preview">${entryIcon(item, 256)}</span>
+          <span class="file-tile-name">${nameLinkHtml(item, index, link)}</span>
           <span class="note">${item.folder ? t("Dossier") : formatBytes(item.size)}</span>
           <button class="btn-menu" type="button" aria-label="Actions pour ${escapeHtml(item.name)}">•••</button>
         </div>`;
@@ -244,73 +246,73 @@ pages.fichiers = async (params) => {
   if (params.get("q")) return showSearchResults(params.get("q"));
   const path = params.get("chemin") || "/";
   rememberFolder(path);
-  content.innerHTML = t`<div class="entete"><div><h1>Fichiers</h1></div></div>${loadingHtml(5)}`;
+  content.innerHTML = t`<div class="header"><div><h1>Fichiers</h1></div></div>${loadingHtml(5)}`;
   const [data, locations] = await Promise.all([api("/api/files?path=" + encodeURIComponent(path)), readLocations()]);
   const parts = path.split("/").filter(Boolean);
   const link = (item) => "#/fichiers?chemin=" + encodeURIComponent(item);
   const thread = [
-    `<a href="${link("/")}"${data.source === "disk" ? "" : ' data-chemin="/"'}>${data.source === "disk" ? t("Serveur") : t("Nextcloud")}</a>`,
+    `<a href="${link("/")}"${data.source === "disk" ? "" : ' data-path="/"'}>${data.source === "disk" ? t("Serveur") : t("Nextcloud")}</a>`,
   ]
     .concat(
       parts.map((value, index) =>
         index === parts.length - 1
           ? `<strong>${escapeHtml(value)}</strong>`
-          : `<a href="${link("/" + parts.slice(0, index + 1).join("/"))}" data-chemin="${escapeHtml("/" + parts.slice(0, index + 1).join("/"))}">${escapeHtml(value)}</a>`,
+          : `<a href="${link("/" + parts.slice(0, index + 1).join("/"))}" data-path="${escapeHtml("/" + parts.slice(0, index + 1).join("/"))}">${escapeHtml(value)}</a>`,
       ),
     )
     .join('<span class="sep">/</span>');
   const title = parts.length ? parts[parts.length - 1] : t("Fichiers");
   const preferences = readViewPreferences(path);
   const entries = sortEntries(data.items, preferences.sort, preferences.direction);
-  const grid = preferences.view === "grille";
+  const grid = preferences.view === "grid";
   const sortHeader = (key, label, extraClass = "") => {
     const active = preferences.sort === key;
-    return t`<span class="${extraClass}"><button class="tri${active ? " actif" : ""}" type="button" data-tri="${key}" aria-label="Trier par ${label.toLowerCase()}${active ? (preferences.direction === 1 ? t(", ordre croissant") : t(", ordre décroissant")) : ""}">${label}${active ? (preferences.direction === 1 ? " ↑" : " ↓") : ""}</button></span>`;
+    return t`<span class="${extraClass}"><button class="sort${active ? " active" : ""}" type="button" data-sort="${key}" aria-label="Trier par ${label.toLowerCase()}${active ? (preferences.direction === 1 ? t(", ordre croissant") : t(", ordre décroissant")) : ""}">${label}${active ? (preferences.direction === 1 ? " ↑" : " ↓") : ""}</button></span>`;
   };
   content.innerHTML = t`
-    <div class="entete">
-      <div><h1>${escapeHtml(title)}${data.writable ? "" : t('<span class="lecture-seule">Lecture seule</span>')}</h1>
-        <p class="sous-titre">${data.source === "disk" ? t("Disque du serveur (Nextcloud désactivé)") : t("Ton Nextcloud · synchronisé avec l'iPhone et le Finder")}</p></div>
+    <div class="header">
+      <div><h1>${escapeHtml(title)}${data.writable ? "" : t('<span class="read-only">Lecture seule</span>')}</h1>
+        <p class="subtitle">${data.source === "disk" ? t("Disque du serveur (Nextcloud désactivé)") : t("Ton Nextcloud · synchronisé avec l'iPhone et le Finder")}</p></div>
       <div class="actions">
-        ${path !== "/" ? `<button class="btn" id="etoile" aria-pressed="${data.favorite}">${data.favorite ? t("★ Favori") : t("☆ Favori")}</button>` : ""}
+        ${path !== "/" ? `<button class="btn" id="star" aria-pressed="${data.favorite}">${data.favorite ? t("★ Favori") : t("☆ Favori")}</button>` : ""}
         <a class="btn" href="#/corbeille">Corbeille</a>
         ${data.nextcloud_link ? t`<a class="btn" href="${escapeHtml(data.nextcloud_link)}" target="_blank" rel="noopener">Ouvrir dans Nextcloud</a>` : ""}
-        ${data.writable ? t`<button class="btn" id="nouveau">Nouveau dossier</button><button class="btn" id="envoyer-dossier">Envoyer un dossier</button><button class="btn btn-p" id="envoyer">Envoyer des fichiers</button>` : ""}
+        ${data.writable ? t`<button class="btn" id="new">Nouveau dossier</button><button class="btn" id="upload-folder">Envoyer un dossier</button><button class="btn btn-primary" id="upload">Envoyer des fichiers</button>` : ""}
       </div>
     </div>
     ${searchBarHtml()}
     ${locationPickerHtml(locations, path, link)}
-    <div class="ligne-nav">${navigationBarHtml(path, link, data.source === "disk" ? t("Serveur") : t("Nextcloud"))}
-    <nav class="fil" aria-label="Emplacement">${thread}</nav></div>
-    <div class="outils-liste">
-      <label class="choix-tri"><span>Trier par</span>
-        <select id="tri" aria-label="Trier par">${SORT_OPTIONS.map(([key, sens, label]) => `<option value="${key}:${sens}"${preferences.sort === key && preferences.direction === sens ? " selected" : ""}>${label}</option>`).join("")}</select></label>
-      <div class="bascule-vue" role="group" aria-label="Affichage">
-        <button class="btn btn-petit${grid ? "" : " actif"}" type="button" data-vue="liste" aria-pressed="${!grid}">Liste</button>
-        <button class="btn btn-petit${grid ? " actif" : ""}" type="button" data-vue="grille" aria-pressed="${grid}">Grille</button>
+    <div class="nav-row">${navigationBarHtml(path, link, data.source === "disk" ? t("Serveur") : t("Nextcloud"))}
+    <nav class="breadcrumb" aria-label="Emplacement">${thread}</nav></div>
+    <div class="tools-list">
+      <label class="sort-choice"><span>Trier par</span>
+        <select id="sort" aria-label="Trier par">${SORT_OPTIONS.map(([key, sens, label]) => `<option value="${key}:${sens}"${preferences.sort === key && preferences.direction === sens ? " selected" : ""}>${label}</option>`).join("")}</select></label>
+      <div class="view-toggle" role="group" aria-label="Affichage">
+        <button class="btn btn-small${grid ? "" : " active"}" type="button" data-view="list" aria-pressed="${!grid}">Liste</button>
+        <button class="btn btn-small${grid ? " active" : ""}" type="button" data-view="grid" aria-pressed="${grid}">Grille</button>
       </div>
-      ${entries.length ? t`<button class="btn btn-petit" type="button" id="tout-selectionner">Tout sélectionner</button>` : ""}
-      <button class="lien" type="button" id="aide-clavier" aria-expanded="false">Raccourcis clavier</button>
+      ${entries.length ? t`<button class="btn btn-small" type="button" id="select-all">Tout sélectionner</button>` : ""}
+      <button class="link" type="button" id="keyboard-help" aria-expanded="false">Raccourcis clavier</button>
     </div>
-    <dl class="raccourcis" id="raccourcis" hidden>${SHORTCUTS.map(([keys, label]) => `<dt><kbd>${escapeHtml(keys)}</kbd></dt><dd>${escapeHtml(label)}</dd>`).join("")}</dl>
-    <section class="carte tableau${grid ? " vue-grille" : ""}" aria-label="Contenu du dossier">
-      ${grid ? "" : `<div class="ligne titres">${sortHeader("name", t("Nom"))}${sortHeader("size", t("Taille"), "col-l")}${sortHeader("modified", t("Modifié"), "col-l")}<span></span></div>`}
+    <dl class="shortcuts" id="shortcuts" hidden>${SHORTCUTS.map(([keys, label]) => `<dt><kbd>${escapeHtml(keys)}</kbd></dt><dd>${escapeHtml(label)}</dd>`).join("")}</dl>
+    <section class="card table${grid ? " vue-grille" : ""}" aria-label="Contenu du dossier">
+      ${grid ? "" : `<div class="row titles">${sortHeader("name", t("Nom"))}${sortHeader("size", t("Taille"), "col-wide")}${sortHeader("modified", t("Modifié"), "col-wide")}<span></span></div>`}
       ${
         entries.length
           ? grid
-            ? `<div class="grille-fichiers">${entries.map((item, index) => tileHtml(item, index, link)).join("")}</div>`
+            ? `<div class="files-grid">${entries.map((item, index) => tileHtml(item, index, link)).join("")}</div>`
             : entries.map((item, index) => rowHtml(item, index, link)).join("")
-          : t`<div class="vide">Ce dossier est vide.</div>`
+          : t`<div class="empty">Ce dossier est vide.</div>`
       }
-      ${data.writable ? t`<div class="depot" id="depot">Glisse des fichiers ou des dossiers ici pour les envoyer dans « ${escapeHtml(title)} »</div>` : ""}
+      ${data.writable ? t`<div class="drop-zone" id="drop-zone">Glisse des fichiers ou des dossiers ici pour les envoyer dans « ${escapeHtml(title)} »</div>` : ""}
     </section>
-    <input type="file" id="choix" multiple hidden>
-    <input type="file" id="choix-dossier" webkitdirectory multiple hidden>`;
+    <input type="file" id="choices" multiple hidden>
+    <input type="file" id="folder-choice" webkitdirectory multiple hidden>`;
 
   const reload = () => pages.fichiers(params).catch(showError);
-  $("#nav-prec").onclick = () => goInHistory(-1);
-  $("#nav-suiv").onclick = () => goInHistory(1);
-  const parentLink = content.querySelector(".nav-fichiers a");
+  $("#nav-prev").onclick = () => goInHistory(-1);
+  $("#nav-next").onclick = () => goInHistory(1);
+  const parentLink = content.querySelector(".files-nav a");
   if (parentLink) parentLink.id = "nav-fichiers-parent";
   wireSearch();
   const openAt = (index) => {
@@ -319,12 +321,12 @@ pages.fichiers = async (params) => {
     else if (kindOf(entry.name)) openViewer(entries, index);
     else location.href = downloadUrl(entry.path);
   };
-  content.querySelectorAll("[data-ouvrir]").forEach((element) =>
+  content.querySelectorAll("[data-open]").forEach((element) =>
     element.addEventListener("click", (event) => {
-      const entry = entries[+element.dataset.ouvrir];
+      const entry = entries[+element.dataset.open];
       if (kindOf(entry.name)) {
         event.preventDefault();
-        openViewer(entries, +element.dataset.ouvrir);
+        openViewer(entries, +element.dataset.open);
       }
     }),
   );
@@ -333,27 +335,27 @@ pages.fichiers = async (params) => {
     saveViewPreferences(path, { ...preferences, ...change });
     reload();
   };
-  content.querySelectorAll("[data-tri]").forEach((button) => {
+  content.querySelectorAll("[data-sort]").forEach((button) => {
     button.onclick = () =>
       savePreference({
-        sort: button.dataset.tri,
+        sort: button.dataset.sort,
         direction:
-          preferences.sort === button.dataset.tri ? -preferences.direction : button.dataset.tri === "name" ? 1 : -1,
+          preferences.sort === button.dataset.sort ? -preferences.direction : button.dataset.sort === "name" ? 1 : -1,
       });
   });
-  $("#tri").onchange = (event) => {
+  $("#sort").onchange = (event) => {
     const [key, sens] = event.target.value.split(":");
     savePreference({ sort: key, direction: +sens });
   };
-  content.querySelectorAll("[data-vue]").forEach((button) => {
-    button.onclick = () => savePreference({ view: button.dataset.vue });
+  content.querySelectorAll("[data-view]").forEach((button) => {
+    button.onclick = () => savePreference({ view: button.dataset.view });
   });
-  $("#aide-clavier").onclick = (event) => {
-    const list = $("#raccourcis");
+  $("#keyboard-help").onclick = (event) => {
+    const list = $("#shortcuts");
     list.hidden = !list.hidden;
     event.target.setAttribute("aria-expanded", String(!list.hidden));
   };
-  const star = $("#etoile");
+  const star = $("#star");
   if (star)
     star.onclick = async () => {
       try {
@@ -366,7 +368,7 @@ pages.fichiers = async (params) => {
   const send = (items) => uploadItems(path, items, reload);
 
   if (data.writable) {
-    $("#nouveau").onclick = async () => {
+    $("#new").onclick = async () => {
       const name = await confirmAction({ title: t("Nouveau dossier"), field: "", confirmLabel: t("Créer") });
       if (!name) return;
       if (/[\\/]/.test(name)) return toast(t("Le nom ne peut pas contenir / ou \\"), true);
@@ -378,29 +380,29 @@ pages.fichiers = async (params) => {
       }
       reload();
     };
-    const choices = $("#choix");
-    const folderChoice = $("#choix-dossier");
-    $("#envoyer").onclick = () => choices.click();
-    $("#envoyer-dossier").onclick = () => folderChoice.click();
+    const choices = $("#choices");
+    const folderChoice = $("#folder-choice");
+    $("#upload").onclick = () => choices.click();
+    $("#upload-folder").onclick = () => folderChoice.click();
     [choices, folderChoice].forEach((input) => {
       input.onchange = () => {
         send(pickedItems(input.files));
         input.value = "";
       };
     });
-    const dropZone = $("#depot");
-    const area = $(".tableau");
+    const dropZone = $("#drop-zone");
+    const area = $(".table");
     const fromFinder = (event) => event.dataTransfer.types.includes("Files");
     ["dragenter", "dragover"].forEach((value) =>
       area.addEventListener(value, (event) => {
         if (!fromFinder(event)) return; // un glisser depuis la liste vise un dossier, pas cette zone
         event.preventDefault();
-        dropZone.classList.add("survol");
+        dropZone.classList.add("hover");
       }),
     );
     ["dragleave", "drop"].forEach((value) =>
       area.addEventListener(value, (event) => {
-        if (value === "drop" || !area.contains(event.relatedTarget)) dropZone.classList.remove("survol");
+        if (value === "drop" || !area.contains(event.relatedTarget)) dropZone.classList.remove("hover");
       }),
     );
     area.addEventListener("drop", async (event) => {
@@ -411,11 +413,13 @@ pages.fichiers = async (params) => {
   }
 
   // Glisser sur un dossier de la liste, ou sur le fil d'Ariane : envoi depuis le Finder, ou déplacement.
-  content.querySelectorAll(".element[data-dossier]").forEach((row) => enableDrop(row, row.dataset.dossier, reload));
+  content.querySelectorAll(".item[data-folder]").forEach((row) => enableDrop(row, row.dataset.folder, reload));
   if (data.writable)
-    content.querySelectorAll(".fil a[data-chemin]").forEach((crumb) => enableDrop(crumb, crumb.dataset.chemin, reload));
+    content
+      .querySelectorAll(".breadcrumb a[data-path]")
+      .forEach((crumb) => enableDrop(crumb, crumb.dataset.path, reload));
 
-  const selectAllButton = $("#tout-selectionner");
+  const selectAllButton = $("#select-all");
   if (selectAllButton) selectAllButton.onclick = toggleAll;
   attachSelection(entries, {
     folder: data,

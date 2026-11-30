@@ -1,12 +1,12 @@
 /* Barre d'avancement des mises à jour. */
-.barre-maj {
+.update-bar {
   height: 8px;
   border-radius: 99px;
   background: var(--bord);
   overflow: hidden;
   margin-bottom: 8px;
 }
-.barre-maj span {
+.update-bar span {
   display: block;
   height: 100%;
   border-radius: 99px;

@@ -19,7 +19,7 @@ let panelElement = null;
 function panel() {
   if (panelElement && document.body.contains(panelElement)) return panelElement;
   panelElement = document.createElement("section");
-  panelElement.className = "envois";
+  panelElement.className = "uploads";
   panelElement.setAttribute("aria-label", t("Envois en cours"));
   panelElement.setAttribute("aria-live", "polite");
   document.body.appendChild(panelElement);
@@ -30,13 +30,13 @@ function renderItem(item) {
   const percent = item.file.size ? Math.round((item.sent / item.file.size) * 100) : 100;
   const status =
     item.state === "done"
-      ? '<span class="envoi-etat ok">✓</span>'
+      ? '<span class="upload-state ok">✓</span>'
       : item.state === "error"
-        ? t`<button class="btn btn-petit" type="button" data-reessayer="${item.id}">Réessayer</button>`
-        : `<span class="envoi-etat">${item.state === "pending" ? t("En attente") : percent + " %"}</span>`;
-  return t`<li class="envoi" data-etat="${item.state}">
-      <span class="envoi-nom">${escapeHtml(item.file.name)}<span class="note"> · ${formatBytes(item.file.size)}</span>
-        ${item.message ? `<span class="envoi-erreur">${escapeHtml(item.message)}</span>` : ""}</span>
+        ? t`<button class="btn btn-small" type="button" data-retry="${item.id}">Réessayer</button>`
+        : `<span class="upload-state">${item.state === "pending" ? t("En attente") : percent + " %"}</span>`;
+  return t`<li class="upload" data-state="${item.state}">
+      <span class="upload-name">${escapeHtml(item.file.name)}<span class="note"> · ${formatBytes(item.file.size)}</span>
+        ${item.message ? `<span class="upload-error">${escapeHtml(item.message)}</span>` : ""}</span>
       ${status}
       <progress max="100" value="${item.state === "done" ? 100 : percent}" aria-label="Avancement de ${escapeHtml(item.file.name)}"></progress>
     </li>`;
@@ -52,17 +52,17 @@ function render() {
   const finished = visible.filter((item) => item.state === "done").length;
   const failed = visible.filter((item) => item.state === "error").length;
   const element = panel();
-  element.innerHTML = t`<div class="envois-titre"><strong>${finished} / ${visible.length} envoyé${finished > 1 ? "s" : ""}</strong>
+  element.innerHTML = t`<div class="uploads-title"><strong>${finished} / ${visible.length} envoyé${finished > 1 ? "s" : ""}</strong>
       ${failed ? t`<span class="note">${failed} en erreur</span>` : ""}
-      <button class="btn btn-petit" type="button" id="fermer-envois"${running || queue.some((item) => item.state === "pending") ? " disabled" : ""}>Fermer</button></div>
+      <button class="btn btn-small" type="button" id="close-uploads"${running || queue.some((item) => item.state === "pending") ? " disabled" : ""}>Fermer</button></div>
     <ul>${visible.map(renderItem).join("")}</ul>`;
-  element.querySelector("#fermer-envois").onclick = () => {
+  element.querySelector("#close-uploads").onclick = () => {
     queue.forEach((item) => (item.state = "hidden"));
     render();
   };
-  element.querySelectorAll("[data-reessayer]").forEach((button) => {
+  element.querySelectorAll("[data-retry]").forEach((button) => {
     button.onclick = () => {
-      const item = queue.find((entry) => entry.id === +button.dataset.reessayer);
+      const item = queue.find((entry) => entry.id === +button.dataset.retry);
       Object.assign(item, { state: "pending", sent: 0, message: "" });
       next();
     };

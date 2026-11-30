@@ -65,23 +65,23 @@ export async function alertsCard() {
   }
   element.innerHTML = t`<h2>Alertes</h2>
     <p class="note" style="margin:8px 0 12px">${data.devices ? t`${data.devices} appareil${data.devices > 1 ? t("s reçoivent") : t(" reçoit")} les alertes.` : t("Aucun appareil ne reçoit les alertes.")} ${here ? t("<strong>Celui-ci en fait partie.</strong>") : ""}</p>
-    ${reason ? `<div class="bandeau" style="margin-bottom:12px"><span>${escapeHtml(reason)}</span></div>` : ""}
+    ${reason ? `<div class="banner" style="margin-bottom:12px"><span>${escapeHtml(reason)}</span></div>` : ""}
     <div class="actions" style="margin-bottom:14px">
-      ${reason ? "" : here ? t`<button class="btn" id="alertes-off">Ne plus les recevoir ici</button>` : t`<button class="btn btn-p" id="alertes-on">Recevoir les alertes sur cet appareil</button>`}
-      ${data.devices ? t`<button class="btn" id="alertes-essai">Envoyer une alerte d'essai</button>` : ""}
+      ${reason ? "" : here ? t`<button class="btn" id="alerts-off">Ne plus les recevoir ici</button>` : t`<button class="btn btn-primary" id="alerts-on">Recevoir les alertes sur cet appareil</button>`}
+      ${data.devices ? t`<button class="btn" id="alerts-test">Envoyer une alerte d'essai</button>` : ""}
     </div>
-    <div class="types-alertes">${data.types
+    <div class="alert-types">${data.types
       .map(
         (
           item,
-        ) => `<label class="ligne-reglage"><span><strong>${escapeHtml(item.name)}</strong><br><span class="note">${escapeHtml(item.detail)}</span></span>
-      <button class="interrupteur" role="switch" aria-checked="${item.active}" data-type="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}"><span></span></button></label>`,
+        ) => `<label class="setting-row"><span><strong>${escapeHtml(item.name)}</strong><br><span class="note">${escapeHtml(item.detail)}</span></span>
+      <button class="switch" role="switch" aria-checked="${item.active}" data-type="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}"><span></span></button></label>`,
       )
       .join("")}</div>
     <p class="note">Ces réglages valent pour tous tes appareils. Tout est aussi noté dans le journal, même ce qui ne t'est pas envoyé.</p>`;
-  const on = $("#alertes-on");
-  const off = $("#alertes-off");
-  const attempt = $("#alertes-essai");
+  const on = $("#alerts-on");
+  const off = $("#alerts-off");
+  const attempt = $("#alerts-test");
   if (on)
     on.onclick = async () => {
       on.disabled = true;

@@ -19,7 +19,7 @@ const GROUPS = [
 
 function codeHtml(code) {
   const missing = code.arrangement !== "delete" && !code.present;
-  return `<li class="${missing ? "code-absent" : ""}"><strong>${escapeHtml(code.name)}</strong>${missing ? ` <span class="pastille p-gris">${escapeHtml(t("pas encore"))}</span>` : ""}
+  return `<li class="${missing ? "code-absent" : ""}"><strong>${escapeHtml(code.name)}</strong>${missing ? ` <span class="badge p-grey">${escapeHtml(t("pas encore"))}</span>` : ""}
     <br><span class="note">${escapeHtml(code.purpose)}${code.note ? " " + escapeHtml(code.note) : ""}</span></li>`;
 }
 
@@ -33,24 +33,24 @@ function sheetHtml(codes) {
     <ol>${toKeep
       .map(
         (code) =>
-          `<li><strong>${escapeHtml(code.name)}</strong><br><span>${escapeHtml(code.purpose)}</span><div class="ligne-a-remplir"></div></li>`,
+          `<li><strong>${escapeHtml(code.name)}</strong><br><span>${escapeHtml(code.purpose)}</span><div class="blank-line"></div></li>`,
       )
       .join("")}
-      <li><strong>${escapeHtml(t("Compte Tailscale"))}</strong><br><span>${escapeHtml(t("L'adresse mail et la façon de te connecter (Apple, Google…) : sans lui, plus d'accès à distance."))}</span><div class="ligne-a-remplir"></div></li>
+      <li><strong>${escapeHtml(t("Compte Tailscale"))}</strong><br><span>${escapeHtml(t("L'adresse mail et la façon de te connecter (Apple, Google…) : sans lui, plus d'accès à distance."))}</span><div class="blank-line"></div></li>
     </ol>
     <p>${escapeHtml(t("Jabba n'écrit jamais un code sur cette fiche : c'est toi qui les recopies."))}</p>`;
 }
 
 function printSheet(codes) {
-  let sheet = document.getElementById("fiche-codes");
+  let sheet = document.getElementById("codes-sheet");
   if (!sheet) {
     sheet = document.createElement("section");
-    sheet.id = "fiche-codes";
+    sheet.id = "codes-sheet";
     document.body.appendChild(sheet);
   }
   sheet.innerHTML = sheetHtml(codes);
-  document.body.classList.add("impression-codes");
-  window.addEventListener("afterprint", () => document.body.classList.remove("impression-codes"), { once: true });
+  document.body.classList.add("codes-print");
+  window.addEventListener("afterprint", () => document.body.classList.remove("codes-print"), { once: true });
   window.print();
 }
 
@@ -58,12 +58,12 @@ export async function myCodesCard() {
   const card = $("#mes-codes");
   if (!card) return;
   const { codes } = await api("/api/codes");
-  card.innerHTML = t`<div class="entete-carte"><h2>Mes codes</h2><button class="btn btn-petit" type="button" data-imprimer>Fiche à imprimer</button></div><p class="note">Tous les codes autour de ton serveur, et où ils sont rangés. Jabba ne les affiche jamais ici. Un code qui n'est pas dans cette liste ne vient pas de Jabba : dans le doute, garde-le.</p>
+  card.innerHTML = t`<div class="card-header"><h2>Mes codes</h2><button class="btn btn-small" type="button" data-print>Fiche à imprimer</button></div><p class="note">Tous les codes autour de ton serveur, et où ils sont rangés. Jabba ne les affiche jamais ici. Un code qui n'est pas dans cette liste ne vient pas de Jabba : dans le doute, garde-le.</p>
     ${GROUPS.map(([place, title]) => {
       const items = codes.filter((code) => code.arrangement === place);
       return items.length
-        ? `<h3 class="titre-codes">${escapeHtml(title)}</h3><ul class="liste-codes">${items.map(codeHtml).join("")}</ul>`
+        ? `<h3 class="codes-title">${escapeHtml(title)}</h3><ul class="codes-list">${items.map(codeHtml).join("")}</ul>`
         : "";
     }).join("")}`;
-  card.querySelector("[data-imprimer]").onclick = () => printSheet(codes);
+  card.querySelector("[data-print]").onclick = () => printSheet(codes);
 }

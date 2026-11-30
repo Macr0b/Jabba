@@ -9,7 +9,7 @@ import { formatWhen } from "../core/format.js";
 import { toast } from "./dialogs.js";
 import { t } from "../core/i18n.js";
 
-const STATE_CLASSES = { good: "p-ok", watch: "p-alerte", critical: "p-rouge", unknown: "p-gris" };
+const STATE_CLASSES = { good: "p-ok", watch: "p-warn", critical: "p-red", unknown: "p-grey" };
 
 // Heures de fonctionnement cumulées depuis la fabrication (compteur du disque), pas depuis le démarrage.
 function usageText(hours) {
@@ -23,9 +23,9 @@ function diskLine(disk) {
     disk.wear != null ? t`usé à ${disk.wear} %` : "",
     disk.asleep ? t("endormi au dernier passage") : "",
   ].filter(Boolean);
-  return `<div class="ligne-reglage">
+  return `<div class="setting-row">
       <span><strong>${escapeHtml(disk.name)}</strong><br><span class="note">${escapeHtml([...disk.reasons, ...facts].join(" · ") || t("Pas encore lu"))}</span></span>
-      <span class="pastille ${STATE_CLASSES[disk.state] || "p-gris"}">${escapeHtml(disk.label_text)}</span>
+      <span class="badge ${STATE_CLASSES[disk.state] || "p-grey"}">${escapeHtml(disk.label_text)}</span>
     </div>`;
 }
 
@@ -43,34 +43,34 @@ async function maintenanceHtml() {
   const lines = [];
   if (trim.ssd)
     lines.push(
-      t`<div class="ligne-reglage"><span><strong>SSD : TRIM chaque semaine</strong><br><span class="note">${
+      t`<div class="setting-row"><span><strong>SSD : TRIM chaque semaine</strong><br><span class="note">${
         trim.active
           ? t("Actif") +
             (trim.last ? t` · dernier passage : ${escapeHtml(trim.last)}` : "") +
             t(". Un SSD ne se défragmente jamais : le TRIM est son entretien.")
           : t("Pas actif : le SSD ralentit et s'use plus vite avec le temps.")
-      }</span></span>${trim.active ? t('<span class="pastille p-ok">Actif</span>') : t('<button class="btn btn-petit" type="button" id="activer-trim">Activer</button>')}</div>`,
+      }</span></span>${trim.active ? t('<span class="badge p-ok">Actif</span>') : t('<button class="btn btn-small" type="button" id="enable-trim">Activer</button>')}</div>`,
     );
   care.disks.forEach((disk) => {
     lines.push(
-      `<div class="ligne-reglage"><span><strong>${escapeHtml(disk.name)} : fragmentation ${escapeHtml(LEVEL_TEXT[disk.level])}</strong><br><span class="note">${
+      `<div class="setting-row"><span><strong>${escapeHtml(disk.name)} : fragmentation ${escapeHtml(LEVEL_TEXT[disk.level])}</strong><br><span class="note">${
         disk.score == null
           ? t("Mesurée une fois par mois.")
           : t`Score ${disk.score} sur 100 (au-delà de 55, ça vaut le coup). Mesurée une fois par mois.`
       }</span></span>${
         disk.level === "high" || disk.level === "medium"
-          ? t`<button class="btn btn-petit" type="button" data-defragmenter="${escapeHtml(disk.path)}"${care.in_progress ? " disabled" : ""}>Défragmenter</button>`
+          ? t`<button class="btn btn-small" type="button" data-defragment="${escapeHtml(disk.path)}"${care.in_progress ? " disabled" : ""}>Défragmenter</button>`
           : ""
       }</div>`,
     );
   });
   if (!lines.length) return "";
-  return t`<h3 class="petit-titre">Entretien</h3>${care.in_progress ? t`<p class="note">En cours : ${escapeHtml(care.in_progress)}…</p>` : ""}${lines.join("")}
-    ${care.disks.length ? t`<button class="lien" type="button" id="mesurer-fragmentation"${care.in_progress ? " disabled" : ""}>Mesurer la fragmentation maintenant</button>` : ""}`;
+  return t`<h3 class="small-title">Entretien</h3>${care.in_progress ? t`<p class="note">En cours : ${escapeHtml(care.in_progress)}…</p>` : ""}${lines.join("")}
+    ${care.disks.length ? t`<button class="link" type="button" id="measure-fragmentation"${care.in_progress ? " disabled" : ""}>Mesurer la fragmentation maintenant</button>` : ""}`;
 }
 
 function bindMaintenance(refresh) {
-  const trimButton = $("#activer-trim");
+  const trimButton = $("#enable-trim");
   if (trimButton)
     trimButton.onclick = async () => {
       try {
@@ -81,7 +81,7 @@ function bindMaintenance(refresh) {
       }
       refresh();
     };
-  const measure = $("#mesurer-fragmentation");
+  const measure = $("#measure-fragmentation");
   if (measure)
     measure.onclick = async () => {
       try {
@@ -92,12 +92,12 @@ function bindMaintenance(refresh) {
       }
       refresh();
     };
-  document.querySelectorAll("[data-defragmenter]").forEach((button) => {
+  document.querySelectorAll("[data-defragment]").forEach((button) => {
     button.onclick = async () => {
       try {
         await api("/api/disks/maintenance/defragment", {
           method: "POST",
-          json: { path: button.dataset.defragmenter },
+          json: { path: button.dataset.defragment },
         });
         toast(t("Défragmentation lancée : elle peut durer des heures. Le disque reste utilisable."));
       } catch (error) {
@@ -109,16 +109,16 @@ function bindMaintenance(refresh) {
 }
 
 export async function diskHealthCard() {
-  const element = $("#sante-disques");
+  const element = $("#disk-health");
   if (!element) return;
   const health = await api("/api/disks/health");
   if (!health.installed) {
     element.innerHTML = t`<h2>Santé des disques</h2>
       <p class="note" style="margin:6px 0 12px">Un disque qui va lâcher prévient souvent : secteurs abîmés, chaleur, usure. Jabba peut les lire chaque jour (sans réveiller un disque endormi) et t'alerter sur l'iPhone. Il faut pour cela installer l'outil smartmontools sur le serveur.</p>
-      <button class="btn" type="button" id="activer-sante">Activer la surveillance</button>
-      <div id="entretien-disques">${await maintenanceHtml().catch(() => "")}</div>`;
+      <button class="btn" type="button" id="enable-health">Activer la surveillance</button>
+      <div id="disk-maintenance">${await maintenanceHtml().catch(() => "")}</div>`;
     bindMaintenance(() => diskHealthCard().catch((error) => toast(error.message, true)));
-    $("#activer-sante").onclick = async () => {
+    $("#enable-health").onclick = async () => {
       try {
         toast(t("Installation en cours…"));
         await api("/api/disks/health/enable", { method: "POST" });
@@ -130,13 +130,13 @@ export async function diskHealthCard() {
     };
     return;
   }
-  element.innerHTML = t`<div class="entete-carte"><h2>Santé des disques</h2>
-      <button class="btn btn-petit" type="button" id="verifier-sante">Vérifier maintenant</button></div>
+  element.innerHTML = t`<div class="card-header"><h2>Santé des disques</h2>
+      <button class="btn btn-small" type="button" id="check-health">Vérifier maintenant</button></div>
     <p class="note" style="margin:6px 0 10px">${health.read ? t("Dernière lecture : ") + escapeHtml(formatWhen(new Date(health.read * 1000).toISOString())) + t(". Lue chaque jour ; une alerte part au premier signe de fatigue.") : t("Pas encore lue.")}</p>
     ${health.disks.map(diskLine).join("") || t('<p class="note">Aucun disque lisible.</p>')}
-    <div id="entretien-disques">${await maintenanceHtml().catch(() => "")}</div>`;
+    <div id="disk-maintenance">${await maintenanceHtml().catch(() => "")}</div>`;
   bindMaintenance(() => diskHealthCard().catch((error) => toast(error.message, true)));
-  $("#verifier-sante").onclick = async (event) => {
+  $("#check-health").onclick = async (event) => {
     event.target.disabled = true;
     try {
       await api("/api/disks/health/check", { method: "POST" });

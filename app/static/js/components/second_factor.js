@@ -74,12 +74,12 @@ export function secondLoginStep(data) {
     const withKey = methods.includes("passkey") && passkeysAvailable();
     dialogForm.innerHTML = t`<h2>Deuxième vérification</h2>
       <p>Ton mot de passe est bon. Prouve maintenant que c'est bien toi${withKey ? t(" avec Face ID, Touch ID ou ta clé") : t(" avec un code")}.</p>
-      ${withKey ? t('<button class="btn btn-p bouton-large" type="button" id="avec-cle">Utiliser Face ID ou Touch ID</button>') : ""}
-      <label class="champ"><span id="code-label">${METHOD_LABELS[codeMethod]}</span>
-        <input type="text" name="code" id="code-double" autocomplete="one-time-code" inputmode="${codeMethod === "app" ? "numeric" : "text"}" autocapitalize="off" spellcheck="false"></label>
-      ${methods.includes("app") && methods.includes("recovery") ? t('<button class="lien" type="button" id="autre-code">Utiliser un code de secours</button>') : ""}
+      ${withKey ? t('<button class="btn btn-primary wide-button" type="button" id="with-key">Utiliser Face ID ou Touch ID</button>') : ""}
+      <label class="field"><span id="code-label">${METHOD_LABELS[codeMethod]}</span>
+        <input type="text" name="code" id="two-factor-code" autocomplete="one-time-code" inputmode="${codeMethod === "app" ? "numeric" : "text"}" autocapitalize="off" spellcheck="false"></label>
+      ${methods.includes("app") && methods.includes("recovery") ? t('<button class="link" type="button" id="other-code">Utiliser un code de secours</button>') : ""}
       <div class="actions"><button class="btn" value="no" type="submit" formnovalidate>Annuler</button>
-      <button class="btn${withKey ? "" : " btn-p"}" value="yes" type="submit">Valider le code</button></div>`;
+      <button class="btn${withKey ? "" : " btn-primary"}" value="yes" type="submit">Valider le code</button></div>`;
     const send = async (json) => {
       try {
         result = await api("/api/admin/verification", { method: "POST", json: { step: data.step, ...json } }, true);
@@ -89,17 +89,17 @@ export function secondLoginStep(data) {
         if (/expirée/.test(error.message)) dialogElement.close("no");
       }
     };
-    const otherCode = $("#autre-code");
+    const otherCode = $("#other-code");
     if (otherCode)
       otherCode.onclick = () => {
         codeMethod = codeMethod === "app" ? "recovery" : "app";
         $("#code-label").textContent = METHOD_LABELS[codeMethod];
-        $("#code-double").inputMode = codeMethod === "app" ? "numeric" : "text";
+        $("#two-factor-code").inputMode = codeMethod === "app" ? "numeric" : "text";
         otherCode.textContent =
           codeMethod === "app" ? t("Utiliser un code de secours") : t("Utiliser l'appli d'authentification");
-        $("#code-double").focus();
+        $("#two-factor-code").focus();
       };
-    const keyButton = $("#avec-cle");
+    const keyButton = $("#with-key");
     if (keyButton)
       keyButton.onclick = async () => {
         try {
@@ -113,7 +113,7 @@ export function secondLoginStep(data) {
     dialogForm.onsubmit = (event) => {
       if (event.submitter && event.submitter.value === "yes") {
         event.preventDefault();
-        send({ method: codeMethod, code: $("#code-double").value });
+        send({ method: codeMethod, code: $("#two-factor-code").value });
       }
     };
     dialogElement.onclose = () => {
@@ -122,7 +122,7 @@ export function secondLoginStep(data) {
     };
     dialogElement.returnValue = "";
     dialogElement.showModal();
-    if (!withKey) $("#code-double").focus();
+    if (!withKey) $("#two-factor-code").focus();
   });
 }
 
@@ -132,12 +132,12 @@ async function showRecoveryCodes(codes) {
   await new Promise((resolve) => {
     dialogForm.innerHTML = t`<h2>Tes codes de secours</h2>
       <p>Chaque code sert <strong>une seule fois</strong>, si tu n'as plus ton téléphone. Ils ne seront <strong>plus jamais affichés</strong> : enregistre-les dans l'app Mots de passe (notes de l'entrée Jabba) ou imprime-les.</p>
-      <ol class="codes-secours">${codes.map((code) => `<li>${escapeHtml(code)}</li>`).join("")}</ol>
-      <div class="actions"><button class="btn" type="button" id="copier-codes">Copier</button><button class="btn btn-p" value="ok" type="submit">C'est noté</button></div>`;
+      <ol class="recovery-codes">${codes.map((code) => `<li>${escapeHtml(code)}</li>`).join("")}</ol>
+      <div class="actions"><button class="btn" type="button" id="copy-codes">Copier</button><button class="btn btn-primary" value="ok" type="submit">C'est noté</button></div>`;
     dialogElement.onclose = () => resolve();
     dialogElement.returnValue = "";
     dialogElement.showModal();
-    $("#copier-codes").onclick = async () => {
+    $("#copy-codes").onclick = async () => {
       try {
         await navigator.clipboard.writeText(codes.join("\n"));
         toast(t("Codes copiés"));
@@ -184,13 +184,13 @@ async function addAuthenticatorApp() {
     let result = null;
     dialogForm.innerHTML = t`<h2>Ajouter une appli d'authentification</h2>
       <p>Dans ton appli (Mots de passe d'Apple, Google Authenticator, Microsoft Authenticator…), ajoute un compte en scannant ce QR code. Sur ce même téléphone : touche « Copier la clé » et colle-la dans l'appli.</p>
-      <img class="qr-double" src="/api/two-factor/app/qr.svg?t=${Date.now()}" alt="QR code à scanner avec l'appli d'authentification" width="220" height="220">
-      <p class="note">Clé : <code class="cle-texte">${escapeHtml(spaced)}</code> <button class="lien" type="button" id="copier-cle">Copier la clé</button></p>
-      <label class="champ"><span>Code à 6 chiffres affiché par l'appli</span>
-        <input type="text" name="code" id="code-appli" autocomplete="one-time-code" inputmode="numeric" autocapitalize="off"></label>
+      <img class="qr-two-factor" src="/api/two-factor/app/qr.svg?t=${Date.now()}" alt="QR code à scanner avec l'appli d'authentification" width="220" height="220">
+      <p class="note">Clé : <code class="key-text">${escapeHtml(spaced)}</code> <button class="link" type="button" id="copy-key">Copier la clé</button></p>
+      <label class="field"><span>Code à 6 chiffres affiché par l'appli</span>
+        <input type="text" name="code" id="app-code" autocomplete="one-time-code" inputmode="numeric" autocapitalize="off"></label>
       <div class="actions"><button class="btn" value="no" type="submit" formnovalidate>Annuler</button>
-      <button class="btn btn-p" value="yes" type="submit">Activer</button></div>`;
-    $("#copier-cle").onclick = async () => {
+      <button class="btn btn-primary" value="yes" type="submit">Activer</button></div>`;
+    $("#copy-key").onclick = async () => {
       try {
         await navigator.clipboard.writeText(started.secret);
         toast(t("Clé copiée"));
@@ -204,7 +204,7 @@ async function addAuthenticatorApp() {
       try {
         const answer = await api("/api/two-factor/app/end", {
           method: "POST",
-          json: { code: $("#code-appli").value },
+          json: { code: $("#app-code").value },
         });
         result = { codes: answer.codes };
         dialogElement.close("done");
@@ -218,7 +218,7 @@ async function addAuthenticatorApp() {
     };
     dialogElement.returnValue = "";
     dialogElement.showModal();
-    $("#code-appli").focus();
+    $("#app-code").focus();
   });
   if (!codes) return;
   toast(t("Appli d'authentification activée"));
@@ -252,15 +252,15 @@ export async function secondFactorCard() {
     ...summary.keys.map(
       (
         key,
-      ) => t`<div class="appareil"><span>${escapeHtml(key.name)} <span class="note">· Face ID, Touch ID ou clé</span></span>
-        <button class="btn btn-petit" type="button" data-retirer-cle="${escapeHtml(key.id)}">Retirer</button></div>`,
+      ) => t`<div class="device"><span>${escapeHtml(key.name)} <span class="note">· Face ID, Touch ID ou clé</span></span>
+        <button class="btn btn-small" type="button" data-remove-key="${escapeHtml(key.id)}">Retirer</button></div>`,
     ),
     summary.app
-      ? t`<div class="appareil"><span>Appli d'authentification</span><button class="btn btn-petit" type="button" id="retirer-appli">Retirer</button></div>`
+      ? t`<div class="device"><span>Appli d'authentification</span><button class="btn btn-small" type="button" id="remove-app">Retirer</button></div>`
       : "",
     summary.active
-      ? t`<div class="appareil"><span>Codes de secours <span class="note">· ${summary.codes_left} restant${summary.codes_left > 1 ? "s" : ""}</span></span>
-        <button class="btn btn-petit" type="button" id="nouveaux-codes">Nouveaux codes</button></div>`
+      ? t`<div class="device"><span>Codes de secours <span class="note">· ${summary.codes_left} restant${summary.codes_left > 1 ? "s" : ""}</span></span>
+        <button class="btn btn-small" type="button" id="new-codes">Nouveaux codes</button></div>`
       : "",
   ].join("");
   element.innerHTML = t`<h2>Double vérification</h2>
@@ -271,22 +271,22 @@ export async function secondFactorCard() {
             "Après ton mot de passe, Jabba demandera une deuxième preuve : Face ID, Touch ID, ou le code d'une appli d'authentification. Un mot de passe volé ne suffira plus.",
           )
     }</p>
-    ${summary.active && summary.codes_left < 3 ? t('<div class="bandeau" style="margin-bottom:12px"><span>Il te reste peu de codes de secours : crées-en de nouveaux.</span></div>') : ""}
-    <div class="liste-appareils">${lines}</div>
+    ${summary.active && summary.codes_left < 3 ? t('<div class="banner" style="margin-bottom:12px"><span>Il te reste peu de codes de secours : crées-en de nouveaux.</span></div>') : ""}
+    <div class="device-list">${lines}</div>
     <div class="actions" style="margin-top:12px">
-      ${passkeysAvailable() ? t('<button class="btn" type="button" id="ajouter-cle">Ajouter Face ID ou Touch ID</button>') : ""}
-      ${summary.app ? "" : t('<button class="btn" type="button" id="ajouter-appli">Ajouter une appli d\'authentification</button>')}
-      ${state.admin && state.admin.rank === "super" ? t('<button class="lien" type="button" id="effacer-autre">Téléphone perdu (autre compte)</button>') : ""}
+      ${passkeysAvailable() ? t('<button class="btn" type="button" id="add-key">Ajouter Face ID ou Touch ID</button>') : ""}
+      ${summary.app ? "" : t('<button class="btn" type="button" id="add-app">Ajouter une appli d\'authentification</button>')}
+      ${state.admin && state.admin.rank === "super" ? t('<button class="link" type="button" id="clear-other">Téléphone perdu (autre compte)</button>') : ""}
     </div>`;
   const refresh = () => secondFactorCard().catch((error) => toast(error.message, true));
   const bind = (selector, action) => {
     const button = element.querySelector(selector);
     if (button) button.onclick = () => action(button).then(refresh);
   };
-  bind("#ajouter-cle", addPasskey);
-  bind("#ajouter-appli", addAuthenticatorApp);
-  bind("#effacer-autre", clearForOtherAccount);
-  bind("#nouveaux-codes", async () => {
+  bind("#add-key", addPasskey);
+  bind("#add-app", addAuthenticatorApp);
+  bind("#clear-other", clearForOtherAccount);
+  bind("#new-codes", async () => {
     const ok = await confirmAction({
       title: t("Créer de nouveaux codes de secours ?"),
       text: t("Les anciens codes ne marcheront plus."),
@@ -300,7 +300,7 @@ export async function secondFactorCard() {
       toast(error.message, true);
     }
   });
-  bind("#retirer-appli", async () => {
+  bind("#remove-app", async () => {
     if (
       !(await confirmAction({
         title: t("Retirer l'appli d'authentification ?"),
@@ -315,12 +315,12 @@ export async function secondFactorCard() {
       toast(error.message, true);
     }
   });
-  element.querySelectorAll("[data-retirer-cle]").forEach((button) => {
+  element.querySelectorAll("[data-remove-key]").forEach((button) => {
     button.onclick = async () => {
       if (!(await confirmAction({ title: t("Retirer cette clé d'accès ?"), confirmLabel: t("Retirer"), danger: true })))
         return;
       try {
-        await api(`/api/two-factor/key/${encodeURIComponent(button.dataset.retirerCle)}/remove`, { method: "POST" });
+        await api(`/api/two-factor/key/${encodeURIComponent(button.dataset.removeKey)}/remove`, { method: "POST" });
       } catch (error) {
         toast(error.message, true);
       }

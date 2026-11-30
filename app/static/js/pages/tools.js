@@ -21,7 +21,7 @@ import { toolIcon } from "./home.js";
 import { t } from "../core/i18n.js";
 
 pages.outils = async () => {
-  content.innerHTML = t`<div class="entete"><div><h1>Établi</h1></div></div>${loadingHtml()}`;
+  content.innerHTML = t`<div class="header"><div><h1>Établi</h1></div></div>${loadingHtml()}`;
   const [tools, versions, savedOrder, favorites] = await Promise.all([
     api("/api/tools"),
     api("/api/tools-versions").catch(() => ({ tools: {}, read: 0 })),
@@ -38,19 +38,19 @@ pages.outils = async () => {
     ? t` (dernier passage : ${escapeHtml(formatWhen(new Date(versions.read * 1000).toISOString()))})`
     : "";
   content.innerHTML = t`
-    <div class="entete"><div><div class="titre-avec-action"><h1>Établi</h1><button class="btn btn-petit" type="button" id="ranger-etabli" aria-pressed="false">Ranger</button></div><p class="sous-titre">Tes outils. Le curseur les met en pause : en pause, un outil ne consomme rien et garde tout.</p>${memoryBannerHtml()}</div></div>
-    <h2 class="titre-section">Mes outils</h2>
-    <div class="grille g2" id="grille-etabli">${mine.map((item) => toolCardHtml(item, updateAvailable(item.id), favorites.tools.includes(item.id))).join("")}</div>
-    <h2 class="titre-section">Ajouter un outil</h2>
-    <div id="ajouter-outils"></div>
+    <div class="header"><div><div class="title-with-action"><h1>Établi</h1><button class="btn btn-small" type="button" id="arrange-workbench" aria-pressed="false">Ranger</button></div><p class="subtitle">Tes outils. Le curseur les met en pause : en pause, un outil ne consomme rien et garde tout.</p>${memoryBannerHtml()}</div></div>
+    <h2 class="section-title">Mes outils</h2>
+    <div class="grid g2" id="workbench-grid">${mine.map((item) => toolCardHtml(item, updateAvailable(item.id), favorites.tools.includes(item.id))).join("")}</div>
+    <h2 class="section-title">Ajouter un outil</h2>
+    <div id="add-tools"></div>
     <p class="note">« Mettre à jour » télécharge la dernière version de l'outil et le relance (1 à 5 minutes). Tes réglages et tes fichiers sont conservés.
-      Jabba regarde chaque jour si une version plus récente existe${lastCheck} et t'alerte. <button class="lien" type="button" id="verifier-versions">Vérifier maintenant</button></p>
+      Jabba regarde chaque jour si une version plus récente existe${lastCheck} et t'alerte. <button class="link" type="button" id="check-versions">Vérifier maintenant</button></p>
     <p class="note">Jabba lui-même, l'accès depuis Internet et les adresses des outils : <a href="#/reglages?r=serveur">Réglages</a>.</p>`;
   // Consommation de chaque outil : arrive un peu après (docker stats prend 1 à 2 secondes).
   api("/api/tools-usage")
     .then((usage) => {
-      content.querySelectorAll("[data-conso]").forEach((element) => {
-        const measured = usage[element.dataset.conso];
+      content.querySelectorAll("[data-usage]").forEach((element) => {
+        const measured = usage[element.dataset.usage];
         if (!measured) return;
         element.textContent = t`Mémoire ${formatBytes(measured.memory)} · processeur ${String(measured.cpu).replace(".", ",")} %`;
       });
@@ -59,16 +59,16 @@ pages.outils = async () => {
   const reloadPage = () => pages.outils().catch(showError);
   bindAntivirus(reloadPage);
   bindToolMenus(content, tools, versions, reloadPage);
-  const grid = $("#grille-etabli");
+  const grid = $("#workbench-grid");
   applyArrangement(grid, savedOrder, { pausedLast: true }); // en pause : après ceux qui tournent
-  bindOrdering($("#ranger-etabli"), [{ grid, screen: "workbench" }]);
+  bindOrdering($("#arrange-workbench"), [{ grid, screen: "workbench" }]);
   const extras = mine.some((item) => item.id === "antivirus") ? {} : { antivirus: antivirusOfferHtml() };
-  bindCatalog({ grid, offers: $("#ajouter-outils"), extras }, reloadPage, (catalogTools) => {
+  bindCatalog({ grid, offers: $("#add-tools"), extras }, reloadPage, (catalogTools) => {
     bindToolMenus(content, catalogTools, versions, reloadPage);
     bindAntivirus(reloadPage); // l'offre de l'antivirus arrive avec les autres
     applyArrangement(grid, savedOrder, { pausedLast: true }); // les outils de l'appli arrivent après : ils prennent leur place aussi
   });
-  $("#verifier-versions").onclick = async (event) => {
+  $("#check-versions").onclick = async (event) => {
     event.target.disabled = true;
     try {
       await api("/api/tools-versions/check", { method: "POST" });
@@ -78,10 +78,10 @@ pages.outils = async () => {
     reloadPage();
   };
   // Inscriptions Nextcloud en attente : une pastille sur « Comptes ».
-  if ($("#attente-nuage"))
+  if ($("#cloud-pending-list"))
     api("/api/cloud/pending")
       .then((result) => {
-        const element = $("#attente-nuage");
+        const element = $("#cloud-pending-list");
         if (element && result.pending) {
           element.textContent = result.pending;
           element.hidden = false;
@@ -90,9 +90,9 @@ pages.outils = async () => {
       .catch(() => {});
   bindStars(content);
   content
-    .querySelectorAll("[data-bascule]")
+    .querySelectorAll("[data-toggle]")
     .forEach((element) =>
-      element.addEventListener("click", () => toggleTool(tools.find((item) => item.id === element.dataset.bascule))),
+      element.addEventListener("click", () => toggleTool(tools.find((item) => item.id === element.dataset.toggle))),
     );
   content.querySelectorAll("[data-action]").forEach((element) =>
     element.addEventListener("click", () =>
@@ -119,7 +119,7 @@ async function toggleTool(item) {
     }))
   )
     return;
-  content.querySelectorAll("[data-bascule],[data-action]").forEach((element) => (element.disabled = true));
+  content.querySelectorAll("[data-toggle],[data-action]").forEach((element) => (element.disabled = true));
   try {
     await followTask(
       await api(`/api/tools/${encodeURIComponent(item.id)}/${resume ? "start" : "stop"}`, { method: "POST" }),
@@ -139,24 +139,24 @@ pages.ouvrir = async (params) => {
   const item = tools.find((item) => item.id === params.get("outil"));
   if (item && !item.link && item.port_https) item.link = `https://${location.hostname}:${item.port_https}`;
   if (!item || !item.link) throw new Error(t("Outil introuvable ou désactivé."));
-  document.body.classList.add("plein-ecran");
+  document.body.classList.add("fullscreen");
   content.innerHTML = t`
-    <div class="barre-outil">
-      <a class="btn btn-petit" href="#/outils">← Établi</a>
-      <span class="titre-outil">${toolIcon(item, 24)}<strong>${escapeHtml(item.name)}</strong></span>
-      <a class="btn btn-petit" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">Navigateur ↗</a>
+    <div class="toolbar">
+      <a class="btn btn-small" href="#/outils">← Établi</a>
+      <span class="tool-title">${toolIcon(item, 24)}<strong>${escapeHtml(item.name)}</strong></span>
+      <a class="btn btn-small" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">Navigateur ↗</a>
     </div>
-    <iframe class="cadre-outil" src="${escapeHtml(item.link)}" title="${escapeHtml(item.name)}" allow="fullscreen; autoplay; clipboard-write" allowfullscreen></iframe>
-    <p class="note aide-cadre">Page blanche ? Utilise « Navigateur ↗ » en haut à droite.</p>`;
+    <iframe class="tool-frame" src="${escapeHtml(item.link)}" title="${escapeHtml(item.name)}" allow="fullscreen; autoplay; clipboard-write" allowfullscreen></iframe>
+    <p class="note help-frame">Page blanche ? Utilise « Navigateur ↗ » en haut à droite.</p>`;
 };
 
 /** L'étoile d'une carte : pleine, l'outil est dans les Favoris (sous l'Établi dans le menu). */
 export function bindStars(container) {
-  container.querySelectorAll("[data-favori-outil]").forEach((button) => {
+  container.querySelectorAll("[data-favorite-tool]").forEach((button) => {
     button.onclick = async () => {
       const favorite = button.getAttribute("aria-pressed") !== "true";
-      const id = button.dataset.favoriOutil;
-      const name = button.closest("[data-carte]")?.querySelector("h2")?.textContent || id;
+      const id = button.dataset.favoriteTool;
+      const name = button.closest("[data-card]")?.querySelector("h2")?.textContent || id;
       try {
         await api("/api/tools-favorites", { method: "POST", json: { id, favorite } });
         button.setAttribute("aria-pressed", String(favorite));

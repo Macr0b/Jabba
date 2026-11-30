@@ -21,5 +21,5 @@ export async function followTask(item) {
 }
 
 export const loadingHtml = (item = 3) =>
-  `<div class="carte pad grille">${'<div class="squelette"></div>'.repeat(item)}</div>`;
-export const errorHtml = (entry) => `<div class="erreur">${escapeHtml(entry.message || entry)}</div>`;
+  `<div class="card pad grid">${'<div class="skeleton"></div>'.repeat(item)}</div>`;
+export const errorHtml = (entry) => `<div class="error">${escapeHtml(entry.message || entry)}</div>`;

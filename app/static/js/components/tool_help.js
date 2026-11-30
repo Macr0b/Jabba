@@ -114,5 +114,5 @@ export function infoHtml(item, version, usage) {
       (item.containers || []).map((container) => `${container.name} (${container.state})`).join(", ") || "—",
     ],
   ];
-  return `<dl class="infos-outil">${lines.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("")}</dl>`;
+  return `<dl class="tool-info">${lines.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("")}</dl>`;
 }

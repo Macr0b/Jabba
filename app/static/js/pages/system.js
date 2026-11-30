@@ -16,14 +16,14 @@ import { activityLine } from "./activity.js";
 import { t } from "../core/i18n.js";
 
 pages.systeme = async () => {
-  content.innerHTML = t`<div class="entete"><div><h1>Système</h1></div></div>${loadingHtml()}`;
+  content.innerHTML = t`<div class="header"><div><h1>Système</h1></div></div>${loadingHtml()}`;
   const item = await api("/api/system");
   content.innerHTML = t`
-    <div class="entete"><div><h1>Système</h1><p class="sous-titre">${escapeHtml(item.name)} · ${escapeHtml(item.os)}</p></div>
+    <div class="header"><div><h1>Système</h1><p class="subtitle">${escapeHtml(item.name)} · ${escapeHtml(item.os)}</p></div>
       <div class="actions"><a class="btn" href="#/sauvegardes">Sauvegardes</a><button class="btn btn-danger" id="reboot">Redémarrer le serveur</button></div></div>
-    ${item.restart_required ? `<div class="bandeau"><span>${item.restart && item.restart.mode === "manuel" ? t("Une mise à jour attend un redémarrage. Fais-le quand tu es devant le serveur, avec le bouton : si la machine bloque au démarrage, tu pourras agir.") : t("Une mise à jour attend un redémarrage. Il se fera seul à 4 h, ou maintenant avec le bouton.")}</span></div>` : ""}
-    <div class="grille g2">
-      <section class="carte pad"><dl class="cles">
+    ${item.restart_required ? `<div class="banner"><span>${item.restart && item.restart.mode === "manuel" ? t("Une mise à jour attend un redémarrage. Fais-le quand tu es devant le serveur, avec le bouton : si la machine bloque au démarrage, tu pourras agir.") : t("Une mise à jour attend un redémarrage. Il se fera seul à 4 h, ou maintenant avec le bouton.")}</span></div>` : ""}
+    <div class="grid g2">
+      <section class="card pad"><dl class="keys">
         <dt>Allumé depuis</dt><dd>${formatDuration(item.duration)}</dd>
         <dt>Mises à jour auto</dt><dd>${item.last_auto_update ? t("Dernier passage le ") + escapeHtml(item.last_auto_update.replace(" ", " à ")) : t("Pas encore de passage")}</dd>
         <dt>Système</dt><dd>${escapeHtml(item.os)}</dd>
@@ -32,29 +32,29 @@ pages.systeme = async () => {
         <dt>Courant</dt><dd>${powerText(item.power)}</dd>
         ${item.power && item.power.battery != null ? t`<dt>Consommation</dt><dd>${consumptionText(item.power, item.consumption)}</dd>` : ""}
       </dl></section>
-      <section class="carte pad" id="maj"><h2>Appli Jabba</h2><div class="squelette" style="margin-top:10px"></div></section>
-      <section class="carte pad"><div class="entete-carte"><h2>Journal</h2><a class="btn btn-petit" href="#/journal">Tout voir</a></div>
-        <div class="journal" id="journal-court"><div class="squelette"></div></div></section>
-      <section class="carte pad"><h2>Appareils Tailscale</h2>
+      <section class="card pad" id="update"><h2>Appli Jabba</h2><div class="skeleton" style="margin-top:10px"></div></section>
+      <section class="card pad"><div class="card-header"><h2>Journal</h2><a class="btn btn-small" href="#/journal">Tout voir</a></div>
+        <div class="log" id="short-log"><div class="skeleton"></div></div></section>
+      <section class="card pad"><h2>Appareils Tailscale</h2>
         <div style="margin-top:10px">${
           item.devices
             .map(
               (
                 item,
-              ) => `<div class="appareil"><span>${escapeHtml(item.name)} <span class="note">· ${escapeHtml(item.os)}</span></span>
-          <span class="pastille ${item.online ? "p-ok" : "p-gris"}">${item.online ? t("En ligne") : t("Hors ligne")}</span></div>`,
+              ) => `<div class="device"><span>${escapeHtml(item.name)} <span class="note">· ${escapeHtml(item.os)}</span></span>
+          <span class="badge ${item.online ? "p-ok" : "p-grey"}">${item.online ? t("En ligne") : t("Hors ligne")}</span></div>`,
             )
             .join("") || t('<p class="note">Aucun autre appareil.</p>')
         }</div>
       </section>
     </div>`;
   appUpdateCard().catch((entry) => {
-    const element = $("#maj");
+    const element = $("#update");
     if (element) element.innerHTML = t`<h2>Appli Jabba</h2><p class="note">${escapeHtml(entry.message)}</p>`;
   });
   api("/api/log?n=8")
     .then((events) => {
-      const element = $("#journal-court");
+      const element = $("#short-log");
       if (element)
         element.innerHTML = events.map(activityLine).join("") || t('<p class="note">Rien pour l\'instant.</p>');
     })
@@ -79,8 +79,8 @@ pages.systeme = async () => {
 };
 
 pages.plus = async () => {
-  content.innerHTML = t`<div class="entete"><div><h1>Plus</h1></div></div>
-    <section class="carte liste-raccourcis">
+  content.innerHTML = t`<div class="header"><div><h1>Plus</h1></div></div>
+    <section class="card shortcut-list">
       <a href="#/disques"><span>Disques</span><span>›</span></a>
       <a href="#/corbeille"><span>Corbeille</span><span>›</span></a>
       <a href="#/favoris"><span>Favoris</span><span>›</span></a>
@@ -90,14 +90,14 @@ pages.plus = async () => {
       <a href="#/nuage"><span>Comptes Nextcloud</span><span>›</span></a>
       <a href="#/utilisateurs"><span>Admins de Jabba</span><span>›</span></a>
       <a href="#/invites"><span>Invités</span><span>›</span></a>
-      <a href="#" id="sortir-mobile"><span>Se déconnecter</span><span>›</span></a>
+      <a href="#" id="sign-out-mobile"><span>Se déconnecter</span><span>›</span></a>
       <a href="#/journal"><span>Journal</span><span>›</span></a>
       <a href="#/aide"><span>Aide</span><span>›</span></a>
-    </section><p class="note" id="qui-mobile"></p>`;
+    </section><p class="note" id="who-mobile"></p>`;
   if (state.me && state.me.admin)
-    $("#qui-mobile").textContent =
+    $("#who-mobile").textContent =
       t`Connecté en ${state.me.admin.rank === "super" ? t("super admin") : "admin"} : ${state.me.admin.username} · version ${state.me.version}`;
-  $("#sortir-mobile").onclick = (event) => {
+  $("#sign-out-mobile").onclick = (event) => {
     event.preventDefault();
     logOut();
   };
@@ -139,7 +139,7 @@ function consumptionText(power, consumption) {
 
 // ------------------------------------------------------------ mise à jour de l'appli
 async function appUpdateCard(check = false) {
-  const element = $("#maj");
+  const element = $("#update");
   if (!element) return;
   const data = await api("/api/app/update" + (check ? "?check=1" : ""));
   let body;
@@ -148,14 +148,14 @@ async function appUpdateCard(check = false) {
   else if (!data.ready)
     body = t`<p class="note">Le dépôt est réglé (${escapeHtml(data.repository)}), mais le dossier de l'appli sur le serveur n'est pas encore relié à GitHub.</p>`;
   else if (data.available)
-    body = t`<div class="bandeau" style="margin-bottom:10px"><span><strong>Version ${escapeHtml(data.latest.version)} disponible</strong> (tu as la ${escapeHtml(data.current)}).</span></div>
-      ${data.latest.notes ? `<pre class="notes-version">${escapeHtml(data.latest.notes)}</pre>` : ""}
-      <div class="actions"><button class="btn btn-p" id="installer">Installer la ${escapeHtml(data.latest.version)}</button></div>`;
+    body = t`<div class="banner" style="margin-bottom:10px"><span><strong>Version ${escapeHtml(data.latest.version)} disponible</strong> (tu as la ${escapeHtml(data.current)}).</span></div>
+      ${data.latest.notes ? `<pre class="release-notes">${escapeHtml(data.latest.notes)}</pre>` : ""}
+      <div class="actions"><button class="btn btn-primary" id="install">Installer la ${escapeHtml(data.latest.version)}</button></div>`;
   else
-    body = t`<p class="note" style="margin-bottom:10px">À jour : version ${escapeHtml(data.current)}${data.latest ? "" : t(" (GitHub n'a pas répondu)")}.</p><div class="actions"><button class="btn" id="verifier">Vérifier maintenant</button></div>`;
+    body = t`<p class="note" style="margin-bottom:10px">À jour : version ${escapeHtml(data.current)}${data.latest ? "" : t(" (GitHub n'a pas répondu)")}.</p><div class="actions"><button class="btn" id="check">Vérifier maintenant</button></div>`;
   element.innerHTML = t`<h2>Appli Jabba</h2><div style="margin-top:8px">${body}</div>
-    <details class="historique"><summary>Historique des versions</summary><div id="versions"><div class="squelette"></div></div></details>`;
-  const details = element.querySelector(".historique");
+    <details class="history"><summary>Historique des versions</summary><div id="versions"><div class="skeleton"></div></div></details>`;
+  const details = element.querySelector(".history");
   details.addEventListener("toggle", async () => {
     if (!details.open || details.dataset.charge) return;
     details.dataset.charge = "1";
@@ -165,7 +165,7 @@ async function appUpdateCard(check = false) {
         versions
           .map(
             (item) => t`<div class="version">
-        <div class="entete-version"><strong>Version ${escapeHtml(item.version)}</strong>${item.version === data.current ? t(' <span class="pastille p-ok">Installée</span>') : ""}<span class="note">${escapeHtml(new Date(item.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}</span></div>
+        <div class="version-header"><strong>Version ${escapeHtml(item.version)}</strong>${item.version === data.current ? t(' <span class="badge p-ok">Installée</span>') : ""}<span class="note">${escapeHtml(new Date(item.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}</span></div>
         <ul>${item.changes.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></div>`,
           )
           .join("") || t('<p class="note">Pas d\'historique.</p>');
@@ -173,8 +173,8 @@ async function appUpdateCard(check = false) {
       $("#versions").innerHTML = `<p class="note">${escapeHtml(error.message)}</p>`;
     }
   });
-  const button = $("#verifier");
-  const installButton = $("#installer");
+  const button = $("#check");
+  const installButton = $("#install");
   if (button)
     button.onclick = () => {
       button.disabled = true;
@@ -197,17 +197,17 @@ async function appUpdateCard(check = false) {
         const start = Date.now();
         element.innerHTML = t`<h2>Appli Jabba</h2>
         <p style="margin:8px 0 6px"><strong>Installation de la ${escapeHtml(data.latest.version)}</strong></p>
-        <div class="barre-maj" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="3"><span style="width:3%"></span></div>
-        <p class="note" id="maj-etape">Préparation…</p>`;
+        <div class="update-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="3"><span style="width:3%"></span></div>
+        <p class="note" id="update-step">Préparation…</p>`;
         let percent = 3;
         const render = (value, amount = null) => {
           // jamais de recul ; entre deux étapes, la barre avance doucement d'elle-même
           percent = Math.min(97, Math.max(percent + 0.4, amount ?? 0));
-          const node = element.querySelector(".barre-maj");
+          const node = element.querySelector(".update-bar");
           if (!node) return;
           node.setAttribute("aria-valuenow", String(Math.round(percent)));
           node.firstElementChild.style.width = percent + "%";
-          $("#maj-etape").textContent = value;
+          $("#update-step").textContent = value;
         };
         while (Date.now() - start < 20 * 60000) {
           await new Promise((result) => setTimeout(result, 3000));
@@ -216,17 +216,17 @@ async function appUpdateCard(check = false) {
             if (result.version === data.latest.version) {
               render(t("Installée ! Rechargement…"), 100);
               percent = 100;
-              element.querySelector(".barre-maj span").style.width = "100%";
+              element.querySelector(".update-bar span").style.width = "100%";
               setTimeout(() => location.reload(), 800);
               return;
             }
             const info = await api("/api/app/update/status");
             if (info.status === "failed") {
               element.innerHTML = t`<h2>Appli Jabba</h2>
-              <div class="erreur" style="margin-top:8px"><strong>La version ${escapeHtml(info.version)} ne s'est pas installée.</strong> Ta version actuelle continue de fonctionner normalement.</div>
-              ${info.detail && info.detail.length ? `<pre class="notes-version">${escapeHtml(info.detail.join("\n"))}</pre>` : ""}
-              <div class="actions"><button class="btn btn-p" id="reessayer-maj">Réessayer</button></div>`;
-              $("#reessayer-maj").onclick = () => appUpdateCard(true).catch((error) => toast(error.message, true));
+              <div class="error" style="margin-top:8px"><strong>La version ${escapeHtml(info.version)} ne s'est pas installée.</strong> Ta version actuelle continue de fonctionner normalement.</div>
+              ${info.detail && info.detail.length ? `<pre class="release-notes">${escapeHtml(info.detail.join("\n"))}</pre>` : ""}
+              <div class="actions"><button class="btn btn-primary" id="retry-update">Réessayer</button></div>`;
+              $("#retry-update").onclick = () => appUpdateCard(true).catch((error) => toast(error.message, true));
               return;
             }
             const minutes = Math.floor((Date.now() - start) / 60000);

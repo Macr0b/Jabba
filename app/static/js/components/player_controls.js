@@ -26,8 +26,8 @@ export const PLAYER_ICONS = {
 
 // Son : bouton muet, réglette de volume (gardée d'une vidéo à l'autre).
 export function setupSound(video) {
-  const soundButton = $("#lect-son");
-  const volume = $("#lect-volume");
+  const soundButton = $("#player-sound");
+  const volume = $("#player-volume");
   const updateSound = () => {
     soundButton.innerHTML = video.muted || video.volume === 0 ? PLAYER_ICONS.muted : PLAYER_ICONS.sound;
     soundButton.setAttribute("aria-label", video.muted ? t("Remettre le son") : t("Couper le son"));
@@ -63,22 +63,20 @@ export function setupFullscreen(area, wakeControls) {
   // Plein écran avec NOS commandes. Sur iPhone, le plein écran du système reprendrait la vidéo
   // dans son propre lecteur (marqué « direct », barre fausse) : on remplit l'écran nous-mêmes.
   const isFullscreen = () =>
-    document.fullscreenElement === area ||
-    document.webkitFullscreenElement === area ||
-    area.classList.contains("plein");
-  $("#lect-plein").onclick = () => {
+    document.fullscreenElement === area || document.webkitFullscreenElement === area || area.classList.contains("full");
+  $("#player-fullscreen").onclick = () => {
     if (document.fullscreenElement || document.webkitFullscreenElement)
       (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    else if (area.classList.contains("plein")) area.classList.remove("plein");
-    else if (area.requestFullscreen) area.requestFullscreen().catch(() => area.classList.add("plein"));
+    else if (area.classList.contains("full")) area.classList.remove("full");
+    else if (area.requestFullscreen) area.requestFullscreen().catch(() => area.classList.add("full"));
     else if (area.webkitRequestFullscreen) area.webkitRequestFullscreen();
-    else area.classList.add("plein");
+    else area.classList.add("full");
     wakeControls();
   };
   const updateFullscreen = () => {
     const fullscreen = isFullscreen();
-    $("#lect-plein").innerHTML = fullscreen ? PLAYER_ICONS.sortir : PLAYER_ICONS.plein;
-    $("#lect-plein").setAttribute("aria-label", fullscreen ? t("Quitter le plein écran") : t("Plein écran"));
+    $("#player-fullscreen").innerHTML = fullscreen ? PLAYER_ICONS.sortir : PLAYER_ICONS.plein;
+    $("#player-fullscreen").setAttribute("aria-label", fullscreen ? t("Quitter le plein écran") : t("Plein écran"));
   };
   document.addEventListener("fullscreenchange", updateFullscreen);
   document.addEventListener("webkitfullscreenchange", updateFullscreen);
@@ -89,7 +87,7 @@ export function setupFullscreen(area, wakeControls) {
 export function setupPictureInPicture(video, isFullscreen) {
   // Image dans l'image : la vidéo continue dans une petite fenêtre flottante (autre appli, autre fenêtre).
   // Coupé par défaut (sinon l'iPhone pourrait la sortir tout seul de nos commandes) ; activé sur demande.
-  const pipButton = $("#lect-incrustation");
+  const pipButton = $("#player-pip");
   const pipSupported =
     (document.pictureInPictureEnabled && video.requestPictureInPicture) ||
     typeof video.webkitSetPresentationMode === "function";
@@ -101,7 +99,7 @@ export function setupPictureInPicture(video, isFullscreen) {
         else if (video.webkitPresentationMode === "picture-in-picture") video.webkitSetPresentationMode("inline");
         else {
           video.disablePictureInPicture = false;
-          if (isFullscreen()) $("#lect-plein").onclick();
+          if (isFullscreen()) $("#player-fullscreen").onclick();
           if (video.requestPictureInPicture && document.pictureInPictureEnabled) await video.requestPictureInPicture();
           else video.webkitSetPresentationMode("picture-in-picture");
           if (video.paused) video.play().catch(() => {});

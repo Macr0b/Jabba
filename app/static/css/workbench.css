@@ -1,32 +1,32 @@
 /* Établi : les outils, leurs icônes et leur ouverture dans l'appli. */
-.outil {
+.tool {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-.outil .haut {
+.tool .top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
 }
-.outil .role {
+.tool .role {
   color: var(--texte-3);
   font-size: 14px;
   margin-top: 2px;
 }
-.outil .conteneurs {
+.tool .containers {
   font-size: 13px;
   color: var(--texte-3);
 }
 
-.titre-outil {
+.tool-title {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
-.icone {
+.icon {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
@@ -37,26 +37,26 @@
   font-size: 17px;
   overflow: hidden;
 }
-.icone img {
+.icon img {
   width: 72%;
   height: 72%;
   object-fit: contain;
 }
-.outil.eteint {
+.tool.off {
   background: var(--fond);
 }
 /* Outil arrêté : seule l'image s'efface, le texte reste lisible (contraste WCAG AA). */
-.outil.eteint img {
+.tool.off img {
   opacity: 0.5;
   filter: grayscale(1);
 }
-.titre-section {
+.section-title {
   margin: 8px 0 10px;
   font-size: 15px;
   color: var(--texte-3);
   font-weight: 600;
 }
-.interrupteur {
+.switch {
   position: relative;
   width: 52px;
   height: 32px;
@@ -67,7 +67,7 @@
   flex-shrink: 0;
   transition: background 0.15s;
 }
-.interrupteur span {
+.switch span {
   position: absolute;
   top: 3px;
   left: 3px;
@@ -78,41 +78,41 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   transition: transform 0.15s;
 }
-.interrupteur[aria-checked="true"] {
+.switch[aria-checked="true"] {
   background: var(--vert);
 }
-.interrupteur[aria-checked="true"] span {
+.switch[aria-checked="true"] span {
   transform: translateX(20px);
 }
-.interrupteur:disabled {
+.switch:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.interrupteur:focus-visible,
+.switch:focus-visible,
 .btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-body.plein-ecran main {
+body.fullscreen main {
   max-width: none;
   padding: 16px 20px 20px;
   gap: 10px;
   height: 100vh;
 }
-.barre-outil {
+.toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
-.barre-outil .titre-outil {
+.toolbar .tool-title {
   gap: 8px;
 }
-.barre-outil .icone {
+.toolbar .icon {
   border-radius: 6px;
   font-size: 12px;
 }
-.cadre-outil {
+.tool-frame {
   flex: 1;
   width: 100%;
   min-height: 0;
@@ -120,21 +120,21 @@ body.plein-ecran main {
   border-radius: 12px;
   background: var(--carte);
 }
-.aide-cadre {
+.help-frame {
   margin: 0;
 }
 @media (max-width: 760px) {
-  body.plein-ecran main {
+  body.fullscreen main {
     padding: calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 76px);
     height: 100dvh;
   }
-  .barre-outil .btn:last-child {
+  .toolbar .btn:last-child {
     font-size: 12px;
   }
 }
 
 /* Antivirus : un disque par ligne (nom et dernière analyse ; chaque semaine ; analyser maintenant). */
-.disque-antivirus .actions {
+.antivirus-disk .actions {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -142,39 +142,39 @@ body.plein-ecran main {
 }
 
 /* Accès par le domaine : le formulaire, puis les étapes à suivre (faites ou à faire). */
-.formulaire-domaine {
+.domain-form {
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 12px;
   margin: 12px 0;
 }
 @media (max-width: 600px) {
-  .formulaire-domaine {
+  .domain-form {
     grid-template-columns: 1fr;
   }
 }
-.etapes-domaine {
+.domain-steps {
   list-style: none;
   padding: 0;
   margin: 12px 0;
   display: grid;
   gap: 12px;
 }
-.etape-domaine {
+.domain-step {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 12px;
   align-items: start;
 }
-.etape-domaine .note {
+.domain-step .note {
   margin: 4px 0 0;
 }
 
 /* Mémoire du serveur (sous le titre de l'Établi) et alerte d'un outil trop gourmand. */
-.memoire-etabli {
+.workbench-memory {
   margin-top: 6px;
 }
-.barre-memoire {
+.memory-bar {
   display: flex;
   height: 10px;
   margin-top: 8px;
@@ -183,23 +183,23 @@ body.plein-ecran main {
   border-radius: 99px;
   overflow: hidden;
 }
-.barre-memoire span {
+.memory-bar span {
   height: 100%;
   transition: width 0.4s;
 }
-.part-outils {
+.tools-part {
   background: var(--accent);
 }
-.part-systeme {
+.system-part {
   background: var(--texte-3);
 }
-.legende-memoire {
+.memory-legend {
   display: flex;
   gap: 14px;
   margin-top: 6px;
   font-size: 12px;
 }
-.legende-memoire i {
+.memory-legend i {
   display: inline-block;
   width: 9px;
   height: 9px;
@@ -207,16 +207,16 @@ body.plein-ecran main {
   border-radius: 3px;
   background: var(--bord-doux);
 }
-.alerte-memoire {
+.memory-alert {
   color: var(--rouge);
 }
 
 /* Menu « ••• » d'une carte : une liste sous le bouton, et le panneau Aide / Informations dans la carte. */
-.menu-carte {
+.card-menu {
   position: relative;
   display: inline-flex;
 }
-.liste-menu {
+.menu-list {
   position: absolute;
   right: 0;
   top: calc(100% + 4px);
@@ -230,7 +230,7 @@ body.plein-ecran main {
   border-radius: 12px;
   box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
 }
-.liste-menu button {
+.menu-list button {
   display: block;
   width: 100%;
   text-align: left;
@@ -243,45 +243,45 @@ body.plein-ecran main {
   color: var(--texte);
   cursor: pointer;
 }
-.liste-menu button:hover,
-.liste-menu button:focus-visible {
+.menu-list button:hover,
+.menu-list button:focus-visible {
   background: var(--bord-doux);
 }
-.liste-menu button.danger {
+.menu-list button.danger {
   color: var(--rouge);
 }
-.haut-droite {
+.top-right {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.panneau-outil {
+.tool-panel {
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--bord-doux);
 }
-.infos-outil {
+.tool-info {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 4px 12px;
   margin: 0;
   font-size: 14px;
 }
-.infos-outil dt {
+.tool-info dt {
   color: var(--texte-3);
 }
-.infos-outil dd {
+.tool-info dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 /* Bloqueur de pubs : un appareil par ligne, son interrupteur à droite. */
-.liste-appareils {
+.device-list {
   list-style: none;
   margin: 10px 0 0;
   padding: 0;
 }
-.ligne-appareil {
+.device-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -291,51 +291,51 @@ body.plein-ecran main {
 }
 
 /* Identifiants d'un outil : deux lignes, le texte à copier en police fixe. */
-.identifiants-outil {
+.tool-credentials {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 6px 14px;
   margin: 10px 0 0;
 }
-.identifiants-outil dd {
+.tool-credentials dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 /* Identifiants notés par toi : deux champs côte à côte (l'un sous l'autre sur téléphone).
    Le mot de passe se tape masqué, sans être un champ « mot de passe » : le trousseau ne s'en mêle pas. */
-.formulaire-identifiants {
+.credentials-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 10px;
   margin: 10px 0;
 }
-.saisie-secrete {
+.secret-input {
   -webkit-text-security: disc;
   text-security: disc;
 }
 
 /* Adresses des outils : une ligne par outil, son nom puis son adresse (ou ce qui se passe). */
-.liste-adresses {
+.address-list {
   list-style: none;
   padding: 0;
   margin: 10px 0;
   display: grid;
   gap: 6px;
 }
-.liste-adresses a {
+.address-list a {
   overflow-wrap: anywhere;
 }
 
 /* Domaine : le bloc « DNS réglé par Jabba (OVH) », sous la liste de vérification. */
-.bloc-ovh {
+.ovh-block {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--bord-doux);
 }
 
 /* Établi : l'état d'un outil (en marche, en pause, mise à jour), sous son nom. */
-.etat-outil {
+.tool-state {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -344,7 +344,7 @@ body.plein-ecran main {
 }
 
 /* « Ajouter un outil » : un petit titre par usage. */
-.titre-groupe {
+.group-title {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--texte-2);
@@ -352,22 +352,22 @@ body.plein-ecran main {
 }
 
 /* Une offre : ce qu'elle coûte en mémoire, et « Installer » sur la même ligne. */
-.pied-offre {
+.offer-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-top: 10px;
 }
-.pied-offre .note {
+.offer-footer .note {
   margin: 0;
 }
-.pied-offre .btn {
+.offer-footer .btn {
   flex: none;
 }
 
 /* L'étoile d'une carte : vide, pleine quand l'outil est dans les Favoris. */
-.etoile-outil {
+.tool-star {
   display: inline-grid;
   place-items: center;
   width: 36px;
@@ -378,12 +378,12 @@ body.plein-ecran main {
   color: var(--texte-3);
   cursor: pointer;
 }
-.etoile-outil:hover {
+.tool-star:hover {
   background: var(--survol);
 }
-.etoile-outil[aria-pressed="true"] {
+.tool-star[aria-pressed="true"] {
   color: var(--accent);
 }
-.etoile-outil[aria-pressed="true"] svg {
+.tool-star[aria-pressed="true"] svg {
   fill: currentColor;
 }

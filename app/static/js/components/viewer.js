@@ -16,7 +16,7 @@ const EXTENSIONS = {
   video: ["mp4", "m4v", "mov", "webm", "mkv", "avi", "wmv", "flv", "mpg", "mpeg", "m2ts", "mts", "3gp", "ogv", "divx"],
   audio: ["mp3", "m4a", "aac", "wav", "flac", "ogg", "opus"],
   pdf: ["pdf"],
-  texte: ["txt", "md", "csv", "log", "json", "yaml", "yml", "ini", "conf", "srt", "nfo", "py", "sh"],
+  text: ["txt", "md", "csv", "log", "json", "yaml", "yml", "ini", "conf", "srt", "nfo", "py", "sh"],
 };
 export const THUMBNAIL_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "bmp", "tif", "tiff"];
 export const extensionOf = (name) => (name.includes(".") ? name.split(".").pop().toLowerCase() : "");
@@ -27,11 +27,11 @@ export const downloadUrl = (item) => "/api/files/download?path=" + encodeURIComp
 
 // size : 128 pour la liste, 256 pour la grille.
 export function entryIcon(entry, size = 128) {
-  if (entry.folder) return `<span class="ic-dossier${entry.external ? " ext" : ""}" aria-hidden="true"></span>`;
+  if (entry.folder) return `<span class="ic-folder${entry.external ? " ext" : ""}" aria-hidden="true"></span>`;
   if (THUMBNAIL_EXTENSIONS.includes(extensionOf(entry.name))) {
-    return `<span class="vignette" aria-hidden="true"><img alt="" loading="lazy" src="/api/files/preview?path=${encodeURIComponent(entry.path)}&size=${size}"></span>`;
+    return `<span class="thumbnail" aria-hidden="true"><img alt="" loading="lazy" src="/api/files/preview?path=${encodeURIComponent(entry.path)}&size=${size}"></span>`;
   }
-  return `<span class="ic-fichier${kindOf(entry.name) ? " " + kindOf(entry.name) : ""}" aria-hidden="true"></span>`;
+  return `<span class="ic-file${kindOf(entry.name) ? " " + kindOf(entry.name) : ""}" aria-hidden="true"></span>`;
 }
 
 // Aperçu impossible (fichier abîmé, format inconnu) : on remet l'icône de fichier.
@@ -40,15 +40,15 @@ document.addEventListener(
   "error",
   (event) => {
     const image = event.target;
-    if (image.tagName !== "IMG" || !image.parentNode || !image.parentNode.classList.contains("vignette")) return;
-    image.parentNode.className = "ic-fichier";
+    if (image.tagName !== "IMG" || !image.parentNode || !image.parentNode.classList.contains("thumbnail")) return;
+    image.parentNode.className = "ic-file";
     image.remove();
   },
   true,
 );
 
 // Visionneuse : photos, vidéos, musique, PDF et textes, sans quitter l'appli.
-export const viewerElement = $("#visionneuse");
+export const viewerElement = $("#viewer");
 export async function openViewer(list, index) {
   const entry = list[index];
   const item = kindOf(entry.name);
@@ -57,23 +57,23 @@ export async function openViewer(list, index) {
   let body;
   if (item === "image") body = `<img src="${viewUrl(entry.path)}" alt="${escapeHtml(entry.name)}">`;
   else if (item === "video")
-    body = t`<div class="lecteur" id="lecteur"><p class="note">Préparation de la vidéo…</p></div>`;
+    body = t`<div class="player" id="player"><p class="note">Préparation de la vidéo…</p></div>`;
   else if (item === "audio")
-    body = `<div class="audio"><span class="ic-fichier audio grand" aria-hidden="true"></span><audio src="${viewUrl(entry.path)}" controls autoplay></audio></div>`;
+    body = `<div class="audio"><span class="ic-file audio big" aria-hidden="true"></span><audio src="${viewUrl(entry.path)}" controls autoplay></audio></div>`;
   else if (item === "pdf") body = `<iframe src="${viewUrl(entry.path)}" title="${escapeHtml(entry.name)}"></iframe>`;
-  else body = t`<pre class="texte">Chargement…</pre>`;
+  else body = t`<pre class="text">Chargement…</pre>`;
   viewerElement.innerHTML = t`
-    <div class="barre-vision">
-      <button class="btn btn-petit" data-v="fermer">✕ Fermer</button>
-      <strong class="nom-vision">${escapeHtml(entry.name)}</strong>
+    <div class="viewer-bar">
+      <button class="btn btn-small" data-v="fermer">✕ Fermer</button>
+      <strong class="viewer-name">${escapeHtml(entry.name)}</strong>
       <span class="actions">
-        ${visible.length > 1 ? t`<button class="btn btn-petit" data-v="prec" aria-label="Précédent">‹</button><span class="note">${position + 1} / ${visible.length}</span><button class="btn btn-petit" data-v="suiv" aria-label="Suivant">›</button>` : ""}
-        ${item === "pdf" ? t`<a class="btn btn-petit" href="${viewUrl(entry.path)}" target="_blank" rel="noopener">Plein écran ↗</a>` : ""}
-        ${item === "video" ? t`<button class="btn btn-petit" data-v="jellyfin">Regarder dans Jellyfin</button>` : ""}
-        <a class="btn btn-petit" href="${downloadUrl(entry.path)}">Télécharger</a>
+        ${visible.length > 1 ? t`<button class="btn btn-small" data-v="prec" aria-label="Précédent">‹</button><span class="note">${position + 1} / ${visible.length}</span><button class="btn btn-small" data-v="suiv" aria-label="Suivant">›</button>` : ""}
+        ${item === "pdf" ? t`<a class="btn btn-small" href="${viewUrl(entry.path)}" target="_blank" rel="noopener">Plein écran ↗</a>` : ""}
+        ${item === "video" ? t`<button class="btn btn-small" data-v="jellyfin">Regarder dans Jellyfin</button>` : ""}
+        <a class="btn btn-small" href="${downloadUrl(entry.path)}">Télécharger</a>
       </span>
     </div>
-    <div class="corps-vision">${body}</div>`;
+    <div class="viewer-body">${body}</div>`;
   if (!viewerElement.open) viewerElement.showModal();
   const goTo = (data) => {
     const session = (position + data + visible.length) % visible.length;
@@ -93,24 +93,24 @@ export async function openViewer(list, index) {
   if (jellyfin) jellyfin.onclick = () => watchInJellyfin(entry).catch((error) => toast(error.message, true));
   if (item === "video")
     startVideo(entry).catch((error) => {
-      const playerArea = $("#lecteur");
-      if (playerArea) playerArea.innerHTML = `<div class="message-vision"><p>${escapeHtml(error.message)}</p></div>`;
+      const playerArea = $("#player");
+      if (playerArea) playerArea.innerHTML = `<div class="viewer-message"><p>${escapeHtml(error.message)}</p></div>`;
     });
   const media = viewerElement.querySelector("audio");
   if (media)
     media.addEventListener("error", () => {
-      viewerElement.querySelector(".corps-vision").innerHTML =
-        t`<div class="message-vision"><p>Ce format ne se lit pas dans le navigateur.</p><p class="note">${item === "video" ? t("Regarde-le dans Jellyfin, ou télécharge-le.") : t("Télécharge-le pour l'écouter.")}</p></div>`;
+      viewerElement.querySelector(".viewer-body").innerHTML =
+        t`<div class="viewer-message"><p>Ce format ne se lit pas dans le navigateur.</p><p class="note">${item === "video" ? t("Regarde-le dans Jellyfin, ou télécharge-le.") : t("Télécharge-le pour l'écouter.")}</p></div>`;
     });
-  if (item === "texte") {
+  if (item === "text") {
     try {
       const response = await fetch(viewUrl(entry.path), { headers: { Range: "bytes=0-1048575" } });
       if (!response.ok) throw new Error(t`Erreur ${response.status}`);
       const value = await response.text();
-      const preview = viewerElement.querySelector("pre.texte");
+      const preview = viewerElement.querySelector("pre.text");
       if (preview) preview.textContent = value;
     } catch (error) {
-      const preview = viewerElement.querySelector("pre.texte");
+      const preview = viewerElement.querySelector("pre.text");
       if (preview) preview.textContent = error.message;
     }
   }
@@ -143,7 +143,7 @@ async function watchInJellyfin(entry) {
   if (!response.ok)
     throw new Error((body.detail && (body.detail.message || body.detail)) || t`Erreur ${response.status}`);
   if (activePlayer) {
-    const element = $("#lecteur video");
+    const element = $("#player video");
     if (element) element.pause();
   }
   window.open(body.link, "_blank", "noopener");

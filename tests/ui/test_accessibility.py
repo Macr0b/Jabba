@@ -42,7 +42,7 @@ def test_every_screen_meets_wcag_22_aa(page):
     for ecran in SCREENS_ + ["fichiers?chemin=" + urllib.parse.quote("/Films et séries/Films")]:
         page.goto(page.root + "/#/" + ecran)
         page.wait_for_timeout(700)
-        expect(page.locator("#contenu h1").first).to_be_visible()
+        expect(page.locator("#content h1").first).to_be_visible()
         violations = scan(page)
         if violations:
             problems.append(describe(ecran, violations))
@@ -59,7 +59,7 @@ SMALL_TARGETS = """() => [...document.querySelectorAll('a, button, input, select
 
 @pytest.mark.skipif(not os.path.exists(AXE), reason="axe absent : npm ci --prefix tests/outils_js")
 @pytest.mark.parametrize("style", ["machines", "atelier"])
-@pytest.mark.parametrize("theme", ["clair", "sombre"])
+@pytest.mark.parametrize("theme", ["light", "dark"])
 def test_contrast_of_alternative_styles(page, style, theme):
     """Les styles alternatifs gardent des contrastes suffisants, en clair comme en sombre."""
     page.add_init_script(
@@ -92,10 +92,10 @@ def test_dialogs_and_dark_theme(page):
     page.keyboard.press("Escape")
     page.locator(".btn-menu").first.click()
     page.locator("dialog[open] button", has_text="Déplacer vers…").click()
-    expect(page.locator("dialog[open] .ligne-dossier").first).to_be_visible()
+    expect(page.locator("dialog[open] .folder-row").first).to_be_visible()
     assert not scan(page), describe("sélecteur de dossier", scan(page))
     page.keyboard.press("Escape")
-    page.click("#nouveau")
+    page.click("#new")
     expect(page.locator("dialog[open] input")).to_be_visible()
     assert not scan(page), describe("nouveau dossier", scan(page))
     page.keyboard.press("Escape")
@@ -112,15 +112,15 @@ def test_dialogs_and_dark_theme(page):
 
 def test_focus_is_not_hidden_under_the_bar(page):
     """WCAG 2.4.11 : le dernier élément de la liste, pris au clavier, reste au-dessus de la barre d'onglets."""
-    if page.appareil != "iphone":
+    if page.device != "iphone":
         pytest.skip("la barre d'onglets n'existe que sur téléphone")
     page.goto(page.root + "/#/systeme")
     page.wait_for_timeout(800)
-    for selector in ["#contenu a, #contenu button"]:
+    for selector in ["#content a, #content button"]:
         latest = page.locator(selector)
         target = latest.nth(latest.count() - 1)
         target.focus()
         page.wait_for_timeout(200)
         box = target.bounding_box()
-        bar = page.locator(".onglets").bounding_box()
+        bar = page.locator(".tabs").bounding_box()
         assert box["y"] + box["height"] <= bar["y"] + 1, f"caché : {box} sous {bar}"

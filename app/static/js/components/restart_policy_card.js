@@ -17,10 +17,10 @@ export async function restartPolicyCard() {
   const automatic = data.mode === "auto";
   element.innerHTML = t`<h2>Redémarrage après une mise à jour</h2>
     <p class="note" style="margin:8px 0">Certaines mises à jour du système ne prennent effet qu'au redémarrage. Le serveur peut le faire seul la nuit, ou te laisser le faire quand tu es devant : conseillé si la machine a déjà bloqué au démarrage.</p>
-    <p style="margin:10px 0"><span class="pastille ${automatic ? "p-ok" : "p-gris"}">${automatic ? t("Seul, à 4 h") : t("À la main")}</span>
+    <p style="margin:10px 0"><span class="badge ${automatic ? "p-ok" : "p-grey"}">${automatic ? t("Seul, à 4 h") : t("À la main")}</span>
       <span class="note">${automatic ? t("Le serveur redémarre seul à 4 h quand une mise à jour le demande.") : t("Jabba te prévient ; tu redémarres avec le bouton « Redémarrer le serveur ».")}${data.chosen ? "" : t(" (réglage d'origine, pas encore choisi)")}</span></p>
-    ${superAdmin ? `<div class="actions"><button class="btn" id="redem-changer">${automatic ? t("Passer à la main") : t("Redémarrer seul à 4 h")}</button></div>` : ""}`;
-  const button = $("#redem-changer");
+    ${superAdmin ? `<div class="actions"><button class="btn" id="restart-change">${automatic ? t("Passer à la main") : t("Redémarrer seul à 4 h")}</button></div>` : ""}`;
+  const button = $("#restart-change");
   if (button)
     button.onclick = async () => {
       const to = automatic ? "manuel" : "auto";
