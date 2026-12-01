@@ -38,9 +38,9 @@ def open_admin_session(request, account):
     activity_log.record(
         "admin",
         f"Connexion admin : {account['username']}" + (" (mot de passe provisoire)" if temporary else ""),
-        request.state.nom,
+        request.state.name,
     )
-    sessions.close(request.state.jeton)
+    sessions.close(request.state.token)
     response = JSONResponse(guard.session_info(account))
     guard.open_session(response, request, account)
     return response
@@ -51,13 +51,13 @@ async def confirm_password(request: Request):
     """Redemander le mot de passe avant une action sensible."""
     session = guard.require_admin(request)
     guard.check_login(request, session["username"], (await request.json()).get("password", ""))
-    sessions.confirm(request.state.jeton)
+    sessions.confirm(request.state.token)
     return {"ok": True}
 
 
 @router.post("/api/admin/logout")
 def log_out(request: Request):
-    sessions.close(request.state.jeton)
+    sessions.close(request.state.token)
     response = JSONResponse({"ok": True})
     response.delete_cookie(sessions.COOKIE, secure=True, httponly=True, samesite="strict")
     return response
@@ -87,7 +87,7 @@ def close_session(sid: str, request: Request):
     activity_log.record(
         "admin",
         f"Appareil déconnecté : {target['username']}{' (' + target['device'] + ')' if target.get('device') else ''}, par {session['username']}",
-        request.state.nom,
+        request.state.name,
     )
     return {"ok": True}
 
@@ -117,7 +117,7 @@ async def change_server_password(request: Request):
     notifications.send(
         "security",
         "Mot de passe du serveur changé",
-        f"Par {request.state.nom}.",
+        f"Par {request.state.name}.",
         "/#/systeme",
         family="admin",
         recipients=guard.super_admin_logins(),
@@ -128,7 +128,7 @@ async def change_server_password(request: Request):
 @router.post("/api/admin/code")
 def create_recovery_code(request: Request):
     guard.require_server_account(request)
-    activity_log.record("admin", "Nouveau code de secours créé", request.state.nom)
+    activity_log.record("admin", "Nouveau code de secours créé", request.state.name)
     return {"code": server_password.generate_recovery_code()}
 
 
@@ -145,7 +145,7 @@ async def use_recovery_code(request: Request):
     notifications.send(
         "security",
         "Mot de passe du serveur changé",
-        f"Avec le code de secours, par {request.state.nom}.",
+        f"Avec le code de secours, par {request.state.name}.",
         "/#/systeme",
         family="admin",
         recipients=guard.super_admin_logins(),

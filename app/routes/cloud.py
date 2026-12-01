@@ -51,7 +51,7 @@ def set_up_cloud(request: Request):
     activity_log.record(
         "cloud",
         "Comptes Nextcloud mis en route : inscription avec validation, 5 Go par défaut, dossiers communs",
-        request.state.nom,
+        request.state.name,
     )
     return {"ok": True}
 
@@ -67,14 +67,14 @@ async def cloud_settings(request: Request):
             raise HTTPException(400, "Plafond invalide.")
         cloud_state["cap_gb"] = gigabytes
         nextcloud_accounts.write(cloud_state)
-        activity_log.record("cloud", f"Plafond d'espace par compte : {format_gigabytes(gigabytes)}", request.state.nom)
+        activity_log.record("cloud", f"Plafond d'espace par compte : {format_gigabytes(gigabytes)}", request.state.name)
     if "default_quota_gb" in body:
         gigabytes = body["default_quota_gb"]
         if not isinstance(gigabytes, (int, float)) or not 0 < gigabytes <= cloud_state["cap_gb"]:
             raise HTTPException(400, f"Espace par défaut : entre 0 et {cloud_state['cap_gb']} Go (le plafond).")
         run_cloud_action(nextcloud_accounts.set_default_quota, gigabytes)
         activity_log.record(
-            "cloud", f"Espace par défaut des nouveaux comptes : {format_gigabytes(gigabytes)}", request.state.nom
+            "cloud", f"Espace par défaut des nouveaux comptes : {format_gigabytes(gigabytes)}", request.state.name
         )
     return {"ok": True}
 
@@ -86,7 +86,7 @@ async def cloud_charter(request: Request):
     text = (await request.json()).get("text", "")
     run_cloud_action(nextcloud_accounts.set_charter, text)
     activity_log.record(
-        "cloud", "Charte d'inscription " + ("modifiée" if str(text).strip() else "retirée"), request.state.nom
+        "cloud", "Charte d'inscription " + ("modifiée" if str(text).strip() else "retirée"), request.state.name
     )
     return {"ok": True}
 
@@ -113,7 +113,7 @@ async def add_cloud_account(request: Request):
         password,
     )
     text = set_rank(user_id, body.get("rank")) if body.get("rank") else ""
-    activity_log.record("cloud", f"Compte Nextcloud créé : {user_id}{text}", request.state.nom)
+    activity_log.record("cloud", f"Compte Nextcloud créé : {user_id}{text}", request.state.name)
     nextcloud_accounts.refresh_usage_in_background([user_id])
     return {"ok": True, "password": password}
 
@@ -212,7 +212,7 @@ async def cloud_account_action(uid: str, request: Request):
         raise HTTPException(404, "Compte inconnu.")
     if account["admin"] and action in ("suspend", "delete", "refuse"):
         raise HTTPException(403, "C'est un compte administrateur de Nextcloud : à gérer dans Nextcloud.")
-    return ACCOUNT_ACTIONS[action](account, body, session, request.state.nom) or {"ok": True}
+    return ACCOUNT_ACTIONS[action](account, body, session, request.state.name) or {"ok": True}
 
 
 def set_rank(user_id, rank_id):

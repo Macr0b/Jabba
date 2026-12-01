@@ -63,7 +63,7 @@ def _tool_task(request, pid, gesture):
         actions.build("tool", args)  # refusé tout de suite si le dossier n'est pas celui d'un outil
     except actions.ActionError as error:
         raise HTTPException(400, str(error))
-    return background_tasks.start_task(TOOL_TASKS[gesture].format(tool["name"]), "tool", args, request.state.nom, pid)
+    return background_tasks.start_task(TOOL_TASKS[gesture].format(tool["name"]), "tool", args, request.state.name, pid)
 
 
 @router.post("/api/tools/{pid}/restart")

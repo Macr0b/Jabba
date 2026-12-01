@@ -43,7 +43,7 @@ def _relying_party(request):
 
 
 def _log(request, text):
-    activity_log.record("admin", text, request.state.nom)
+    activity_log.record("admin", text, request.state.name)
 
 
 # ---------------------------------------------------------------- réglage (connecté)

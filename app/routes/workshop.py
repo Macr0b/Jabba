@@ -47,8 +47,8 @@ def workshop_list(request: Request):
 @router.post("/api/workshop/machines")
 async def add_machine(request: Request):
     _ready(request)
-    item = _run(workshop.add_machine, await request.json(), request.state.nom)
-    activity_log.record("workshop", f"Machine ajoutée : {item['name']}", request.state.nom)
+    item = _run(workshop.add_machine, await request.json(), request.state.name)
+    activity_log.record("workshop", f"Machine ajoutée : {item['name']}", request.state.name)
     return item
 
 
@@ -69,14 +69,14 @@ def remove_machine(machine_id: str, request: Request):
     _ready(request)
     name = _run(workshop.machine, machine_id)["name"]
     _run(workshop.delete_machine, machine_id)
-    activity_log.record("workshop", f"Machine retirée : {name}", request.state.nom)
+    activity_log.record("workshop", f"Machine retirée : {name}", request.state.name)
     return {"ok": True}
 
 
 @router.post("/api/workshop/machines/{machine_id}/log")
 async def add_entry(machine_id: str, request: Request):
     _ready(request)
-    return _run(workshop.add_entry, machine_id, await request.json(), request.state.nom)
+    return _run(workshop.add_entry, machine_id, await request.json(), request.state.name)
 
 
 @router.patch("/api/workshop/machines/{machine_id}/log/{entry_id}")
@@ -101,7 +101,7 @@ async def add_reminder(machine_id: str, request: Request):
 @router.post("/api/workshop/reminders/{reminder_id}/done")
 def reminder_done(reminder_id: str, request: Request):
     _ready(request)
-    return _run(workshop.reminder_done, reminder_id, request.state.nom)
+    return _run(workshop.reminder_done, reminder_id, request.state.name)
 
 
 @router.delete("/api/workshop/reminders/{reminder_id}")

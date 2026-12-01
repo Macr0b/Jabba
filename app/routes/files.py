@@ -166,7 +166,7 @@ async def upload_files(request: Request, path: str = "/"):
 def log_upload(request, path, uploaded):
     if uploaded:
         what = f"« {uploaded[0]} »" if len(uploaded) == 1 else f"{len(uploaded)} fichiers"
-        activity_log.record("file", f"{what} envoyé{'s' if len(uploaded) > 1 else ''} dans {path}", request.state.nom)
+        activity_log.record("file", f"{what} envoyé{'s' if len(uploaded) > 1 else ''} dans {path}", request.state.name)
 
 
 @router.get("/api/files/download")
@@ -243,7 +243,7 @@ async def delete_item(request: Request):
         if files_source.run_disk_action(lambda: disk_browser.is_folder(path, *params)):
             guard.require_admin(request)  # supprimer un dossier entier demande le mot de passe
         files_source.run_disk_action(lambda: disk_browser.delete(path, *params))
-        activity_log.record("file", f"{path} mis à la corbeille", request.state.nom)
+        activity_log.record("file", f"{path} mis à la corbeille", request.state.name)
         return {"ok": True}
     nextcloud_files.require_nextcloud()
     if config.DEMO:
@@ -255,7 +255,7 @@ async def delete_item(request: Request):
     async with nextcloud_files.client() as dav_client:
         response = await dav_client.delete(nextcloud_files.dav_url(path))
     await nextcloud_files.check_response(response, "Suppression")
-    activity_log.record("file", f"{path} mis à la corbeille", request.state.nom)
+    activity_log.record("file", f"{path} mis à la corbeille", request.state.name)
     return {"ok": True}
 
 

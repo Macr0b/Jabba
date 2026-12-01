@@ -143,7 +143,7 @@ async def update_guest_settings(request: Request):
     if action not in GUEST_ACTIONS:
         raise HTTPException(400, "Action inconnue.")
     text = GUEST_ACTIONS[action](body)
-    activity_log.record("guest", f"{text}, par {session['username']}", request.state.nom)
+    activity_log.record("guest", f"{text}, par {session['username']}", request.state.name)
     return {"ok": True}
 
 

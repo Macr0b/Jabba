@@ -26,7 +26,7 @@ async def list_trash():
 async def restore_from_trash(request: Request):
     body = await request.json()
     path = await trash.restore_entry(str(body.get("id", "")), body.get("source"), body.get("origin"))
-    activity_log.record("file", f"{path} restauré depuis la corbeille", request.state.nom)
+    activity_log.record("file", f"{path} restauré depuis la corbeille", request.state.name)
     return {"ok": True, "path": path}
 
 
@@ -43,7 +43,7 @@ async def erase_from_trash(request: Request):
         if files_source.files_source() == "nextcloud" and config.NC_USER:
             async with nextcloud_files.client() as dav_client:
                 await dav_client.delete(nextcloud_files.trash_url())
-        activity_log.record("file", "Corbeille vidée", request.state.nom)
+        activity_log.record("file", "Corbeille vidée", request.state.name)
         return {"ok": True}
     if source_path == "disk":
         files_source.run_disk_action(lambda: disk_browser.erase(identifier))
@@ -54,5 +54,5 @@ async def erase_from_trash(request: Request):
         async with nextcloud_files.client() as dav_client:
             response = await dav_client.delete(nextcloud_files.trash_url(identifier))
         await nextcloud_files.check_response(response, "Effacement")
-    activity_log.record("file", f"« {body.get('name', identifier)} » effacé définitivement", request.state.nom)
+    activity_log.record("file", f"« {body.get('name', identifier)} » effacé définitivement", request.state.name)
     return {"ok": True}

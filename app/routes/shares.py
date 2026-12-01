@@ -49,7 +49,7 @@ async def share_folder(request: Request):
         "cloud",
         f"Dossier partagé : {share['path']} avec {nextcloud_accounts.describe_group(group)}"
         f" ({nextcloud_shares.MODES[mode]['name'].lower()})",
-        request.state.nom,
+        request.state.name,
     )
     return share
 
@@ -66,6 +66,6 @@ def stop_sharing(sid: str, request: Request):
     activity_log.record(
         "cloud",
         f"Partage arrêté : {share['path']} ({nextcloud_accounts.describe_group(share['group'])})",
-        request.state.nom,
+        request.state.name,
     )
     return {"ok": True}

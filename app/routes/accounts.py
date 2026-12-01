@@ -62,7 +62,7 @@ async def create_account(request: Request):
     activity_log.record(
         "admin",
         f"Compte ajouté : {account['username']} ({'super admin' if account['rank'] == 'super' else 'admin'}), par {session['username']}",
-        request.state.nom,
+        request.state.name,
     )
     notifications.send(
         "accounts",
@@ -115,7 +115,7 @@ async def update_account(cid: str, request: Request):
         text = f"{account['username']} renommé « {account['name']} »"
     else:
         raise HTTPException(400, "Action inconnue.")
-    activity_log.record("admin", f"{text}, par {session['username']}", request.state.nom)
+    activity_log.record("admin", f"{text}, par {session['username']}", request.state.name)
     if action in ("delete", "rank"):
         notifications.send(
             "accounts",
@@ -137,7 +137,7 @@ async def update_account_settings(request: Request):
     activity_log.record(
         "admin",
         f"Espace Utilisateurs {'ouvert à tous les admins' if opened else 'réservé au super admin'}, par {session['username']}",
-        request.state.nom,
+        request.state.name,
     )
     return {"ok": True}
 
@@ -154,7 +154,7 @@ async def change_my_password(request: Request):
     guard.translate_account_refusal(lambda: accounts.change_own_password(session["username"], body.get("new", "")))
     sessions.close_account(session["username"])  # déconnecte ses autres appareils
     account = accounts.find(session["username"])
-    activity_log.record("admin", f"{session['username']} a choisi un nouveau mot de passe", request.state.nom)
+    activity_log.record("admin", f"{session['username']} a choisi un nouveau mot de passe", request.state.name)
     response = JSONResponse(guard.session_info({**account, "temporary": False}))
     guard.open_session(response, request, {**account, "temporary": False})
     return response
@@ -169,9 +169,9 @@ async def forgotten_password(request: Request):
     identifier = (body.get("username") or "").strip().lower()
     if identifier in guard.server_identifiers():
         return {"ok": True, "server": True}
-    account = accounts.request_reset(identifier, request.state.user, request.state.nom)
+    account = accounts.request_reset(identifier, request.state.user, request.state.name)
     if account:
-        activity_log.record("admin", f"Mot de passe oublié : demande pour {account['username']}", request.state.nom)
+        activity_log.record("admin", f"Mot de passe oublié : demande pour {account['username']}", request.state.name)
         notifications.send(
             "accounts",
             "Demande de mot de passe",
@@ -196,7 +196,7 @@ async def answer_reset_request(did: str, request: Request):
     activity_log.record(
         "admin",
         f"Demande de {reset_request['username']} {'acceptée' if accept else 'refusée'}, par {session['username']}",
-        request.state.nom,
+        request.state.name,
     )
     if accept:
         notifications.send(
@@ -227,5 +227,5 @@ def collect_reset(request: Request):
     response = accounts.collect_reset(request.state.user)
     if not response:
         raise HTTPException(404, "Rien à récupérer.")
-    activity_log.record("admin", f"Mot de passe provisoire affiché pour {response['username']}", request.state.nom)
+    activity_log.record("admin", f"Mot de passe provisoire affiché pour {response['username']}", request.state.name)
     return response

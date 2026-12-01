@@ -90,7 +90,7 @@ async def rank_action(request: Request):
         nextcloud_accounts.write(cloud_state)
     if everyone:
         run_cloud_action(nextcloud_accounts.sync_ranks, cloud_state)
-    activity_log.record("cloud", text, request.state.nom)
+    activity_log.record("cloud", text, request.state.name)
     return {"ok": True}
 
 
@@ -102,10 +102,10 @@ async def group_action(request: Request):
     name = str(body.get("name", "")).strip()
     if body.get("delete"):
         run_cloud_action(nextcloud_accounts.delete_group, name)
-        activity_log.record("cloud", f"Groupe supprimé : {name}", request.state.nom)
+        activity_log.record("cloud", f"Groupe supprimé : {name}", request.state.name)
     else:
         run_cloud_action(nextcloud_accounts.create_group, name)
-        activity_log.record("cloud", f"Groupe créé : {name}", request.state.nom)
+        activity_log.record("cloud", f"Groupe créé : {name}", request.state.name)
     return {"ok": True}
 
 
@@ -169,7 +169,7 @@ async def team_folder_action(request: Request):
     action = body.get("action")
     guard.require_admin(request, strong=action == "delete")
     if action == "create":
-        return _folder_create(body, request.state.nom)
+        return _folder_create(body, request.state.name)
     if action not in FOLDER_ACTIONS:
         raise HTTPException(400, "Action inconnue.")
     names = {folder["id"]: folder["name"] for folder in run_cloud_action(nextcloud_accounts.team_folders)}
@@ -177,5 +177,5 @@ async def team_folder_action(request: Request):
     if folder_id not in names:
         raise HTTPException(404, "Dossier inconnu.")
     text = FOLDER_ACTIONS[action](folder_id, names[folder_id], body)
-    activity_log.record("cloud", text, request.state.nom)
+    activity_log.record("cloud", text, request.state.name)
     return {"ok": True}

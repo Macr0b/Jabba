@@ -33,7 +33,7 @@ async def subscribe(request: Request):
         notifications.subscribe(body.get("subscription"), contact, str(body.get("device", "")), request.state.user)
     except ValueError as error:
         raise HTTPException(400, str(error))
-    activity_log.record("alert", "Alertes activées sur un appareil", request.state.nom)
+    activity_log.record("alert", "Alertes activées sur un appareil", request.state.name)
     return {"ok": True}
 
 

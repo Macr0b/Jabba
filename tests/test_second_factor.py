@@ -225,7 +225,7 @@ def test_settings_only_for_an_admin_who_just_confirmed(client, monkeypatch):
 
     monkeypatch.setattr(sessions, "confirmed_recently", lambda session: False)
     r = client.post("/api/two-factor/app/begin", headers=H)
-    assert r.status_code == 401 and r.json()["detail"]["confirmer"] is True
+    assert r.status_code == 401 and r.json()["detail"]["confirm"] is True
     assert client.get("/api/two-factor").status_code == 200  # la simple lecture reste possible
 
 
@@ -247,3 +247,17 @@ def test_super_admin_removes_someone_elses_two_factor(client):
     assert client.post("/api/two-factor/erase", json={"username": SERVER[0]}, headers=H).status_code == 403
     login(client)
     client.post(f"/api/accounts/{account['id']}", json={"action": "delete"}, headers=H)
+
+
+def test_tool_codes_shown_only_after_the_password(client, monkeypatch):
+    """Identifiants d'un outil : super admin, et mot de passe redonné il y a moins de 10 minutes."""
+    from security import sessions
+
+    client.cookies.clear()
+    assert client.get("/api/workbench/time-machine/credentials", headers=H).status_code in (401, 403)
+    login(client)
+    monkeypatch.setattr(sessions, "confirmed_recently", lambda session: False)
+    r = client.get("/api/workbench/time-machine/credentials", headers=H)
+    assert r.status_code == 401 and r.json()["detail"]["confirm"] is True and "demo-" not in r.text
+    monkeypatch.setattr(sessions, "confirmed_recently", lambda session: True)
+    assert client.get("/api/workbench/time-machine/credentials", headers=H).json()["password"] == "demo-time-machine"

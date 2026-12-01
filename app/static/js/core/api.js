@@ -54,7 +54,7 @@ export async function api(path, options = {}, secondAttempt = false) {
     const data = body.detail;
     const ok = data.must_change
       ? await chooseMyPassword(true)
-      : data.confirmer
+      : data.confirm
         ? await confirmPassword()
         : await adminLogin();
     if (ok) return api(path, options, true);

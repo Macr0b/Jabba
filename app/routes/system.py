@@ -39,7 +39,7 @@ def who_am_i(request: Request):
     session = request.state.session
     return {
         "login": request.state.user,
-        "name": request.state.nom,
+        "name": request.state.name,
         "version": VERSION,
         "server": server,
         "password_reset": accounts.pending_reset(request.state.user),
@@ -150,7 +150,7 @@ async def set_restart_policy(request: Request):
     activity_log.record(
         "system",
         "Redémarrage après une mise à jour : " + ("automatique à 4 h" if mode == "auto" else "à la main"),
-        request.state.nom,
+        request.state.name,
     )
     return {"ok": True}
 
@@ -160,7 +160,7 @@ def reboot_server(request: Request):
     guard.require_admin(request, strong=True)
     if config.DEMO:
         return {"ok": True}
-    activity_log.record("system", "Redémarrage du serveur demandé", request.state.nom)
+    activity_log.record("system", "Redémarrage du serveur demandé", request.state.name)
     # « redemarrer » (posé par le script d'installation) note le redémarrage au journal du serveur.
     commands.run_action("restart_server")
     return {"ok": True}

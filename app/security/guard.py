@@ -36,7 +36,7 @@ from version import VERSION
 async def guard(request: Request, call_next):
     if config.DEMO:
         request.state.user = request.headers.get("x-demo-login", "demo@exemple.fr")
-        request.state.nom = "Alex"
+        request.state.name = "Alex"
     else:
         login = (request.headers.get("tailscale-user-login") or "").lower()
         if not login or login not in allowed_logins():
@@ -44,15 +44,15 @@ async def guard(request: Request, call_next):
                 record_refusal(login, request)
             return JSONResponse({"error": "Accès réservé à tes appareils Tailscale."}, status_code=403)
         request.state.user = login
-        request.state.nom = request.headers.get("tailscale-user-name") or login
+        request.state.name = request.headers.get("tailscale-user-name") or login
         if request.url.path == "/api/me":
-            record_visit(login, request.state.nom, request)
+            record_visit(login, request.state.name, request)
     request.state.via = "tailscale"
     server_password.requester.set(request.state.user)  # les essais ratés se comptent par personne
     # Connexion admin mémorisée sur cet appareil (cookie), sinon : mode invité.
     token = request.cookies.get(sessions.COOKIE)
     session = sessions.read(token)
-    request.state.session, request.state.jeton = session, token
+    request.state.session, request.state.token = session, token
     path = request.url.path
     if path.startswith("/api/") and not path.startswith(PUBLIC_PATHS):
         if not session:
@@ -177,7 +177,7 @@ def require_admin(request: Request, rank="admin", strong=False):
         raise HTTPException(403, "Réservé au super admin.")
     if strong and not sessions.confirmed_recently(session):
         raise HTTPException(
-            401, {"admin": True, "confirmer": True, "message": "Confirme ton mot de passe pour cette action."}
+            401, {"admin": True, "confirm": True, "message": "Confirme ton mot de passe pour cette action."}
         )
     request.state.admin = session["username"]
     return session
@@ -277,13 +277,13 @@ def session_info(account):
 
 def log_failed_login(request, identifier=""):
     activity_log.record(
-        "admin", f"Connexion admin refusée{' : ' + identifier if identifier else ''}", request.state.nom
+        "admin", f"Connexion admin refusée{' : ' + identifier if identifier else ''}", request.state.name
     )
     if server_password.is_locked():
         notifications.send(
             "security",
             "Mot de passe raté 5 fois",
-            f"Depuis l'appareil de {request.state.nom}. Les connexions admin sont bloquées 10 minutes.",
+            f"Depuis l'appareil de {request.state.name}. Les connexions admin sont bloquées 10 minutes.",
             "/#/systeme",
             recipients=super_admin_logins(),
         )

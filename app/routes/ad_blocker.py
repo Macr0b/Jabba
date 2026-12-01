@@ -31,5 +31,5 @@ async def protect_device(request: Request):
     except ad_blocker.AdBlockerError as error:
         raise HTTPException(400, str(error))
     state = "allumé" if protected else "éteint"
-    activity_log.record("tool", f"Bloqueur de pubs {state} pour {body.get('ip')}", request.state.nom)
+    activity_log.record("tool", f"Bloqueur de pubs {state} pour {body.get('ip')}", request.state.name)
     return {"ok": True}

@@ -21,7 +21,7 @@ async def download_zip(request: Request, path: list[str] = Query(default=[])):
     output_path, name = await zip_download.build_zip(path)
     count = len(path)
     activity_log.record(
-        "file", f"Téléchargement groupé : {count} élément{'s' if count > 1 else ''} ({name})", request.state.nom
+        "file", f"Téléchargement groupé : {count} élément{'s' if count > 1 else ''} ({name})", request.state.name
     )
     return FileResponse(
         output_path, filename=name, media_type="application/zip", background=BackgroundTask(os.unlink, output_path)
@@ -39,6 +39,6 @@ async def undo_delete(request: Request):
     activity_log.record(
         "file",
         f"Suppression annulée : {len(restored)} élément{'s' if len(restored) > 1 else ''} remis en place",
-        request.state.nom,
+        request.state.name,
     )
     return {"restored": restored}

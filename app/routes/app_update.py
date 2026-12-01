@@ -74,7 +74,7 @@ def install_update(request: Request):
             409,
             "Cette appli n'a pas de clé de publication (cle_publication.pub) : impossible de vérifier une nouvelle version.",
         )
-    activity_log.record("app", f"Mise à jour de l'appli vers {latest['version']} lancée", request.state.nom)
+    activity_log.record("app", f"Mise à jour de l'appli vers {latest['version']} lancée", request.state.name)
     # Lancée par le serveur lui-même : elle continue pendant que l'appli redémarre.
     unit = f"jabba-maj-{int(time.time())}"
     try:

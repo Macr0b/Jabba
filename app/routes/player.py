@@ -144,7 +144,7 @@ async def save_jellyfin_key(request: Request):
     with open(JELLYFIN_KEY_FILE, "w") as file:
         json.dump({"key": key}, file)
     os.chmod(JELLYFIN_KEY_FILE, 0o600)
-    activity_log.record("admin", f"Jabba relié à Jellyfin, par {session['username']}", request.state.nom)
+    activity_log.record("admin", f"Jabba relié à Jellyfin, par {session['username']}", request.state.name)
     return {"ok": True}
 
 

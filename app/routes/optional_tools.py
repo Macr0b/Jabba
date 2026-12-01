@@ -5,7 +5,7 @@ Sommaire :
   POST /api/workbench/{outil}/install    install_optional (super admin ; rien à taper)
   POST /api/workbench/{outil}/remove      remove_optional (super admin ; données gardées)
   POST /api/workbench/{outil}/remove-leftover remove_leftover (super admin ; un outil retiré du catalogue, en entier)
-  GET  /api/workbench/{outil}/credentials tool_login (super admin ; le compte créé par Jabba, ou noté par toi)
+  GET  /api/workbench/{outil}/credentials tool_login (super admin qui vient de redonner son mot de passe ; le compte créé par Jabba, ou noté par toi)
   PUT  /api/workbench/{outil}/credentials save_tool_login (super admin ; noter l'identifiant et le mot de passe)
   DELETE /api/workbench/{outil}/credentials forget_tool_login (super admin)
   GET  /api/arrangement/{ecran}           cards_order (admin) : l'ordre et les cartes masquées (« Ranger »)
@@ -38,7 +38,7 @@ async def optional_catalog(request: Request):
 async def install_optional(tool: str, request: Request):
     guard.require_super_admin(request)
     try:
-        return optional_tools.install(tool, request.state.nom)
+        return optional_tools.install(tool, request.state.name)
     except actions.ActionError as error:
         raise HTTPException(400, str(error))
 
@@ -47,7 +47,7 @@ async def install_optional(tool: str, request: Request):
 async def remove_optional(tool: str, request: Request):
     guard.require_super_admin(request)
     try:
-        return optional_tools.remove(tool, request.state.nom)
+        return optional_tools.remove(tool, request.state.name)
     except actions.ActionError as error:
         raise HTTPException(400, str(error))
 
@@ -56,14 +56,16 @@ async def remove_optional(tool: str, request: Request):
 async def remove_leftover(tool: str, request: Request):
     guard.require_super_admin(request)
     try:
-        return optional_tools.remove_leftover(tool, request.state.nom)
+        return optional_tools.remove_leftover(tool, request.state.name)
     except actions.ActionError as error:
         raise HTTPException(400, str(error))
 
 
 @router.get("/api/workbench/{tool}/credentials")
 def tool_login(tool: str, request: Request):
-    guard.require_super_admin(request)
+    guard.require_super_admin(
+        request, strong=True
+    )  # un code ne s'affiche qu'après le mot de passe, redemandé après 10 min
     login = tool_credentials.read(tool)
     if not login:
         if tool_credentials.created_by_jabba(tool):
@@ -72,7 +74,7 @@ def tool_login(tool: str, request: Request):
                 "Pas de compte créé par Jabba : l'outil a été installé avant que Jabba s'en charge, avec le mot de passe choisi à ce moment-là.",
             )
         raise HTTPException(404, "Rien de noté pour l'instant.")
-    activity_log.record("tool", f"Identifiants de {tool} affichés", request.state.nom)
+    activity_log.record("tool", f"Identifiants de {tool} affichés", request.state.name)
     return login
 
 
@@ -84,7 +86,7 @@ async def save_tool_login(tool: str, request: Request):
         tool_credentials.save(tool, body.get("username"), body.get("password"))
     except ValueError as error:
         raise HTTPException(400, str(error))
-    activity_log.record("tool", f"Identifiants de {tool} notés dans Jabba", request.state.nom)
+    activity_log.record("tool", f"Identifiants de {tool} notés dans Jabba", request.state.name)
     return tool_credentials.read(tool)
 
 
@@ -95,7 +97,7 @@ def forget_tool_login(tool: str, request: Request):
         tool_credentials.forget(tool)
     except ValueError as error:
         raise HTTPException(400, str(error))
-    activity_log.record("tool", f"Identifiants de {tool} oubliés par Jabba", request.state.nom)
+    activity_log.record("tool", f"Identifiants de {tool} oubliés par Jabba", request.state.name)
     return {"ok": True}
 
 

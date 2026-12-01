@@ -27,16 +27,16 @@ async def move_state(request: Request):
 async def start_move(request: Request):
     guard.require_admin(request, "super", strong=True)
     body = await request.json()
-    return await asyncio.to_thread(server_move.start, str(body.get("path") or ""), request.state.nom)
+    return await asyncio.to_thread(server_move.start, str(body.get("path") or ""), request.state.name)
 
 
 @router.post("/api/server-move/finish")
 async def finish_move(request: Request):
     guard.require_admin(request, "super", strong=True)
-    return await asyncio.to_thread(server_move.finish, request.state.nom)
+    return await asyncio.to_thread(server_move.finish, request.state.name)
 
 
 @router.post("/api/server-move/cancel")
 async def cancel_move(request: Request):
     guard.require_super_admin(request)
-    return await asyncio.to_thread(server_move.cancel, request.state.nom)
+    return await asyncio.to_thread(server_move.cancel, request.state.name)

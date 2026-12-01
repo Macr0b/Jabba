@@ -41,7 +41,7 @@ async def enable_domain(request: Request):
     except RuntimeError as error:
         raise HTTPException(500, str(error))
     activity_log.record(
-        "security", f"Accès par le domaine ouvert : {domain_access.address(settings)}", request.state.nom
+        "security", f"Accès par le domaine ouvert : {domain_access.address(settings)}", request.state.name
     )
     return await asyncio.to_thread(domain_access.status, settings)
 
@@ -50,7 +50,7 @@ async def enable_domain(request: Request):
 async def disable_domain(request: Request):
     guard.require_super_admin(request)
     settings = await asyncio.to_thread(domain_access.disable)
-    activity_log.record("security", "Accès par le domaine fermé", request.state.nom)
+    activity_log.record("security", "Accès par le domaine fermé", request.state.name)
     return await asyncio.to_thread(domain_access.status, settings)
 
 
@@ -69,11 +69,11 @@ async def cloudflare_token(request: Request):
         await asyncio.to_thread(cloudflare_dns.save_token, zone, body.get("token"))
     except cloudflare_dns.CloudflareError as error:
         raise HTTPException(400, str(error))
-    activity_log.record("security", "Jeton Cloudflare enregistré pour le DNS du domaine", request.state.nom)
+    activity_log.record("security", "Jeton Cloudflare enregistré pour le DNS du domaine", request.state.name)
     if ovh_dns.is_ready():  # le DNS a déménagé : l'ancienne mise à jour s'arrête
         revoked = await asyncio.to_thread(ovh_dns.forget)
         activity_log.record(
-            "security", _ovh_forgotten("Clé OVH oubliée (DNS chez Cloudflare)", revoked), request.state.nom
+            "security", _ovh_forgotten("Clé OVH oubliée (DNS chez Cloudflare)", revoked), request.state.name
         )
     try:
         return await asyncio.to_thread(_sync_now)
@@ -85,7 +85,7 @@ async def cloudflare_token(request: Request):
 async def cloudflare_forget(request: Request):
     guard.require_super_admin(request)
     await asyncio.to_thread(cloudflare_dns.forget)
-    activity_log.record("security", "Jeton Cloudflare oublié", request.state.nom)
+    activity_log.record("security", "Jeton Cloudflare oublié", request.state.name)
     return await asyncio.to_thread(domain_access.status)
 
 
@@ -102,7 +102,7 @@ async def ovh_keys(request: Request):
             body.get("application_secret"),
             body.get("consumer_key"),
         )
-        activity_log.record("security", "Clé OVH enregistrée pour le DNS du domaine", request.state.nom)
+        activity_log.record("security", "Clé OVH enregistrée pour le DNS du domaine", request.state.name)
         return await asyncio.to_thread(_sync_now)
     except ovh_dns.OvhError as error:
         raise HTTPException(400, str(error))
@@ -121,7 +121,7 @@ async def ovh_sync(request: Request):
 async def ovh_forget(request: Request):
     guard.require_super_admin(request)
     revoked = await asyncio.to_thread(ovh_dns.forget)
-    activity_log.record("security", _ovh_forgotten("Clé OVH oubliée", revoked), request.state.nom)
+    activity_log.record("security", _ovh_forgotten("Clé OVH oubliée", revoked), request.state.name)
     return {**await asyncio.to_thread(domain_access.status), "ovh_revoked": revoked}
 
 

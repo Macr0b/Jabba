@@ -46,7 +46,7 @@ async def set_disk_mode(name: str, request: Request):
     # Même réglage côté Nextcloud, qui relit aussi le disque : il garde en mémoire les droits de
     # chaque fichier, et refuserait sinon de supprimer ou de renommer (« lecture seule ? »).
     threading.Thread(target=files_source.rescan_in_nextcloud, args=(path,), daemon=True).start()
-    activity_log.record("disk", f"{name} : {'écriture autorisée' if writable else 'lecture seule'}", request.state.nom)
+    activity_log.record("disk", f"{name} : {'écriture autorisée' if writable else 'lecture seule'}", request.state.name)
     return {"ok": True, "writable": writable}
 
 
@@ -63,7 +63,7 @@ def eject_disk(name: str, request: Request):
             "Le disque est en cours d'utilisation (lecture d'un film, copie…). Arrête ce qui l'utilise et réessaie.",
         )
     files_source.EJECTED[name] = time.time()
-    activity_log.record("disk", f"{name} éjecté", request.state.nom)
+    activity_log.record("disk", f"{name} éjecté", request.state.name)
     return {"ok": True}
 
 
@@ -78,7 +78,7 @@ def forget_disk(name: str, request: Request):
         raise HTTPException(404, "Seuls les disques ajoutés automatiquement peuvent être oubliés ici.")
     except (RuntimeError, actions.ActionError) as error:
         raise HTTPException(500, "Le serveur n'a pas pu oublier ce disque : " + str(error)[:200])
-    activity_log.record("disk", f"{disk['name']} oublié : il ne sera plus ajouté tout seul", request.state.nom)
+    activity_log.record("disk", f"{disk['name']} oublié : il ne sera plus ajouté tout seul", request.state.name)
     return {"ok": True}
 
 
@@ -91,5 +91,5 @@ async def resume_disk(request: Request):
     if not config.DEMO:
         auto_disks.resume(disk_uuid)
         threading.Thread(target=auto_disks.scan_disks, daemon=True).start()
-    activity_log.record("disk", "Disque remis en ajout automatique", request.state.nom)
+    activity_log.record("disk", "Disque remis en ajout automatique", request.state.name)
     return {"ok": True}
