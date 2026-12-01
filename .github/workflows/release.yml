@@ -51,5 +51,8 @@ jobs:
           v = json.load(open('/tmp/versions.json'))[0]
           print('\n'.join('- ' + c for c in v['changes']) if v['version'] == '$V' else '')
           ")
-            gh release create "$TAG" --target "$SHA" --title "Jabba $V" --notes "$NOTES" --latest
+            # Une release refusée (GitHub peut refuser une étiquette sur un commit dont les fichiers
+            # .github diffèrent de main) n'empêche pas les suivantes ; l'échec reste signalé à la fin.
+            gh release create "$TAG" --target "$SHA" --title "Jabba $V" --notes "$NOTES" --latest || REFUSED="$REFUSED $TAG"
           done
+          [ -z "$REFUSED" ] || { echo "::warning::Releases refusées :$REFUSED"; }
