@@ -317,11 +317,17 @@ def test_workshop_stock_and_loans(page):
     page.locator('[data-card="atelier"]').get_by_role("link", name="Ouvrir").click()
     page.locator(".workshop-tabs").get_by_role("link", name="Stock").click()
     page.get_by_role("button", name="Catégories").click()
-    page.locator("#category-form input[name=name]").fill("Fraises " + suffix)
-    page.locator("#category-form").get_by_role("button", name="Ajouter").click()
+    page.locator("#categories-form input[name=name]").fill("Fraises " + suffix)
+    page.locator("#categories-form").get_by_role("button", name="Ajouter").click()
     expect(page.locator("#categories-panel")).to_contain_text("Fraises " + suffix)  # le panneau reste ouvert
+    page.get_by_role("button", name="Emplacements").click()
+    expect(page.locator("#categories-panel")).to_be_hidden()  # un seul panneau ouvert à la fois
+    page.locator("#places-form input[name=name]").fill("Bac " + suffix)
+    page.locator("#places-form").get_by_role("button", name="Ajouter").click()
+    expect(page.locator("#places-panel")).to_contain_text("Bac " + suffix)
     page.get_by_role("button", name="Ajouter un article").click()
     form = page.locator("#item-form")
+    form.locator("select[name=place]").select_option(label="Bac " + suffix)
     form.locator("input[name=name]").fill("Fraise 6 mm " + suffix)
     form.locator("select[name=category]").select_option(label="Fraises " + suffix)
     form.locator("input[name=quantity]").fill("3")
@@ -348,6 +354,10 @@ def test_workshop_stock_and_loans(page):
     link = page.locator(".supplier-links a")
     expect(link).to_have_attribute("href", "https://exemple.fr/fraise-6")
     expect(page.locator(".supplier-links")).to_contain_text("12,90 €")
+    expect(page.locator(".subtitle")).to_contain_text("#")  # numéro d'inventaire
+    page.locator(".subtitle").get_by_role("link", name="Bac " + suffix).click()  # la page de l'emplacement
+    expect(page.locator("h1")).to_have_text("Bac " + suffix)
+    expect(page.locator(".setting-row")).to_contain_text("Fraise 6 mm " + suffix)
     page.get_by_role("link", name="← Tout le stock").click()
     page.locator(".workshop-tabs").get_by_role("link", name="Prêts").click()
     loans = page.locator("#loan-form")

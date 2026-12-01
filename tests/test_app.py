@@ -224,3 +224,9 @@ def test_workshop_stock_loans_and_labels_through_the_api(client, tmp_path, monke
     assert svg.status_code == 200 and svg.headers["content-type"].startswith("image/svg")
     assert client.get("/api/workshop/qr.svg?machine=inconnue", headers=H).status_code == 404
     assert client.get("/api/workshop/qr.svg", headers=H).status_code == 400
+    place = client.post("/api/workshop/stock/places", json={"name": "Armoire laser"}, headers=H).json()
+    client.patch(f"/api/workshop/stock/items/{item['id']}", json={"place": place["id"]}, headers=H)
+    inside = client.get(f"/api/workshop/stock/places/{place['id']}", headers=H).json()
+    assert [entry["asset"] for entry in inside["items"]] == ["000-001"]
+    assert client.get(f"/api/workshop/qr.svg?place={place['id']}", headers=H).status_code == 200
+    assert client.put("/api/workshop/stock/attachments-root", json={"path": "/Atelier"}, headers=H).status_code == 200

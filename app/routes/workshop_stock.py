@@ -7,6 +7,12 @@ Sommaire :
   PATCH  /api/workshop/stock/categories/{id}         edit_category (nom, couleur)
   POST   /api/workshop/stock/categories/{id}/move    move_category ({"direction": "up"} ou "down")
   DELETE /api/workshop/stock/categories/{id}         remove_category (les articles restent)
+  POST   /api/workshop/stock/places                  add_place
+  GET    /api/workshop/stock/places/{id}             show_place (ce qu'il contient)
+  PATCH  /api/workshop/stock/places/{id}             edit_place
+  POST   /api/workshop/stock/places/{id}/move        move_place
+  DELETE /api/workshop/stock/places/{id}             remove_place (les articles restent)
+  PUT    /api/workshop/stock/attachments-root        attachments_root (dossier des pièces jointes)
   POST   /api/workshop/stock/items                   add_item
   GET    /api/workshop/stock/items/{id}              show_item
   PATCH  /api/workshop/stock/items/{id}              edit_item
@@ -17,7 +23,7 @@ Sommaire :
   POST   /api/workshop/loans                         add_loan
   POST   /api/workshop/loans/{id}/returned           loan_returned
   DELETE /api/workshop/loans/{id}                    remove_loan
-  GET    /api/workshop/qr.svg?machine=…|item=…       label_qr_code (ouvre la fiche dans Jabba)
+  GET    /api/workshop/qr.svg?machine=…|item=…|place=…  label_qr_code (ouvre la fiche dans Jabba)
   interne : _body
 """
 
@@ -74,6 +80,43 @@ def remove_category(category_id: str, request: Request):
     _ready(request)
     _run(workshop_stock.delete_category, category_id)
     return {"ok": True}
+
+
+@router.post("/api/workshop/stock/places")
+async def add_place(request: Request):
+    _ready(request)
+    return _run(workshop_stock.add_place, await _body(request))
+
+
+@router.get("/api/workshop/stock/places/{place_id}")
+def show_place(place_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_stock.place, place_id)
+
+
+@router.patch("/api/workshop/stock/places/{place_id}")
+async def edit_place(place_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_stock.update_place, place_id, await _body(request))
+
+
+@router.post("/api/workshop/stock/places/{place_id}/move")
+async def move_place(place_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_stock.move_place, place_id, (await _body(request)).get("direction"))
+
+
+@router.delete("/api/workshop/stock/places/{place_id}")
+def remove_place(place_id: str, request: Request):
+    _ready(request)
+    _run(workshop_stock.delete_place, place_id)
+    return {"ok": True}
+
+
+@router.put("/api/workshop/stock/attachments-root")
+async def attachments_root(request: Request):
+    _ready(request)
+    return _run(workshop_stock.set_attachments_root, (await _body(request)).get("path"))
 
 
 @router.post("/api/workshop/stock/items")
@@ -141,8 +184,8 @@ def remove_loan(loan_id: str, request: Request):
 
 # ---------------------------------------------------------------- étiquettes
 @router.get("/api/workshop/qr.svg")
-def label_qr_code(request: Request, machine: str = "", item: str = ""):
-    """Le QR code d'une étiquette : il ouvre la fiche de la machine ou de l'article dans Jabba."""
+def label_qr_code(request: Request, machine: str = "", item: str = "", place: str = ""):
+    """Le QR code d'une étiquette : il ouvre la fiche de la machine, de l'article ou de l'emplacement."""
     _ready(request)
     import segno
 
@@ -152,6 +195,9 @@ def label_qr_code(request: Request, machine: str = "", item: str = ""):
     elif item:
         _run(workshop_stock.item, item)
         target = f"article={item}"
+    elif place:
+        _run(workshop_stock.place, place)
+        target = f"lieu={place}"
     else:
         raise HTTPException(400, "Machine ou article attendu.")
     host = request.headers.get("host", "")

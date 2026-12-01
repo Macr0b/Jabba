@@ -1,9 +1,10 @@
 // Écran Mémoire d'atelier : les machines, puis le carnet d'une machine (réglages, rappels, journal,
-// consommables, étiquette). Onglets Stock et Prêts : pages/workshop_stock.js, pages/workshop_loans.js.
+// consommables, étiquette). Onglets Stock et Prêts : pages/workshop_stock.js, pages/workshop_loans.js ;
+// fiche d'un article : pages/workshop_item.js ; page d'un emplacement : pages/workshop_place.js.
 // Outil de l'appli, à activer dans l'Établi. Les données vivent sur le serveur (services/workshop*.py).
 //
 // Sommaire :
-//   partagé : pages.atelier (écran : machines ; ?machine=…, ?vue=stock, ?article=…, ?vue=prets)
+//   partagé : pages.atelier (écran : machines ; ?machine=…, ?vue=stock, ?article=…, ?lieu=…, ?vue=prets)
 //   interne : listHtml, machineCardHtml, bindList, showMachine, remindersHtml, consumablesHtml, journalHtml,
 //             entryHtml, entryFieldsHtml, entryEditHtml, bindMachine, today
 import { confirmAction, toast } from "../components/dialogs.js";
@@ -17,7 +18,9 @@ import { pages } from "../core/pages.js";
 import { showError } from "../core/router.js";
 import { loadingHtml } from "../core/tasks.js";
 import { showLoans } from "./workshop_loans.js";
-import { showItem, showStock } from "./workshop_stock.js";
+import { showItem } from "./workshop_item.js";
+import { showPlace } from "./workshop_place.js";
+import { showStock } from "./workshop_stock.js";
 
 const TYPE_LABELS = {
   intervention: t("Intervention"),
@@ -41,6 +44,7 @@ pages.atelier = async (params) => {
   content.innerHTML = t`<div class="header"><div><h1>Mémoire d'atelier</h1></div></div>${loadingHtml()}`;
   if (params.get("machine")) return showMachine(params.get("machine"));
   if (params.get("article")) return showItem(params.get("article"));
+  if (params.get("lieu")) return showPlace(params.get("lieu"));
   if (params.get("vue") === "stock") return showStock();
   if (params.get("vue") === "prets") return showLoans();
   const [data, stock] = await Promise.all([api("/api/workshop"), api("/api/workshop/stock")]);

@@ -129,3 +129,78 @@ def test_loans_reminder_and_return(alerts):
     assert data["returned"][0]["returned"] == "2026-12-01" and len(data["current"]) == 1
     workshop_loans.delete_loan(other["id"])
     assert workshop_loans.loans()["current"] == []
+
+
+def test_asset_numbers_given_once_and_kept(alerts, tmp_path):
+    import json
+
+    first = workshop_stock.add_item({"name": "Scie sauteuse"})
+    second = workshop_stock.add_item({"name": "Ponceuse"})
+    assert (first["asset"], second["asset"]) == ("000-001", "000-002")
+    workshop_stock.delete_item(first["id"])
+    assert workshop_stock.add_item({"name": "Défonceuse"})["asset"] == "000-003"  # jamais réutilisé
+    # Articles d'avant la 0.20 : un numéro chacun, dans l'ordre, à la première lecture.
+    path = tmp_path / "atelier-stock.json"
+    state = json.loads(path.read_text())
+    for entry in state["items"]:
+        entry.pop("asset")
+    state.pop("next_asset")
+    path.write_text(json.dumps(state))
+    assert [i["asset"] for i in workshop_stock.overview()["items"]] == ["000-002", "000-001"]  # tri par nom
+    assert workshop_stock.add_item({"name": "Visseuse"})["asset"] == "000-003"
+
+
+def test_locations_tree_and_what_is_inside(alerts):
+    atelier = workshop_stock.add_place({"name": "Atelier"})
+    etagere = workshop_stock.add_place({"name": "Étagère du fond", "parent": atelier["id"]})
+    bac = workshop_stock.add_place({"name": "Bac 3", "parent": etagere["id"]})
+    with pytest.raises(ValueError):
+        workshop_stock.add_place({"name": "Trop loin", "parent": bac["id"]})
+    with pytest.raises(ValueError):
+        workshop_stock.update_place(atelier["id"], {"color": "red"})  # pas de couleur pour un emplacement
+    vis = workshop_stock.add_item({"name": "Vis M4", "place": bac["id"], "location": "côté gauche"})
+    workshop_stock.add_item({"name": "Serre-joints", "place": atelier["id"]})
+    assert workshop_stock.item(vis["id"])["place_path"] == "Atelier › Étagère du fond › Bac 3"
+    inside = workshop_stock.place(atelier["id"])
+    assert [i["name"] for i in inside["items"]] == ["Serre-joints", "Vis M4"]  # sous-emplacements compris
+    assert [c["name"] for c in inside["children"]] == ["Étagère du fond"]
+    assert [i["name"] for i in workshop_stock.place(bac["id"])["items"]] == ["Vis M4"]
+    with pytest.raises(KeyError):
+        workshop_stock.update_item(vis["id"], {"place": "inconnu"})
+    workshop_stock.delete_place(etagere["id"])
+    assert (
+        workshop_stock.item(vis["id"])["place"] is None and workshop_stock.item(vis["id"])["location"] == "côté gauche"
+    )
+
+
+def test_purchase_warranty_alert_a_month_before(alerts):
+    drill = workshop_stock.add_item(
+        {
+            "name": "Perceuse",
+            "brand": "Makita",
+            "model": "DHP482",
+            "serial": "SN123",
+            "purchase_date": "2024-12-20",
+            "purchase_price": "129 €",
+            "purchase_shop": "Leroy Merlin",
+            "warranty_until": "2026-12-20",
+        }
+    )
+    assert drill["brand"] == "Makita" and drill["warranty_until"] == "2026-12-20"
+    with pytest.raises(ValueError):
+        workshop_stock.update_item(drill["id"], {"warranty_until": "20/12/2026"})
+    assert workshop_stock.watch_warranty(today="2026-11-19") == []  # plus d'un mois avant
+    assert [e["name"] for e in workshop_stock.watch_warranty(today="2026-11-21")] == ["Perceuse"]
+    assert workshop_stock.item(drill["id"])["warranty_soon"] is not None
+    assert workshop_stock.watch_warranty(today="2026-11-25") == []  # une seule fois
+    workshop_stock.update_item(drill["id"], {"warranty_until": "2027-06-01"})  # prolongée : nouvelle alerte plus tard
+    assert [e["name"] for e in workshop_stock.watch_warranty(today="2027-05-10")] == ["Perceuse"]
+    assert workshop_stock.watch_warranty(today="2027-07-01") == []  # finie : plus d'alerte
+
+
+def test_attachments_root(alerts):
+    assert workshop_stock.overview()["attachments_root"] == ""
+    workshop_stock.set_attachments_root("/Documents/Atelier")
+    assert workshop_stock.overview()["attachments_root"] == "/Documents/Atelier"
+    with pytest.raises(ValueError):
+        workshop_stock.set_attachments_root("")
