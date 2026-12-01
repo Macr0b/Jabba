@@ -23,7 +23,7 @@ GIGA = 1024**3
 BUILT_IN = {
     "atelier": {
         "name": "Mémoire d'atelier",
-        "role": "Le carnet de chaque machine : interventions, pannes, réglages, rappels d'entretien",
+        "role": "Le carnet de chaque machine, le stock (avec ce qu'il faut racheter) et les prêts",
         "page": "#/atelier",
         "active": workshop.is_enabled,
         "enable": workshop.set_enabled,

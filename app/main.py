@@ -56,6 +56,7 @@ from routes import (
     tools,
     trash,
     workshop,
+    workshop_stock,
 )
 from routes import guests as guest_pages
 from security import guard
@@ -123,6 +124,7 @@ for module in (
     optional_tools,
     trash,
     workshop,
+    workshop_stock,
     disks,
     disk_health,
     player,

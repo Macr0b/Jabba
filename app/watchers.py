@@ -13,6 +13,7 @@ Sommaire :
   antivirus_disks.watch : analyse des disques (en cours, du mois, nouveaux fichiers chaque heure)
   antivirus.install_by_default : antivirus installé de base, une fois, si la mémoire suffit
   workshop.watch_reminders : rappels d'entretien de la mémoire d'atelier arrivés à échéance
+  workshop_stock.watch_stock, workshop_loans.watch_loans : articles sous leur seuil, prêts qui traînent
   dns_update.watch : l'entrée DNS du domaine suit l'adresse de la box (chaque heure, chez Cloudflare ou OVH)
   mass_deletion.watch_mass_deletion : beaucoup de fichiers supprimés d'un coup
   tool_updates.watch_tool_updates : nouvelle version d'un outil (une fois par jour)
@@ -61,6 +62,8 @@ from services import (
     tools,
     video_player,
     workshop,
+    workshop_loans,
+    workshop_stock,
 )
 from version import VERSION
 
@@ -229,6 +232,8 @@ SCHEDULE = {
         disk_health.watch_disk_health,
         antivirus.install_by_default,
         workshop.watch_reminders,
+        workshop_stock.watch_stock,
+        workshop_loans.watch_loans,
         dns_update.watch,
         disk_maintenance.watch_fragmentation,
         mass_deletion.watch_mass_deletion,

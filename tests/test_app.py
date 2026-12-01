@@ -186,3 +186,41 @@ def test_services_do_not_depend_on_the_web_server():
         f for f in os.listdir(dossier) if f.endswith(".py") and "fastapi" in open(os.path.join(dossier, f)).read()
     ]
     assert not culprits
+
+
+def test_workshop_stock_loans_and_labels_through_the_api(client, tmp_path, monkeypatch):
+    from services import workshop, workshop_loans, workshop_stock
+
+    monkeypatch.setattr(workshop, "STATE_FILE", str(tmp_path / "atelier.json"))
+    monkeypatch.setattr(workshop_stock, "STATE_FILE", str(tmp_path / "atelier-stock.json"))
+    monkeypatch.setattr(workshop_loans, "STATE_FILE", str(tmp_path / "atelier-prets.json"))
+    log_in_as(client, "serveur-demo", "demo-mot-de-passe")
+    assert client.get("/api/workshop/stock", headers=H).status_code == 404  # pas activée
+    client.post("/api/workbench/atelier/install", json={}, headers=H)
+    machine = client.post("/api/workshop/machines", json={"name": "Laser"}, headers=H).json()
+    category = client.post("/api/workshop/stock/categories", json={"name": "Lentilles"}, headers=H).json()
+    body = {
+        "name": "Lentille 2 pouces",
+        "category": category["id"],
+        "quantity": 1,
+        "threshold": 1,
+        "machines": [machine["id"]],
+    }
+    item = client.post("/api/workshop/stock/items", json=body, headers=H).json()
+    assert (
+        client.post(f"/api/workshop/stock/items/{item['id']}/adjust", json={"delta": 2}, headers=H).json()["quantity"]
+        == 3
+    )
+    assert client.post("/api/workshop/stock/items", json={"name": ""}, headers=H).status_code == 400
+    assert client.patch(f"/api/workshop/stock/items/{item['id']}", json={"category": "x"}, headers=H).status_code == 404
+    assert (
+        client.get(f"/api/workshop/machines/{machine['id']}/consumables", headers=H).json()["items"][0]["name"]
+        == "Lentille 2 pouces"
+    )
+    loan = client.post("/api/workshop/loans", json={"thing": "Pied à coulisse", "who": "Paul"}, headers=H).json()
+    assert client.post(f"/api/workshop/loans/{loan['id']}/returned", headers=H).status_code == 200
+    assert client.get("/api/workshop/loans", headers=H).json()["returned"][0]["who"] == "Paul"
+    svg = client.get(f"/api/workshop/qr.svg?item={item['id']}", headers=H)
+    assert svg.status_code == 200 and svg.headers["content-type"].startswith("image/svg")
+    assert client.get("/api/workshop/qr.svg?machine=inconnue", headers=H).status_code == 404
+    assert client.get("/api/workshop/qr.svg", headers=H).status_code == 400

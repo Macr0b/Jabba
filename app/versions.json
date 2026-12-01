@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.19.0",
+    "date": "2026-12-01",
+    "changes": [
+      "Mémoire d'atelier : deux nouveaux onglets. Stock : les articles rangés par catégories et sous-catégories (Visserie › M4), avec quantité, emplacement et + / − d'un geste ; sous le seuil choisi, une alerte arrive et l'article passe « À racheter ». Chaque article garde ses fournisseurs (lien, prix, référence ; plusieurs possibles) et les machines qui l'utilisent. Prêts : qui a quoi, depuis quand, avec une alerte si ça traîne.",
+      "Une étiquette à QR code s'imprime pour chaque machine et chaque article : scannée, elle ouvre sa fiche dans Jabba. La fiche d'une machine montre ses consommables.",
+      "Identifiants d'un outil : Jabba redemande le mot de passe du super admin avant de les montrer (valable 10 minutes)."
+    ]
+  },
+  {
     "version": "0.18.0",
     "date": "2026-11-30",
     "changes": [

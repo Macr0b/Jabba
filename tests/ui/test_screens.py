@@ -305,6 +305,58 @@ def test_workshop_log(page):
     expect(page.locator(".workshop-machine", has_text=machine)).to_be_visible()
 
 
+def test_workshop_stock_and_loans(page):
+    """Onglet Stock : catégorie, article avec seuil, − d'un geste, fournisseur avec lien ; onglet Prêts."""
+    import uuid
+
+    suffix = uuid.uuid4().hex[:6]  # la démo garde ses données d'un essai à l'autre
+    go_to(page, "outils")
+    page.locator('[data-enable="atelier"], [data-card="atelier"]').first.wait_for()
+    if page.locator('[data-enable="atelier"]').count():
+        page.locator('[data-enable="atelier"]').click()
+    page.locator('[data-card="atelier"]').get_by_role("link", name="Ouvrir").click()
+    page.locator(".workshop-tabs").get_by_role("link", name="Stock").click()
+    page.get_by_role("button", name="Catégories").click()
+    page.locator("#category-form input[name=name]").fill("Fraises " + suffix)
+    page.locator("#category-form").get_by_role("button", name="Ajouter").click()
+    expect(page.locator("#categories-panel")).to_contain_text("Fraises " + suffix)  # le panneau reste ouvert
+    page.get_by_role("button", name="Ajouter un article").click()
+    form = page.locator("#item-form")
+    form.locator("input[name=name]").fill("Fraise 6 mm " + suffix)
+    form.locator("select[name=category]").select_option(label="Fraises " + suffix)
+    form.locator("input[name=quantity]").fill("3")
+    form.locator("input[name=threshold]").fill("2")
+    form.get_by_role("button", name="Ajouter").click()
+    row = page.locator(".stock-row", has_text="Fraise 6 mm " + suffix)
+    expect(page.locator(".stock-group", has=row).locator("h2")).to_have_text("Fraises " + suffix)
+    row.get_by_role("button", name="Un de moins").click()
+    expect(row.locator(".stock-count")).to_have_text("2 pièces")
+    page.locator("#stock-search").fill(suffix)
+    expect(page.locator(".stock-row:visible")).to_have_count(1)
+    row.get_by_role("link").click()
+    expect(page.locator("h1")).to_have_text("Fraise 6 mm " + suffix)
+    expect(page.locator(".stock-big")).to_contain_text("À racheter")
+    page.get_by_role("button", name="Ajouter un fournisseur").click()
+    supplier = page.locator("[data-supplier]").last
+    supplier.locator("[data-key=name]").fill("Fraisesonline")
+    supplier.locator("[data-key=url]").fill("https://exemple.fr/fraise-6")
+    supplier.locator("[data-key=price]").fill("12,90 €")
+    page.locator("#edit-item").get_by_role("button", name="Enregistrer").click()
+    link = page.locator(".supplier-links a")
+    expect(link).to_have_attribute("href", "https://exemple.fr/fraise-6")
+    expect(page.locator(".supplier-links")).to_contain_text("12,90 €")
+    page.get_by_role("link", name="← Tout le stock").click()
+    page.locator(".workshop-tabs").get_by_role("link", name="Prêts").click()
+    loans = page.locator("#loan-form")
+    loans.locator("input[name=thing]").fill("Serre-joints " + suffix)
+    loans.locator("input[name=who]").fill("Paul")
+    loans.get_by_role("button", name="Noter le prêt").click()
+    loan = page.locator(".setting-row", has_text="Serre-joints " + suffix)
+    expect(loan).to_contain_text("Prêté à Paul")
+    loan.get_by_role("button", name="Rendu").click()
+    expect(page.locator("details", has_text="Rendus")).to_be_visible()
+
+
 def test_workbench_card_menus(page):
     """« ••• » sur chaque carte : Aide et Informations s'ouvrent dans la carte ; Désinstaller seulement pour ce que Jabba a installé."""
     go_to(page, "outils")

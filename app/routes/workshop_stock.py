@@ -1,0 +1,147 @@
+"""API du stock et des prêts de la mémoire d'atelier, et des étiquettes à QR code.
+
+Sommaire :
+  GET    /api/workshop/stock                         stock_overview (catégories, articles, à racheter)
+  POST   /api/workshop/stock/categories              add_category
+  PATCH  /api/workshop/stock/categories/{id}         rename_category
+  DELETE /api/workshop/stock/categories/{id}         remove_category (les articles restent)
+  POST   /api/workshop/stock/items                   add_item
+  GET    /api/workshop/stock/items/{id}              show_item
+  PATCH  /api/workshop/stock/items/{id}              edit_item
+  DELETE /api/workshop/stock/items/{id}              remove_item
+  POST   /api/workshop/stock/items/{id}/adjust       adjust_item ({"delta": 1} ou -1)
+  GET    /api/workshop/machines/{id}/consumables     machine_consumables
+  GET    /api/workshop/loans                         loan_list
+  POST   /api/workshop/loans                         add_loan
+  POST   /api/workshop/loans/{id}/returned           loan_returned
+  DELETE /api/workshop/loans/{id}                    remove_loan
+  GET    /api/workshop/qr.svg?machine=…|item=…       label_qr_code (ouvre la fiche dans Jabba)
+  interne : _body
+"""
+
+import io
+
+from fastapi import APIRouter, HTTPException, Request, Response
+
+from routes.workshop import _ready, _run
+from services import workshop, workshop_loans, workshop_stock
+
+router = APIRouter()
+
+
+async def _body(request):
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Requête illisible.")
+    return body
+
+
+# ---------------------------------------------------------------- stock
+@router.get("/api/workshop/stock")
+def stock_overview(request: Request):
+    _ready(request)
+    return workshop_stock.overview()
+
+
+@router.post("/api/workshop/stock/categories")
+async def add_category(request: Request):
+    _ready(request)
+    return _run(workshop_stock.add_category, await _body(request))
+
+
+@router.patch("/api/workshop/stock/categories/{category_id}")
+async def rename_category(category_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_stock.rename_category, category_id, await _body(request))
+
+
+@router.delete("/api/workshop/stock/categories/{category_id}")
+def remove_category(category_id: str, request: Request):
+    _ready(request)
+    _run(workshop_stock.delete_category, category_id)
+    return {"ok": True}
+
+
+@router.post("/api/workshop/stock/items")
+async def add_item(request: Request):
+    _ready(request)
+    return _run(workshop_stock.add_item, await _body(request), request.state.name)
+
+
+@router.get("/api/workshop/stock/items/{item_id}")
+def show_item(item_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_stock.item, item_id)
+
+
+@router.patch("/api/workshop/stock/items/{item_id}")
+async def edit_item(item_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_stock.update_item, item_id, await _body(request))
+
+
+@router.delete("/api/workshop/stock/items/{item_id}")
+def remove_item(item_id: str, request: Request):
+    _ready(request)
+    _run(workshop_stock.delete_item, item_id)
+    return {"ok": True}
+
+
+@router.post("/api/workshop/stock/items/{item_id}/adjust")
+async def adjust_item(item_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_stock.adjust, item_id, (await _body(request)).get("delta"))
+
+
+@router.get("/api/workshop/machines/{machine_id}/consumables")
+def machine_consumables(machine_id: str, request: Request):
+    _ready(request)
+    return {"items": workshop_stock.items_for_machine(machine_id)}
+
+
+# ---------------------------------------------------------------- prêts
+@router.get("/api/workshop/loans")
+def loan_list(request: Request):
+    _ready(request)
+    return workshop_loans.loans()
+
+
+@router.post("/api/workshop/loans")
+async def add_loan(request: Request):
+    _ready(request)
+    return _run(workshop_loans.add_loan, await _body(request), request.state.name)
+
+
+@router.post("/api/workshop/loans/{loan_id}/returned")
+def loan_returned(loan_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_loans.returned, loan_id)
+
+
+@router.delete("/api/workshop/loans/{loan_id}")
+def remove_loan(loan_id: str, request: Request):
+    _ready(request)
+    _run(workshop_loans.delete_loan, loan_id)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- étiquettes
+@router.get("/api/workshop/qr.svg")
+def label_qr_code(request: Request, machine: str = "", item: str = ""):
+    """Le QR code d'une étiquette : il ouvre la fiche de la machine ou de l'article dans Jabba."""
+    _ready(request)
+    import segno
+
+    if machine:
+        _run(workshop.machine, machine)
+        target = f"machine={machine}"
+    elif item:
+        _run(workshop_stock.item, item)
+        target = f"article={item}"
+    else:
+        raise HTTPException(400, "Machine ou article attendu.")
+    host = request.headers.get("host", "")
+    link = f"https://{host}/#/atelier?{target}"
+    buffer = io.BytesIO()
+    segno.make(link, error="m").save(buffer, kind="svg", scale=8, border=2, dark="#111418", light="#ffffff")
+    return Response(buffer.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})

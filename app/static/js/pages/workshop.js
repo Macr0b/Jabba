@@ -1,12 +1,14 @@
-// Écran Mémoire d'atelier : les machines, puis le carnet d'une machine (réglages, rappels, journal).
-// Outil de l'appli, à activer dans l'Établi. Les données vivent sur le serveur (services/workshop.py).
+// Écran Mémoire d'atelier : les machines, puis le carnet d'une machine (réglages, rappels, journal,
+// consommables, étiquette). Onglets Stock et Prêts : pages/workshop_stock.js, pages/workshop_loans.js.
+// Outil de l'appli, à activer dans l'Établi. Les données vivent sur le serveur (services/workshop*.py).
 //
 // Sommaire :
-//   partagé : pages.atelier (écran : liste, ou une machine avec ?machine=…)
-//   interne : listHtml, machineCardHtml, bindList, showMachine, remindersHtml, journalHtml, entryHtml,
-//             entryFieldsHtml, entryEditHtml, bindMachine, today
+//   partagé : pages.atelier (écran : machines ; ?machine=…, ?vue=stock, ?article=…, ?vue=prets)
+//   interne : listHtml, machineCardHtml, bindList, showMachine, remindersHtml, consumablesHtml, journalHtml,
+//             entryHtml, entryFieldsHtml, entryEditHtml, bindMachine, today
 import { confirmAction, toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
+import { printLabel, workshopTabsHtml } from "../components/workshop_tabs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatDay } from "../core/format.js";
@@ -14,6 +16,8 @@ import { t } from "../core/i18n.js";
 import { pages } from "../core/pages.js";
 import { showError } from "../core/router.js";
 import { loadingHtml } from "../core/tasks.js";
+import { showLoans } from "./workshop_loans.js";
+import { showItem, showStock } from "./workshop_stock.js";
 
 const TYPE_LABELS = {
   intervention: t("Intervention"),
@@ -36,8 +40,11 @@ const today = () => new Date().toISOString().slice(0, 10);
 pages.atelier = async (params) => {
   content.innerHTML = t`<div class="header"><div><h1>Mémoire d'atelier</h1></div></div>${loadingHtml()}`;
   if (params.get("machine")) return showMachine(params.get("machine"));
-  const data = await api("/api/workshop");
-  content.innerHTML = listHtml(data.machines);
+  if (params.get("article")) return showItem(params.get("article"));
+  if (params.get("vue") === "stock") return showStock();
+  if (params.get("vue") === "prets") return showLoans();
+  const [data, stock] = await Promise.all([api("/api/workshop"), api("/api/workshop/stock")]);
+  content.innerHTML = listHtml(data.machines, stock.low);
   bindList();
 };
 
@@ -54,9 +61,10 @@ function machineCardHtml(machine) {
     </a>`;
 }
 
-function listHtml(machines) {
+function listHtml(machines, low) {
   return t`<div class="header"><div><h1>Mémoire d'atelier</h1><p class="subtitle">Le carnet de chaque machine : interventions, pannes, réglages et rappels d'entretien.</p></div>
       <div class="actions"><button class="btn btn-primary" type="button" id="new-machine">Ajouter une machine</button></div></div>
+    ${workshopTabsHtml("machines", low)}
     <form class="card pad workshop-form" id="machine-form" hidden>
       <label class="field"><span>Nom</span><input name="name" required maxlength="80" placeholder="Laser Trotec"></label>
       <label class="field"><span>Modèle</span><input name="model" maxlength="120" placeholder="Speedy 360"></label>
@@ -144,6 +152,21 @@ function entryHtml(entry) {
     </li>`;
 }
 
+/** Les articles du stock rattachés à la machine (fraises de la CNC, lentilles du laser…). */
+function consumablesHtml(items) {
+  const rows = items
+    .map(
+      (
+        item,
+      ) => `<li class="setting-row"><a class="link" href="#/atelier?article=${encodeURIComponent(item.id)}">${escapeHtml(item.name)}</a>
+        <span>${String(item.quantity).replace(".", ",")} ${escapeHtml(item.unit)} ${item.low ? t`<span class="badge p-warn">À racheter</span>` : ""}</span></li>`,
+    )
+    .join("");
+  return t`<section class="card pad"><h2>Consommables</h2>
+      ${rows ? `<ul class="workshop-list">${rows}</ul>` : t`<p class="note">Aucun article du stock rattaché : dans l'onglet Stock, coche cette machine sur la fiche d'un article.</p>`}
+    </section>`;
+}
+
 function journalHtml(machine) {
   return t`<section class="card pad"><h2>Journal</h2>
       <form class="workshop-form" id="entry-form">
@@ -158,16 +181,21 @@ function journalHtml(machine) {
 }
 
 async function showMachine(machineId) {
-  const machine = await api("/api/workshop/machines/" + encodeURIComponent(machineId));
+  const [machine, consumables] = await Promise.all([
+    api("/api/workshop/machines/" + encodeURIComponent(machineId)),
+    api(`/api/workshop/machines/${encodeURIComponent(machineId)}/consumables`),
+  ]);
   const details = [machine.model, machine.location].filter(Boolean).map(escapeHtml).join(" · ");
   content.innerHTML = t`<p><a class="link" href="#/atelier">← Toutes les machines</a></p>
     <div class="header"><div><h1>${escapeHtml(machine.name)}</h1>${details ? `<p class="subtitle">${details}</p>` : ""}</div>
       <div class="actions">
         ${machine.folder ? t`<a class="btn" href="#/fichiers?chemin=${encodeURIComponent(machine.folder)}">Manuels et photos</a>` : ""}
+        <button class="btn" type="button" id="print-label">Étiquette QR</button>
         <button class="btn" type="button" id="choose-folder">${machine.folder ? t("Changer de dossier") : t("Choisir le dossier des manuels")}</button>
         <button class="btn" type="button" id="remove-machine">Retirer la machine</button>
       </div></div>
     ${remindersHtml(machine.reminders)}
+    ${consumablesHtml(consumables.items)}
     <section class="card pad"><h2>Réglages</h2>
       <textarea id="settings" rows="6" maxlength="20000" aria-label="Réglages" placeholder="Puissance et vitesse par matériau, origines, astuces…">${escapeHtml(machine.settings)}</textarea>
       <div class="actions"><button class="btn" type="button" id="save-settings">Enregistrer les réglages</button></div></section>
@@ -198,6 +226,7 @@ function bindMachine(machine) {
   };
   $("#save-settings").onclick = () =>
     send(base, { method: "PATCH", json: { settings: $("#settings").value } }, t("Réglages enregistrés"));
+  $("#print-label").onclick = () => printLabel("machine", machine.id, machine.name, machine.location);
   $("#choose-folder").onclick = async () => {
     const folder = await pickFolder({
       title: t`Dossier des manuels et photos de ${machine.name}`,
