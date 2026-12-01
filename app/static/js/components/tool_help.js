@@ -75,7 +75,7 @@ const HELP = {
   ],
   atelier: [
     t(
-      "Le carnet de chaque machine (journal des interventions et des pannes, réglages, rappels d'entretien, dossier des manuels), le stock rangé par catégories avec ses fournisseurs et une alerte quand il faut racheter, les prêts, et une étiquette à QR code par machine ou article.",
+      "Le carnet de chaque machine (journal des interventions et des pannes, réglages, rappels d'entretien, dossier des manuels), le stock rangé par grandes catégories (Laser, CNC, Cuisine…) avec ses fournisseurs et une alerte quand il faut racheter, les prêts, et une étiquette à QR code par machine ou article.",
     ),
     "",
   ],

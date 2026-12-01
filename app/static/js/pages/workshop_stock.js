@@ -1,11 +1,13 @@
-// Mémoire d'atelier, onglet Stock : les articles rangés par catégories, + et − d'un geste, ce qui est
+// Mémoire d'atelier, onglet Stock : les articles rangés par catégories (grande catégorie › catégorie ›
+// sous-catégorie, chaque grande catégorie avec sa couleur), + et − d'un geste, ce qui est
 // à racheter ; puis la fiche d'un article (fournisseurs avec leurs liens, machines, étiquette).
 // Données sur le serveur (services/workshop_stock.py).
 //
 // Sommaire :
 //   partagé : showStock(params), showItem(id)
-//   interne : categoryOptions, categoryLabel, rowHtml, groupsHtml, categoriesHtml, stockHtml, bindStock,
-//             filterRows, supplierRowHtml, supplierLinksHtml, itemHtml, bindItem, quantityText
+//   interne : categoryOptions, rowHtml, groupsHtml, chipsHtml, categoryRowHtml, categoriesHtml, stockHtml,
+//             bindCategories, bindStock, filterRows, supplierRowHtml, supplierLinksHtml, itemHtml, bindItem,
+//             quantityText, COLOR_NAMES
 import { confirmAction, toast } from "../components/dialogs.js";
 import { printLabel, workshopTabsHtml } from "../components/workshop_tabs.js";
 import { api } from "../core/api.js";
@@ -16,18 +18,24 @@ import { showError } from "../core/router.js";
 let categoriesOpen = false; // le panneau des catégories reste ouvert après un ajout
 const quantityText = (item) => `${String(item.quantity).replace(".", ",")} ${escapeHtml(item.unit)}`;
 
-/** « Visserie › M4 » pour une sous-catégorie. */
-function categoryLabel(category, categories) {
-  const parent = category.parent && categories.find((item) => item.id === category.parent);
-  return parent ? `${parent.name} › ${category.name}` : category.name;
-}
+const COLOR_NAMES = {
+  green: t("Vert"),
+  blue: t("Bleu"),
+  orange: t("Orange"),
+  purple: t("Violet"),
+  red: t("Rouge"),
+  yellow: t("Jaune"),
+  grey: t("Gris"),
+};
+let activeTop = ""; // la grande catégorie choisie en haut de la liste (vide : toutes)
 
-function categoryOptions(categories, selected, topOnly = false) {
+/** `maxDepth` : 2 pour choisir où ranger une nouvelle catégorie (pas de 4e niveau). */
+function categoryOptions(categories, selected, maxDepth = 3) {
   return categories
-    .filter((category) => !topOnly || !category.parent)
+    .filter((category) => category.depth <= maxDepth)
     .map(
       (category) =>
-        `<option value="${escapeHtml(category.id)}"${category.id === selected ? " selected" : ""}>${escapeHtml(categoryLabel(category, categories))}</option>`,
+        `<option value="${escapeHtml(category.id)}"${category.id === selected ? " selected" : ""}>${escapeHtml(category.path)}</option>`,
     )
     .join("");
 }
@@ -46,35 +54,71 @@ function rowHtml(item) {
       </span></li>`;
 }
 
-/** Une carte par catégorie, chaque sous-catégorie juste après la sienne ; « Sans catégorie » à la fin. */
+/** Une carte par catégorie qui a des articles, dans l'ordre de l'arbre ; « Sans catégorie » à la fin. */
 function groupsHtml(data) {
   const groups = data.categories.map((category) => ({
-    title: categoryLabel(category, data.categories),
+    title: category.path,
+    top: category.top,
+    color: category.color,
     items: data.items.filter((item) => item.category === category.id),
   }));
-  groups.push({ title: t("Sans catégorie"), items: data.items.filter((item) => !item.category) });
+  groups.push({
+    title: t("Sans catégorie"),
+    top: "",
+    color: "grey",
+    items: data.items.filter((item) => !item.category),
+  });
   return groups
     .filter((group) => group.items.length)
     .map(
-      (group) => `<section class="card pad stock-group"><h2>${escapeHtml(group.title)}</h2>
+      (
+        group,
+      ) => `<section class="card pad stock-group cat-${group.color}" data-top="${escapeHtml(group.top)}"><h2>${escapeHtml(group.title)}</h2>
         <ul class="workshop-list">${group.items.map(rowHtml).join("")}</ul></section>`,
     )
     .join("");
 }
 
-function categoriesHtml(categories) {
-  const rows = categories
-    .map(
-      (category) => `<li class="setting-row"><span>${escapeHtml(categoryLabel(category, categories))}</span>
-        <span class="actions"><button class="btn btn-small" type="button" data-rename-category="${escapeHtml(category.id)}">${t("Renommer")}</button>
-        <button class="btn btn-small" type="button" data-remove-category="${escapeHtml(category.id)}" aria-label="${escapeHtml(t`Retirer la catégorie ${category.name}`)}">×</button></span></li>`,
-    )
-    .join("");
+/** Les grandes catégories en pastilles : un clic ne montre qu'elle. */
+function chipsHtml(categories) {
+  const tops = categories.filter((category) => category.depth === 1);
+  if (!tops.length) return "";
+  const chip = (id, label, color) =>
+    `<button class="stock-chip cat-${color}" type="button" data-top-filter="${escapeHtml(id)}" aria-pressed="${activeTop === id}">${escapeHtml(label)}</button>`;
+  return `<div class="stock-chips" role="group" aria-label="${escapeHtml(t("Grandes catégories"))}">${chip("", t("Tout"), "grey")}${tops
+    .map((category) => chip(category.id, category.name, category.color))
+    .join("")}</div>`;
+}
+
+function categoryRowHtml(category, colors) {
+  const color =
+    category.depth === 1
+      ? `<select class="btn btn-small" data-color="${escapeHtml(category.id)}" aria-label="${escapeHtml(t`Couleur de ${category.name}`)}">${colors
+          .map(
+            (name) =>
+              `<option value="${name}"${name === category.color ? " selected" : ""}>${escapeHtml(COLOR_NAMES[name])}</option>`,
+          )
+          .join("")}</select>`
+      : "";
+  return `<li class="setting-row category-row cat-${category.color}" style="--depth:${category.depth}">
+      <span class="category-name">${escapeHtml(category.name)}</span>
+      <span class="actions">${color}
+        <button class="btn btn-small" type="button" data-move-category="${escapeHtml(category.id)}" data-direction="up" aria-label="${escapeHtml(t`Monter ${category.name}`)}">↑</button>
+        <button class="btn btn-small" type="button" data-move-category="${escapeHtml(category.id)}" data-direction="down" aria-label="${escapeHtml(t`Descendre ${category.name}`)}">↓</button>
+        <button class="btn btn-small" type="button" data-rename-category="${escapeHtml(category.id)}">${t("Renommer")}</button>
+        <button class="btn btn-small" type="button" data-remove-category="${escapeHtml(category.id)}" aria-label="${escapeHtml(t`Retirer la catégorie ${category.name}`)}">×</button></span></li>`;
+}
+
+function categoriesHtml(data) {
+  const rows = data.categories.map((category) => categoryRowHtml(category, data.colors)).join("");
+  const empty = t`<p class="note">Aucune catégorie. Commence avec de grandes catégories (Laser, CNC, Outils manuels, Cuisine), à renommer ensuite comme tu veux, ou crée les tiennes.</p>
+      <p><button class="btn" type="button" id="starter-categories">Commencer avec Laser, CNC, Outils manuels, Cuisine</button></p>`;
   return t`<section class="card pad" id="categories-panel"${categoriesOpen ? "" : " hidden"}><h2>Catégories</h2>
-      ${rows ? `<ul class="workshop-list">${rows}</ul>` : t`<p class="note">Aucune catégorie : crée la première (Fraises, Visserie, Bois…).</p>`}
+      <p class="note">Trois niveaux : grande catégorie › catégorie › sous-catégorie. Chaque grande catégorie a sa couleur.</p>
+      ${rows ? `<ul class="workshop-list">${rows}</ul>` : empty}
       <form class="inline-form" id="category-form">
         <label class="field"><span>Nouvelle catégorie</span><input name="name" required maxlength="80" placeholder="Fraises"></label>
-        <label class="field"><span>Dans</span><select name="parent"><option value="">(aucune, catégorie principale)</option>${categoryOptions(categories, "", true)}</select></label>
+        <label class="field"><span>Dans</span><select name="parent"><option value="">(aucune : grande catégorie)</option>${categoryOptions(data.categories, "", 2)}</select></label>
         <button class="btn" type="submit">Ajouter</button>
       </form></section>`;
 }
@@ -85,7 +129,7 @@ function stockHtml(data) {
       <div class="actions"><button class="btn" type="button" id="show-categories">Catégories</button>
         <button class="btn btn-primary" type="button" id="new-item">Ajouter un article</button></div></div>
     ${workshopTabsHtml("stock", data.low)}
-    ${categoriesHtml(data.categories)}
+    ${categoriesHtml(data)}
     <form class="card pad workshop-form" id="item-form" hidden>
       <label class="field"><span>Nom</span><input name="name" required maxlength="80" placeholder="Fraise 6 mm 2 dents"></label>
       <label class="field"><span>Catégorie</span><select name="category"><option value="">(aucune)</option>${categoryOptions(data.categories, "")}</select></label>
@@ -98,7 +142,7 @@ function stockHtml(data) {
     </form>
     ${
       data.items.length
-        ? `<div class="stock-tools"><input type="search" id="stock-search" placeholder="${escapeHtml(t("Chercher un article"))}" aria-label="${escapeHtml(t("Chercher un article"))}">
+        ? `${chipsHtml(data.categories)}<div class="stock-tools"><input type="search" id="stock-search" placeholder="${escapeHtml(t("Chercher un article"))}" aria-label="${escapeHtml(t("Chercher un article"))}">
            <label class="checkbox"><input type="checkbox" id="only-low"${data.low ? "" : " disabled"}> ${t`À racheter seulement (${data.low})`}</label></div>
            <div id="stock-groups">${groupsHtml(data)}</div>
            <p class="note" id="stock-none" hidden>${t("Aucun article ne correspond.")}</p>`
@@ -113,8 +157,10 @@ function filterRows() {
   let shown = 0;
   content.querySelectorAll(".stock-group").forEach((group) => {
     let groupShown = 0;
+    const inTop = !activeTop || group.dataset.top === activeTop;
     group.querySelectorAll(".stock-row").forEach((row) => {
-      const visible = (!words || row.dataset.search.includes(words)) && (!onlyLow || row.dataset.low === "true");
+      const visible =
+        inTop && (!words || row.dataset.search.includes(words)) && (!onlyLow || row.dataset.low === "true");
       row.hidden = !visible;
       groupShown += visible ? 1 : 0;
     });
@@ -123,6 +169,56 @@ function filterRows() {
   });
   const none = $("#stock-none");
   if (none) none.hidden = shown > 0;
+}
+
+function bindCategories(data, send) {
+  const url = (id) => `/api/workshop/stock/categories/${encodeURIComponent(id)}`;
+  const find = (id) => data.categories.find((item) => item.id === id);
+  const starter = $("#starter-categories");
+  if (starter)
+    starter.onclick = () => send("/api/workshop/stock/categories/starter", { method: "POST" }, t("Catégories créées"));
+  content.querySelectorAll("[data-color]").forEach((select) => {
+    select.onchange = () => send(url(select.dataset.color), { method: "PATCH", json: { color: select.value } });
+  });
+  content.querySelectorAll("[data-move-category]").forEach((button) => {
+    button.onclick = () =>
+      send(url(button.dataset.moveCategory) + "/move", {
+        method: "POST",
+        json: { direction: button.dataset.direction },
+      });
+  });
+  content.querySelectorAll("[data-rename-category]").forEach((button) => {
+    const category = find(button.dataset.renameCategory);
+    button.onclick = async () => {
+      const name = await confirmAction({
+        title: t("Renommer la catégorie"),
+        field: category.name,
+        confirmLabel: t("Renommer"),
+      });
+      if (name) send(url(category.id), { method: "PATCH", json: { name } });
+    };
+  });
+  content.querySelectorAll("[data-remove-category]").forEach((button) => {
+    const category = find(button.dataset.removeCategory);
+    button.onclick = async () => {
+      const ok = await confirmAction({
+        title: t`Retirer la catégorie ${category.name} ?`,
+        text: t("Tout ce qu'elle contient part avec elle. Les articles restent, sans catégorie."),
+        confirmLabel: t("Retirer"),
+        danger: true,
+      });
+      if (ok) send(url(category.id), { method: "DELETE" });
+    };
+  });
+  content.querySelectorAll("[data-top-filter]").forEach((chip) => {
+    chip.onclick = () => {
+      activeTop = chip.dataset.topFilter;
+      content
+        .querySelectorAll("[data-top-filter]")
+        .forEach((other) => other.setAttribute("aria-pressed", other === chip));
+      filterRows();
+    };
+  });
 }
 
 function bindStock(data) {
@@ -161,30 +257,7 @@ function bindStock(data) {
     const fields = Object.fromEntries(new FormData(event.target));
     send("/api/workshop/stock/categories", { method: "POST", json: fields }, t("Catégorie ajoutée"));
   };
-  content.querySelectorAll("[data-rename-category]").forEach((button) => {
-    const category = data.categories.find((item) => item.id === button.dataset.renameCategory);
-    button.onclick = async () => {
-      const name = await confirmAction({
-        title: t("Renommer la catégorie"),
-        field: category.name,
-        confirmLabel: t("Renommer"),
-      });
-      if (name)
-        send(`/api/workshop/stock/categories/${encodeURIComponent(category.id)}`, { method: "PATCH", json: { name } });
-    };
-  });
-  content.querySelectorAll("[data-remove-category]").forEach((button) => {
-    const category = data.categories.find((item) => item.id === button.dataset.removeCategory);
-    button.onclick = async () => {
-      const ok = await confirmAction({
-        title: t`Retirer la catégorie ${category.name} ?`,
-        text: t("Ses sous-catégories partent avec elle. Les articles restent, sans catégorie."),
-        confirmLabel: t("Retirer"),
-        danger: true,
-      });
-      if (ok) send(`/api/workshop/stock/categories/${encodeURIComponent(category.id)}`, { method: "DELETE" });
-    };
-  });
+  bindCategories(data, send);
   content.querySelectorAll("[data-adjust]").forEach((button) => {
     button.onclick = async () => {
       try {
@@ -208,6 +281,8 @@ export async function showStock() {
   const data = await api("/api/workshop/stock");
   content.innerHTML = stockHtml(data);
   bindStock(data);
+  if (activeTop && !data.categories.some((category) => category.id === activeTop)) activeTop = "";
+  filterRows();
 }
 
 // ---------------------------------------------------------------- un article

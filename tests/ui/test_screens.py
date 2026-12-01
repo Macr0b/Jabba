@@ -331,6 +331,9 @@ def test_workshop_stock_and_loans(page):
     expect(page.locator(".stock-group", has=row).locator("h2")).to_have_text("Fraises " + suffix)
     row.get_by_role("button", name="Un de moins").click()
     expect(row.locator(".stock-count")).to_have_text("2 pièces")
+    page.locator(".stock-chips").get_by_role("button", name="Fraises " + suffix).click()  # sa grande catégorie seule
+    expect(page.locator(".stock-group:visible h2")).to_have_text(["Fraises " + suffix])
+    page.locator(".stock-chips").get_by_role("button", name="Tout").click()
     page.locator("#stock-search").fill(suffix)
     expect(page.locator(".stock-row:visible")).to_have_count(1)
     row.get_by_role("link").click()

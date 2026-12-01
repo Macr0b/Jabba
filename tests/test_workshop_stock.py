@@ -16,22 +16,41 @@ def alerts(tmp_path, monkeypatch):
     return sent
 
 
-def test_categories_one_level_of_subcategories(alerts):
-    visserie = workshop_stock.add_category({"name": "Visserie"})
-    m4 = workshop_stock.add_category({"name": "M4", "parent": visserie["id"]})
-    fraises = workshop_stock.add_category({"name": "Fraises"})
+def test_categories_three_levels_colors_and_order(alerts):
+    laser = workshop_stock.add_category({"name": "Laser", "color": "orange"})
+    lentilles = workshop_stock.add_category({"name": "Lentilles", "parent": laser["id"]})
+    deux = workshop_stock.add_category({"name": "2 pouces", "parent": lentilles["id"]})
     with pytest.raises(ValueError):
-        workshop_stock.add_category({"name": "Vis", "parent": m4["id"]})  # pas de 3e niveau
+        workshop_stock.add_category({"name": "Trop loin", "parent": deux["id"]})  # pas de 4e niveau
     with pytest.raises(ValueError):
-        workshop_stock.add_category({"name": "fraises"})  # existe déjà
-    names = [c["name"] for c in workshop_stock.overview()["categories"]]
-    assert names == ["Fraises", "Visserie", "M4"]  # chaque sous-catégorie juste après la sienne
-    vis = workshop_stock.add_item({"name": "Vis M4x20", "category": m4["id"], "quantity": "150"})
-    workshop_stock.delete_category(visserie["id"])  # ses sous-catégories partent ; l'article reste
-    assert [c["name"] for c in workshop_stock.overview()["categories"]] == ["Fraises"]
+        workshop_stock.add_category({"name": "laser"})  # existe déjà au même niveau
+    workshop_stock.add_category({"name": "Lentilles"})  # même nom ailleurs : permis
+    tree = workshop_stock.overview()["categories"]
+    assert [(c["path"], c["depth"]) for c in tree][:3] == [
+        ("Laser", 1),
+        ("Laser › Lentilles", 2),
+        ("Laser › Lentilles › 2 pouces", 3),
+    ]
+    assert {c["color"] for c in tree[:3]} == {"orange"}  # la couleur de la grande catégorie
+    with pytest.raises(ValueError):
+        workshop_stock.update_category(lentilles["id"], {"color": "blue"})  # couleur : grandes catégories seulement
+    with pytest.raises(ValueError):
+        workshop_stock.update_category(laser["id"], {"color": "fuchsia"})
+    workshop_stock.update_category(laser["id"], {"name": "Découpe laser", "color": "red"})
+    workshop_stock.move_category(laser["id"], "down")
+    tops = [c["name"] for c in workshop_stock.overview()["categories"] if c["depth"] == 1]
+    assert tops == ["Lentilles", "Découpe laser"]
+    vis = workshop_stock.add_item({"name": "Lentille ZnSe", "category": deux["id"]})
+    workshop_stock.delete_category(laser["id"])  # tout ce qu'elle contient part ; l'article reste
+    assert [c["name"] for c in workshop_stock.overview()["categories"]] == ["Lentilles"]
     assert workshop_stock.item(vis["id"])["category"] is None
-    workshop_stock.rename_category(fraises["id"], {"name": "Fraises CNC"})
-    assert workshop_stock.overview()["categories"][0]["name"] == "Fraises CNC"
+
+
+def test_starter_categories_once(alerts):
+    names = [c["name"] for c in workshop_stock.add_starter_categories()]
+    assert names == ["Laser", "CNC", "Outils manuels", "Cuisine"]
+    with pytest.raises(ValueError):
+        workshop_stock.add_starter_categories()
 
 
 def test_item_suppliers_with_links_and_machines(alerts):

@@ -3,23 +3,23 @@
 Un article : nom, catégorie, quantité et unité, emplacement, seuil d'alerte, note, machines qui
 l'utilisent, et ses fournisseurs (nom, lien, prix, référence ; plusieurs possibles). Sous le seuil,
 une alerte part une fois ; elle repart si le stock remonte puis redescend.
-Les catégories ont un seul niveau de sous-catégories (Visserie › M4).
+Catégories sur trois niveaux (Laser › Lentilles › 2 pouces) : services/workshop_categories.py.
 
 Sommaire :
-  overview()                           : catégories (rangées), articles, et combien sont à racheter
+  overview()                           : catégories (en arbre), articles, et combien sont à racheter
   item(id)                             : un article, avec les noms de ses machines
   items_for_machine(machine_id)        : les consommables d'une machine
-  add_category / rename_category / delete_category
+  add_category / update_category / move_category / delete_category / add_starter_categories
   add_item / update_item / delete_item
   adjust(id, delta)                    : + ou − sur la quantité
   watch_stock()                        : une alerte par article passé sous son seuil
-  interne : _read, _write, _number, _suppliers, _url, _category_ids, _low, _view, _machine_names, _fields
+  interne : _read, _write, _number, _suppliers, _url, _category_ids, _low, _view, _machine_names, _fields, _locked
 """
 
 import os
 import threading
 
-from services import json_files, notifications, workshop
+from services import json_files, notifications, workshop, workshop_categories
 
 STATE_FILE = os.path.join(workshop.DATA_DIR, "atelier-stock.json")
 UNITS = ("pièces", "m", "cm", "mm", "kg", "g", "L", "mL", "m²", "boîtes", "rouleaux", "paquets", "plaques")
@@ -105,15 +105,10 @@ def _machine_names():
 def overview():
     state = _read()
     names = _machine_names()
-    by_id = {category["id"]: category for category in state["categories"]}
-
-    def sort_key(category):
-        parent = by_id.get(category.get("parent"))
-        return ((parent or category)["name"].lower(), parent is not None, category["name"].lower())
-
     items = [_view(item, names) for item in sorted(state["items"], key=lambda item: item["name"].lower())]
     return {
-        "categories": sorted(state["categories"], key=sort_key),
+        "categories": workshop_categories.tree(state["categories"]),
+        "colors": workshop_categories.COLORS,
         "items": items,
         "low": sum(1 for item in items if item["low"]),
         "units": UNITS,
@@ -130,45 +125,36 @@ def items_for_machine(machine_id):
     return [_view(entry, names) for entry in _read()["items"] if machine_id in entry.get("machines", [])]
 
 
-# ---------------------------------------------------------------- catégories
+# ---------------------------------------------------------------- catégories (workshop_categories.py)
+def _locked(change):
+    """Applique `change(state)` sous le verrou, puis enregistre."""
+    with _lock:
+        state = _read()
+        result = change(state)
+        _write(state)
+    return result
+
+
 def add_category(fields):
-    name = workshop._text(fields.get("name"), "name", required=True)
-    parent = fields.get("parent") or None
-    with _lock:
-        state = _read()
-        if parent:
-            found = workshop._find(state["categories"], parent, "catégorie")
-            if found.get("parent"):
-                raise ValueError("Une sous-catégorie ne peut pas en contenir une autre.")
-        if any(c["name"].lower() == name.lower() and c.get("parent") == parent for c in state["categories"]):
-            raise ValueError("Cette catégorie existe déjà.")
-        category = {"id": workshop._new_id(), "name": name, "parent": parent}
-        state["categories"].append(category)
-        _write(state)
-    return category
+    return _locked(lambda state: workshop_categories.add(state, fields))
 
 
-def rename_category(category_id, fields):
-    name = workshop._text(fields.get("name"), "name", required=True)
-    with _lock:
-        state = _read()
-        category = workshop._find(state["categories"], category_id, "catégorie")
-        category["name"] = name
-        _write(state)
-    return category
+def update_category(category_id, fields):
+    return _locked(lambda state: workshop_categories.update(state, category_id, fields))
+
+
+def move_category(category_id, direction):
+    return _locked(lambda state: workshop_categories.move(state, category_id, direction))
 
 
 def delete_category(category_id):
-    """Ses sous-catégories partent avec elle ; leurs articles restent, sans catégorie."""
-    with _lock:
-        state = _read()
-        workshop._find(state["categories"], category_id, "catégorie")
-        gone = {category_id} | {c["id"] for c in state["categories"] if c.get("parent") == category_id}
-        state["categories"] = [c for c in state["categories"] if c["id"] not in gone]
-        for entry in state["items"]:
-            if entry.get("category") in gone:
-                entry["category"] = None
-        _write(state)
+    """Elle et tout ce qu'elle contient ; les articles restent, sans catégorie."""
+    _locked(lambda state: workshop_categories.delete(state, category_id))
+
+
+def add_starter_categories():
+    """Laser, CNC, Outils manuels, Cuisine : à renommer, recolorer ou retirer ensuite."""
+    return _locked(workshop_categories.add_starter)
 
 
 # ---------------------------------------------------------------- articles

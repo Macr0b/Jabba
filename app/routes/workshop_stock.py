@@ -3,7 +3,9 @@
 Sommaire :
   GET    /api/workshop/stock                         stock_overview (catégories, articles, à racheter)
   POST   /api/workshop/stock/categories              add_category
-  PATCH  /api/workshop/stock/categories/{id}         rename_category
+  POST   /api/workshop/stock/categories/starter      starter_categories (Laser, CNC, Outils manuels, Cuisine)
+  PATCH  /api/workshop/stock/categories/{id}         edit_category (nom, couleur)
+  POST   /api/workshop/stock/categories/{id}/move    move_category ({"direction": "up"} ou "down")
   DELETE /api/workshop/stock/categories/{id}         remove_category (les articles restent)
   POST   /api/workshop/stock/items                   add_item
   GET    /api/workshop/stock/items/{id}              show_item
@@ -49,10 +51,22 @@ async def add_category(request: Request):
     return _run(workshop_stock.add_category, await _body(request))
 
 
-@router.patch("/api/workshop/stock/categories/{category_id}")
-async def rename_category(category_id: str, request: Request):
+@router.post("/api/workshop/stock/categories/starter")
+def starter_categories(request: Request):
     _ready(request)
-    return _run(workshop_stock.rename_category, category_id, await _body(request))
+    return {"categories": _run(workshop_stock.add_starter_categories)}
+
+
+@router.patch("/api/workshop/stock/categories/{category_id}")
+async def edit_category(category_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_stock.update_category, category_id, await _body(request))
+
+
+@router.post("/api/workshop/stock/categories/{category_id}/move")
+async def move_category(category_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_stock.move_category, category_id, (await _body(request)).get("direction"))
 
 
 @router.delete("/api/workshop/stock/categories/{category_id}")
