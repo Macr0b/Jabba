@@ -21,7 +21,7 @@ from services import activity_log, notifications, papers, tool_credentials
 
 BASE = "http://127.0.0.1:8000"
 # matching_algorithm de Paperless : 0 aucun, 1 un des mots, 2 tous, 3 phrase exacte, 4 regex, 5 approché, 6 auto
-MODES = {0: "none", 1: "any", 2: "all", 3: "exact"}
+MODES = {0: "none", 1: "any", 2: "all", 3: "exact", 6: "auto"}
 _state = {"running": False, "done": 0, "total": 0, "skipped": 0, "error": ""}
 _lock = threading.Lock()
 

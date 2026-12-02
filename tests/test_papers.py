@@ -257,3 +257,37 @@ def test_scan_request_is_checked():
         papers_scan.check([{"image": "QUJD", "rotate": 45}])
     clean = papers_scan.check([{"image": "QUJD", "corners": [[0, 0], [1, 0], [9, 9], [0, 1]]}])
     assert clean[0]["corners"] is None and clean[0]["filter"] == "document"  # coins absurdes : la photo entière
+
+
+def test_learns_from_checked_documents(shelf, monkeypatch):
+    """Mode « auto » : sans aucun mot réglé, Jabba reconnaît l'expéditeur, le type et les étiquettes
+    d'après les documents déjà vérifiés ; jamais s'il n'est pas sûr."""
+    tmp_path, _ = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    maif = papers.add_entity("correspondents", {"name": "Mon assureur", "mode": "auto"})
+    contrat = papers.add_entity("types", {"name": "Avenant"})
+    maison = papers.add_entity("tags", {"name": "Logement"})
+    texts = {}
+    monkeypatch.setattr(
+        papers_ocr, "read", lambda path: {"text": texts[os.path.basename(path)], "pages": 1, "ocr": False}
+    )
+    monkeypatch.setattr(papers_ocr, "thumbnail", lambda path: b"")
+    for index in range(3):
+        texts[f"a{index}.pdf"] = f"Garanties habitation sinistre franchise multirisque contrat numéro {index}"
+        source = tmp_path / f"a{index}.pdf"
+        source.write_bytes(b"%PDF a" + bytes([index]))
+        doc = papers.add_file(str(source), source.name)
+        papers.update(doc["id"], {"correspondent": maif["id"], "type": contrat["id"], "tags": [maison["id"]]})
+    for index in range(3):
+        texts[f"b{index}.pdf"] = f"Recette tarte pommes farine beurre four cuisson {index}"
+        source = tmp_path / f"b{index}.pdf"
+        source.write_bytes(b"%PDF b" + bytes([index]))
+        papers.update(papers.add_file(str(source), source.name)["id"], {})
+    texts["nouveau.pdf"] = "Votre multirisque habitation : nouvelles garanties et franchise sinistre"
+    (tmp_path / "nouveau.pdf").write_bytes(b"%PDF nouveau")
+    guessed = papers.document(papers.add_file(str(tmp_path / "nouveau.pdf"), "nouveau.pdf")["id"])
+    assert (guessed["correspondent"], guessed["type"], guessed["tags"]) == (maif["id"], contrat["id"], [maison["id"]])
+    texts["autre.pdf"] = "Programme du club de randonnée, sortie en montagne"
+    (tmp_path / "autre.pdf").write_bytes(b"%PDF autre")
+    unknown = papers.document(papers.add_file(str(tmp_path / "autre.pdf"), "autre.pdf")["id"])
+    assert (unknown["correspondent"], unknown["type"], unknown["tags"]) == (None, None, [])

@@ -22,6 +22,7 @@ Sommaire :
   add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes
   watch()                            : relève le dossier « À classer », relance ce qui attend
   interne : _read, _write, _disks, _root_real, _virtual, _store, _queue, _work, _set_status, _process, _text,
+            _learning, _guess,
             _search_text, _entity_fields
 """
 
@@ -33,7 +34,7 @@ import shutil
 import threading
 import time
 
-from services import disk_browser, files_source, json_files, papers_match, papers_ocr, workshop
+from services import disk_browser, files_source, json_files, papers_learn, papers_match, papers_ocr, workshop
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "papiers.json")
@@ -42,7 +43,7 @@ THUMB_DIR = os.path.join(DATA_DIR, "papiers-apercus")
 ARCHIVE_DIR = os.path.join(DATA_DIR, "papiers-cherchables")
 INBOX = "À classer"
 ENTITY_KINDS = ("correspondents", "types", "tags")
-MODES = ("any", "all", "exact", "none")
+MODES = ("auto", "any", "all", "exact", "none")
 MAX_SIZE = 200 * 1024**2
 _lock = threading.RLock()
 _jobs = queue.Queue()
@@ -218,7 +219,7 @@ def _process(document_id):
     with _lock:
         state = _read()
         document = workshop._find(state["documents"], document_id, "document")
-        guess = papers_match.guess(found["text"], state)
+        guess = _guess(state, document_id, found["text"])
         document.update(pages=found["pages"] or document["pages"], ocr=found["ocr"], status="ready", error="")
         document["archive"] = os.path.isfile(os.path.join(ARCHIVE_DIR, f"{document_id}.pdf"))
         document["date"] = document["date"] or guess["date"]
@@ -226,6 +227,31 @@ def _process(document_id):
         document["type"] = document["type"] or guess["type"]
         document["tags"] = list(dict.fromkeys(document["tags"] + guess["tags"]))
         _write(state)
+
+
+_learned = {"key": None, "model": None}
+
+
+def _learning(state, document_id):
+    """Le modèle appris des documents vérifiés (refait seulement quand ils changent)."""
+    examples = [d for d in state["documents"] if not d["inbox"] and d["status"] == "ready" and d["id"] != document_id]
+    key = hash(tuple((d["id"], d["correspondent"], d["type"], tuple(d["tags"])) for d in examples))
+    if _learned["key"] != key:
+        labels = [(papers_learn.words(_text(d["id"])), d) for d in examples]
+        _learned.update(key=key, model=papers_learn.model(labels))
+    return _learned["model"]
+
+
+def _guess(state, document_id, text):
+    """Les règles d'abord (mots à reconnaître) ; puis, pour ce qui reste et ce qui est en mode « auto »,
+    ce que Jabba a appris des documents vérifiés."""
+    guess = papers_match.guess(text, state)
+    auto = {kind: {e["id"] for e in state[kind] if e.get("mode", "auto") == "auto"} for kind in ENTITY_KINDS}
+    learned = papers_learn.predict(_learning(state, document_id), text, auto)
+    guess["correspondent"] = guess["correspondent"] or learned["correspondent"]
+    guess["type"] = guess["type"] or learned["type"]
+    guess["tags"] = list(dict.fromkeys(guess["tags"] + learned["tags"]))
+    return guess
 
 
 def real_path(document_id):
@@ -362,7 +388,7 @@ def _entity_fields(kind, fields, current=None):
     if current is None or "match" in fields:
         result["match"] = workshop._text(fields.get("match"), "title")
     if current is None or "mode" in fields:
-        mode = fields.get("mode") or "any"
+        mode = fields.get("mode") or "auto"
         if mode not in MODES:
             raise ValueError("Mode inconnu.")
         result["mode"] = mode

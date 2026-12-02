@@ -4,7 +4,8 @@
   « 12 mars 2025 », « 1er mars 2025 ») ;
 - l'expéditeur, le type et les étiquettes : par leurs mots à reconnaître (« edf, électricité de
   france ») ; sans mots réglés, par leur nom. Mode « any » : un des mots suffit ; « all » : tous ;
-  « exact » : la phrase telle quelle ; « none » : jamais tout seul.
+  « exact » : la phrase telle quelle ; « none » : jamais tout seul ; « auto » (par défaut) : un des mots, et
+  en plus ce que Jabba apprend de tes documents vérifiés (services/papers_learn.py).
 
 Sommaire :
   plain(text)                     : sans accents ni majuscules, pour comparer
@@ -67,7 +68,7 @@ def _words(entry):
 
 
 def matches(entry, text):
-    mode = entry.get("mode") or "any"
+    mode = entry.get("mode") or "auto"
     if mode == "none":
         return False
     text = " " + re.sub(r"\s+", " ", plain(text)) + " "

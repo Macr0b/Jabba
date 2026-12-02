@@ -1,6 +1,7 @@
 // Papiers : les expéditeurs, les types et les étiquettes, et les mots qui les font reconnaître tout seuls
 // dans un nouveau document (comme les « règles d'association » de Paperless-ngx). Sans mots, Jabba
-// cherche le nom lui-même. Dans un panneau de l'écran, sans fenêtre par-dessus.
+// cherche le nom lui-même ; en mode « auto », il apprend aussi de tes documents vérifiés.
+// Dans un panneau de l'écran, sans fenêtre par-dessus.
 //
 // Sommaire :
 //   partagé : paperListsHtml(data), bindPaperLists(data, refresh)
@@ -16,6 +17,7 @@ const KINDS = [
   ["tags", t("Étiquettes"), t("Maison, Voiture, Impôts…")],
 ];
 const MODE_NAMES = {
+  auto: t("auto : un des mots, et ce que Jabba apprend"),
   any: t("un des mots"),
   all: t("tous les mots"),
   exact: t("la phrase exacte"),
