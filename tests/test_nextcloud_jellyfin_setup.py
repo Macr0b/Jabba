@@ -167,7 +167,7 @@ def test_nextcloud_still_installing(vault, monkeypatch):
 
 
 def test_other_tools_have_nothing_to_set_up(vault):
-    assert tool_setup.after_install("homebox") == ""
+    assert tool_setup.after_install("immich") == ""
 
 
 def test_new_address_accepted_by_nextcloud(monkeypatch):

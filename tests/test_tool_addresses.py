@@ -100,10 +100,10 @@ def test_key_refused_by_tailscale_is_not_kept(ts):
 
 def test_addresses_created_then_key_forgotten(ts):
     tool_addresses.save_token(TOKEN)
-    runs = tool_addresses.create_missing({"paperless", "homebox", "changedetection", "nextcloud", "jabba-app"}, "rob")
-    assert runs == ["homebox", "nextcloud", "paperless"]  # changedetection (sans compte), Jabba : rien
+    runs = tool_addresses.create_missing({"paperless", "immich", "homebox", "nextcloud", "jabba-app"}, "rob")
+    assert runs == ["immich", "nextcloud", "paperless"]  # homebox (plus au catalogue), Jabba : rien
     assert tool_addresses.address("paperless") == "https://paperless.tail1234.ts.net"
-    assert tool_addresses.address("homebox") == "https://homebox.tail1234.ts.net"
+    assert tool_addresses.address("immich") == "https://immich.tail1234.ts.net"
     # Une clé d'inscription à usage unique par outil ; la clé d'accès ne quitte jamais l'appli.
     keys = [a for a in ts.calls if a[1] == "/tailnet/-/keys"]
     assert len(keys) == 3 and all(a[2]["capabilities"]["devices"]["create"]["reusable"] is False for a in keys)
@@ -112,7 +112,7 @@ def test_addresses_created_then_key_forgotten(ts):
     assert [a[1] for a in start] == [AUTH, AUTH, AUTH] and all(TOKEN not in str(a) for a in ts.actions)
     # La machine ne doit pas expirer au bout de 6 mois.
     assert ("POST", "/device/n-paperless/key", {"keyExpiryDisabled": True}, f"Bearer {TOKEN}") in ts.calls
-    # Paperless apprend sa nouvelle adresse ; Homebox n'en a pas besoin.
+    # Paperless apprend sa nouvelle adresse ; Immich n'en a pas besoin.
     settings = [a for a in ts.actions if a[0] == "address_in_tool"]
     assert settings == [("address_in_tool", None, {"tool": "paperless", "address": "paperless.tail1234.ts.net"})]
     assert tool_addresses.status(set())["key_ready"]  # gardée : les prochains outils auront leur adresse seuls
@@ -122,27 +122,27 @@ def test_addresses_created_then_key_forgotten(ts):
 def test_a_failure_keeps_the_key_and_says_why(ts, monkeypatch):
     tool_addresses.save_token(TOKEN)
     monkeypatch.setattr(tool_addresses.commands, "run_action", lambda *a, **k: (1, "", "pull access denied"))
-    tool_addresses.create_missing({"homebox"})
-    etat = tool_addresses.status({"homebox"})
+    tool_addresses.create_missing({"immich"})
+    etat = tool_addresses.status({"immich"})
     assert etat["key_ready"]  # on pourra réessayer
-    assert etat["tools"] == [{"id": "homebox", "name": "Homebox", "address": None, "state": "pull access denied"}]
+    assert etat["tools"] == [{"id": "immich", "name": "Immich", "address": None, "state": "pull access denied"}]
 
 
 def test_machine_that_never_shows_up(ts):
     tool_addresses.save_token(TOKEN)
     clock = iter(range(0, 10_000, 30))
     with pytest.raises(tool_addresses.AddressError, match="pas apparue"):
-        tool_addresses._wait_for_device("homebox", since=0, now=lambda: next(clock), sleep=lambda s: None)
+        tool_addresses._wait_for_device("immich", since=0, now=lambda: next(clock), sleep=lambda s: None)
 
 
 def test_old_machine_with_the_same_name_ignored(ts):
-    """Une vieille machine « homebox » (hors ligne) : on prend celle inscrite à l'instant (homebox-1)."""
+    """Une vieille machine « immich » (hors ligne) : on prend celle inscrite à l'instant (immich-1)."""
     tool_addresses.save_token(TOKEN)
     ts.machines += [
-        {"id": "vieux", "hostname": "homebox", "name": "homebox.tail1234.ts.net", "created": "2020-01-01T00:00:00Z"},
-        {"id": "neuf", "hostname": "homebox", "name": "homebox-1.tail1234.ts.net", "created": "2050-01-01T00:00:10Z"},
+        {"id": "vieux", "hostname": "immich", "name": "immich.tail1234.ts.net", "created": "2020-01-01T00:00:00Z"},
+        {"id": "neuf", "hostname": "immich", "name": "immich-1.tail1234.ts.net", "created": "2050-01-01T00:00:10Z"},
     ]
-    machine = tool_addresses._wait_for_device("homebox", since=tool_addresses._timestamp("2050-01-01T00:00:00Z"))
+    machine = tool_addresses._wait_for_device("immich", since=tool_addresses._timestamp("2050-01-01T00:00:00Z"))
     assert machine["id"] == "neuf"
 
 
@@ -164,7 +164,7 @@ def test_address_action_refuses_the_rest():
         with pytest.raises(actions.ActionError):
             actions.build("address_in_tool", {"tool": "paperless", "address": adresse})
     with pytest.raises(actions.ActionError):
-        actions.build("address_in_tool", {"tool": "homebox", "address": "homebox.tail1234.ts.net"})
+        actions.build("address_in_tool", {"tool": "immich", "address": "immich.tail1234.ts.net"})
     commande, _ = actions.build("address_in_tool", {"tool": "paperless", "address": "paperless.tail1234.ts.net"})
     assert commande[-3:] == ["paperless", "PAPERLESS_URL", "paperless.tail1234.ts.net"]
 
@@ -183,24 +183,24 @@ def test_tool_link_takes_its_address(ts, monkeypatch):
 def test_address_created_during_activation(ts):
     """Un outil qu'on allume reçoit son adresse dans la foulée, sans rien demander (clé gardée)."""
     tool_addresses.save_token(TOKEN)
-    assert tool_addresses.after_install("homebox", "rob") == "Adresse : https://homebox.tail1234.ts.net"
-    assert tool_addresses.after_install("homebox", "rob") == ""  # déjà là
+    assert tool_addresses.after_install("immich", "rob") == "Adresse : https://immich.tail1234.ts.net"
+    assert tool_addresses.after_install("immich", "rob") == ""  # déjà là
     assert tool_addresses.after_install("changedetection", "rob") == ""  # pas de compte : pas d'adresse
     assert tool_addresses.after_install("time-machine", "rob") == ""  # pas de page
 
 
 def test_activation_without_key_nothing_fails(ts):
-    assert tool_addresses.after_install("homebox", "rob") == ""
-    assert not ts.calls and tool_addresses.address("homebox") is None  # la carte de réparation le dira
+    assert tool_addresses.after_install("immich", "rob") == ""
+    assert not ts.calls and tool_addresses.address("immich") is None  # la carte de réparation le dira
 
 
 def test_expired_key_forgotten_and_reported(ts):
     tool_addresses.save_token(TOKEN)
     ts.refused = True
-    message = tool_addresses.after_install("homebox", "rob")
+    message = tool_addresses.after_install("immich", "rob")
     assert message.startswith("Adresse à part non créée") and "expirée" in message
     assert not tool_addresses.status(set())["key_ready"]  # inutile de garder une clé morte
-    assert tool_addresses.status({"homebox"})["tools"][0]["state"].startswith("Tailscale refuse la clé")
+    assert tool_addresses.status({"immich"})["tools"][0]["state"].startswith("Tailscale refuse la clé")
 
 
 def test_install_then_address_in_the_same_task(ts, monkeypatch):
@@ -221,8 +221,8 @@ def test_install_then_address_in_the_same_task(ts, monkeypatch):
             ts.machines.append(
                 {
                     "id": "n-h",
-                    "hostname": "homebox",
-                    "name": "homebox.tail1234.ts.net",
+                    "hostname": "immich",
+                    "name": "immich.tail1234.ts.net",
                     "created": "2099-01-01T00:00:00Z",
                 }
             )
@@ -230,9 +230,9 @@ def test_install_then_address_in_the_same_task(ts, monkeypatch):
 
     monkeypatch.setattr(background_tasks.commands, "run_action", action)
     monkeypatch.setattr(tool_addresses.commands, "run_action", action)
-    task = optional_tools.install("homebox", "rob")
+    task = optional_tools.install("immich", "rob")
     assert started_ones == ["install_optional_tool", "tool_address"]
-    assert task["state"] == "done" and "Adresse : https://homebox.tail1234.ts.net" in task["log"]
+    assert task["state"] == "done" and "Adresse : https://immich.tail1234.ts.net" in task["log"]
 
 
 def test_address_already_there_from_an_old_install(ts, monkeypatch):

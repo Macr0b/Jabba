@@ -147,28 +147,23 @@ def test_paperless_tailscale_address_secrets_and_password(tmp_path):
 
 
 def test_new_catalog_tools():
-    for outil in ("adguard-home", "paperless", "homebox"):
+    for outil in ("adguard-home", "paperless", "immich"):
         commande, _ = actions.build("install_optional_tool", {"tool": outil})
         assert commande[3] == f"/opt/stacks/{outil}"
     assert (
         '"127.0.0.1:3000:3000/tcp"' in catalog.ADGUARD_COMPOSE and '"${IP_LOCALE}:53:53/tcp"' in catalog.ADGUARD_COMPOSE
     )
-    assert '"127.0.0.1:8000:8000"' in catalog.PAPERLESS_COMPOSE and '"127.0.0.1:7745:7745"' in catalog.HOMEBOX_COMPOSE
+    assert '"127.0.0.1:8000:8000"' in catalog.PAPERLESS_COMPOSE
     ports = [outil["port_local"] for outil in catalog.OPTIONAL_TOOLS.values() if outil["port_local"]]
     assert len(ports) == len(set(ports)) and not {8090, 5001, 9000, 8443} & set(ports)  # aucun port déjà pris
     assert catalog.OPTIONAL_TOOLS["nextcloud"]["port_local"] == 8081  # les ports de l'ancienne installation
     assert catalog.OPTIONAL_TOOLS["jellyfin"]["port_local"] == 8096  # (guide), gardés tels quels
 
 
-def test_changedetection_listens_only_on_the_server():
-    assert "ntfy" not in catalog.OPTIONAL_TOOLS  # retiré de l'Établi (0.16.5)
-    # réseau de l'hôte, mais il n'écoute que le serveur lui-même
-    assert (
-        "network_mode: host" in catalog.CHANGEDETECTION_COMPOSE
-        and "LISTEN_HOST: 127.0.0.1" in catalog.CHANGEDETECTION_COMPOSE
-    )
-    assert "ports:" not in catalog.CHANGEDETECTION_COMPOSE
-    assert catalog.OPTIONAL_TOOLS["changedetection"]["port_local"] == 5005
+def test_tools_jabba_does_itself_are_no_longer_offered():
+    """Homebox (Mémoire d'atelier) et changedetection (veille des prix), comme ntfy avant eux : plus au catalogue."""
+    for retired in ("ntfy", "homebox", "changedetection"):
+        assert retired not in catalog.OPTIONAL_TOOLS
 
 
 @pytest.mark.parametrize(
@@ -247,19 +242,19 @@ def vault(tmp_path, monkeypatch):
 
 def test_logins_noted_by_you(vault):
     """Pour un outil où tu as créé ton compte : noté une fois, relu, modifié, oublié."""
-    assert tool_credentials.read("homebox") is None
-    tool_credentials.save("homebox", "  rob  ", "phrase avec espaces et accents é€ '\"")
-    assert tool_credentials.read("homebox") == {
+    assert tool_credentials.read("immich") is None
+    tool_credentials.save("immich", "  rob  ", "phrase avec espaces et accents é€ '\"")
+    assert tool_credentials.read("immich") == {
         "username": "rob",
         "password": "phrase avec espaces et accents é€ '\"",
         "created_by_jabba": False,
     }
     assert vault.stat().st_mode & 0o077 == 0  # lisible par l'appli seule
-    tool_credentials.save("homebox", "rob", "autre")
-    assert tool_credentials.read("homebox")["password"] == "autre"
+    tool_credentials.save("immich", "rob", "autre")
+    assert tool_credentials.read("immich")["password"] == "autre"
     tool_credentials.save("dockge", "rob", "dock")
-    tool_credentials.forget("homebox")
-    assert tool_credentials.read("homebox") is None
+    tool_credentials.forget("immich")
+    assert tool_credentials.read("immich") is None
     assert tool_credentials.read("dockge")["password"] == "dock"  # les autres restent
 
 
@@ -284,16 +279,16 @@ def test_account_created_by_jabba_untouchable(vault):
         ("jabba-app", "rob", "x"),  # pas un outil où l'on se connecte
         ("adresses", "rob", "x"),
         ("../etc", "rob", "x"),
-        ("homebox", "", "x"),
-        ("homebox", "   ", "x"),
-        ("homebox", None, "x"),
-        ("homebox", "a" * 201, "x"),
-        ("homebox", "rob\n", "x\nsuite"),
-        ("homebox", "rob", ""),
-        ("homebox", "rob", None),
-        ("homebox", "rob", 1234),
-        ("homebox", "rob", "x" * 501),
-        ("homebox", "rob", "avec\x00nul"),
+        ("immich", "", "x"),
+        ("immich", "   ", "x"),
+        ("immich", None, "x"),
+        ("immich", "a" * 201, "x"),
+        ("immich", "rob\n", "x\nsuite"),
+        ("immich", "rob", ""),
+        ("immich", "rob", None),
+        ("immich", "rob", 1234),
+        ("immich", "rob", "x" * 501),
+        ("immich", "rob", "avec\x00nul"),
     ],
 )
 def test_logins_refused(vault, outil, identifiant, mot_de_passe):
@@ -321,13 +316,16 @@ def test_leftover_removal_never_touches_a_known_tool(name):
 def test_leftover_tool_removed_entirely(monkeypatch):
     """ntfy, resté d'une ancienne version : « Désinstaller » retire tout, en tâche longue."""
     commande, _ = actions.build("remove_leftover_tool", {"tool": "ntfy"})
-    assert commande[-1] == "/opt/stacks/ntfy" and "docker compose down -v" in commande[2]
+    assert commande[-2:] == ["/opt/stacks/ntfy", ""] and "docker compose down -v" in commande[2]
+    commande, _ = actions.build("remove_leftover_tool", {"tool": "changedetection"})
+    assert commande[-2:] == ["/opt/stacks/changedetection", "5005"]  # son port Tailscale est fermé aussi
     started = []
     monkeypatch.setattr(
         optional_tools.background_tasks, "start_task", lambda *a, **k: started.append(a) or {"id": "t1"}
     )
     assert optional_tools.remove_leftover("ntfy", "rob") == {"id": "t1"}
     assert started[0][1:] == ("remove_leftover_tool", {"tool": "ntfy"}, "rob", "ntfy")
+    started.clear()
     with pytest.raises(actions.ActionError):
         optional_tools.remove_leftover("nextcloud", "rob")
 
@@ -339,3 +337,5 @@ def test_leftover_flag_on_the_card():
     nextcloud = tools._tool("nextcloud", {"folder": "/opt/stacks/nextcloud", "containers": []})
     elsewhere = tools._tool("essai", {"folder": "/home/rob/essai", "containers": []})
     assert ntfy["leftover"] and not nextcloud["leftover"] and not elsewhere["leftover"]
+    homebox = tools._tool("homebox", {"folder": "/opt/stacks/homebox", "containers": []})
+    assert homebox["leftover"] and homebox["name"] == "Homebox" and "Mémoire d'atelier" in homebox["role"]

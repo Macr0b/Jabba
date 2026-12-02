@@ -238,15 +238,15 @@ def test_tools_to_enable_and_memory(page):
         "immich",
         "time-machine",
         "paperless",
-        "homebox",
-        "changedetection",
     ):
         expect(page.locator(f'#add-tools [data-enable="{outil}"]')).to_have_text("Installer")
     expect(page.locator("#add-tools [role=switch]")).to_have_count(0)  # installer n'est pas un curseur
     group_list = page.locator("#add-tools .group-title")
     expect(group_list).to_have_text(
-        ["Fichiers et souvenirs", "Films et séries", "Atelier et maison", "Sécurité", "Sauvegarde", "Veille"]
+        ["Fichiers et souvenirs", "Films et séries", "Atelier et maison", "Sécurité", "Sauvegarde"]
     )
+    for retired in ("homebox", "changedetection"):  # Jabba les fait lui-même : plus proposés
+        expect(page.locator(f'#add-tools [data-enable="{retired}"]')).to_have_count(0)
     expect(page.locator('#add-tools [data-enable="nextcloud"]')).to_have_count(0)  # déjà installé (démo)
     immich = page.locator('[data-offer="immich"]')
     expect(immich).to_contain_text("Prend environ 3,0 Go de mémoire")

@@ -61,18 +61,6 @@ const HELP = {
     ),
     "https://docs.paperless-ngx.com/",
   ],
-  homebox: [
-    t(
-      "L'inventaire du fablab ou de la maison : lieux, objets, quantités, étiquettes à QR code. Le premier compte créé devient le propriétaire ; invite les autres depuis Homebox.",
-    ),
-    "https://homebox.software/",
-  ],
-  changedetection: [
-    t(
-      "Colle l'adresse d'une page (un prix, un produit en rupture, une notice) : il la relit régulièrement et te montre ce qui a changé.",
-    ),
-    "https://changedetection.io/tutorials",
-  ],
   videotheque: [
     t(
       "Tes films et séries en affiches, avec leur résumé pris sur Wikipédia, « Continuer à regarder », la reprise là où tu t'étais arrêté et « vu / pas vu », pour chaque compte. Choisis les dossiers des films et des séries ; la lecture passe par le lecteur de Jabba, qui lit tous les formats. Pour regarder sur une télé, Jellyfin reste là, avec ses applis.",
@@ -103,8 +91,6 @@ const UNINSTALL = {
   "time-machine": "/api/workbench/time-machine/remove",
   "adguard-home": "/api/workbench/adguard-home/remove",
   paperless: "/api/workbench/paperless/remove",
-  homebox: "/api/workbench/homebox/remove",
-  changedetection: "/api/workbench/changedetection/remove",
   atelier: "/api/workbench/atelier/remove",
   courses: "/api/workbench/courses/remove",
   videotheque: "/api/workbench/videotheque/remove",

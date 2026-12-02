@@ -42,7 +42,7 @@ def test_tool_that_does_not_answer(monkeypatch):
 
 def test_choice_per_tool(monkeypatch):
     monkeypatch.setattr(
-        frame_check, "allows_framing", lambda port: port == catalog.OPTIONAL_TOOLS["homebox"]["port_local"]
+        frame_check, "allows_framing", lambda port: port == catalog.OPTIONAL_TOOLS["immich"]["port_local"]
     )
-    assert tools._in_app("homebox") and not tools._in_app("vaultwarden")
+    assert tools._in_app("immich") and not tools._in_app("vaultwarden")
     assert tools._in_app("jellyfin") and not tools._in_app("nextcloud")

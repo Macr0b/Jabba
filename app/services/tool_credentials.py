@@ -111,7 +111,11 @@ def drop_unused_password(tool):
 
 
 def forget(tool):
-    _check_storable(tool)
+    """Aussi pour un outil retiré du catalogue (Homebox…) : oublier ne fait que retirer."""
+    if tool in STORABLE:
+        _check_storable(tool)
+    elif not isinstance(tool, str) or not tool:
+        raise ValueError("Outil inconnu.")
     with _LOCK:
         saved = json_files.load(CREDENTIALS_FILE, {})
         if saved.pop(tool, None) is not None:

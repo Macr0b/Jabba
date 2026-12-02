@@ -208,46 +208,6 @@ USERMAP_UID=1000
 USERMAP_GID=1000
 """
 
-# Inventaire (bois, visserie, consommables, outils prêtés), avec étiquettes à QR code.
-HOMEBOX_COMPOSE = """services:
-  homebox:
-    image: ghcr.io/sysadminsmedia/homebox:latest
-    container_name: homebox
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:7745:7745"
-    env_file: .env
-    environment:
-      HBOX_OPTIONS_ALLOW_ANALYTICS: "false"
-    volumes:
-      - ./donnees:/data
-"""
-
-HOMEBOX_ENV = f"""# Ouvert pour créer le premier compte ; les suivants s'invitent depuis Homebox.
-HBOX_OPTIONS_ALLOW_REGISTRATION=true
-HBOX_AUTH_API_KEY_PEPPER={SECRET_MARK}
-"""
-
-# Surveille des pages web (prix, retour en stock, notice mise à jour) et prévient quand elles changent.
-# Sur le réseau de l'hôte, mais n'écoute que 127.0.0.1 : seul le serveur lui-même le joint.
-CHANGEDETECTION_COMPOSE = """services:
-  changedetection:
-    image: ghcr.io/dgtlmoon/changedetection.io:latest
-    container_name: changedetection
-    restart: unless-stopped
-    network_mode: host
-    env_file: .env
-    environment:
-      LISTEN_HOST: 127.0.0.1
-      PORT: "5005"
-      TZ: Europe/Paris
-    volumes:
-      - ./donnees:/datastore
-"""
-
-CHANGEDETECTION_ENV = f"""BASE_URL=https://{TAILSCALE_MARK}:5005
-"""
-
 # Les dossiers de données communs à Nextcloud et Jellyfin (guide, ancienne étape 8.1) : films, séries,
 # téléchargements ; Nextcloud (www-data, 33) écrit dans les films et les téléchargements.
 DATA_FOLDERS = (
@@ -437,25 +397,5 @@ OPTIONAL_TOOLS = {
         # Avec une adresse à part (services/tool_addresses.py), Paperless doit la connaître : sinon il
         # refuse les formulaires venus d'une autre adresse que celle-ci.
         "address_variable": "PAPERLESS_URL",
-    },
-    "changedetection": {
-        "name": "changedetection.io",
-        "role": "Prévient quand une page web change : prix, retour en stock, notice mise à jour",
-        "memory_gb": 0.2,
-        "port_https": 5005,
-        "port_local": 5005,
-        "files": {"compose.yaml": CHANGEDETECTION_COMPOSE, ".env": CHANGEDETECTION_ENV},
-        "prepare": "",
-        "password": False,
-    },
-    "homebox": {
-        "name": "Homebox",
-        "role": "L'inventaire : stock, consommables, outils prêtés, étiquettes à QR code",
-        "memory_gb": 0.1,
-        "port_https": 7745,
-        "port_local": 7745,
-        "files": {"compose.yaml": HOMEBOX_COMPOSE, ".env": HOMEBOX_ENV},
-        "prepare": "",
-        "password": False,
     },
 }

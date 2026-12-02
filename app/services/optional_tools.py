@@ -134,4 +134,11 @@ def remove(name, who=None):
 def remove_leftover(name, who=None):
     """Un outil d'une ancienne version (retiré du catalogue) : conteneurs, volumes, dossier, adresse."""
     actions_tools.leftover_tool({"tool": name})
-    return background_tasks.start_task(f"Retrait de {name}", "remove_leftover_tool", {"tool": name}, who, name)
+
+    def then(_output):
+        tool_credentials.forget(name)  # ses identifiants partent de « Mes codes » avec lui
+        return ""
+
+    return background_tasks.start_task(
+        f"Retrait de {name}", "remove_leftover_tool", {"tool": name}, who, name, then=then
+    )

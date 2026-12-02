@@ -184,8 +184,14 @@ def leftover_tool(args):
     return name
 
 
+# Outils retirés du catalogue parce que Jabba les fait lui-même : le port https que Tailscale leur
+# servait (sur le réseau de l'hôte, changedetection n'en déclarait aucun que le script puisse retrouver).
+RETIRED_PORTS = {"homebox": 7745, "changedetection": 5005}
+
+
 def _remove_leftover(args):
-    return ["sh", "-c", script("leftover_remove"), f"/opt/stacks/{leftover_tool(args)}"], 300
+    name = leftover_tool(args)
+    return ["sh", "-c", script("leftover_remove"), f"/opt/stacks/{name}", str(RETIRED_PORTS.get(name, ""))], 300
 
 
 # ---------------------------------------------------------------- adresse à part d'un outil (services/tool_addresses.py)

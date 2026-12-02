@@ -1,7 +1,7 @@
 """Outils du serveur : les projets Docker (Jellyfin, Nextcloud…) et leurs icônes.
 
 Sommaire :
-  NAMES, SYSTEM_TOOLS, BEHIND_THE_SCENES, PORTS, NEVER_ON_WIFI, FALLBACK_ICONS, OUTSIDE_APP : réglages connus
+  NAMES, RETIRED, SYSTEM_TOOLS, BEHIND_THE_SCENES, PORTS, NEVER_ON_WIFI, FALLBACK_ICONS, OUTSIDE_APP : réglages connus
   list_tools : les outils installés, avec leur état
   find_tool : un outil par son identifiant
   find_icon : l'icône d'un outil (site de l'outil, sinon icône de secours)
@@ -29,6 +29,15 @@ NAMES = {
     "adresses": ("Adresses", "Les adresses https des outils"),
     "acces-domaine": ("Accès par le domaine", "Ouvre Nextcloud depuis Internet, en HTTPS (Caddy)"),
     **{tool_id: (tool["name"], tool["role"]) for tool_id, tool in catalog.OPTIONAL_TOOLS.items()},
+}
+# Outils retirés du catalogue parce que Jabba les fait lui-même : encore installés chez quelqu'un, leur carte
+# dit par quoi ils sont remplacés, et « Désinstaller » les retire en entier (outil d'une ancienne version).
+RETIRED = {
+    "homebox": ("Homebox", "Remplacé par la Mémoire d'atelier (stock, emplacements, étiquettes) : à désinstaller"),
+    "changedetection": (
+        "changedetection.io",
+        "Remplacé par la veille des prix de la Mémoire d'atelier : à désinstaller",
+    ),
 }
 # Outils du système : toujours actifs, sans interrupteur.
 SYSTEM_TOOLS = {"jabba-app", "adresses"}
@@ -109,7 +118,7 @@ def _is_leftover(pid, folder):
 
 
 def _tool(pid, project):
-    name, role = NAMES.get(pid, (pid, ""))
+    name, role = NAMES.get(pid) or RETIRED.get(pid) or (pid, "")
     return {
         "id": pid,
         "name": name,
