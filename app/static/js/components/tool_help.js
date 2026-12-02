@@ -51,7 +51,7 @@ const HELP = {
   ],
   veille: [
     t(
-      "Colle l'adresse d'une page (une annonce, les nouveautés d'un logiciel, la notice d'une machine) : Jabba la relit à ton rythme et te prévient quand elle change, en te montrant ce qui a été ajouté et retiré. Tu peux ne surveiller qu'un morceau de la page, ignorer des lignes (date du jour, compteur) et n'être prévenu que si certains mots apparaissent. Ou choisis « Si le site répond » : une alerte quand il tombe, une autre quand il revient. Pour le prix et le stock des fournisseurs de l'atelier, la Mémoire d'atelier les suit déjà.",
+      "Colle l'adresse d'une page (une annonce, les nouveautés d'un logiciel, la notice d'une machine) : Jabba la relit à ton rythme et te prévient quand elle change, en te montrant ce qui a été ajouté et retiré. Tu peux ne surveiller qu'un morceau de la page, ignorer des lignes (date du jour, compteur) et n'être prévenu que si certains mots apparaissent. Ou choisis « Si le site répond » : une alerte quand il tombe, une autre quand il revient. Pour le prix et le stock des fournisseurs de l'atelier, la Mémoire d'atelier les suit déjà. Limite : une page qui ne se remplit qu'avec JavaScript (certaines boutiques) peut paraître vide ; vise alors une autre page du site ou « Si le site répond ».",
     ),
     "",
   ],
@@ -63,7 +63,7 @@ const HELP = {
   ],
   papiers: [
     t(
-      "Tes documents (factures, contrats, notices, fiches de paie) lus, rangés et retrouvés par n'importe quel mot, même dans un scan. Dépose un PDF ou une photo, ou pose-le dans le dossier « À classer » (depuis le scanner, Nextcloud ou Fichiers) : Jabba lit son texte, devine sa date, son expéditeur, son type et ses étiquettes, et le range par année. Il arrive « À vérifier » jusqu'à ce que tu le relises. Scanner au téléphone, PDF cherchable, courriels, règles, champs à toi, fusionner, découper, tourner : tout est dans Jabba.",
+      "Tes documents (factures, contrats, notices, fiches de paie) lus, rangés et retrouvés par n'importe quel mot, même dans un scan. Dépose un PDF ou une photo, ou pose-le dans le dossier « À classer » (depuis le scanner, Nextcloud ou Fichiers) : Jabba lit son texte, devine sa date, son expéditeur, son type et ses étiquettes, et le range par année. Il arrive « À vérifier » jusqu'à ce que tu le relises. Aussi : scanner au téléphone, PDF cherchable, courriels, règles, champs à toi, vues, modification en lot, fusionner, découper, tourner, rangement par modèle, page intercalaire pour scanner une pile, et « Tout exporter ». Formats lus : PDF et images (JPEG, PNG, TIFF) ; un document Word ou LibreOffice s'enregistre d'abord en PDF.",
     ),
     "",
   ],

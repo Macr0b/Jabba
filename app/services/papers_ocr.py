@@ -76,7 +76,8 @@ def _ocr(images):
             archive = os.path.join(work, "archive.pdf")
             _run(["pdfunite", *pdfs, archive], data=b"")
         with open(archive, "rb") as file:
-            return "\n\f".join(texts).strip(), file.read()
+            # Une page par morceau, séparées par \f, même vides : la page N reste le morceau N.
+            return "\n\f".join(text.strip() for text in texts), file.read()
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -93,7 +94,7 @@ def read(path):
     pages = _pdf_pages(path)
     text = _run(["pdftotext", "-layout", "-l", "200", "-", "-"], path).decode(errors="replace")
     if len(text.strip()) >= 40 * min(pages, 5):  # un vrai texte (pas seulement un tampon ou un numéro)
-        return {"text": text.strip(), "pages": pages, "ocr": False, "archive": None}
+        return {"text": text.strip(" \n\t"), "pages": pages, "ocr": False, "archive": None}  # \f gardés
     images = [  # un scan : chaque page en image, puis lue
         _run(["pdftoppm", "-f", str(page), "-l", str(page), "-singlefile", "-r", "250", "-gray", "-png", "-"], path)
         for page in range(1, min(pages, MAX_OCR_PAGES) + 1)

@@ -6,8 +6,8 @@
 //
 // Sommaire :
 //   partagé : pages.veille (écran ; ?page=… : une page et tout ce qui a changé)
-//   interne : EVERY_NAMES, RHYTHM, statusHtml, barsHtml, cardHtml, formHtml, changeHtml, listHtml, detailHtml,
-//             readForm, bindForm, bindCards, showList, showDetail
+//   interne : EVERY_NAMES, RHYTHM, statusHtml, barsHtml, cardHtml, formHtml, versionHtml, changeHtml, listHtml,
+//             detailHtml, readForm, bindForm, bindCards, bindVersions, bindImport, showList, showDetail
 import { confirmAction, toast } from "../components/dialogs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -119,11 +119,19 @@ function formHtml(page, every) {
       <div class="actions"><button class="btn btn-primary" type="submit">${page ? t("Enregistrer") : t("Surveiller cette page")}</button></div></form>`;
 }
 
+function versionHtml(at, label) {
+  return `<details class="watch-version" data-version="${at}"><summary>${escapeHtml(label)}</summary><pre class="paper-text"></pre></details>`;
+}
+
 function changeHtml(change) {
   const lines = (list, kind, sign) =>
     list.map((line) => `<li class="${kind}"><span aria-hidden="true">${sign}</span> ${escapeHtml(line)}</li>`).join("");
-  return `<section class="card pad"><h2>${escapeHtml(timeAgo(change.at))}${change.alert ? "" : ` <span class="note">${escapeHtml(t("(sans alerte : aucun des mots voulus)"))}</span>`}</h2>
-      <ul class="watch-diff" aria-label="${escapeHtml(t("Lignes ajoutées et retirées"))}">${lines(change.added, "added", "+")}${lines(change.removed, "removed", "−")}</ul></section>`;
+  const quiet = change.alert
+    ? ""
+    : ` <span class="note">${escapeHtml(t("(sans alerte : aucun des mots voulus)"))}</span>`;
+  return `<section class="card pad"><h2>${escapeHtml(timeAgo(change.at))}${quiet}</h2>
+      <ul class="watch-diff" aria-label="${escapeHtml(t("Lignes ajoutées et retirées"))}">${lines(change.added, "added", "+")}${lines(change.removed, "removed", "−")}</ul>
+      ${versionHtml(change.at, t("Toute la page à ce moment-là"))}</section>`;
 }
 
 function listHtml(data) {
@@ -132,7 +140,11 @@ function listHtml(data) {
   return t`<div class="header" id="watch-page"><div><h1>Veille des pages</h1><p class="subtitle">Colle une adresse : Jabba relit la page et te prévient quand elle change, ou quand le site ne répond plus.</p></div>
       <div class="actions"><button class="btn btn-primary" type="button" id="watch-new">Ajouter une page</button></div></div>
     <section class="card pad" id="watch-add" ${data.pages.length ? "hidden" : ""}>${formHtml(null, data.every)}</section>
-    <div class="watch-list">${cards || empty}</div>`;
+    <div class="watch-list">${cards || empty}</div>
+    <details class="card pad"><summary>Exporter ou importer la liste</summary>
+      <p class="note">L'export garde toutes tes pages et leurs réglages (.json). L'import reprend un export, ou un simple fichier texte avec une adresse par ligne (la liste de changedetection.io, par exemple) ; une page déjà surveillée est passée.</p>
+      <div class="actions"><a class="btn" href="/api/page-watch/export" download>Exporter la liste</a>
+        <label class="btn">Importer un fichier<input type="file" id="watch-import" accept=".json,.txt,application/json,text/plain" hidden></label></div></details>`;
 }
 
 function detailHtml(page, every) {
@@ -144,6 +156,7 @@ function detailHtml(page, every) {
   return `<a hidden data-parent href="#/veille">${escapeHtml(t("Veille des pages"))}</a>
     <div class="header" id="watch-detail"><div><h1>${escapeHtml(page.name)}</h1><p class="subtitle">${statusHtml(page)}</p></div></div>
     ${cardHtml(page, true)}${changes}
+    ${page.first_at ? `<section class="card pad">${versionHtml(page.first_at, t`La page à la première lecture (${timeAgo(page.first_at)})`)}</section>` : ""}
     <section class="card pad"><h2>${escapeHtml(t("Réglages"))}</h2>${formHtml(page, every)}</section>`;
 }
 
@@ -198,6 +211,44 @@ function bindCards(data, refresh) {
   });
 }
 
+function bindVersions(id) {
+  content.querySelectorAll("[data-version]").forEach((box) => {
+    box.ontoggle = async () => {
+      const pre = box.querySelector("pre");
+      if (!box.open || pre.textContent) return;
+      try {
+        const answer = await api(`/api/page-watch/${encodeURIComponent(id)}/version?at=${box.dataset.version}`);
+        pre.textContent = answer.lines.join("\n") || t("(page vide)");
+      } catch (error) {
+        pre.textContent = error.message;
+      }
+    };
+  });
+}
+
+function bindImport(refresh) {
+  const input = $("#watch-import");
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    const text = await file.text();
+    let json = { text };
+    try {
+      if (file.name.toLowerCase().endsWith(".json")) json = JSON.parse(text);
+    } catch {
+      json = { text };
+    }
+    try {
+      const answer = await api("/api/page-watch/import", { method: "POST", json });
+      const refused = answer.refused.length ? t` ; refusées : ${answer.refused.join(" ; ")}` : "";
+      toast(t`${answer.added} page(s) ajoutée(s), ${answer.skipped} déjà là` + refused, answer.refused.length > 0);
+      refresh();
+    } catch (error) {
+      toast(error.message, true);
+    }
+  };
+}
+
 async function showList() {
   const refresh = () => showList().catch(showError);
   const data = await api("/api/page-watch");
@@ -209,6 +260,7 @@ async function showList() {
   };
   bindForm(refresh);
   bindCards(data, refresh);
+  bindImport(refresh);
 }
 
 async function showDetail(id) {
@@ -220,6 +272,7 @@ async function showDetail(id) {
     return;
   }
   content.innerHTML = detailHtml(page, data.every);
+  bindVersions(id);
   bindForm(refresh);
   bindCards({ pages: [page] }, refresh);
 }

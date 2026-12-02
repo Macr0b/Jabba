@@ -8,11 +8,13 @@ Sommaire :
   DELETE /api/chores/{id}               remove_chore
   POST   /api/chores/{id}/done          chore_done (c'est fait, par ce compte)
   POST   /api/chores/{id}/undo          chore_undo (annuler le dernier « fait »)
-  interne : _ready, _run, _body, _people
+  interne : _ready ; _run, _body (routes/tool_helpers.py), _people
 """
 
 from fastapi import APIRouter, HTTPException, Request
 
+from routes.tool_helpers import json_body as _body
+from routes.tool_helpers import run as _run
 from security import accounts, guard, tool_access
 from services import chores
 
@@ -24,22 +26,6 @@ def _ready(request):
     if not chores.is_enabled():
         raise HTTPException(404, "Les tâches ne sont pas activées (Établi).")
     return session
-
-
-def _run(action, *args):
-    try:
-        return action(*args)
-    except ValueError as error:
-        raise HTTPException(400, str(error))
-    except KeyError as error:
-        raise HTTPException(404, f"Introuvable : {error.args[0]}.")
-
-
-async def _body(request):
-    body = await request.json()
-    if not isinstance(body, dict):
-        raise HTTPException(400, "Requête illisible.")
-    return body
 
 
 def _people():

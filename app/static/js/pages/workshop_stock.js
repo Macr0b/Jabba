@@ -47,24 +47,29 @@ function rowHtml(item) {
 
 /** Une carte par catégorie qui a des articles, dans l'ordre de l'arbre ; « Sans catégorie » à la fin. */
 function groupsHtml(data) {
+  const here = data.items.filter((item) => !item.gone_date);
+  const gone = data.items.filter((item) => item.gone_date);
   const groups = data.categories.map((category) => ({
     title: category.path,
     top: category.top,
     color: category.color,
-    items: data.items.filter((item) => item.category === category.id),
+    items: here.filter((item) => item.category === category.id),
   }));
   groups.push({
     title: t("Sans catégorie"),
     top: "",
     color: "grey",
-    items: data.items.filter((item) => !item.category),
+    items: here.filter((item) => !item.category),
   });
+  // Vendus, donnés, jetés : plus dans le stock, mais retrouvables (comme les articles archivés de Homebox).
+  if (gone.length) groups.push({ title: t("Sortis du stock"), top: "", color: "grey", items: gone, closed: true });
   return groups
     .filter((group) => group.items.length)
-    .map(
-      (
-        group,
-      ) => `<section class="card pad stock-group cat-${group.color}" data-top="${escapeHtml(group.top)}"><h2>${escapeHtml(group.title)}</h2>
+    .map((group) =>
+      group.closed
+        ? `<details class="card pad stock-group stock-gone"><summary><h2>${escapeHtml(group.title)} (${group.items.length})</h2></summary>
+        <ul class="workshop-list">${group.items.map(rowHtml).join("")}</ul></details>`
+        : `<section class="card pad stock-group cat-${group.color}" data-top="${escapeHtml(group.top)}"><h2>${escapeHtml(group.title)}</h2>
         <ul class="workshop-list">${group.items.map(rowHtml).join("")}</ul></section>`,
     )
     .join("");

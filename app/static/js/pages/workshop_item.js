@@ -130,13 +130,18 @@ function itemHtml(item, data, prices = {}) {
     )
     .join("");
   const units = data.units.map((unit) => `<option value="${escapeHtml(unit)}">`).join("");
-  const warranty = item.warranty_until
-    ? item.warranty_soon
-      ? t` <span class="badge p-warn">Garantie jusqu'au ${formatDay(item.warranty_until)}</span>`
-      : t` <span class="badge">Garantie jusqu'au ${formatDay(item.warranty_until)}</span>`
+  const gone = item.gone_date
+    ? t` <span class="badge p-grey">${t(data.gone_reasons?.[item.gone_reason] || t("Sorti"))} le ${formatDay(item.gone_date)}</span>`
     : "";
+  const warranty = item.warranty_lifetime
+    ? t` <span class="badge">Garantie à vie</span>`
+    : item.warranty_until
+      ? item.warranty_soon
+        ? t` <span class="badge p-warn">Garantie jusqu'au ${formatDay(item.warranty_until)}</span>`
+        : t` <span class="badge">Garantie jusqu'au ${formatDay(item.warranty_until)}</span>`
+      : "";
   return t`<a hidden data-parent href="#/atelier?vue=stock">Tout le stock</a>
-    <div class="header"><div><h1>${escapeHtml(item.name)}</h1><p class="subtitle">${headerNote(item)}${warranty}</p></div>
+    <div class="header"><div><h1>${escapeHtml(item.name)}</h1><p class="subtitle">${headerNote(item)}${warranty}${gone}</p></div>
       <div class="actions"><button class="btn" type="button" id="print-label">Étiquette QR</button>
         <button class="btn" type="button" id="duplicate-item">Dupliquer</button>
         <button class="btn" type="button" id="remove-item">Retirer l'article</button></div></div>
@@ -182,7 +187,24 @@ function itemHtml(item, data, prices = {}) {
         <label class="field"><span>Prix d'achat</span><input name="purchase_price" maxlength="80" value="${escapeHtml(item.purchase_price || "")}" placeholder="129 €"></label>
         <label class="field"><span>Magasin</span><input name="purchase_shop" maxlength="80" value="${escapeHtml(item.purchase_shop || "")}"></label>
         <label class="field"><span>Garantie jusqu'au</span><input name="warranty_until" type="date" value="${escapeHtml(item.warranty_until || "")}"></label>
+        <label class="checkbox"><input type="checkbox" name="warranty_lifetime"${item.warranty_lifetime ? " checked" : ""}> Garantie à vie</label>
+        <label class="checkbox"><input type="checkbox" name="insured"${item.insured ? " checked" : ""}> Assuré</label>
+        <label class="field large"><span>Détails de la garantie</span><input name="warranty_note" maxlength="1000" value="${escapeHtml(item.warranty_note || "")}" placeholder="Carte de garantie dans le classeur, extension 3 ans…"></label>
         <p class="note">Une alerte arrive un mois avant la fin de la garantie.</p>
+      </fieldset>
+      <fieldset class="large identity-fields"><legend>Sorti du stock (vendu, donné, jeté, perdu)</legend>
+        <label class="field"><span>Le</span><input name="gone_date" type="date" value="${escapeHtml(item.gone_date || "")}"></label>
+        <label class="field"><span>Comment</span><select name="gone_reason"><option value="">—</option>${Object.entries(
+          data.gone_reasons || {},
+        )
+          .map(
+            ([value, label]) =>
+              `<option value="${value}"${value === item.gone_reason ? " selected" : ""}>${escapeHtml(t(label))}</option>`,
+          )
+          .join("")}</select></label>
+        <label class="field"><span>À qui</span><input name="gone_to" maxlength="80" value="${escapeHtml(item.gone_to || "")}"></label>
+        <label class="field"><span>Pour combien</span><input name="gone_price" maxlength="80" value="${escapeHtml(item.gone_price || "")}" placeholder="80 €"></label>
+        <p class="note">Avec une date, l'article quitte le stock (plus d'alerte, plus compté dans la valeur) mais reste retrouvable : « Sortis du stock » en bas de la liste.</p>
       </fieldset>
       <fieldset class="large stock-machines"><legend>Machines qui l'utilisent</legend>${machines || t`<p class="note">Aucune machine dans l'onglet Machines.</p>`}</fieldset>
       <fieldset class="large"><legend>Fournisseurs</legend><div id="suppliers">${item.suppliers.map(supplierRowHtml).join("")}</div>
@@ -244,6 +266,7 @@ function bindItem(item, data) {
     const fields = Object.fromEntries(new FormData(form));
     fields.machines = [...form.querySelectorAll("[name=machines]:checked")].map((box) => box.value);
     fields.tool = form.querySelector("[name=tool]").checked;
+    for (const flag of ["insured", "warranty_lifetime"]) fields[flag] = form.querySelector(`[name=${flag}]`).checked;
     const rows = (selector) =>
       [...form.querySelectorAll(selector)].map((row) => ({
         id: row.dataset.id,

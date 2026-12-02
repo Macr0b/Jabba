@@ -61,7 +61,7 @@ def test_risky_compose_refused():
 def test_save_action_refuses_jabba_itself_and_danger():
     ok = "services:\n  a:\n    image: x\n"
     commande, _ = actions.build("tool_config_save", {"folder": "/opt/stacks/immich", "compose": ok, "env": "A=1"})
-    assert commande[-4:] == ["/opt/stacks/immich", ok, "A=1", "1"]
+    assert commande[-5:-1] == ["/opt/stacks/immich", ok, "A=1", "1"]
     for folder in (
         "/opt/stacks/jabba-app",
         "/opt/stacks/adresses",
@@ -88,16 +88,25 @@ def _run_save(tmp_path, compose, env, docker):
         (tool / ".env").write_text("TZ=Europe/Paris\nDB_PASSWORD=secret\n")
     fake = tmp_path / "bin"
     fake.mkdir(exist_ok=True)
-    (fake / "docker").write_text("#!/bin/sh\n" + docker)
+    resolved = 'case "$*" in *"--format json"*) echo \'{"services": {"a": {"image": "x"}}}\'; exit 0 ;; esac\n'
+    (fake / "docker").write_text("#!/bin/sh\n" + ("" if "--format json" in docker else resolved) + docker)
     (fake / "docker").chmod(0o755)
     (fake / "sleep").write_text("#!/bin/sh\n")
     (fake / "sleep").chmod(0o755)
     commande, _ = actions.build("tool_config_save", {"folder": "/opt/stacks/outil", "compose": compose, "env": env})
-    commande[-4] = str(tool)
+    commande[-5] = str(tool)
     result = subprocess.run(
         commande, capture_output=True, text=True, env={**os.environ, "PATH": f"{fake}:{os.environ['PATH']}"}
     )
     return result, tool
+
+
+def test_save_refused_when_the_resolved_file_is_dangerous(tmp_path):
+    """« docker compose config » accepte le fichier, mais résolu il monte la racine du serveur : refusé."""
+    root = 'case "$*" in *"--format json"*) echo \'{"services": {"a": {"volumes": [{"type": "bind", "source": "/"}]}}}\'; exit 0 ;; esac\n'
+    result, tool = _run_save(tmp_path, "services:\n  a:\n    image: x\n", None, root + "exit 0\n")
+    assert result.returncode == 2 and "le dossier / du serveur" in result.stdout
+    assert "ancien" in (tool / "compose.yaml").read_text() and not list(tool.glob(".jabba-new*"))
 
 
 def test_save_keeps_secrets_validates_and_rolls_back(tmp_path):
@@ -141,3 +150,38 @@ def test_unknown_stack_is_yours_not_a_leftover():
     assert mine["custom"] and not mine["leftover"] and mine["role"] == "Ajouté à la main"
     ntfy = tools._tool("ntfy", {"folder": "/opt/stacks/ntfy", "containers": []})
     assert ntfy["leftover"] and not ntfy["custom"]
+
+
+def test_resolved_compose_check_cannot_be_dodged():
+    """Le compose tel que Docker le comprendra : une autre écriture, une variable du .env ou un chemin
+    relatif ne contournent pas les garde-fous."""
+    from host import compose_check
+
+    def service(**fields):
+        return {"services": {"app": {"image": "x", **fields}}}
+
+    bind = lambda source: {"type": "bind", "source": source, "target": "/x"}  # noqa: E731
+    assert compose_check.risks(service(volumes=[bind("/srv/data/films"), bind("/opt/stacks/app/data")])) == []
+    assert compose_check.risks(service(volumes=[bind("/etc/localtime"), {"type": "volume", "source": "base"}])) == []
+    assert compose_check.risks(service(devices=[{"source": "/dev/dri/renderD128", "target": "/dev/dri"}])) == []
+    dangerous = [
+        service(privileged=True),  # écrit « "privileged": yes » dans le fichier
+        service(cap_add=["SYS_ADMIN"]),
+        service(pid="host"),
+        service(network_mode="host"),
+        service(volumes=[bind("/")]),  # « ${RACINE}:/x » avec RACINE=/ dans le .env
+        service(volumes=[bind("/etc")]),  # « ../../../etc:/x » depuis /opt/stacks/app
+        service(volumes=[bind("/var/run/docker.sock")]),
+        service(volumes=[bind("/opt/jabba")]),
+        service(devices=["/dev/sda:/dev/sda"]),
+        {"services": "pas un dictionnaire"},
+    ]
+    for config in dangerous:
+        assert compose_check.risks(config), config
+
+
+def test_scripts_receive_the_checker():
+    commande, _ = actions.build("tool_config_save", {"folder": "/opt/stacks/essai", "compose": "services: {}\n"})
+    assert "def risks(config)" in commande[-1] and 'python3 -c "$4"' in commande[2]
+    commande, _ = actions.build("custom_tool_install", {"name": "essai", "compose": "services: {}\n"})
+    assert "def risks(config)" in commande[-1] and 'python3 -c "$3"' in commande[2]

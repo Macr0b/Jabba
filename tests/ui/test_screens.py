@@ -595,6 +595,15 @@ def test_papers_fields_and_rules(page):
     rule.get_by_label("Fin de garantie").fill("2028-01-01")
     rule.get_by_role("button", name="Ajouter la règle").click()
     expect(page.locator('[data-list-entry^="rules/"]')).to_contain_text("Achats Darty")
+    # Rangement par modèle, page intercalaire, et « Tout exporter », dans les mêmes réglages.
+    page.locator("[data-template]", has_text="{annee}/{expediteur}/{titre}").click()
+    expect(page.get_by_label("Modèle de rangement")).to_have_value("{annee}/{expediteur}/{titre}")
+    page.get_by_role("button", name="Enregistrer et tout ranger").click()
+    expect(page.get_by_label("Modèle de rangement")).to_have_value("{annee}/{expediteur}/{titre}")
+    expect(page.get_by_role("link", name="Page intercalaire à imprimer")).to_have_attribute(
+        "href", "/api/papers/separator"
+    )
+    expect(page.get_by_role("link", name="Télécharger le .zip")).to_have_attribute("href", "/api/papers/export")
 
 
 def test_scanner_finds_the_sheet(page, tmp_path):

@@ -22,7 +22,7 @@ import os
 import threading
 import uuid
 
-from services import json_files, notifications
+from services import json_files, notifications, tool_switch
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "atelier.json")
@@ -81,15 +81,8 @@ def _find(items, item_id, what):
 
 
 # ---------------------------------------------------------------- activation
-def is_enabled():
-    return bool(_read().get("active"))
-
-
-def set_enabled(enabled):
-    with _lock:
-        state = _read()
-        state["active"] = bool(enabled)
-        _write(state)
+# Activé ou non dans l'Établi (services/tool_switch.py).
+is_enabled, set_enabled = tool_switch.switch(lambda: _read(), lambda state: _write(state), _lock)
 
 
 # ---------------------------------------------------------------- rappels

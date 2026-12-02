@@ -124,3 +124,67 @@ def test_probe_never_reaches_the_house(monkeypatch):
     assert web_fetch.probe("https://box.example") == {
         "ok": False, "status": None, "ms": None, "error": "adresse refusée (pas une page publique)",
     }  # fmt: skip
+
+
+def test_connection_goes_to_the_checked_address(monkeypatch):
+    """Pas de deuxième résolution du nom : on se connecte à l'adresse vérifiée, avec le vrai nom pour le
+    certificat (un site ne peut pas changer d'adresse entre-temps pour viser la maison)."""
+    import contextlib
+
+    monkeypatch.setattr(
+        web_fetch.socket, "getaddrinfo", lambda host, port: [(None, None, None, None, ("93.184.216.34", port))]
+    )
+    calls = []
+
+    class Answer:
+        status_code, is_redirect, encoding, headers = 200, False, "utf-8", {}
+
+        def iter_bytes(self):
+            yield b"<p>ok</p>"
+
+    @contextlib.contextmanager
+    def stream(method, url, **options):
+        calls.append((url, options["headers"]["Host"], options["extensions"]))
+        yield Answer()
+
+    monkeypatch.setattr(web_fetch.httpx, "stream", stream)
+    assert web_fetch.fetch("https://boutique.example:8443/page?x=1") == "<p>ok</p>"
+    assert calls == [
+        ("https://93.184.216.34:8443/page?x=1", "boutique.example:8443", {"sni_hostname": "boutique.example"})
+    ]
+    assert not web_fetch.public("https://moi:secret@boutique.example/")  # pas d'identifiants dans l'adresse
+
+
+def test_versions_are_kept_and_shown(watch, monkeypatch):
+    html = {"now": "<p>Prix : 120 €</p>"}
+    monkeypatch.setattr(page_watch.web_fetch, "fetch", lambda url: html["now"])
+    page = page_watch.add({"url": "https://a.example"})
+    first = page_watch.check(page["id"])["first_at"]
+    html["now"] = "<p>Prix : 95 €</p>"
+    change = page_watch.check(page["id"])["changes"][0]
+    assert page_watch.version(page["id"], first) == ["Prix : 120 €"]
+    assert page_watch.version(page["id"], change["at"]) == ["Prix : 95 €"]
+    with pytest.raises(KeyError):
+        page_watch.version(page["id"], 12345)  # pas une heure de changement : jamais un fichier au hasard
+    monkeypatch.setattr(page_watch, "MAX_CHANGES", 1)
+    for price in ("90", "80"):
+        html["now"] = f"<p>Prix : {price} €</p>"
+        page_watch.check(page["id"])
+    kept = sorted(name for name in __import__("os").listdir(page_watch.TEXT_DIR) if name.startswith(page["id"] + "."))
+    assert len(kept) == 3  # le dernier lu, la première lecture et le seul changement gardé
+    page_watch.delete(page["id"])
+    assert not __import__("os").listdir(page_watch.TEXT_DIR)
+
+
+def test_export_and_import(watch):
+    page_watch.add({"url": "https://a.example", "selector": ".prix", "keywords": "promo"})
+    exported = page_watch.export()
+    assert exported["pages"][0]["selector"] == ".prix" and "changes" not in exported["pages"][0]
+    assert page_watch.import_pages(exported)["skipped"] == 1  # déjà là
+    text = "https://b.example/notice\npas une adresse\nhttps://a.example\nftp://c.example\n"
+    answer = page_watch.import_pages(text, "rob")
+    assert answer == {"added": 2, "skipped": 0, "refused": []}  # a.example sans morceau : une autre veille
+    with pytest.raises(ValueError):
+        page_watch.import_pages(42)
+    answer = page_watch.import_pages({"pages": [{"url": "https://d.example", "every": 3}]})
+    assert answer["added"] == 0 and "Tous les combien" in answer["refused"][0]

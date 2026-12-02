@@ -29,24 +29,19 @@ Sommaire :
   POST   /api/workshop/loans/{id}/returned           loan_returned
   DELETE /api/workshop/loans/{id}                    remove_loan
   GET    /api/workshop/qr.svg?machine=…|item=…|place=…  label_qr_code (ouvre la fiche dans Jabba)
-  interne : _body
+  interne : _body, _run (routes/tool_helpers.py)
 """
 
 import io
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from routes.workshop import _ready, _run
+from routes.tool_helpers import json_body as _body
+from routes.tool_helpers import run as _run
+from routes.workshop import _ready
 from services import workshop, workshop_inventory, workshop_loans, workshop_stock
 
 router = APIRouter()
-
-
-async def _body(request):
-    body = await request.json()
-    if not isinstance(body, dict):
-        raise HTTPException(400, "Requête illisible.")
-    return body
 
 
 # ---------------------------------------------------------------- stock

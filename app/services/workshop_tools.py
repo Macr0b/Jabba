@@ -82,7 +82,7 @@ def _item_tools(today):
     loans = {loan["item"]: loan for loan in workshop_loans.loans(today)["current"] if loan.get("item")}
     result = []
     for item in workshop_stock.overview()["items"]:
-        if not (item.get("tool") or item.get("maintenance") or item["id"] in loans):
+        if item.get("gone_date") or not (item.get("tool") or item.get("maintenance") or item["id"] in loans):
             continue  # un consommable (visserie, colle) : pas dans Mes outils
         late = [task["title"] for task in item.get("maintenance", []) if task["next"] <= today]
         loan = loans.get(item["id"])

@@ -32,7 +32,7 @@ import re
 import threading
 import time
 
-from services import json_files, price_watch, workshop, workshop_stock
+from services import json_files, price_watch, tool_switch, workshop, workshop_stock
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "courses.json")
@@ -53,15 +53,8 @@ def _write(state):
     json_files.save(STATE_FILE, state)
 
 
-def is_enabled():
-    return bool(_read().get("active"))
-
-
-def set_enabled(enabled):
-    with _lock:
-        state = _read()
-        state["active"] = bool(enabled)
-        _write(state)
+# Activé ou non dans l'Établi (services/tool_switch.py).
+is_enabled, set_enabled = tool_switch.switch(lambda: _read(), lambda state: _write(state), _lock)
 
 
 def _names(text):

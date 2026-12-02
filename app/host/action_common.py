@@ -9,6 +9,7 @@ Sommaire :
   host_name(value)      : un nom de domaine vérifié, en minuscules
   background(unit, script, interpreter, properties) : une tâche qui va au bout même si l'appli redémarre
   task_unit(value)      : le nom d'une tâche de fond (jabba-…-123)
+  compose_checker()     : le programme de host/compose_check.py (vérifie un compose résolu)
   script(name)          : le texte d'un script shell de host/scripts/ (relu par shellcheck à chaque essai)
   with_values(text, **values) : un script précédé de ses valeurs (« nom='valeur' », entre apostrophes sûres)
 """
@@ -94,6 +95,12 @@ def task_unit(value):
 
 
 @functools.cache
+def compose_checker():
+    """Le programme qui vérifie un compose résolu (host/compose_check.py), passé tel quel aux scripts."""
+    with open(os.path.join(os.path.dirname(__file__), "compose_check.py")) as file:
+        return file.read()
+
+
 def script(name):
     """Le texte d'un script de host/scripts/ : des fichiers à part, lisibles et relus par shellcheck."""
     with open(os.path.join(SCRIPTS_DIR, f"{name}.sh")) as file:

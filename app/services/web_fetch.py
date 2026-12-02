@@ -10,7 +10,7 @@ Sommaire :
   public(url)          : vrai si l'adresse mène à une adresse publique
   fetch(url)           : le HTML de la page (ValueError avec la raison sinon)
   probe(url)           : le site répond-il ? {ok, status, ms, error} (pour « en ligne ou pas »)
-  interne : _open
+  interne : _resolve, _open
 """
 
 import contextlib
@@ -27,25 +27,44 @@ TIMEOUT = 20
 HEADERS = {"User-Agent": USER_AGENT, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5", "Accept": "text/html,*/*"}
 
 
+def _resolve(url):
+    """(morceaux de l'adresse, l'adresse IP publique où se connecter) ; ValueError si elle n'est pas publique."""
+    parts = urlparse(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname or "@" in parts.netloc:
+        raise ValueError("adresse refusée (pas une page publique)")
+    try:
+        default = 443 if parts.scheme == "https" else 80
+        addresses = [info[4][0] for info in socket.getaddrinfo(parts.hostname, parts.port or default)]
+    except (OSError, ValueError):
+        raise ValueError("adresse introuvable") from None
+    if not addresses or not all(ipaddress.ip_address(address.split("%")[0]).is_global for address in addresses):
+        raise ValueError("adresse refusée (pas une page publique)")
+    return parts, addresses[0]
+
+
 def public(url):
     """Vrai si le lien mène à une adresse publique (pas la box, pas le serveur, pas Tailscale)."""
-    parts = urlparse(url)
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        return False
     try:
-        addresses = {info[4][0] for info in socket.getaddrinfo(parts.hostname, parts.port or 443)}
-    except OSError:
+        _resolve(url)
+    except ValueError:
         return False
-    return bool(addresses) and all(ipaddress.ip_address(address.split("%")[0]).is_global for address in addresses)
+    return True
 
 
 @contextlib.contextmanager
 def _open(url):
-    """La réponse finale, après au plus 5 redirections vérifiées une à une."""
+    """La réponse finale, après au plus 5 redirections vérifiées une à une. La connexion se fait à l'adresse
+    IP vérifiée (le nom n'est pas résolu une deuxième fois : un site ne peut pas changer d'adresse entre la
+    vérification et la connexion pour viser la maison) ; le certificat est vérifié pour le vrai nom."""
     for _ in range(6):
-        if not public(url):
-            raise ValueError("adresse refusée (pas une page publique)")
-        with httpx.stream("GET", url, headers=HEADERS, timeout=TIMEOUT, follow_redirects=False) as response:
+        parts, address = _resolve(url)
+        host = f"[{address}]" if ":" in address else address
+        target = parts._replace(netloc=host + (f":{parts.port}" if parts.port else "")).geturl()
+        headers = {**HEADERS, "Host": parts.netloc}
+        extensions = {"sni_hostname": parts.hostname}
+        with httpx.stream(
+            "GET", target, headers=headers, extensions=extensions, timeout=TIMEOUT, follow_redirects=False
+        ) as response:
             if response.is_redirect:
                 url = urljoin(url, response.headers.get("location", ""))
                 continue

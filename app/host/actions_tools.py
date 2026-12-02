@@ -14,7 +14,7 @@ les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
 import re
 import shlex
 
-from host.action_common import ActionError, background, folder_path, host_name, script, task_unit
+from host.action_common import ActionError, background, compose_checker, folder_path, host_name, script, task_unit
 
 # ---------------------------------------------------------------- antivirus (ClamAV), un outil de l'Établi
 ANTIVIRUS_FOLDER = "/opt/stacks/antivirus"
@@ -326,7 +326,7 @@ RISKY = (
     (re.compile(r"^\s*(cap_add|security_opt)\s*:", re.I | re.M), "des droits supplémentaires (cap_add, security_opt)"),
 )
 SENSITIVE = ("/", "/etc", "/root", "/home", "/boot", "/usr", "/bin", "/sbin", "/lib", "/proc", "/sys", "/run", "/var")
-ALLOWED_MOUNTS = ("/etc/localtime", "/etc/timezone", "/var/run/tailscale")
+ALLOWED_MOUNTS = ("/etc/localtime", "/etc/timezone")
 MOUNT = re.compile(r"""^\s*(?:-\s*|source\s*:\s*)["']?(/[^:"'\s]*)""", re.M)
 
 
@@ -354,7 +354,8 @@ def _tool_config_save(args):
     risks = compose_risks(compose)
     if risks:
         raise ActionError("Refusé, pour la sécurité du serveur : " + " ; ".join(dict.fromkeys(risks)) + ".")
-    command = ["sh", "-c", script("tool_config_save"), folder, compose, env or "", "1" if env is not None else "0"]
+    flag = "1" if env is not None else "0"
+    command = ["sh", "-c", script("tool_config_save"), folder, compose, env or "", flag, compose_checker()]
     return command, 300
 
 
@@ -371,7 +372,7 @@ def _custom_tool_install(args):
     folder = f"/opt/stacks/{name}"
     args = {**args, "folder": folder, "env": args.get("env") or ""}
     command, timeout = _tool_config_save(args)  # mêmes vérifications du compose et du .env
-    return ["sh", "-c", script("custom_install"), folder, command[4], command[5]], 1800
+    return ["sh", "-c", script("custom_install"), folder, command[4], command[5], compose_checker()], 1800
 
 
 def _tool_config_restore(args):

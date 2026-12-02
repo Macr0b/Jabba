@@ -16,11 +16,12 @@ Sommaire :
   POST   /api/workshop/tools/{machine|item}/{id}/condition set_tool_condition {condition}
   GET    /api/workshop/prices                             price_list (veille des prix : chaque lien fournisseur)
   POST   /api/workshop/prices/{article}/check             price_check_now (relire ses liens maintenant)
-  interne : _ready, _run
+  interne : _ready ; _run (routes/tool_helpers.py)
 """
 
 from fastapi import APIRouter, HTTPException, Request
 
+from routes.tool_helpers import run as _run
 from security import tool_access
 from services import activity_log, price_watch, workshop, workshop_tools
 
@@ -31,15 +32,6 @@ def _ready(request):
     tool_access.require(request, "atelier")
     if not workshop.is_enabled():
         raise HTTPException(404, "La mémoire d'atelier n'est pas activée (Établi).")
-
-
-def _run(action, *args):
-    try:
-        return action(*args)
-    except ValueError as error:
-        raise HTTPException(400, str(error))
-    except KeyError as error:
-        raise HTTPException(404, f"Introuvable : {error.args[0]}.")
 
 
 @router.get("/api/workshop")

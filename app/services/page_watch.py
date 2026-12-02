@@ -20,8 +20,11 @@ Sommaire :
   check(id)                            : « Vérifier maintenant » (renvoie la page à jour)
   watch(now)                           : les pages dont c'est l'heure (quelques-unes à la fois)
   diff(before, after)                  : (ajoutées, retirées), dans l'ordre de la page
-  interne : _read, _write, _words, _fields, _filtered, _check_changes, _check_online, _alerts, _run_check,
-            _view, _text_path
+  version(id, at)                      : la page telle qu'elle était à un changement (ses lignes)
+  export() / import_pages(data, who)   : la liste des pages, en JSON (ou une adresse par ligne, depuis
+                                         changedetection ou ailleurs)
+  interne : _read, _write, _words, _fields, _filtered, _save_text, _forget_texts, _check_changes,
+            _check_online, _alerts, _run_check, _view, _text_path
 """
 
 import difflib
@@ -30,7 +33,7 @@ import threading
 import time
 
 import config
-from services import json_files, notifications, page_text, web_fetch, workshop
+from services import json_files, notifications, page_text, tool_switch, web_fetch, workshop
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "veille-pages.json")
@@ -56,19 +59,38 @@ def _write(state):
     json_files.save(STATE_FILE, state)
 
 
-def is_enabled():
-    return bool(_read().get("active"))
+# Activé ou non dans l'Établi (services/tool_switch.py).
+is_enabled, set_enabled = tool_switch.switch(lambda: _read(), lambda state: _write(state), _lock)
 
 
-def set_enabled(enabled):
-    with _lock:
-        state = _read()
-        state["active"] = bool(enabled)
-        _write(state)
+def _text_path(page_id, at=None):
+    """Le dernier texte lu (`at` vide) ou la page telle qu'elle était à un changement (`at` : son heure)."""
+    return os.path.join(TEXT_DIR, f"{page_id}.txt" if at is None else f"{page_id}.{round(at * 1000)}.txt")
 
 
-def _text_path(page_id):
-    return os.path.join(TEXT_DIR, f"{page_id}.txt")
+def _forget_texts(page_id, keep=()):
+    """Retire les textes gardés d'une page, sauf ceux des heures de `keep`."""
+    if not os.path.isdir(TEXT_DIR):
+        return
+    kept = {os.path.basename(_text_path(page_id, at)) for at in keep}
+    for name in os.listdir(TEXT_DIR):
+        if name.startswith(page_id + ".") and name not in kept and name != f"{page_id}.txt":
+            os.remove(os.path.join(TEXT_DIR, name))
+    if not keep and os.path.exists(_text_path(page_id)):
+        os.remove(_text_path(page_id))
+
+
+def version(page_id, at):
+    """La page telle qu'elle était juste après un changement (ou à la première lecture) : ses lignes."""
+    page = workshop._find(_read()["pages"], page_id, "page")
+    known = [change["at"] for change in page["changes"]] + ([page["first_at"]] if page.get("first_at") else [])
+    if not any(round(at * 1000) == round(moment * 1000) for moment in known):
+        raise KeyError("version")
+    try:
+        with open(_text_path(page_id, at), encoding="utf-8") as file:
+            return file.read().splitlines()
+    except OSError:
+        raise KeyError("version") from None
 
 
 def _words(text):
@@ -119,9 +141,8 @@ def update(page_id, fields):
         before = (page["url"], page["selector"], page["mode"])
         page.update(_fields(fields, page))
         if (page["url"], page["selector"], page["mode"]) != before:  # autre page ou autre morceau : on repart
-            page.update(checked=0, error="", changes=[], history=[], up=None, since=None, fails=0)
-            if os.path.exists(_text_path(page_id)):
-                os.remove(_text_path(page_id))
+            page.update(checked=0, error="", changes=[], history=[], up=None, since=None, fails=0, first_at=None)
+            _forget_texts(page_id)
         _write(state)
     return page
 
@@ -132,8 +153,7 @@ def delete(page_id):
         page = workshop._find(state["pages"], page_id, "page")
         state["pages"].remove(page)
         _write(state)
-    if os.path.exists(_text_path(page_id)):
-        os.remove(_text_path(page_id))
+    _forget_texts(page_id)
 
 
 def diff(before, after):
@@ -153,8 +173,15 @@ def _filtered(page, lines):
     return [line for line in lines if not any(word in line.lower() for word in ignore)]
 
 
+def _save_text(path, lines):
+    os.makedirs(TEXT_DIR, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as file:
+        file.write("\n".join(lines))
+
+
 def _check_changes(page):
-    """Relit la page : (événement ou None, nouvelles valeurs de la page)."""
+    """Relit la page : (événement ou None, nouvelles valeurs de la page). Chaque version qui compte (la
+    première lecture, puis chaque changement) est gardée, pour la revoir telle qu'elle était."""
     lines = _filtered(page, page_text.lines(web_fetch.fetch(page["url"]), page["selector"]))
     path = _text_path(page["id"])
     first = not os.path.exists(path)
@@ -162,17 +189,22 @@ def _check_changes(page):
     if not first:
         with open(path, encoding="utf-8") as file:
             before = file.read().splitlines()
-    os.makedirs(TEXT_DIR, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as file:
-        file.write("\n".join(lines))
+    _save_text(path, lines)
+    moments = [page.get("first_at") or 0] + [change["at"] for change in page["changes"][:1]]
+    now = max(time.time(), max(moments) + 0.001)  # deux versions n'ont jamais la même heure
+    if first:
+        _save_text(_text_path(page["id"], now), lines)
+        return None, {"first_at": now}
     added, removed = diff(before, lines)
-    if first or not (added or removed):
+    if not (added or removed):
         return None, {}
-    change = {"at": time.time(), "added": added[:MAX_LINES_SHOWN], "removed": removed[:MAX_LINES_SHOWN]}
+    _save_text(_text_path(page["id"], now), lines)
+    change = {"at": now, "added": added[:MAX_LINES_SHOWN], "removed": removed[:MAX_LINES_SHOWN]}
     keywords = [word.lower() for word in _words(page["keywords"])]
-    wanted = not keywords or any(word in line.lower() for line in added for word in keywords)
-    change["alert"] = wanted
-    return change, {"changes": ([change] + page["changes"])[:MAX_CHANGES]}
+    change["alert"] = not keywords or any(word in line.lower() for line in added for word in keywords)
+    changes = ([change] + page["changes"])[:MAX_CHANGES]
+    _forget_texts(page["id"], [c["at"] for c in changes] + ([page["first_at"]] if page.get("first_at") else []))
+    return change, {"changes": changes}
 
 
 def _check_online(page, now):
@@ -248,6 +280,41 @@ def _view(page):
         "average_ms": round(sum(answered) / len(answered)) if answered else None,
         "last_change": page["changes"][0]["at"] if page.get("changes") else None,
     }
+
+
+EXPORTED = ("name", "url", "mode", "every", "selector", "ignore", "keywords", "paused")
+
+
+def export():
+    return {"format": 1, "pages": [{key: page[key] for key in EXPORTED} for page in _read()["pages"]]}
+
+
+def import_pages(data, who=None):
+    """Un export de Jabba ({"pages": […]}) ou du texte : une adresse par ligne (la liste de changedetection.io,
+    un fichier de favoris recopié…). Une page déjà surveillée de la même façon est passée."""
+    if isinstance(data, str):
+        entries = [
+            {"url": line.strip()} for line in data.splitlines() if line.strip().startswith(("http://", "https://"))
+        ]
+    elif isinstance(data, dict) and isinstance(data.get("pages"), list):
+        entries = [entry for entry in data["pages"] if isinstance(entry, dict)]
+    else:
+        raise ValueError("Un export de la Veille (.json) ou une adresse par ligne (.txt).")
+    existing = {(p["url"], p["mode"], p["selector"]) for p in _read()["pages"]}
+    added, skipped, refused = 0, 0, []
+    for entry in entries[:MAX_PAGES]:
+        try:
+            fields = _fields(entry)
+            key = (fields["url"], fields["mode"], fields["selector"])
+            if key in existing:
+                skipped += 1
+                continue
+            add(entry, who)
+            existing.add(key)
+            added += 1
+        except ValueError as error:
+            refused.append(f"{str(entry.get('url'))[:80]} : {error}")
+    return {"added": added, "skipped": skipped, "refused": refused[:20]}
 
 
 def overview():

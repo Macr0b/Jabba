@@ -9,11 +9,13 @@ Sommaire :
   POST   /api/shopping/favorites               favorite ({name, on})
   POST   /api/shopping/stock/{article}/bought  bought ({quantity} : ajouté au stock)
   POST   /api/shopping/stock/{article}/skip    skip (pas cette fois)
-  interne : _ready, _run, _body
+  interne : _ready ; _run, _body (routes/tool_helpers.py)
 """
 
 from fastapi import APIRouter, HTTPException, Request
 
+from routes.tool_helpers import json_body as _body
+from routes.tool_helpers import run as _run
 from security import tool_access
 from services import shopping
 
@@ -24,22 +26,6 @@ def _ready(request):
     tool_access.require(request, "courses")
     if not shopping.is_enabled():
         raise HTTPException(404, "Les courses ne sont pas activées (Établi).")
-
-
-def _run(action, *args):
-    try:
-        return action(*args)
-    except ValueError as error:
-        raise HTTPException(400, str(error))
-    except KeyError as error:
-        raise HTTPException(404, f"Introuvable : {error.args[0]}.")
-
-
-async def _body(request):
-    body = await request.json()
-    if not isinstance(body, dict):
-        raise HTTPException(400, "Requête illisible.")
-    return body
 
 
 @router.get("/api/shopping")

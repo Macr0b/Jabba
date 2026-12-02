@@ -1,8 +1,9 @@
 #!/bin/sh
 # Enregistre la configuration d'un outil, avec filet : $0 son dossier, $1 le nouveau fichier compose,
-# $2 le nouveau .env (une valeur « •••••• » garde l'ancienne), $3 « 1 » si le .env est envoyé.
+# $2 le nouveau .env (une valeur « •••••• » garde l'ancienne), $3 « 1 » si le .env est envoyé,
+# $4 le programme qui vérifie le compose tel que Docker le comprendra (host/compose_check.py).
 # 1. copie de l'état actuel dans .jabba-copies/ (les 10 dernières) ;
-# 2. vérification par « docker compose config » : refusé, rien ne change ;
+# 2. vérification par « docker compose config », puis du résultat (droits, dossiers) : refusé, rien ne change ;
 # 3. relance de l'outil ; s'il ne repart pas, l'ancienne configuration est remise et relancée.
 cd "$0" || exit 1
 file=""
@@ -26,6 +27,12 @@ fi
 if ! errors=$(docker compose -f ".jabba-new.$file" --env-file .jabba-new.env config -q 2>&1); then
   rm -f ".jabba-new.$file" .jabba-new.env
   echo "Refusé, rien n'a changé : $errors"
+  exit 2
+fi
+if ! verdict=$(docker compose -f ".jabba-new.$file" --env-file .jabba-new.env config --format json 2>/dev/null | python3 -c "$4"); then
+  rm -f ".jabba-new.$file" .jabba-new.env
+  [ -n "$verdict" ] || verdict="Refusé : le fichier n'a pas pu être vérifié."
+  echo "$verdict Rien n'a changé."
   exit 2
 fi
 chmod --reference="$file" ".jabba-new.$file" 2>/dev/null

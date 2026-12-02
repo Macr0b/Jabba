@@ -2,6 +2,9 @@
 
 Sommaire :
   GET    /api/papers?q=&correspondent=&type=&tag=&inbox=  paper_list
+  GET    /api/papers/separator                            separator (la page intercalaire à imprimer)
+  GET    /api/papers/export                               export_all (un .zip : fichiers, papiers.csv, papiers.json)
+  PUT    /api/papers/template                             choose_template ({template} : où ranger chaque fichier)
   PUT    /api/papers/root                                 choose_root ({path} : le dossier des papiers)
   POST   /api/papers/upload                               upload (un ou plusieurs fichiers, champ « files »)
   GET    /api/papers/{id}                                 paper (avec son texte)
@@ -16,13 +19,14 @@ Sommaire :
   DELETE /api/papers/mail/{id}                            remove_mail
   POST   /api/papers/mail/{id}/check                      check_mail (relever tout de suite)
   POST   /api/papers/scan                                 scan_pages ({pages: [{image, corners, rotate, filter}], title})
+  POST   /api/papers/bulk                                 bulk_edit ({ids, action, value} : plusieurs documents d'un coup)
   POST   /api/papers/merge                                merge_papers ({ids, title} : un nouveau document)
   POST   /api/papers/{id}/split                           split_paper ({ranges : « 1-2, 3 »})
   POST   /api/papers/{id}/rotate                          rotate_paper ({angle : 90/180/270, pages : « 2, 4-5 » ou vide})
   POST   /api/papers/lists/{kind}                         add_entry (expéditeurs, types, étiquettes, champs, règles, vues)
   PATCH  /api/papers/lists/{kind}/{id}                    edit_entry
   DELETE /api/papers/lists/{kind}/{id}                    remove_entry
-  interne : _ready, _run, _body
+  interne : _ready ; _run, _body (routes/tool_helpers.py)
 """
 
 import asyncio
@@ -31,16 +35,23 @@ import tempfile
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
+from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile
 
+from routes.tool_helpers import json_body as _body
+from routes.tool_helpers import run as _run
 from security import tool_access
 from services import (
     activity_log,
     papers,
+    papers_bulk,
+    papers_export,
     papers_mail,
+    papers_paths,
     papers_pdf,
     papers_scan,
+    papers_separator,
     safe_files,
 )
 
@@ -54,22 +65,6 @@ def _ready(request):
         raise HTTPException(404, "Les papiers ne sont pas activés (Établi).")
 
 
-def _run(action, *args):
-    try:
-        return action(*args)
-    except ValueError as error:
-        raise HTTPException(400, str(error))
-    except KeyError as error:
-        raise HTTPException(404, f"Introuvable : {error.args[0]}.")
-
-
-async def _body(request):
-    body = await request.json()
-    if not isinstance(body, dict):
-        raise HTTPException(400, "Requête illisible.")
-    return body
-
-
 @router.get("/api/papers")
 def paper_list(
     request: Request, q: str = "", correspondent: str = "", type: str = "", tag: str = "", inbox: bool = False
@@ -78,6 +73,34 @@ def paper_list(
     filters = {"correspondent": correspondent, "type": type, "tag": tag, "inbox": inbox}
     data = papers.overview(q, {key: value for key, value in filters.items() if value})
     return {**data, "mail": papers_mail.accounts()}
+
+
+@router.get("/api/papers/separator")
+def separator(request: Request):
+    _ready(request)
+    headers = {"Content-Disposition": "inline; filename=page-intercalaire.pdf"}
+    return Response(papers_separator.separator_pdf(), media_type="application/pdf", headers=headers)
+
+
+@router.get("/api/papers/export")
+async def export_all(request: Request):
+    _ready(request)
+    output, name = await asyncio.to_thread(papers_export.build)
+    activity_log.record("file", f"Papiers exportés ({name})", request.state.name)
+    return FileResponse(
+        output, filename=name, media_type="application/zip", background=BackgroundTask(os.unlink, output)
+    )
+
+
+@router.put("/api/papers/template")
+async def choose_template(request: Request):
+    _ready(request)
+    template = (await _body(request)).get("template")
+    moved = await asyncio.to_thread(_run, papers_paths.set_template, template)
+    activity_log.record(
+        "file", f"Papiers rangés selon « {papers._read().get('path_template')} » ({moved} déplacés)", request.state.name
+    )
+    return {"moved": moved}
 
 
 @router.put("/api/papers/root")
@@ -98,7 +121,11 @@ async def upload(request: Request):
         handle, temporary = tempfile.mkstemp(dir=papers.DATA_DIR, prefix=".papier-")
         try:
             with os.fdopen(handle, "wb") as output:
+                written = 0
                 while chunk := await item.read(safe_files.CHUNK_SIZE):
+                    written += len(chunk)
+                    if written > papers.MAX_SIZE:  # arrêté tout de suite : le disque ne se remplit pas pour rien
+                        raise ValueError(f"« {name} » : 200 Mo au plus.")
                     output.write(chunk)
             added.append(papers.add_file(temporary, name, request.state.name)["id"])
         except ValueError as error:
@@ -201,6 +228,16 @@ def original(document_id: str, request: Request, cherchable: bool = False):
 def thumb(document_id: str, request: Request):
     _ready(request)
     return FileResponse(_run(papers.thumbnail_path, document_id), media_type="image/jpeg")
+
+
+@router.post("/api/papers/bulk")
+async def bulk_edit(request: Request):
+    _ready(request)
+    body = await _body(request)
+    count = await asyncio.to_thread(_run, papers_bulk.apply, body.get("ids"), body.get("action"), body.get("value"))
+    if body.get("action") == "delete":
+        activity_log.record("file", f"{count} papier(s) mis à la corbeille", request.state.name)
+    return {"changed": count}
 
 
 @router.post("/api/papers/merge")

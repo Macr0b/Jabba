@@ -426,3 +426,152 @@ def test_rotate_pages(shelf):
     papers_pdf.rotate(image["id"], 270)
     with Image.open(papers.real_path(image["id"])) as turned_photo:
         assert turned_photo.size == (100, 300)
+
+
+def test_export_everything(shelf):
+    if not shutil.which("pdftotext"):
+        pytest.skip("poppler absent")
+    import json
+    import zipfile
+
+    from services import papers_export
+
+    tmp_path, _ = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    edf = papers.add_entity("correspondents", {"name": "EDF"})
+    amount = papers.add_entity("fields", {"name": "Montant", "kind": "money"})
+    first, second = _text_pdfs(tmp_path, "Facture EDF du 12 mars 2025, montant total.", "Contrat d'assurance.")
+    one = papers.add_file(first, "edf.pdf")
+    papers.update(one["id"], {"correspondent": edf["id"], "fields": {amount["id"]: "84,20"}})
+    papers.add_file(second, "contrat.pdf")
+    output, name = papers_export.build()
+    assert name.startswith("Papiers ") and name.endswith(".zip")
+    with zipfile.ZipFile(output) as archive:
+        names = archive.namelist()
+        table = archive.read("papiers.csv").decode("utf-8-sig").splitlines()
+        data = json.loads(archive.read("papiers.json"))
+        stored = archive.read(next(n for n in names if n.endswith("edf.pdf")))
+    os.remove(output)
+    assert len([n for n in names if n.startswith("documents/")]) == 2
+    assert table[0].split(";")[:7] == ["Numéro", "Titre", "Date", "Expéditeur", "Type", "Étiquettes", "Montant"]
+    assert "EDF" in table[1] and "84,20" in table[1]
+    assert data["format"] == 1 and data["correspondents"][0]["name"] == "EDF"
+    assert "Facture EDF" in data["documents"][0]["text"] and stored.startswith(b"%PDF")
+
+
+def test_bulk_edit(shelf):
+    if not shutil.which("pdftotext"):
+        pytest.skip("poppler absent")
+    from services import papers_bulk
+
+    tmp_path, _ = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    tag = papers.add_entity("tags", {"name": "Maison"})
+    edf = papers.add_entity("correspondents", {"name": "EDF"})
+    ids = [
+        papers.add_file(path, f"{n}.pdf")["id"] for n, path in enumerate(_text_pdfs(tmp_path, "Un.", "Deux.", "Trois."))
+    ]
+    assert papers_bulk.apply(ids[:2], "add_tag", tag["id"]) == 2
+    assert papers_bulk.apply(ids[:2], "add_tag", tag["id"]) == 2  # jamais en double
+    assert [papers.document(i)["tags"] for i in ids] == [[tag["id"]], [tag["id"]], []]
+    papers_bulk.apply(ids, "correspondent", edf["id"])
+    papers_bulk.apply(ids[:1], "correspondent", "")  # (aucun)
+    assert [papers.document(i)["correspondent"] for i in ids] == [None, edf["id"], edf["id"]]
+    papers_bulk.apply(ids, "checked")
+    assert not any(papers.document(i)["inbox"] for i in ids)
+    papers_bulk.apply(ids[:1], "remove_tag", tag["id"])
+    assert papers.document(ids[0])["tags"] == []
+    for wrong in ((ids, "add_tag", "inconnue"), (ids, "voler", None), ([], "checked", None), ("x", "checked", None)):
+        with pytest.raises(ValueError):
+            papers_bulk.apply(*wrong)
+    with pytest.raises(KeyError):  # un document inconnu : rien n'est supprimé
+        papers_bulk.apply([ids[0], "inconnu"], "delete")
+    assert len(papers.overview()["documents"]) == 3
+    assert papers_bulk.apply(ids[1:], "delete") == 2 and len(papers.overview()["documents"]) == 1
+
+
+def test_storage_template(shelf):
+    if not shutil.which("pdftotext"):
+        pytest.skip("poppler absent")
+    from services import papers_paths
+
+    tmp_path, mine = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    edf = papers.add_entity("correspondents", {"name": "EDF/GDF"})
+    (pdf,) = _text_pdfs(tmp_path, "Facture du 12 mars 2023, consommation et montant total a payer.")
+    document = papers.document(papers.add_file(pdf, "scan 01.pdf")["id"])
+    assert document["path"] == "Mes dossiers/Papiers/2023/scan 01.pdf"  # l'année du document, pas d'aujourd'hui
+    papers.update(document["id"], {"title": "Facture: mars?", "correspondent": edf["id"]})
+    assert papers_paths.set_template("{annee}/{expediteur}/{titre}") == 1
+    moved = papers.document(document["id"])
+    assert moved["path"] == "Mes dossiers/Papiers/2023/EDF-GDF/Facture- mars-.pdf"  # rien d'interdit dans un nom
+    assert (mine / "Papiers/2023/EDF-GDF/Facture- mars-.pdf").is_file()
+    assert not (mine / "Papiers/2023/scan 01.pdf").exists()
+    papers.update(moved["id"], {"title": "Facture mars"})  # le fichier suit la correction
+    assert papers.document(moved["id"])["path"].endswith("/EDF-GDF/Facture mars.pdf")
+    assert not (mine / "Papiers/2023/EDF-GDF/Facture- mars-.pdf").exists()
+    assert papers_paths.set_template("") == 1  # vide : le modèle par défaut, et les dossiers vidés disparaissent
+    assert papers.document(moved["id"])["path"] == "Mes dossiers/Papiers/2023/scan 01.pdf"
+    assert not (mine / "Papiers/2023/EDF-GDF").exists() and (mine / "Papiers/À classer").is_dir()
+    for wrong in ("{annee}/../x/{titre}", "{annee}/{inconnu}/{titre}", "{titre}/{annee}", "x" * 300):
+        with pytest.raises(ValueError):
+            papers_paths.clean_template(wrong)
+    document = papers.document(moved["id"])
+    assert papers_paths.relative("À classer/{titre}", document, {})[0] == "À classer"
+    with pytest.raises(ValueError, match="À classer"):  # jamais dans « À classer »
+        papers_paths.set_template("À classer/{titre}")
+
+
+def test_twin_names_get_a_number(shelf):
+    if not shutil.which("pdftotext"):
+        pytest.skip("poppler absent")
+    from services import papers_paths
+
+    tmp_path, _ = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    first, second = _text_pdfs(tmp_path, "Premier releve.", "Second releve.")
+    ids = [papers.add_file(path, f"{n}.pdf")["id"] for n, path in enumerate((first, second))]
+    for document_id in ids:
+        papers.update(document_id, {"title": "Relevé"})
+    papers_paths.set_template("{titre}")
+    assert sorted(papers.document(i)["name"] for i in ids) == ["Relevé (2).pdf", "Relevé.pdf"]
+    assert papers_paths.set_template("{titre}") == 0  # déjà rangés : rien ne bouge (pas de « (3) »)
+
+
+@needs_ocr
+def test_pile_split_at_separator_pages(shelf):
+    """Une pile scannée d'un coup : facture, page intercalaire, contrat → deux documents, le gros scan à la corbeille."""
+    import io
+    import subprocess
+
+    from services import papers_separator
+
+    tmp_path, _ = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    separator = subprocess.run(
+        ["pdftoppm", "-r", "150", "-gray", "-png", "-singlefile", "-"],
+        input=papers_separator.separator_pdf(), capture_output=True, check=True,
+    ).stdout  # fmt: skip
+    pages = []
+    for lines in (["EDF Facture", "Total 84 EUR"], None, ["Contrat MAIF", "Assurance habitation"]):
+        if lines is None:
+            pages.append(Image.open(io.BytesIO(separator)).convert("L"))
+        else:
+            _scan(tmp_path / "page.jpg", lines, pdf=False)
+            pages.append(Image.open(tmp_path / "page.jpg").convert("L"))
+    pile = tmp_path / "pile.pdf"
+    pages[0].save(pile, "PDF", save_all=True, append_images=pages[1:], resolution=150)
+    papers.add_file(str(pile), "pile.pdf", "rob", origin="folder")
+    documents = papers.overview()["documents"]
+    assert sorted(d["title"] for d in documents) == ["pile (1 sur 2)", "pile (2 sur 2)"]
+    texts = {d["title"]: papers.document(d["id"])["text"] for d in documents}
+    assert "EDF" in texts["pile (1 sur 2)"] and "MAIF" in texts["pile (2 sur 2)"] and "SÉPARATEUR" not in str(texts)
+    assert all(d["source"] == "folder" and d["pages"] == 1 for d in documents)
+
+
+def test_separator_ranges():
+    from services import papers_separator
+
+    assert papers_separator._ranges([3], 5) == [(1, 2), (4, 5)]
+    assert papers_separator._ranges([1, 4, 5], 6) == [(2, 3), (6, 6)]  # en tête, en double : rien de vide
+    assert papers_separator.separator_pages("a\fSEPARATEUR  JABBA\fb") == [2]

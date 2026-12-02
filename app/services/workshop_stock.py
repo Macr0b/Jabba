@@ -27,7 +27,7 @@ Sommaire :
   maintenance_done(id, task_id)        : entretien d'un outil fait, le prochain se recale
   watch_maintenance(today)             : une alerte par entretien d'outil arrivé à échéance
   interne : _read, _write, _assign_assets, _asset, _number, _optional_date, _suppliers, _url, _ids,
-            _tags, _custom_fields, _maintenance, _list_fields, _tool_fields,
+            _tags, _custom_fields, _maintenance, _list_fields, _tool_fields, _life_fields,
             _low, _warranty_soon, _view, _places, _machine_names, _fields, _locked
 """
 
@@ -211,13 +211,14 @@ def _ids(state, kind):
 
 
 def _low(item):
-    return item.get("threshold") is not None and item["quantity"] <= item["threshold"]
+    gone = item.get("gone_date")  # sorti du stock (vendu, donné…) : plus rien à racheter
+    return not gone and item.get("threshold") is not None and item["quantity"] <= item["threshold"]
 
 
 def _warranty_soon(item, today):
     """La garantie finit dans moins d'un mois (ou est finie depuis peu) : à surveiller."""
     until = item.get("warranty_until")
-    if not until:
+    if not until or item.get("warranty_lifetime") or item.get("gone_date"):
         return False
     notice = (datetime.date.fromisoformat(until) - datetime.timedelta(days=WARRANTY_NOTICE_DAYS)).isoformat()
     return notice <= today <= until
@@ -259,6 +260,7 @@ def overview():
         "low": sum(1 for item in items if item["low"]),
         "units": UNITS,
         "conditions": CONDITIONS,
+        "gone_reasons": GONE_REASONS,
         "starter_missing": [name for name, _ in workshop_categories.missing_starter(state)],
         "machines": [{"id": key, "name": value} for key, value in sorted(names.items(), key=lambda pair: pair[1])],
     }
@@ -389,7 +391,7 @@ def _fields(fields, state, current=None):
     for field, limit_field in (("location", "location"), ("note", "text")):
         if current is None or field in fields:
             result[field] = workshop._text(fields.get(field), limit_field)
-    return result | _list_fields(fields, current) | _tool_fields(fields, current)
+    return result | _list_fields(fields, current) | _tool_fields(fields, current) | _life_fields(fields, current)
 
 
 def _list_fields(fields, current):
@@ -409,6 +411,29 @@ def _list_fields(fields, current):
         result["custom_fields"] = _custom_fields(fields.get("custom_fields") or [])
     if current is None or "maintenance" in fields:
         result["maintenance"] = _maintenance(fields.get("maintenance") or [], (current or {}).get("maintenance", []))
+    return result
+
+
+GONE_REASONS = {"sold": "Vendu", "given": "Donné", "thrown": "Jeté", "lost": "Perdu"}
+
+
+def _life_fields(fields, current):
+    """Assurance, garantie à vie et ses détails, et la sortie du stock (vendu, donné, jeté, perdu : à qui,
+    combien, quand), comme Homebox. Un article sorti reste dans l'historique mais quitte le stock."""
+    result = {}
+    for flag in ("insured", "warranty_lifetime"):
+        if current is None or flag in fields:
+            result[flag] = fields.get(flag) is True
+    for field, limit in (("warranty_note", "text"), ("gone_to", "name"), ("gone_price", "location")):
+        if current is None or field in fields:
+            result[field] = workshop._text(fields.get(field), limit)
+    if current is None or "gone_date" in fields:
+        result["gone_date"] = _optional_date(fields.get("gone_date"), "Sorti le")
+    if current is None or "gone_reason" in fields:
+        reason = fields.get("gone_reason") or ""
+        if reason and reason not in GONE_REASONS:
+            raise ValueError("Raison de sortie inconnue.")
+        result["gone_reason"] = reason
     return result
 
 
@@ -546,7 +571,7 @@ def watch_maintenance(today=None):
     with _lock:
         state = _read()
         for entry in state["items"]:
-            for task in entry.get("maintenance", []):
+            for task in [] if entry.get("gone_date") else entry.get("maintenance", []):  # sorti : plus d'entretien
                 if task["next"] <= today and not task.get("alerted"):
                     task["alerted"] = True
                     sent.append((entry, task))

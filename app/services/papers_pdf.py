@@ -9,6 +9,7 @@ Tourner : toutes les pages ou certaines (« 2, 4-5 »), comme qpdf mais sans lui
 Sommaire :
   merge(ids, title, who)       : le nouveau document
   split(id, ranges, who)       : les nouveaux documents
+  cut(document, ranges, who, origin, label) : des morceaux de pages devenus documents
   rotate(id, angle, pages)     : tourner (90, 180, 270 degrés, sens des aiguilles) ; pages vides = toutes
   parse_ranges(text, pages)    : « 1-2, 3 » → [(1, 2), (3, 3)] (ValueError sinon)
   interne : _work, _add, _turn_page_file
@@ -35,9 +36,9 @@ def _work():
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def _add(path, title, who):
+def _add(path, title, who, origin="upload"):
     name = re.sub(r"[/\\]", "-", title)[:120] + ".pdf"
-    return papers.add_file(path, name, who)
+    return papers.add_file(path, name, who, origin=origin)
 
 
 def merge(ids, title, who=None):
@@ -74,24 +75,30 @@ def parse_ranges(text, pages):
 
 def split(document_id, ranges_text, who=None):
     document = papers.document(document_id)
-    source = papers.real_path(document_id)
-    if not source.lower().endswith(".pdf"):
+    if not papers.real_path(document_id).lower().endswith(".pdf"):
         raise ValueError("Seul un PDF se découpe.")
     ranges = parse_ranges(ranges_text, document["pages"] or 1)
+    return cut(document, ranges, who)
+
+
+def cut(document, ranges, who=None, origin="upload", label=None):
+    """Chaque morceau de pages (début, fin) devient un document ; `label(index, début, fin)` donne la fin du
+    titre (par défaut « p. 2-3 »)."""
+    source = papers.real_path(document["id"])
     created = []
     with _work() as folder:
         copy = os.path.join(folder, "source.pdf")
         shutil.copyfile(source, copy)
         papers_ocr._run(["pdfseparate", copy, os.path.join(folder, "page-%d.pdf")], data=b"")
-        for start, end in ranges:
+        for index, (start, end) in enumerate(ranges, 1):
             pages = [os.path.join(folder, f"page-{number}.pdf") for number in range(start, end + 1)]
             target = os.path.join(folder, f"morceau-{start}-{end}.pdf")
             if len(pages) == 1:
                 shutil.copyfile(pages[0], target)
             else:
                 papers_ocr._run(["pdfunite", *pages, target], data=b"")
-            label = f"p. {start}" if start == end else f"p. {start}-{end}"
-            created.append(_add(target, f"{document['title']} ({label})", who))
+            ending = label(index, start, end) if label else (f"p. {start}" if start == end else f"p. {start}-{end}")
+            created.append(_add(target, f"{document['title']} ({ending})", who, origin))
     return created
 
 

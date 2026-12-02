@@ -3,7 +3,7 @@
 Tu déposes un PDF ou une photo (ou le scanner l'enregistre dans « À classer ») : Jabba lit son texte
 (services/papers_ocr.py, reconnaissance de caractères si c'est un scan), devine sa date, son expéditeur,
 son type et ses étiquettes (services/papers_match.py), lui donne un numéro d'archive, et le range dans
-<dossier des papiers>/<année>/. Il arrive marqué « À vérifier » jusqu'à ce que tu le relises.
+le dossier des papiers selon un modèle (services/papers_paths.py ; par défaut <année>/<nom>). Il arrive marqué « À vérifier » jusqu'à ce que tu le relises.
 On le retrouve par n'importe quel mot de son texte. Les fichiers restent des fichiers ordinaires,
 visibles dans l'écran Fichiers ; supprimé, un document part dans la corbeille (30 jours).
 
@@ -23,7 +23,7 @@ Sommaire :
   add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes
   watch()                            : relève le dossier « À classer », relance ce qui attend
   interne : _read, _write, _disks, _root_real, _virtual, _store, _queue, _work, _set_status, _process, _text,
-            _learning, _guess, _clean, _remind,
+            _learning, _guess, _clean, _remind, _file_away,
             _search_text, _entity_fields
 """
 
@@ -43,7 +43,9 @@ from services import (
     papers_learn,
     papers_match,
     papers_ocr,
+    papers_paths,
     papers_rules,
+    tool_switch,
     workshop,
 )
 
@@ -52,7 +54,7 @@ STATE_FILE = os.path.join(DATA_DIR, "papiers.json")
 TEXT_DIR = os.path.join(DATA_DIR, "papiers-textes")
 THUMB_DIR = os.path.join(DATA_DIR, "papiers-apercus")
 ARCHIVE_DIR = os.path.join(DATA_DIR, "papiers-cherchables")
-INBOX = "À classer"
+INBOX = papers_paths.INBOX  # « À classer »
 ENTITY_KINDS = ("correspondents", "types", "tags")
 # Les autres listes des réglages (services/papers_rules.py) : champs à toi, règles, vues enregistrées.
 LIST_KINDS = (*ENTITY_KINDS, "fields", "rules", "views")
@@ -76,15 +78,8 @@ def _write(state):
     json_files.save(STATE_FILE, state)
 
 
-def is_enabled():
-    return bool(_read().get("active"))
-
-
-def set_enabled(enabled):
-    with _lock:
-        state = _read()
-        state["active"] = bool(enabled)
-        _write(state)
+# Activé ou non dans l'Établi (services/tool_switch.py).
+is_enabled, set_enabled = tool_switch.switch(lambda: _read(), lambda state: _write(state), _lock)
 
 
 def _disks():
@@ -203,8 +198,12 @@ def _set_status(document_id, status, error=""):
 
 
 def _process(document_id):
+    from services import papers_separator  # il découpe avec papers_pdf, qui utilise ce module : import ici
+
     path = real_path(document_id)
     found = papers_ocr.read(path)
+    if papers_separator.split_at_separators(document_id, found["text"], found["pages"]):
+        return  # une pile scannée avec des pages intercalaires : ses morceaux sont devenus des documents
     os.makedirs(TEXT_DIR, exist_ok=True)
     with open(os.path.join(TEXT_DIR, f"{document_id}.txt"), "w", encoding="utf-8") as file:
         file.write(found["text"])
@@ -231,6 +230,7 @@ def _process(document_id):
         if not document.get("ruled"):  # les règles : à l'arrivée seulement (relire ne défait pas tes corrections)
             document.update(papers_rules.apply(state["rules"], document, found["text"], state), ruled=True)
         _write(state)
+    _file_away(document_id)  # rangé selon le modèle (année, expéditeur…), maintenant qu'on sait
 
 
 _learned = {"key": None, "model": None}
@@ -325,8 +325,17 @@ def overview(query="", filters=None):
         "ready": bool(_root_real(state)),
         "documents": documents,
         "counts": counts,
+        "path_template": state.get("path_template") or papers_paths.DEFAULT,
         **entities,
     }
+
+
+def _file_away(document_id):
+    """Range le fichier selon le modèle ; s'il ne peut pas bouger (disque en lecture seule…), il reste où il est."""
+    try:
+        papers_paths.file_away(document_id)
+    except (KeyError, OSError):
+        pass
 
 
 def document(document_id):
@@ -358,7 +367,8 @@ def update(document_id, fields):
             found["fields"] = papers_rules.field_values(state["fields"], fields["fields"])
         found["inbox"] = fields.get("inbox") is True  # enregistrer = vérifié, sauf demande contraire
         _write(state)
-    return found
+    _file_away(document_id)  # le fichier suit (titre, date, expéditeur changés)
+    return document(document_id)
 
 
 def delete(document_id):

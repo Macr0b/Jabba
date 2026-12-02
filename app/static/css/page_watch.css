@@ -66,3 +66,10 @@
 .watch-form details {
   grid-column: 1 / -1;
 }
+.watch-version {
+  margin-top: 10px;
+}
+.watch-version pre {
+  max-height: 420px;
+  overflow: auto;
+}

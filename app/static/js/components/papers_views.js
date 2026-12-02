@@ -1,10 +1,8 @@
-// Papiers : les vues enregistrées (une recherche et ses filtres, rappelés d'un toucher) et la sélection
-// de plusieurs documents pour les fusionner en un seul (comme Paperless-ngx). Serveur : services/papers.py,
-// services/papers_pdf.py.
+// Papiers : les vues enregistrées (une recherche et ses filtres, rappelés d'un toucher), comme Paperless-ngx.
+// Serveur : services/papers.py.
 //
 // Sommaire :
-//   partagé : viewsHtml(data, view), bindViews(data, view, refresh), selectionHtml(selected, selecting),
-//             bindSelection(selected, state, refresh)
+//   partagé : viewsHtml(data, view), bindViews(data, view, refresh)
 //   interne : filtering
 import { toast } from "./dialogs.js";
 import { api } from "../core/api.js";
@@ -50,44 +48,5 @@ export function bindViews(data, view, refresh) {
       api("/api/papers/lists/views", { method: "POST", json: { name, q, filters } }).then(refresh, (error) =>
         toast(error.message, true),
       );
-    };
-}
-
-export function selectionHtml(selected, selecting) {
-  if (!selecting)
-    return `<button class="btn btn-small" type="button" id="papers-select">${escapeHtml(t("Sélectionner"))}</button>`;
-  return `<div class="actions papers-selection"><span class="note">${escapeHtml(t`${selected.length} choisi(s), dans l'ordre des touchers`)}</span>
-      <button class="btn btn-small btn-primary" type="button" id="papers-merge"${selected.length < 2 ? " disabled" : ""}>${escapeHtml(t("Fusionner en un seul document"))}</button>
-      <button class="btn btn-small" type="button" id="papers-select">${escapeHtml(t("Annuler"))}</button></div>`;
-}
-
-export function bindSelection(selected, state, refresh) {
-  $("#papers-select").onclick = () => {
-    state.selecting = !state.selecting;
-    selected.length = 0;
-    refresh();
-  };
-  document.querySelectorAll("[data-pick]").forEach((card) => {
-    card.onclick = (event) => {
-      event.preventDefault();
-      const index = selected.indexOf(card.dataset.pick);
-      if (index >= 0) selected.splice(index, 1);
-      else selected.push(card.dataset.pick);
-      refresh();
-    };
-  });
-  const merge = $("#papers-merge");
-  if (merge)
-    merge.onclick = async () => {
-      merge.disabled = true;
-      try {
-        const document = await api("/api/papers/merge", { method: "POST", json: { ids: [...selected] } });
-        state.selecting = false;
-        selected.length = 0;
-        location.hash = `#/papiers?doc=${encodeURIComponent(document.id)}`;
-      } catch (error) {
-        toast(error.message, true);
-        merge.disabled = false;
-      }
     };
 }

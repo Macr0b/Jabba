@@ -8,7 +8,7 @@
 //
 // Sommaire :
 //   partagé : beforeRoute(), afterRoute(path, query)
-//   interne : ROOTS, KEY, memory, save, titleOf, parentOf, barHtml, scroll
+//   interne : ROOTS, KEY, KEEP, memory, save, titleOf, parentOf, barHtml, scroll
 import { $, content, escapeHtml } from "./dom.js";
 import { t } from "./i18n.js";
 
@@ -37,7 +37,12 @@ try {
 let shown = null; // le numéro de l'entrée affichée
 let fresh = false; // l'entrée affichée vient d'être créée (nouvel écran)
 
+const KEEP = 200; // les 200 derniers écrans suffisent : la mémoire de la session ne grossit pas sans fin
+
 function save() {
+  for (const key of ["titles", "scrolls", "next"])
+    for (const number of Object.keys(memory[key]))
+      if (Number(number) < memory.counter - KEEP) delete memory[key][number];
   try {
     sessionStorage.setItem(KEY, JSON.stringify(memory));
   } catch {

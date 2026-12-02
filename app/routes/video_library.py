@@ -10,7 +10,7 @@ Sommaire :
   POST /api/videos/list                  in_list ({"list": "favorites"|"later", "key": id ou « show:Nom », "on"})
   PUT  /api/videos/folders               choose_folders (super admin)
   POST /api/videos/scan                  rescan (relire les dossiers, puis chercher les fiches)
-  interne : _ready, _run, _body
+  interne : _ready ; _run, _body (routes/tool_helpers.py)
 """
 
 import threading
@@ -18,6 +18,8 @@ import threading
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 
+from routes.tool_helpers import json_body as _body
+from routes.tool_helpers import run as _run
 from security import guard, tool_access
 from services import video_library
 
@@ -28,22 +30,6 @@ def _ready(request):
     tool_access.require(request, "videotheque")
     if not video_library.is_enabled():
         raise HTTPException(404, "La vidéothèque n'est pas activée (Établi).")
-
-
-def _run(action, *args):
-    try:
-        return action(*args)
-    except ValueError as error:
-        raise HTTPException(400, str(error))
-    except KeyError as error:
-        raise HTTPException(404, f"Introuvable : {error.args[0]}.")
-
-
-async def _body(request):
-    body = await request.json()
-    if not isinstance(body, dict):
-        raise HTTPException(400, "Requête illisible.")
-    return body
 
 
 @router.get("/api/videos")

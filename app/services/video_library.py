@@ -29,7 +29,7 @@ import subprocess
 import threading
 import time
 
-from services import disk_browser, files_source, json_files, sandbox, video_names, wikipedia_info
+from services import disk_browser, files_source, json_files, sandbox, tool_switch, video_names, wikipedia_info
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "videotheque.json")
@@ -58,15 +58,8 @@ def _progress():
     return json_files.load(PROGRESS_FILE, {})
 
 
-def is_enabled():
-    return bool(_read().get("active"))
-
-
-def set_enabled(enabled):
-    with _lock:
-        state = _read()
-        state["active"] = bool(enabled)
-        _write(state)
+# Activé ou non dans l'Établi (services/tool_switch.py).
+is_enabled, set_enabled = tool_switch.switch(lambda: _read(), lambda state: _write(state), _lock)
 
 
 # ---------------------------------------------------------------- dossiers

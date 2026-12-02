@@ -184,3 +184,24 @@
 .field-add input[name="remind_days"] {
   flex: 1 1 150px;
 }
+.papers-selection {
+  flex-basis: 100%;
+  align-items: center;
+}
+.papers-bulk {
+  flex: 1 1 360px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.papers-bulk[disabled] {
+  opacity: 0.5;
+}
+.papers-bulk select {
+  flex: 1 1 160px;
+  min-width: 0;
+}

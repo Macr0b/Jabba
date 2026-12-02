@@ -65,7 +65,7 @@ def _groups(items, key_of, tree):
 def stats(today=None):
     today = today or workshop._today()
     data = workshop_stock.overview()
-    items = data["items"]
+    items = [item for item in data["items"] if not item.get("gone_date")]  # ce qui est encore là
     late = [
         {"item": item["id"], "name": item["name"], "title": task["title"], "next": task["next"]}
         for item in items

@@ -13,7 +13,9 @@ import { pickFolder } from "../components/folder_picker.js";
 import { bindPaperLists, paperListsHtml } from "../components/papers_lists.js";
 import { bindPaperMail, paperMailHtml } from "../components/papers_mail.js";
 import { bindPaperRules, paperRulesHtml } from "../components/papers_rules.js";
-import { bindSelection, bindViews, selectionHtml, viewsHtml } from "../components/papers_views.js";
+import { bindStorage, storageHtml } from "../components/papers_storage.js";
+import { bindSelection, selectionHtml } from "../components/papers_selection.js";
+import { bindViews, viewsHtml } from "../components/papers_views.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatDay } from "../core/format.js";
@@ -62,7 +64,7 @@ function filtersHtml(data) {
       <input type="search" id="papers-search" value="${escapeHtml(view.q)}" placeholder="${escapeHtml(t("Un mot du document : edf, assurance, 2024…"))}" aria-label="${escapeHtml(t("Chercher dans les papiers"))}">
       <button class="stock-chip cat-orange" type="button" id="papers-inbox" aria-pressed="${view.inbox}">${escapeHtml(t`À vérifier (${data.counts.inbox})`)}</button>
       ${select("correspondent", t("Expéditeur"), data.correspondents)}${select("type", t("Type"), data.types)}${select("tag", t("Étiquette"), data.tags)}
-      ${selectionHtml(selected, selection.selecting)}
+      ${selectionHtml(selected, selection.selecting, data)}
     </div>`;
 }
 
@@ -99,7 +101,7 @@ function pageHtml(data) {
   const empty = data.counts.all
     ? t`<p class="note">Aucun document ne correspond.</p>`
     : t`<p class="note">Pas encore de papier. Glisse des fichiers ici, ou pose-les dans « ${escapeHtml(data.root)}/À classer ».</p>`;
-  return `${header}<div id="papers-lists-panel"${settingsOpen ? "" : " hidden"}>${paperListsHtml(data)}${paperRulesHtml(data)}${paperMailHtml(data.mail || [], data.tags)}</div>
+  return `${header}<div id="papers-lists-panel"${settingsOpen ? "" : " hidden"}>${paperListsHtml(data)}${paperRulesHtml(data)}${paperMailHtml(data.mail || [], data.tags)}${storageHtml(data)}</div>
     <div class="papers-drop" id="papers-drop">${filtersHtml(data)}
       <div class="papers-grid">${cards || empty}</div>
       <p class="note">${escapeHtml(t`Rangés dans ${data.root} · ${data.counts.all} documents`)}</p></div>`;
@@ -154,10 +156,11 @@ function bind(data) {
   bindPaperLists(data, refresh);
   bindPaperMail(refresh);
   bindPaperRules(refresh);
+  bindStorage(refresh);
   bindDrop();
   if ($("#papers-select")) {
     bindViews(data, view, refresh);
-    bindSelection(selected, selection, refresh);
+    bindSelection(selected, selection, refresh, data);
   }
   const search = $("#papers-search");
   if (!search) return;

@@ -325,3 +325,35 @@ def test_my_tools_grouped_by_fablab_pole(alerts):
     assert poles == {"Trotec": laser["id"], "Nettoyeur de lentille": laser["id"], "Rabot": bois["id"], "Mètre": None}
     workshop.update_machine(machine["id"], {"pole": bois["id"]})
     assert {t["name"]: t["pole"] for t in workshop_tools.board("2026-12-02")["tools"]}["Trotec"] == bois["id"]
+
+
+def test_sold_insured_lifetime_warranty_like_homebox(alerts):
+    """Ce que Homebox savait aussi : assuré, garantie à vie (et ses détails), sorti du stock (vendu, à qui,
+    combien, quand) — l'article reste retrouvable mais quitte le stock, les alertes et la valeur."""
+    from services import workshop_inventory
+
+    saw = workshop_stock.add_item({"name": "Scie plongeante", "purchase_price": "400 €", "threshold": 1, "quantity": 1})
+    workshop_stock.add_item({"name": "Serre-joints", "purchase_price": "50 €"})
+    assert workshop_stock.item(saw["id"])["low"] and workshop_inventory.stats()["value"] == 450
+    workshop_stock.update_item(
+        saw["id"],
+        {
+            "insured": True,
+            "warranty_lifetime": True,
+            "warranty_until": "2026-12-20",
+            "warranty_note": "Carte dans le classeur",
+        },
+    )
+    seen = workshop_stock.item(saw["id"])
+    assert seen["insured"] and seen["warranty_lifetime"] and seen["warranty_note"] == "Carte dans le classeur"
+    assert workshop_stock.watch_warranty(today="2026-12-01") == []  # à vie : pas d'alerte de fin
+    workshop_stock.update_item(
+        saw["id"], {"gone_date": "2026-12-02", "gone_reason": "sold", "gone_to": "Alex", "gone_price": "250 €"}
+    )
+    gone = workshop_stock.item(saw["id"])
+    assert gone["gone_reason"] == "sold" and gone["gone_to"] == "Alex" and not gone["low"]
+    assert workshop_inventory.stats()["value"] == 50 and workshop_inventory.stats()["count"] == 1
+    assert workshop_stock.overview()["gone_reasons"]["sold"] == "Vendu"
+    for wrong in ({"gone_reason": "volé"}, {"gone_date": "02/12/2026"}):
+        with pytest.raises(ValueError):
+            workshop_stock.update_item(saw["id"], wrong)

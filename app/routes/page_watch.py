@@ -6,13 +6,19 @@ Sommaire :
   PATCH  /api/page-watch/{id}            edit_page (dont {paused})
   DELETE /api/page-watch/{id}            remove_page
   POST   /api/page-watch/{id}/check      check_page (vérifier maintenant)
-  interne : _ready, _run, _body
+  GET    /api/page-watch/{id}/version?at= page_version (la page telle qu'elle était à un changement)
+  GET    /api/page-watch/export          export_pages (la liste, en JSON)
+  POST   /api/page-watch/import          import_pages (un export, ou une adresse par ligne : {text} ou {pages})
+  interne : _ready ; _run, _body (routes/tool_helpers.py)
 """
 
 import asyncio
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 
+from routes.tool_helpers import json_body as _body
+from routes.tool_helpers import run as _run
 from security import tool_access
 from services import page_watch
 
@@ -25,23 +31,19 @@ def _ready(request):
         raise HTTPException(404, "La veille des pages n'est pas activée (Établi).")
 
 
-def _run(action, *args):
-    try:
-        return action(*args)
-    except ValueError as error:
-        raise HTTPException(400, str(error))
-    except KeyError as error:
-        raise HTTPException(404, f"Introuvable : {error.args[0]}.")
+@router.get("/api/page-watch/export")
+def export_pages(request: Request):
+    _ready(request)
+    headers = {"Content-Disposition": "attachment; filename=veille-des-pages.json"}
+    return JSONResponse(page_watch.export(), headers=headers)
 
 
-async def _body(request):
-    try:
-        body = await request.json()
-    except ValueError:
-        body = None
-    if not isinstance(body, dict):
-        raise HTTPException(400, "Requête illisible.")
-    return body
+@router.post("/api/page-watch/import")
+async def import_pages(request: Request):
+    _ready(request)
+    body = await _body(request)
+    data = body.get("text") if isinstance(body.get("text"), str) else body
+    return _run(page_watch.import_pages, data, request.state.name)
 
 
 @router.get("/api/page-watch")
@@ -75,3 +77,9 @@ def remove_page(page_id: str, request: Request):
 async def check_page(page_id: str, request: Request):
     _ready(request)
     return await asyncio.to_thread(_run, page_watch.check, page_id)
+
+
+@router.get("/api/page-watch/{page_id}/version")
+def page_version(page_id: str, request: Request, at: float = 0):
+    _ready(request)
+    return {"lines": _run(page_watch.version, page_id, at)}
