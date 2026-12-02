@@ -96,8 +96,9 @@ async function enable(tool, scope, reload) {
 }
 
 /** Remplit l'Établi : les outils de l'appli ajoutés vont dans « Mes outils » (`grid`), les autres dans
- * « Ajouter un outil » (`offers`, avec les cartes déjà prêtes de `extras`) ; puis la ligne de mémoire. */
-export function bindCatalog({ grid, offers, extras = {} }, reload, onCards) {
+ * « Ajouter un outil » (`offers`, avec les cartes déjà prêtes de `extras`) ; puis la ligne de mémoire.
+ * `favorites` : les outils favoris, pour l'étoile des outils de l'appli (comme les autres cartes). */
+export function bindCatalog({ grid, offers, extras = {}, favorites = [] }, reload, onCards) {
   api("/api/workbench/catalog")
     .then((result) => {
       const memory = result.memory;
@@ -111,7 +112,10 @@ export function bindCatalog({ grid, offers, extras = {} }, reload, onCards) {
         .filter((tool) => tool.built_in && tool.installed)
         .map((tool) => ({ ...tool, state: "active", editable: false }));
       const off = result.tools.filter((tool) => !tool.installed);
-      grid.insertAdjacentHTML("beforeend", builtInOn.map((tool) => toolCardHtml(tool)).join(""));
+      grid.insertAdjacentHTML(
+        "beforeend",
+        builtInOn.map((tool) => toolCardHtml(tool, false, favorites.includes(tool.id))).join(""),
+      );
       offers.innerHTML = offersHtml(off, memory, extras);
       offers.querySelectorAll("[data-enable]").forEach((button) => {
         button.onclick = () =>

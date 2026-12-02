@@ -63,8 +63,9 @@ pages.outils = async () => {
   applyArrangement(grid, savedOrder, { pausedLast: true }); // en pause : après ceux qui tournent
   bindOrdering($("#arrange-workbench"), [{ grid, screen: "workbench" }]);
   const extras = mine.some((item) => item.id === "antivirus") ? {} : { antivirus: antivirusOfferHtml() };
-  bindCatalog({ grid, offers: $("#add-tools"), extras }, reloadPage, (catalogTools) => {
+  bindCatalog({ grid, offers: $("#add-tools"), extras, favorites: favorites.tools }, reloadPage, (catalogTools) => {
     bindToolMenus(content, catalogTools, versions, reloadPage);
+    bindStars(grid); // l'étoile des outils de l'appli (Mémoire d'atelier, Vidéothèque)
     bindAntivirus(reloadPage); // l'offre de l'antivirus arrive avec les autres
     applyArrangement(grid, savedOrder, { pausedLast: true }); // les outils de l'appli arrivent après : ils prennent leur place aussi
   });

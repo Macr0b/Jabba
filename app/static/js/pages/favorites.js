@@ -15,11 +15,17 @@ import { toolIcon } from "./home.js";
 
 pages.favoris = async () => {
   content.innerHTML = t`<div class="header"><div><h1>Favoris</h1></div></div>${loadingHtml()}`;
-  const [tools, favorites, arrangement] = await Promise.all([
+  const [containers, favorites, arrangement, catalog] = await Promise.all([
     api("/api/tools"),
     api("/api/tools-favorites"),
     loadArrangement("favorites"),
+    api("/api/workbench/catalog").catch(() => ({ tools: [] })),
   ]);
+  // Les outils de l'appli ajoutés (Mémoire d'atelier, Vidéothèque) s'ouvrent dans Jabba, toujours en marche.
+  const builtIn = catalog.tools
+    .filter((tool) => tool.built_in && tool.installed)
+    .map((tool) => ({ ...tool, state: "active" }));
+  const tools = [...containers, ...builtIn];
   tools.forEach((item) => {
     if (!item.link && item.port_https) item.link = `https://${location.hostname}:${item.port_https}`;
   });

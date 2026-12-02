@@ -297,7 +297,14 @@ def test_workshop_log(page):
     expect(page.locator(".workshop-entry").first).to_contain_text("Vider le bac à déchets")
     page.get_by_role("link", name="← Toutes les machines").click()
     expect(page.locator(".workshop-machine", has_text=machine)).to_contain_text("Speedy 360")
-    go_to(page, "outils")  # désinstallée par le menu « ••• », elle garde tout ; rallumée, elle le retrouve
+    go_to(page, "outils")  # l'étoile la met dans les Favoris, comme les autres outils
+    page.get_by_role("button", name="Ajouter Mémoire d'atelier aux favoris").click()
+    go_to(page, "favoris")
+    page.locator('.tool-tile[data-card="atelier"]').click()
+    expect(page.locator(".workshop-machine", has_text=machine)).to_be_visible()
+    go_to(page, "outils")
+    page.get_by_role("button", name="Retirer Mémoire d'atelier des favoris").click()
+    # désinstallée par le menu « ••• », elle garde tout ; rallumée, elle le retrouve
     page.locator('[data-menu="atelier"]').click()
     page.get_by_role("menuitem", name="Désinstaller").click()
     page.locator("dialog[open]").get_by_role("button", name="Désinstaller").click()
