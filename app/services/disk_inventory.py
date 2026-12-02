@@ -10,7 +10,7 @@ import json
 
 import config
 from host import commands
-from services import auto_disks, disk_names, files_source, measurements
+from services import auto_disks, disk_names, disk_sleep, files_source, measurements
 from services.service_error import ServiceError
 
 ROLES = {"/": "Système", "/boot/efi": "Démarrage", "/srv/data": "Données"}
@@ -61,6 +61,7 @@ def _partition(partition, context):
             "name": context["known"][jabba_path],
             "writable": files_source.is_writable(jabba_path),
             "auto": jabba_path in context["auto"],
+            "sleeps": context["known"][jabba_path] in disk_sleep.settings(),
         }
     return {
         "name": partition["name"],

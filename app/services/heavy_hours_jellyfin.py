@@ -1,5 +1,5 @@
-"""Heures de travail, côté Jellyfin : ses tâches lourdes (aperçus de la barre de lecture, images
-des chapitres, segments, volume audio, personnes) ne partent que pendant les heures de travail, et s'arrêtent à
+"""Heures de travail, côté Jellyfin : la relecture complète de sa médiathèque et ses tâches lourdes
+(aperçus de la barre de lecture, images des chapitres, segments, volume audio, personnes) ne partent que pendant les heures de travail, et s'arrêtent à
 leur fin (« durée maximale » d'un déclencheur Jellyfin).
 
 Jellyfin garde son propre planning : Jabba y remplace les déclencheurs de ces tâches par un par plage.
@@ -12,7 +12,8 @@ Sommaire :
   apply()            : recale le planning de Jellyfin sur les heures de travail (ou rend celui d'origine)
   watch()            : chaque passage : recale si les plages ont changé depuis (Jellyfin installé après…)
   status()           : où en est Jellyfin, pour la carte
-  interne : _token, _remember
+  token()            : une session admin de Jellyfin (aussi pour services/tool_energy.py), ou (None, raison)
+  interne : _remember
 """
 
 import json
@@ -28,6 +29,8 @@ FILE = os.path.join(heavy_hours.DATA_DIR, "heures-travail-jellyfin.json")
 JELLYFIN = "http://127.0.0.1:8096"
 CLIENT = 'MediaBrowser Client="Jabba", Device="Jabba", DeviceId="jabba-installation", Version="1"'
 HEAVY = {
+    "RefreshLibrary",  # il voit déjà les nouveaux films arriver ; la relecture complète attend, et un disque
+    # rebranché est relu tout de suite (services/tool_energy.refresh_jellyfin)
     "RefreshTrickplayImages",
     "RefreshChapterImages",
     "TaskExtractMediaSegments",
@@ -49,7 +52,7 @@ def triggers(ranges):
     ]
 
 
-def _token():
+def token():
     """Une session admin de Jellyfin, ou (None, raison)."""
     login = tool_credentials.read("jellyfin")
     if not login:
@@ -81,10 +84,10 @@ def apply():
     signature = json.dumps(chosen)
     data = json_files.load(FILE)
     originals = data.setdefault("originals", {})
-    token, reason = _token()
-    if not token:
+    session, reason = token()
+    if not session:
         return _remember(data, reason)
-    headers = {"Authorization": CLIENT + f', Token="{token}"'}
+    headers = {"Authorization": CLIENT + f', Token="{session}"'}
     try:
         tasks = httpx.get(JELLYFIN + "/ScheduledTasks", headers=headers, timeout=20).json()
         for task in tasks:

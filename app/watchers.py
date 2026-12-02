@@ -12,6 +12,9 @@ Sommaire :
   heavy_hours_jellyfin.watch : tâches lourdes de Jellyfin calées sur les heures de travail (chaque heure)
   antivirus.watch_deposits : nouveaux dépôts des invités analysés (chaque minute)
   antivirus_disks.watch : analyse des disques (en cours, du mois, nouveaux fichiers chaque heure)
+  tool_energy.watch_immich : analyses d'Immich en pause hors des heures de travail (chaque minute)
+  tool_energy.watch_jellyfin : puce graphique activée dans Jellyfin (chaque heure, jusqu'à ce que ce soit fait)
+  disk_sleep.watch : disques USB choisis arrêtés après 20 minutes sans servir (chaque minute)
   antivirus.install_by_default : antivirus installé de base, une fois, si la mémoire suffit
   workshop.watch_reminders : rappels d'entretien de la mémoire d'atelier arrivés à échéance
   workshop_stock.watch_stock / watch_warranty / watch_maintenance, workshop_loans.watch_loans :
@@ -24,6 +27,7 @@ Sommaire :
   chores.watch : l'alerte du matin des Tâches (une fois par jour, après 8 h)
   price_watch.watch : prix et stock des liens fournisseurs, chaque lien une fois par jour (quelques-uns à la fois)
   server_screen.watch : l'écran du serveur s'éteint après 1 minute (au démarrage, puis chaque jour)
+  power_saving.watch : économies d'énergie du système remises en place (au démarrage, puis chaque jour)
   dns_update.watch : l'entrée DNS du domaine suit l'adresse de la box (chaque heure, chez Cloudflare ou OVH)
   mass_deletion.watch_mass_deletion : beaucoup de fichiers supprimés d'un coup
   tool_updates.watch_tool_updates : nouvelle version d'un outil (une fois par jour)
@@ -36,6 +40,7 @@ Sommaire :
   SCHEDULE : ce qui tourne, et à quelle fréquence
   steps_for : ce qui tourne à un tour donné
   watch_forever : la boucle, un tour toutes les 15 secondes
+  _watch_plugs : disques branchés cherchés quand Linux annonce un branchement (block_events), sinon toutes les 10 minutes
   interne : _follow_app_update, _watch_inactive_accounts
 """
 
@@ -50,10 +55,12 @@ from services import (
     auto_disks,
     background_tasks,
     backups,
+    block_events,
     chores,
     disk_browser,
     disk_health,
     disk_maintenance,
+    disk_sleep,
     dns_update,
     domain_access,
     files_source,
@@ -70,11 +77,13 @@ from services import (
     papers,
     papers_mail,
     power,
+    power_saving,
     price_watch,
     public_mode,
     restart_policy,
     server_screen,
     tool_addresses,
+    tool_energy,
     tool_updates,
     tools,
     video_library,
@@ -166,6 +175,12 @@ def watch_space():
             WATCH_STATE["full_disks"].discard(path)
 
 
+def _watch_plugs():
+    block_events.start()
+    if block_events.due():
+        auto_disks.scan_disks()
+
+
 def watch_tools():
     running = {task.get("tool") for task in background_tasks.TASKS.values() if task["state"] == "running"}
     for tool in tools.list_tools():
@@ -229,7 +244,7 @@ def _watch_inactive_accounts():
 # Ce qui tourne, et tous les combien de tours (un tour = 15 secondes) : 1 = à chaque tour,
 # 4 = chaque minute, 8 = toutes les 2 minutes, 40 = toutes les 10 minutes, 240 = chaque heure.
 SCHEDULE = {
-    1: [auto_disks.scan_disks],
+    1: [_watch_plugs],
     4: [
         backups.watch_backups,
         video_player.clean_up,
@@ -241,6 +256,8 @@ SCHEDULE = {
         heartbeat.watch,
         antivirus.watch_deposits,
         antivirus_disks.watch,
+        disk_sleep.watch,
+        tool_energy.watch_immich,
         papers.watch,
         page_watch.watch,
         guest_network.sync_guest_tools,
@@ -270,9 +287,11 @@ SCHEDULE = {
         watch_system_updates,
         tool_addresses.watch,
         heavy_hours_jellyfin.watch,
+        tool_energy.watch_jellyfin,
         domain_access.watch_protection,
         nextcloud_settings.keep_deleted_files,
         server_screen.watch,
+        power_saving.watch,
     ],
 }
 

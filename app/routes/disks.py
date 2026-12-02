@@ -3,6 +3,7 @@
 Sommaire :
   GET  /api/disks                 list_disks
   POST /api/disks/{nom}/mode      set_disk_mode
+  POST /api/disks/{nom}/sleep    set_disk_sleep ({on} : essai d'arrêt, puis arrêt quand il ne sert pas)
   POST /api/disks/{nom}/eject   eject_disk
   POST /api/disks/{nom}/forget   forget_disk
   POST /api/disks/resume       resume_disk
@@ -17,7 +18,7 @@ from fastapi import APIRouter, HTTPException, Request
 import config
 from host import actions, commands
 from security import guard
-from services import activity_log, auto_disks, disk_inventory, files_source
+from services import activity_log, auto_disks, disk_inventory, disk_sleep, files_source
 
 router = APIRouter()
 
@@ -48,6 +49,20 @@ async def set_disk_mode(name: str, request: Request):
     threading.Thread(target=files_source.rescan_in_nextcloud, args=(path,), daemon=True).start()
     activity_log.record("disk", f"{name} : {'écriture autorisée' if writable else 'lecture seule'}", request.state.name)
     return {"ok": True, "writable": writable}
+
+
+@router.post("/api/disks/{name}/sleep")
+async def set_disk_sleep(name: str, request: Request):
+    guard.require_admin(request)
+    files_source.disk_path(name)  # disque connu, sinon 404
+    if not (await request.json()).get("on"):
+        disk_sleep.stop(name, request.state.name)
+        return {"sleeps": False}
+    try:
+        disk_sleep.try_sleep(name, request.state.name)
+    except ValueError as error:
+        raise HTTPException(409, str(error))
+    return {"sleeps": True}
 
 
 @router.post("/api/disks/{name}/eject")

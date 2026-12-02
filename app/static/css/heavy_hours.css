@@ -1,4 +1,4 @@
-/* Carte « Heures de travail » (Réglages › Serveur) : frise de 24 h, plages, ce qui attend. */
+/* Heures de travail (Réglages › Serveur) et carte « Énergie » (Système) : frise de 24 h, plages, économies. */
 .heavy-bar {
   position: relative;
   height: 14px;
@@ -41,4 +41,10 @@
 }
 #heavy-save[hidden] {
   display: none;
+}
+/* Carte « Énergie » (Système) : les économies en place. */
+.energy-list {
+  margin: 4px 0 10px;
+  padding-left: 18px;
+  color: var(--texte-2);
 }

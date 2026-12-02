@@ -3,7 +3,7 @@
 //
 // Sommaire :
 //   partagé : pages.systeme (écran), pages.plus (écran)
-//   interne : powerText, consumptionText, appUpdateCard
+//   interne : powerText, consumptionText, appUpdateCard, energyCard
 import { confirmAction, toast } from "../components/dialogs.js";
 import { logOut } from "../core/admin_session.js";
 import { api } from "../core/api.js";
@@ -33,6 +33,7 @@ pages.systeme = async () => {
         ${item.power && item.power.battery != null ? t`<dt>Consommation</dt><dd>${consumptionText(item.power, item.consumption)}</dd>` : ""}
       </dl></section>
       <section class="card pad" id="update"><h2>Appli Jabba</h2><div class="skeleton" style="margin-top:10px"></div></section>
+      <section class="card pad" id="energy"><h2>Énergie</h2><div class="skeleton" style="margin-top:10px"></div></section>
       <section class="card pad"><div class="card-header"><h2>Journal</h2><a class="btn btn-small" href="#/journal">Tout voir</a></div>
         <div class="log" id="short-log"><div class="skeleton"></div></div></section>
       <section class="card pad"><h2>Appareils Tailscale</h2>
@@ -52,6 +53,7 @@ pages.systeme = async () => {
     const element = $("#update");
     if (element) element.innerHTML = t`<h2>Appli Jabba</h2><p class="note">${escapeHtml(entry.message)}</p>`;
   });
+  energyCard().catch(() => $("#energy") && $("#energy").remove());
   api("/api/log?n=8")
     .then((events) => {
       const element = $("#short-log");
@@ -135,6 +137,22 @@ function consumptionText(power, consumption) {
     ? t`<br><span class="note">Mesurée par l'onduleur : tout ce qui y est branché (la box aussi).</span>`
     : "";
   return `${String(consumption.latest.w).replace(".", ",")} W <span class="note">(${when})</span>${lowest}${box}`;
+}
+
+// Carte « Énergie » : ce que consomme le processeur en ce moment, et les économies en place.
+async function energyCard() {
+  const data = await api("/api/system/energy");
+  const element = $("#energy");
+  if (!element) return;
+  const watts =
+    data.cpu_watts == null
+      ? t`<span class="note">Ce processeur ne la donne pas.</span>`
+      : `${String(data.cpu_watts).replace(".", ",")} W <span class="note">${t("(en ce moment, le processeur seul)")}</span>`;
+  element.innerHTML = t`<h2>Énergie</h2>
+    <dl class="keys" style="margin-top:8px"><dt>Processeur</dt><dd>${watts}</dd></dl>
+    <p style="margin:12px 0 4px"><strong>Économies en place</strong></p>
+    ${data.savings.length ? `<ul class="energy-list">${data.savings.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : t`<p class="note">Pas encore appliquées : elles le seront dans la minute qui suit le démarrage de Jabba.</p>`}
+    <p class="note">Les tâches gourmandes attendent les <a href="#/reglages?r=serveur">heures de travail</a>.</p>`;
 }
 
 // ------------------------------------------------------------ mise à jour de l'appli

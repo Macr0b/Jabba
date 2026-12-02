@@ -37,7 +37,9 @@ def test_tool_that_does_not_answer(monkeypatch):
         raise httpx.ConnectError("refusé")
 
     monkeypatch.setattr(frame_check.httpx, "get", refused)
-    assert frame_check._probe(1) is False  # dans le doute, il s'ouvre à part
+    assert frame_check._probe(1) is None  # ne répond pas : redemandé plus tard
+    frame_check._cache.clear()
+    assert frame_check.allows_framing(1) is False  # dans le doute, il s'ouvre à part
 
 
 def test_choice_per_tool(monkeypatch):

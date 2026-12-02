@@ -427,7 +427,7 @@ def test_video_library_first_steps(page):
     if page.locator('[data-enable="videotheque"]').count():
         page.locator('[data-enable="videotheque"]').click()
     page.locator('[data-card="videotheque"]').get_by_role("link", name="Ouvrir").click()
-    expect(page.get_by_role("button", name="Actualiser")).to_be_visible()  # l'écran est chargé
+    expect(page.get_by_role("button", name="Synchroniser")).to_be_visible()  # l'écran est chargé
     folders = page.locator("#video-folders")
     if folders.is_hidden():
         page.get_by_role("button", name="Dossiers").click()

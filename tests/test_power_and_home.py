@@ -173,7 +173,7 @@ def test_watch_schedule():
     everything = watchers.steps_for(0, 0)  # premier tour : tout, sauf la purge (pas encore de jour écoulé)
     assert watchers.disk_browser.purge_old_trash not in everything
     assert len(everything) == sum(len(steps) for steps in watchers.SCHEDULE.values())
-    assert watchers.steps_for(1, 0) == [watchers.auto_disks.scan_disks]  # 15 s plus tard : les disques seuls
+    assert watchers.steps_for(1, 0) == [watchers._watch_plugs]  # 15 s plus tard : les disques seuls
     assert watchers.watch_power in watchers.steps_for(4, 0) and watchers.dns_update.watch not in watchers.steps_for(
         4, 0
     )

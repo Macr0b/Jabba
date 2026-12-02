@@ -5,7 +5,7 @@ Chaque action : un nom, des paramètres vérifiés, une commande construite ici 
 les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   comment_line  : le commentaire posé au-dessus de la ligne d'un disque ajouté par l'appli
   fstab_line : la ligne /etc/fstab d'un disque (lecture seule, sans bloquer le démarrage s'il manque)
-  interne : _server_name, _disk_space, _smartctl_installed, _disk_health, _is_mounted, _read_fstab, _eject, _partitions, _trim_state, _enable_trim, _measure_fragmentation, _defragment, _uuid, _disk_name, _auto_disk_path, _disk_tree, _disk_present, _wake_disk, _rearm_disk, _declare_disk, _disk_mode, _forget_disk, _install_smartmontools, _battery_shutdown, _ups_shutdown, _cancel_battery_shutdown
+  interne : _server_name, _disk_space, _smartctl_installed, _disk_health, _is_mounted, _read_fstab, _eject, _partitions, _trim_state, _enable_trim, _measure_fragmentation, _defragment, _uuid, _disk_name, _auto_disk_path, _disk_tree, _disk_present, _disk_standby, _wake_disk, _rearm_disk, _declare_disk, _disk_mode, _forget_disk, _install_smartmontools, _battery_shutdown, _ups_shutdown, _cancel_battery_shutdown
 """
 
 import re
@@ -147,6 +147,13 @@ def _disk_present(args):
     return ["sh", "-c", 'blkid -U "$1" >/dev/null || blkid -U "$2" >/dev/null', "present", uuid, uuid.upper()], 10
 
 
+def _disk_standby(args):
+    """Arrête un disque USB (services/disk_sleep.py), puis dit s'il dort : « hdparm -C » ne le réveille pas."""
+    disk = device(args.get("device"))
+    text = 'hdparm -y "$1" >/dev/null 2>&1; sleep 3; hdparm -C "$1" 2>/dev/null | grep -o "standby\\|sleeping\\|active/idle"'
+    return ["sh", "-c", text, "arret", disk], 30
+
+
 def _wake_disk(args):
     return ["ls", folder_path(args.get("path"))], 10
 
@@ -213,6 +220,7 @@ ACTIONS = {
     "disk_tree": _disk_tree,
     "disk_present": _disk_present,
     "wake_disk": _wake_disk,
+    "disk_standby": _disk_standby,
     "rearm_disk": _rearm_disk,
     "declare_disk": _declare_disk,
     "disk_mode": _disk_mode,

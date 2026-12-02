@@ -63,10 +63,13 @@ _OPENED = set()  # disques vus ouverts au dernier passage
 def open_disk(path):
     """Ouvre un disque branché. Si l'ouverture automatique n'est pas armée (réglage
     modifié sans redémarrage, disque rebranché…), l'appli la réarme elle-même.
-    Quand un disque vient d'être (re)branché, Nextcloud refait son inventaire."""
+    Quand un disque vient d'être (re)branché, Nextcloud refait son inventaire et Jellyfin relit sa médiathèque."""
     mounted = _mount(path)
     if mounted and path not in _OPENED:
         threading.Thread(target=rescan_in_nextcloud, args=(path,), daemon=True).start()
+        from services import tool_energy  # ici : tool_energy passe par des modules qui importent celui-ci
+
+        threading.Thread(target=tool_energy.refresh_jellyfin, daemon=True).start()
     (_OPENED.add if mounted else _OPENED.discard)(path)
     return mounted
 

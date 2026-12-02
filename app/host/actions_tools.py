@@ -8,7 +8,7 @@ les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   optional_password  : le mot de passe demandé par un outil (Time Machine, AdGuard Home) : 15 à 128 caractères, sans apostrophe
   leftover_tool : le nom d'un outil retiré du catalogue (ntfy…), ou un refus
   compose_risks : ce qui, dans un fichier compose, donnerait la main sur tout le serveur
-  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _custom_tool_install, _tool_config_restore, _nextcloud
+  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _jellyfin_gpu, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _custom_tool_install, _tool_config_restore, _nextcloud
 """
 
 import re
@@ -275,6 +275,11 @@ def _image_details(args):
     return ["docker", "image", "inspect", "--format", template, image], 10
 
 
+def _jellyfin_gpu(args):
+    """Jellyfin voit-il la puce graphique (services/tool_energy.py) ? Code 0 si oui."""
+    return ["docker", "exec", "jellyfin", "test", "-r", "/dev/dri/renderD128"], 15
+
+
 def _container_running(args):
     return ["docker", "inspect", "-f", "{{.State.Running}}", _container(args.get("name"))], 10
 
@@ -476,6 +481,7 @@ ACTIONS = {
     "container_image": _container_image,
     "image_details": _image_details,
     "container_running": _container_running,
+    "jellyfin_gpu": _jellyfin_gpu,
     "tool": _tool,
     "tool_logs": _tool_logs,
     "tool_config": _tool_config,

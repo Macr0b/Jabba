@@ -26,7 +26,10 @@ function whenText(task) {
   if (task.status === "late")
     return task.late_days === 1 ? t("En retard d'un jour") : t`En retard de ${task.late_days} j`;
   if (task.status === "today") return t("Aujourd'hui");
-  const days = Math.round((new Date(task.due) - new Date(new Date().toISOString().slice(0, 10))) / 86400000);
+  // Jours comptés en heure locale (la date UTC a un jour de retard entre minuit et 1 h ou 2 h).
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((new Date(`${task.due}T00:00:00`) - today) / 86400000);
   return days === 1 ? t("Demain") : t`Dans ${days} j`;
 }
 

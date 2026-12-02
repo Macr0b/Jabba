@@ -5,6 +5,7 @@ Sommaire :
   GET  /api/me                     who_am_i
   GET  /api/status                    home_state
   GET  /api/system                 system_state
+  GET  /api/system/energy           energy_state (économies en place, consommation du processeur)
   GET  /api/system/restart-policy     restart_policy_state
   POST /api/system/restart-policy     set_restart_policy
   POST /api/system/restart      reboot_server
@@ -19,7 +20,16 @@ from fastapi import APIRouter, HTTPException, Request
 import config
 from host import commands
 from security import accounts, guard
-from services import activity_log, background_tasks, files_source, measurements, power, restart_policy, tools
+from services import (
+    activity_log,
+    background_tasks,
+    files_source,
+    measurements,
+    power,
+    power_saving,
+    restart_policy,
+    tools,
+)
 from version import VERSION
 
 router = APIRouter()
@@ -125,6 +135,12 @@ def system_state():
         "power": power.POWER_STATE,
         "consumption": power.read_consumption(),
     }
+
+
+@router.get("/api/system/energy")
+def energy_state(request: Request):
+    guard.require_admin(request)
+    return power_saving.summary()
 
 
 @router.get("/api/system/restart-policy")

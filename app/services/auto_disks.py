@@ -18,7 +18,7 @@ Sommaire :
   resume                   : un disque oublié redevient un disque à ajouter automatiquement
   is_present               : le disque est-il branché ? (sans réveiller l'ouverture automatique)
   scan                     : un passage : ajoute les nouveaux disques. Appelé toutes les 15 secondes
-  scan_disks               : cherche les disques branchés et ajoute les nouveaux (chaque minute)
+  scan_disks               : cherche les disques branchés et ajoute les nouveaux (après un branchement : block_events)
   link_disks_to_nextcloud  : relie à Nextcloud les disques qui ne le sont pas encore
 """
 
@@ -214,7 +214,7 @@ def is_present(uuid):
 
 
 def scan(nextcloud_running, notify, other_names):
-    """Un passage : ajoute les nouveaux disques. Appelé toutes les 15 secondes."""
+    """Un passage : ajoute les nouveaux disques. Appelé après un branchement (block_events), et toutes les 10 minutes par sécurité."""
     good, bad = candidates()
     data = read()
     for match in bad:

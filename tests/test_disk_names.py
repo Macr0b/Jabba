@@ -78,7 +78,7 @@ def test_the_screen_keeps_the_setting_while_the_disk_reopens(monkeypatch):
     disque = disk_inventory.list_disks()[0]
     assert disque["title"] == "R2-D2" and disque["genre"] == "Disque externe USB"
     part_ = disque["partitions"][0]
-    assert part_["jabba_disk"] == {"name": "R2-D2", "writable": True, "auto": True}
+    assert part_["jabba_disk"] == {"name": "R2-D2", "writable": True, "auto": True, "sleeps": False}
     assert part_["role"] == "Disque externe (en cours d'ouverture)"
 
 

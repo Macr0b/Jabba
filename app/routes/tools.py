@@ -27,7 +27,7 @@ from fastapi.responses import Response
 import config
 from host import actions
 from security import guard, tool_access
-from services import background_tasks, home_data, tool_logs, tool_updates, tool_usage, tools
+from services import background_tasks, frame_check, home_data, tool_logs, tool_updates, tool_usage, tools
 
 router = APIRouter()
 
@@ -63,6 +63,7 @@ def _tool_task(request, pid, gesture):
     guard.require_admin(request)
     tool = tools.find_tool(pid)
     args = {"folder": tool["folder"], "gesture": gesture, "address": tools.ADRESSES.get(pid, "")}
+    frame_check.forget()  # après un redémarrage ou une mise à jour, l'outil peut répondre autrement
     try:
         actions.build("tool", args)  # refusé tout de suite si le dossier n'est pas celui d'un outil
     except actions.ActionError as error:

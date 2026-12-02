@@ -70,6 +70,7 @@ class FakeJellyfin:
         self.tasks = [
             {"Id": "t1", "Key": "RefreshTrickplayImages", "Triggers": [{"Type": "DailyTrigger", "TimeOfDayTicks": 1}]},
             {"Id": "t2", "Key": "RefreshLibrary", "Triggers": [{"Type": "IntervalTrigger"}]},
+            {"Id": "t3", "Key": "CleanLogFiles", "Triggers": [{"Type": "IntervalTrigger"}]},
         ]
         self.posted = {}
 
@@ -95,16 +96,18 @@ def test_jellyfin_heavy_tasks_follow_then_get_back_their_triggers(monkeypatch):
     heavy_hours.save([{"start": "22:30", "end": "06:30"}], "rob")
     heavy_hours_jellyfin.apply()
     minute = 60 * 10**7
-    assert fake.posted == {
-        "t1": [{"Type": "DailyTrigger", "TimeOfDayTicks": 1350 * minute, "MaxRuntimeTicks": 480 * minute}]
-    }  # la bibliothèque (léger, et attendu vite) n'est pas touchée
+    night = [{"Type": "DailyTrigger", "TimeOfDayTicks": 1350 * minute, "MaxRuntimeTicks": 480 * minute}]
+    assert fake.posted == {"t1": night, "t2": night}  # le ménage des journaux (léger) n'est pas touché
     assert heavy_hours_jellyfin.status()["state"] == "done"
     fake.posted.clear()
     heavy_hours_jellyfin.watch()
     assert fake.posted == {}  # déjà calé
     heavy_hours.save([], "rob")
     heavy_hours_jellyfin.apply()
-    assert fake.posted == {"t1": [{"Type": "DailyTrigger", "TimeOfDayTicks": 1}]}  # rendu tel quel
+    assert fake.posted == {
+        "t1": [{"Type": "DailyTrigger", "TimeOfDayTicks": 1}],
+        "t2": [{"Type": "IntervalTrigger"}],
+    }  # rendus tels quels
 
 
 def test_jellyfin_without_login_says_so(monkeypatch):

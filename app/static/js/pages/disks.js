@@ -1,8 +1,8 @@
-// Écran Disques : disques branchés, lecture seule ou écriture, éjection.
+// Écran Disques : disques branchés, lecture seule ou écriture, arrêt quand il ne sert pas, éjection.
 //
 // Sommaire :
 //   partagé : pages.disques (écran)
-//   interne : partitionsHtml, disksRefresh (la carte Santé des disques : components/disk_health_card.js)
+//   interne : partitionsHtml, bindSleep, disksRefresh (la carte Santé des disques : components/disk_health_card.js)
 import { confirmAction, dialogElement, toast } from "../components/dialogs.js";
 import { diskHealthCard } from "../components/disk_health_card.js";
 import { api } from "../core/api.js";
@@ -27,6 +27,8 @@ function partitionsHtml(partitions) {
         ? t`<div class="disk-settings">
       <label class="setting-row"><span><strong>Écriture autorisée</strong><br><span class="note">${item.jabba_disk.writable ? t("On peut ajouter et modifier des fichiers. Éjecte avant de débrancher.") : t("Lecture seule : tu peux débrancher à tout moment.")}</span></span>
         <button class="switch" role="switch" aria-checked="${item.jabba_disk.writable}" data-mode="${escapeHtml(item.jabba_disk.name)}"><span></span></button></label>
+      <label class="setting-row"><span><strong>S'arrêter quand il ne sert pas</strong><br><span class="note">${item.jabba_disk.sleeps ? t("Il s'arrête après 20 minutes sans servir : moins de courant, moins d'usure. Le premier accès suivant attend 3 à 5 secondes.") : t("Toujours allumé. En l'activant, Jabba essaie d'abord de l'arrêter : certains boîtiers refusent.")}</span></span>
+        <button class="switch" role="switch" aria-checked="${!!item.jabba_disk.sleeps}" data-sleep="${escapeHtml(item.jabba_disk.name)}"><span></span></button></label>
       <div class="actions"><button class="btn" data-eject="${escapeHtml(item.jabba_disk.name)}">Éjecter</button>
       ${item.jabba_disk.auto ? t`<button class="btn btn-danger" data-forget="${escapeHtml(item.jabba_disk.name)}">Oublier ce disque</button>` : ""}</div>
     </div>`
@@ -37,6 +39,25 @@ function partitionsHtml(partitions) {
   </div>`,
     )
     .join("");
+}
+
+/** « S'arrêter quand il ne sert pas » : l'essai (arrêt, puis « dors-tu ? ») avant d'enregistrer. */
+function bindSleep() {
+  content.querySelectorAll("[data-sleep]").forEach((element) =>
+    element.addEventListener("click", async () => {
+      const name = element.dataset.sleep;
+      const on = element.getAttribute("aria-checked") !== "true";
+      element.disabled = true;
+      if (on) toast(t`Essai : ${name} s'arrête…`);
+      try {
+        await api(`/api/disks/${encodeURIComponent(name)}/sleep`, { method: "POST", json: { on } });
+        toast(on ? t`${name} s'est arrêté : il s'arrêtera seul après 20 minutes sans servir` : t`${name} reste allumé`);
+      } catch (error) {
+        toast(error.message, true);
+      }
+      pages.disques().catch(showError);
+    }),
+  );
 }
 
 let disksRefresh = 0;
@@ -110,6 +131,7 @@ pages.disques = async () => {
       pages.disques().catch(showError);
     }),
   );
+  bindSleep();
   content.querySelectorAll("[data-forget]").forEach((element) =>
     element.addEventListener("click", async () => {
       const name = element.dataset.forget;

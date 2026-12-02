@@ -1,7 +1,7 @@
 """Antivirus : analyse des disques (en plus des dépôts des invités, services/antivirus.py).
 
 - Nouveaux fichiers du disque de données : chaque heure, les fichiers arrivés ou déplacés depuis
-  le dernier passage (envois depuis Fichiers ou Nextcloud, copies…) sont analysés.
+  le dernier passage (seulement si quelque chose a été écrit sur le disque : services/disk_activity.py) (envois depuis Fichiers ou Nextcloud, copies…) sont analysés.
 - Disques cochés : analyse complète chaque mois, pendant les heures de travail (services/heavy_hours.py ;
   la nuit de 2 h à 6 h sans choix), un disque à la fois,
   en tâche de fond sur le serveur, en priorité basse et sur un demi-cœur au plus (l'antivirus est
@@ -29,7 +29,7 @@ import time
 
 import config
 from host import commands
-from services import antivirus, files_source, heavy_hours
+from services import antivirus, disk_activity, files_source, heavy_hours
 
 DATA_DISK = "/srv/data"
 MONTH = 30 * 24 * 3600
@@ -134,9 +134,10 @@ def _monthly_due(state, now):
     return None
 
 
-def new_files(folder, since, now, skip=()):
+def new_files(folder, since, now, skip=(), recent=None):
     """Fichiers arrivés ou déplacés depuis `since` (date de changement : une copie qui garde sa
-    date d'origine compte aussi), de 100 Mo au plus, finis d'écrire, hors dossiers cachés."""
+    date d'origine compte aussi), de 100 Mo au plus, finis d'écrire, hors dossiers cachés.
+    `recent` (une liste) reçoit ceux encore en cours d'écriture : à revoir au prochain passage."""
     found = []
     for root, subfolders, names in os.walk(folder):
         subfolders[:] = [
@@ -153,6 +154,8 @@ def new_files(folder, since, now, skip=()):
             except OSError:
                 continue
             changed = max(info.st_ctime, info.st_mtime)
+            if recent is not None and changed > now - antivirus.SETTLE_SECONDS and os.path.isfile(path):
+                recent.append(path)
             if (
                 os.path.isfile(path)
                 and not os.path.islink(path)
@@ -169,7 +172,14 @@ def scan_new_files(now=None):
     since = antivirus.read_state().get("new_since")
     if since is None:  # premier passage : on part de maintenant (l'analyse du mois voit le reste)
         return antivirus.update_state(lambda state: state.update(new_since=now))
-    pending = new_files(DATA_DISK, since, now, skip=set(antivirus.deposit_folders()))
+    # Rien écrit sur le disque depuis le dernier passage complet : aucun fichier n'a pu arriver, on ne le
+    # parcourt pas (il peut dormir). Disque écrit, ou passage précédent pas fini : on parcourt.
+    # Ceux qui s'écrivaient encore au dernier passage sont revus sans parcourir le disque.
+    if not disk_activity.changed("antivirus:data", DATA_DISK) and RUNNING.get("complete"):
+        pending, RUNNING["recent"] = [path for path in RUNNING.get("recent", []) if os.path.isfile(path)], []
+    else:
+        RUNNING["recent"] = []
+        pending = new_files(DATA_DISK, since, now, skip=set(antivirus.deposit_folders()), recent=RUNNING["recent"])
     infected, done = antivirus.scan_files(pending)
 
     def apply(state):
@@ -180,6 +190,7 @@ def scan_new_files(now=None):
             state["last_scan"] = int(now)
         if len(done) == len(pending):  # tout est vu ; sinon on garde la date et on réessaiera
             state["new_since"] = now - antivirus.SETTLE_SECONDS
+        RUNNING["complete"] = len(done) == len(pending)
 
     return antivirus.update_state(apply)
 

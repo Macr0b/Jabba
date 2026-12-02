@@ -1,0 +1,213 @@
+"""Énergie et matériel : économies du système, consommation du processeur, arrêt des disques USB au choix."""
+
+import os
+import subprocess
+
+import httpx
+import pytest
+
+from host import actions
+from services import disk_activity, disk_sleep, power_saving
+
+
+def test_power_saving_script_is_careful():
+    command, _ = actions.build("power_saving", {})
+    text = command[2]
+    assert "sans-economies" in text  # une porte de sortie sur le serveur
+    assert "vfs_cache_pressure" in text and "dirty_writeback_centisecs" in text
+    assert "autosuspend" not in text and "pcie_aspm" not in text  # jamais l'USB ni le bus PCIe
+    assert 'echo 0 > "$radio/soft"' in text  # sans câble, le Wi-Fi revient
+
+
+def test_power_saving_reads_what_is_in_place(monkeypatch):
+    monkeypatch.setattr(power_saving.config, "DEMO", False)
+    monkeypatch.setattr(
+        power_saving.commands, "run_action", lambda name, **k: (0, "cache sata processeur bluetooth bluetooth\n", "")
+    )
+    assert power_saving.apply() == ["cache", "sata", "processeur", "bluetooth"]
+    monkeypatch.setattr(power_saving.commands, "run_action", lambda name, **k: (0, "4213\n", ""))
+    power_saving.STATE["measured"] = 0
+    assert power_saving.summary() == {
+        "cpu_watts": 4.2,
+        "savings": [power_saving.LABELS[w] for w in ("cache", "sata", "processeur", "bluetooth")],
+    }
+    monkeypatch.setattr(power_saving.commands, "run_action", lambda name, **k: (0, "", ""))
+    power_saving.STATE["measured"] = 0
+    assert power_saving.cpu_watts() is None  # processeur sans compteur d'énergie
+
+
+def test_power_draw_script_measures_milliwatts(tmp_path):
+    command, _ = actions.build("power_draw", {})
+    assert "/sys/class/powercap/intel-rapl" in command[2] and "max_energy_range_uj" in command[2]
+    output = subprocess.run(command, capture_output=True, text=True, timeout=10)  # ici : rien, ou un nombre
+    assert output.returncode == 0 and (output.stdout.strip() == "" or output.stdout.strip().isdigit())
+
+
+@pytest.fixture
+def usb_disk(tmp_path, monkeypatch):
+    """R2-D2 sur /srv/r2d2 : partition 8:17 du disque sdb ; ses compteurs dans un faux /sys/block."""
+    devices = tmp_path / "devices" / "sdb" / "sdb1"
+    devices.mkdir(parents=True)
+    (devices / "partition").write_text("1")
+    links = tmp_path / "dev-block"
+    links.mkdir()
+    (links / "8:17").symlink_to(devices)
+    (tmp_path / "mountinfo").write_text("120 26 8:17 / /srv/r2d2 ro - exfat /dev/sdb1 ro\n")
+    disks = tmp_path / "block" / "sdb"
+    disks.mkdir(parents=True)
+    counters = {"read": 100, "written": 5}
+
+    def write():
+        (disks / "stat").write_text(f"1 0 {counters['read']} 0 1 0 {counters['written']} 0 0 0 0\n")
+
+    write()
+    monkeypatch.setattr(disk_activity, "MOUNTINFO", str(tmp_path / "mountinfo"))
+    monkeypatch.setattr(disk_activity, "SYS_BLOCK", str(links))
+    monkeypatch.setattr(disk_sleep, "SYS_DISKS", str(tmp_path / "block"))
+    monkeypatch.setattr(disk_sleep, "FILE", str(tmp_path / "arret.json"))
+    monkeypatch.setattr(disk_sleep, "_SEEN", {})
+    monkeypatch.setattr(disk_sleep.files_source, "disk_path", lambda name: "/srv/r2d2")
+    monkeypatch.setattr(disk_sleep.config, "DEMO", False)
+    sent = []
+    answer = {"text": "standby"}
+    monkeypatch.setattr(
+        disk_sleep.commands, "run_action", lambda name, **k: sent.append(k["device"]) or (0, answer["text"], "")
+    )
+    return counters, write, sent, answer
+
+
+def test_usb_disk_sleeps_only_after_a_successful_try(usb_disk):
+    counters, write, sent, answer = usb_disk
+    assert disk_sleep.device_of("/srv/r2d2/Films") == "/dev/sdb"
+    answer["text"] = "active/idle"  # le boîtier refuse : rien n'est gardé
+    with pytest.raises(ValueError, match="pas accepté"):
+        disk_sleep.try_sleep("R2-D2", "rob")
+    assert disk_sleep.settings() == {}
+    answer["text"] = "standby"
+    disk_sleep.try_sleep("R2-D2", "rob")
+    assert disk_sleep.settings() == {"R2-D2": True}
+    sent.clear()
+    disk_sleep.watch(now=0)
+    disk_sleep.watch(now=disk_sleep.MINUTES * 60 - 1)
+    assert sent == []  # pas encore 20 minutes au repos
+    disk_sleep.watch(now=disk_sleep.MINUTES * 60)
+    disk_sleep.watch(now=disk_sleep.MINUTES * 60 + 60)
+    assert sent == ["/dev/sdb"]  # une fois, pas à chaque minute
+    counters["read"] += 8  # un film lu : il repart, le délai aussi
+    write()
+    disk_sleep.watch(now=3000)
+    disk_sleep.watch(now=3000 + disk_sleep.MINUTES * 60 - 60)
+    assert sent == ["/dev/sdb"]
+    disk_sleep.stop("R2-D2", "rob")
+    disk_sleep.watch(now=99999)
+    assert sent == ["/dev/sdb"] and disk_sleep.settings() == {}
+
+
+def test_standby_action_only_for_a_disk():
+    command, _ = actions.build("disk_standby", {"device": "/dev/sdb"})
+    assert command[-1] == "/dev/sdb" and "hdparm -y" in command[2] and "hdparm -C" in command[2]
+    for wrong in ("/dev/sdb; reboot", "/etc/passwd", "sdb"):
+        with pytest.raises(actions.ActionError):
+            actions.build("disk_standby", {"device": wrong})
+
+
+class FakeTool:
+    """Jellyfin et Immich, sur le serveur : ce qu'ils reçoivent est noté."""
+
+    def __init__(self, acceleration="none", queues=True):
+        self.encoding = {"HardwareAccelerationType": acceleration, "EnableTonemapping": False}
+        self.queues = queues
+        self.calls = []
+
+    def get(self, url, headers=None, timeout=None):
+        return httpx.Response(200, json=dict(self.encoding), request=httpx.Request("GET", url))
+
+    def post(self, url, json=None, headers=None, timeout=None):
+        self.calls.append(("POST", url.split("/", 3)[-1], json))
+        if url.endswith("/auth/login"):
+            return httpx.Response(201, json={"accessToken": "jeton"}, request=httpx.Request("POST", url))
+        return httpx.Response(204, request=httpx.Request("POST", url))
+
+    def put(self, url, json=None, headers=None, timeout=None):
+        assert headers == {"Authorization": "Bearer jeton"}
+        self.calls.append(("PUT", url.split("/api/")[-1], json))
+        status = 404 if "/queues/" in url and not self.queues else 204
+        return httpx.Response(status, request=httpx.Request("PUT", url))
+
+
+@pytest.fixture
+def tool(tmp_path, monkeypatch):
+    from services import heavy_hours, tool_energy
+
+    fake = FakeTool()
+    for name in ("get", "post", "put"):
+        monkeypatch.setattr(tool_energy.httpx, name, getattr(fake, name))
+    monkeypatch.setattr(tool_energy, "FILE", str(tmp_path / "outils-energie.json"))
+    monkeypatch.setattr(heavy_hours, "FILE", str(tmp_path / "heures-travail.json"))
+    monkeypatch.setattr(tool_energy, "STATE", {"immich_paused": None, "tried": 0.0})
+    monkeypatch.setattr(tool_energy.heavy_hours_jellyfin, "token", lambda: ("jeton-jellyfin", ""))
+    monkeypatch.setattr(
+        tool_energy.tool_credentials, "read", lambda tool: {"username": "rob@exemple.fr", "password": "x"}
+    )
+    gpu = {"code": 0}
+    monkeypatch.setattr(tool_energy.commands, "run_action", lambda name, **k: (gpu["code"], "", ""))
+    return tool_energy, fake, gpu
+
+
+def test_jellyfin_uses_the_graphics_chip_once(tool):
+    tool_energy, fake, gpu = tool
+    assert tool_energy.jellyfin_hardware() == "done"
+    sent = fake.calls[-1][2]
+    assert sent["HardwareAccelerationType"] == "vaapi" and sent["EnableHardwareEncoding"]
+    assert sent["EnableTonemapping"] is False  # le reste de ses réglages est gardé tel quel
+    fake.calls.clear()
+    assert tool_energy.jellyfin_hardware() == "done" and fake.calls == []  # une fois pour toutes
+
+
+def test_jellyfin_keeps_a_choice_already_made_or_no_chip(tool, tmp_path):
+    tool_energy, fake, gpu = tool
+    fake.encoding["HardwareAccelerationType"] = "qsv"
+    assert tool_energy.jellyfin_hardware() == "kept" and not any(call[0] == "POST" for call in fake.calls)
+    os.remove(tool_energy.FILE)
+    gpu["code"] = 1
+    assert tool_energy.jellyfin_hardware() == "no_gpu"
+    gpu["code"] = 0
+    assert tool_energy.jellyfin_hardware() == "no_gpu"  # pas redemandé toutes les heures
+
+
+def test_immich_analyses_wait_for_working_hours(tool):
+    tool_energy, fake, _ = tool
+    day, night = at(14), at(23)
+    assert tool_energy.immich_follow(day) is True  # hors des heures (de base : 2 h → 6 h) : en pause
+    puts = [call for call in fake.calls if call[0] == "PUT"]
+    assert {call[1] for call in puts} == {f"queues/{name}" for name in tool_energy.IMMICH_QUEUES}
+    assert all(call[2] == {"isPaused": True} for call in puts)
+    assert "thumbnailGeneration" not in str(puts)  # les miniatures continuent : on voit ses photos
+    fake.calls.clear()
+    assert tool_energy.immich_follow(day + 60) is None and fake.calls == []  # rien n'a changé
+    assert tool_energy.immich_follow(at(3)) is False  # 3 h : on relance
+    fake.queues = False  # Immich plus ancien : /jobs/{nom}
+    tool_energy.STATE["immich_paused"] = None
+    tool_energy.immich_follow(night)
+    assert ("PUT", "jobs/smartSearch", {"command": "pause", "force": False}) in fake.calls
+
+
+def at(hour):
+    import time
+    from datetime import datetime
+
+    return time.mktime(datetime(2026, 12, 3, hour, 0).timetuple())
+
+
+def test_frame_answers_kept_a_day_but_not_a_failure(monkeypatch):
+    from services import frame_check
+
+    frame_check._cache.clear()
+    answers = [None, True]
+    monkeypatch.setattr(frame_check, "_probe", lambda port: answers.pop(0))
+    assert frame_check.allows_framing(2283) is False  # ne répond pas encore
+    frame_check._cache[2283] = (None, frame_check.time.monotonic() - frame_check.RETRY_SECONDS)
+    assert frame_check.allows_framing(2283) is True  # redemandé 10 minutes plus tard
+    assert frame_check.allows_framing(2283) is True and answers == []  # puis gardé
+    frame_check.forget()
+    assert frame_check._cache == {}

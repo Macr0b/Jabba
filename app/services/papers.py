@@ -21,7 +21,7 @@ Sommaire :
   replace_file(id, path)             : son fichier remplacé (tourné), puis relu
   real_path(id) / thumbnail_path(id) / archive_path(id)
   add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes
-  watch()                            : relève le dossier « À classer », relance ce qui attend
+  watch()                            : relève le dossier « À classer » (si le disque a été écrit), relance ce qui attend
   interne : _read, _write, _disks, _root_real, _virtual, _store, _queue, _work, _set_status, _process, _text,
             _learning, _guess, _clean, _remind, _file_away,
             _search_text, _entity_fields
@@ -36,6 +36,7 @@ import threading
 import time
 
 from services import (
+    disk_activity,
     disk_browser,
     files_source,
     json_files,
@@ -487,10 +488,15 @@ def watch():
         return []
     added = []
     inbox = os.path.join(root, INBOX)
-    for name in sorted(os.listdir(inbox)) if os.path.isdir(inbox) else []:
+    # Rien écrit sur le disque depuis la dernière minute : rien n'a pu arriver, le disque peut dormir.
+    names = os.listdir(inbox) if disk_activity.changed("papers:inbox", inbox) and os.path.isdir(inbox) else []
+    for name in sorted(names):
         path = os.path.join(inbox, name)
-        if name.startswith(".") or not os.path.isfile(path) or time.time() - os.path.getmtime(path) < 30:
-            continue  # encore en train d'arriver
+        if name.startswith(".") or not os.path.isfile(path):
+            continue
+        if time.time() - os.path.getmtime(path) < 30:
+            disk_activity.forget("papers:inbox")  # encore en train d'arriver : revu la minute suivante
+            continue
         try:
             added.append(add_file(path, name, "À classer", origin="folder")["title"])
         except ValueError:

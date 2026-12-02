@@ -19,8 +19,9 @@ Sommaire :
   save_progress(user, id, position, duration) / set_watched(user, id, watched)
   set_in_list(user, list, key, on)      : un film (son id) ou une série (« show:Nom ») dans « favorites »
                                           (mes favoris) ou « later » (à regarder plus tard), par compte
-  watch()                               : relit les dossiers chaque heure et complète les fiches
-  interne : _read, _write, _progress, _lists, _mark, _related, _real_folder, _present, _info_key, _frame, _entry, _with_progress, _done
+  watch()                               : chaque heure, relit les dossiers où quelque chose a pu changer
+                                          (disque écrit ou rebranché : disk_activity) et complète les fiches
+  interne : _moved, _real_or_none, _read, _write, _progress, _lists, _mark, _related, _real_folder, _present, _info_key, _frame, _entry, _with_progress, _done
 """
 
 import hashlib
@@ -29,7 +30,16 @@ import subprocess
 import threading
 import time
 
-from services import disk_browser, files_source, json_files, sandbox, tool_switch, video_names, wikipedia_info
+from services import (
+    disk_activity,
+    disk_browser,
+    files_source,
+    json_files,
+    sandbox,
+    tool_switch,
+    video_names,
+    wikipedia_info,
+)
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "videotheque.json")
@@ -127,6 +137,7 @@ def scan():
         state = _read()
         known = state["items"]
         found = {}
+        _moved(state)  # retient l'état des disques : la relecture de l'heure ne refera pas ce travail
         for folder in state["folders"]:
             try:
                 real_root = _real_folder(folder["path"])
@@ -241,10 +252,25 @@ def poster(key):
     return path, info["poster"]
 
 
+def _moved(state):
+    """Un des dossiers a-t-il pu changer ? Sans toucher aux disques : un disque en lecture seule (disque
+    externe) ou que rien n'a écrit n'est pas relu, il peut dormir. « Synchroniser » relit quand même."""
+    moved = [disk_activity.changed("videos:" + folder["path"], _real_or_none(folder)) for folder in state["folders"]]
+    return any(moved)
+
+
+def _real_or_none(folder):
+    try:
+        return _real_folder(folder["path"])
+    except ValueError:
+        return None  # dossier qui n'existe plus : on relit (la relecture le saute)
+
+
 def watch():
     if not is_enabled():
         return
-    if time.time() - _read().get("scanned", 0) > RESCAN_EVERY:
+    state = _read()
+    if time.time() - state.get("scanned", 0) > RESCAN_EVERY and _moved(state):
         scan()
     enrich()
 

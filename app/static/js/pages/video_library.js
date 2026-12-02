@@ -55,12 +55,12 @@ function homeHtml(data) {
   const empty = !data.movies.length && !data.shows.length;
   return t`<div class="header"><div><h1>Vidéothèque</h1><p class="subtitle">Tes films et séries, là où tu t'étais arrêté.</p></div>
       <div class="actions"><button class="btn" type="button" id="show-folders">Dossiers</button>
-        <button class="btn" type="button" id="rescan">Actualiser</button></div></div>
+        <button class="btn" type="button" id="rescan">Synchroniser</button></div></div>
     ${foldersHtml(data.folders)}
     ${
       empty
         ? data.folders.length
-          ? t`<p class="note">Aucune vidéo trouvée pour l'instant : « Actualiser » relit les dossiers. Les affiches arrivent peu à peu.</p>`
+          ? t`<p class="note">Aucune vidéo trouvée pour l'instant : « Synchroniser » relit les dossiers. Les affiches arrivent peu à peu.</p>`
           : ""
         : `${toolsHtml(data)}
       <div class="video-shelves">
@@ -132,13 +132,17 @@ async function chooseFolders(folders, kind) {
 function bindHome(data) {
   const refresh = () => pages.videotheque(new URLSearchParams()).catch(showError);
   $("#show-folders").onclick = () => ($("#video-folders").hidden = !$("#video-folders").hidden);
-  $("#rescan").onclick = async () => {
+  // Chaque heure, Jabba ne relit que les disques qui ont changé (les autres dorment) : ici, tout est relu.
+  $("#rescan").onclick = async (event) => {
+    event.currentTarget.disabled = true;
+    event.currentTarget.textContent = t("Synchronisation…");
     try {
       const result = await api("/api/videos/scan", { method: "POST" });
-      toast(t`${result.videos} vidéos`);
+      toast(t`Synchronisé : ${result.videos} vidéos`);
       refresh();
     } catch (error) {
       toast(error.message, true);
+      refresh();
     }
   };
   content.querySelectorAll("[data-add-folder]").forEach((button) => {
