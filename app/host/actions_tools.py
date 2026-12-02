@@ -7,7 +7,7 @@ les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   optional_tool : le nom et l'entrée du catalogue d'un outil en option, ou un refus
   optional_password  : le mot de passe demandé par un outil (Time Machine, Paperless) : 15 à 128 caractères, sans apostrophe
   leftover_tool : le nom d'un outil retiré du catalogue (ntfy…), ou un refus
-  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _address_in_tool, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _tool, _nextcloud
+  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _address_in_tool, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _tool, _tool_folder, _tool_logs, _tool_config, _nextcloud
 """
 
 import re
@@ -170,7 +170,7 @@ def _remove_optional(args):
 # Resté sur le serveur d'une ancienne version : Jabba ne le connaît plus, on le retire en entier
 # (conteneurs, volumes, dossier, adresse à part). Jamais un outil que Jabba connaît encore.
 LEFTOVER_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,39}")
-KNOWN_STACKS = {"nextcloud", "jellyfin", "dockge", "jabba-app", "antivirus", DOMAIN_FOLDER.rsplit("/", 1)[1]}
+KNOWN_STACKS = {"nextcloud", "jellyfin", "jabba-app", "antivirus", DOMAIN_FOLDER.rsplit("/", 1)[1]}
 
 
 def leftover_tool(args):
@@ -186,12 +186,13 @@ def leftover_tool(args):
 
 # Outils retirés du catalogue parce que Jabba les fait lui-même : le port https que Tailscale leur
 # servait (sur le réseau de l'hôte, changedetection n'en déclarait aucun que le script puisse retrouver).
-RETIRED_PORTS = {"homebox": 7745, "changedetection": 5005}
+RETIRED_PORTS = {"homebox": 7745, "changedetection": 5005, "dockge": 5001}
 
 
 def _remove_leftover(args):
     name = leftover_tool(args)
-    return ["sh", "-c", script("leftover_remove"), f"/opt/stacks/{name}", str(RETIRED_PORTS.get(name, ""))], 300
+    folder = "/opt/dockge" if name == "dockge" else f"/opt/stacks/{name}"  # Dockge : installé à part (socle)
+    return ["sh", "-c", script("leftover_remove"), folder, str(RETIRED_PORTS.get(name, ""))], 300
 
 
 # ---------------------------------------------------------------- adresse à part d'un outil (services/tool_addresses.py)
@@ -297,6 +298,26 @@ def _tool(args):
     return ["sh", "-c", TOOL_GESTURES[gesture], "tool", folder, address], 1800
 
 
+# Journaux et configuration d'un outil, à lire depuis sa carte de l'Établi (ce que Dockge montrait).
+# Scripts : host/scripts/tool_logs.sh, host/scripts/tool_config.sh (secrets du .env cachés).
+def _tool_folder(args):
+    folder = str(args.get("folder") or "")
+    if not STACK_FOLDER.fullmatch(folder) or ".." in folder:
+        raise ActionError(f"Dossier d'outil refusé : {folder!r}")
+    return folder
+
+
+def _tool_logs(args):
+    lines = args.get("lines")
+    if not isinstance(lines, int) or isinstance(lines, bool) or not 10 <= lines <= 2000:
+        raise ActionError(f"Nombre de lignes refusé : {lines!r}")
+    return ["sh", "-c", script("tool_logs"), _tool_folder(args), str(lines)], 30
+
+
+def _tool_config(args):
+    return ["sh", "-c", script("tool_config"), _tool_folder(args)], 15
+
+
 # ---------------------------------------------------------------- Nextcloud (occ)
 # Les sous-commandes d'administration dont l'appli se sert, et aucune autre.
 OCC_COMMANDS = frozenset(
@@ -392,6 +413,8 @@ ACTIONS = {
     "image_details": _image_details,
     "container_running": _container_running,
     "tool": _tool,
+    "tool_logs": _tool_logs,
+    "tool_config": _tool_config,
     "domain_access": _domain_access,
     "install_optional_tool": _install_optional,
     "remove_optional_tool": _remove_optional,

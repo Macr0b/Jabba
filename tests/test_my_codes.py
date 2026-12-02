@@ -24,15 +24,15 @@ def by_name(codes):
 def test_list_depends_on_what_is_installed(serveur):
     paperless_secret = tool_credentials.password_for("paperless")
     tool_credentials.password_for("time-machine")
-    tool_credentials.save("dockge", "rob", "mon-secret-dockge")
-    codes = my_codes.inventory({"nextcloud", "paperless", "dockge", "immich", "time-machine", "jabba-app"}, "rob")
+    tool_credentials.save("vaultwarden", "rob", "mon-secret-vault")
+    codes = my_codes.inventory({"nextcloud", "paperless", "vaultwarden", "immich", "time-machine", "jabba-app"}, "rob")
     names = by_name(codes)
     assert names["Mot de passe du serveur"]["arrangement"] == "keychain"
     assert "7 codes de secours" in names["Double vérification de Jabba"]["note"]
     assert names["Mot de passe Nextcloud"]["arrangement"] == "keychain"
     assert names["Mot de passe Time Machine (partage Samba)"]["arrangement"] == "keychain"  # le Mac en a besoin
     assert names["Compte Paperless"]["note"].startswith("Créé par Jabba")
-    assert names["Compte Dockge"]["note"].startswith("Noté dans Jabba")
+    assert names["Compte Vaultwarden"]["note"].startswith("Noté dans Jabba")
     assert names["Compte Immich"]["present"] is False and "Pas encore noté" in names["Compte Immich"]["note"]
     assert names["Mot de passe d'application « Appli Jabba » (Nextcloud)"]["arrangement"] == "jabba"
     assert "Phrase de passe des sauvegardes" not in names  # pas de sauvegardes en route
@@ -42,7 +42,7 @@ def test_list_depends_on_what_is_installed(serveur):
         "Clés d'inscription Tailscale (tskey-auth-…)",
     }
     texte = str(codes)
-    for secret in (paperless_secret, "mon-secret-dockge", "aaaaa-bbbbb"):
+    for secret in (paperless_secret, "mon-secret-vault", "aaaaa-bbbbb"):
         assert secret not in texte  # jamais la valeur d'un code
 
 

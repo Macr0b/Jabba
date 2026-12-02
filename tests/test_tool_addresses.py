@@ -236,18 +236,18 @@ def test_install_then_address_in_the_same_task(ts, monkeypatch):
 
 
 def test_address_already_there_from_an_old_install(ts, monkeypatch):
-    """Un conteneur « adresse-dockge » d'une ancienne pile : gardé, et sa machine (ancienne) reprise."""
+    """Un conteneur « adresse-immich » d'une ancienne pile : gardé, et sa machine (ancienne) reprise."""
     tool_addresses.save_token(TOKEN)
     ts.machines.append(
-        {"id": "n-ancien", "hostname": "dockge", "name": "dockge.tail1234.ts.net", "created": "2026-01-01T00:00:00Z"}
+        {"id": "n-ancien", "hostname": "immich", "name": "immich.tail1234.ts.net", "created": "2026-01-01T00:00:00Z"}
     )
     monkeypatch.setattr(tool_addresses.commands, "run_action", lambda *a, **k: (0, "DEJA\n", ""))
-    assert tool_addresses.after_install("dockge") == "Adresse : https://dockge.tail1234.ts.net"
+    assert tool_addresses.after_install("immich") == "Adresse : https://immich.tail1234.ts.net"
     assert ("POST", "/device/n-ancien/key", {"keyExpiryDisabled": True}, f"Bearer {TOKEN}") in ts.calls
 
 
 def test_script_keeps_the_container_of_another_stack(tmp_path):
-    """Essai à blanc du script : docker répond qu'adresse-dockge appartient à la pile « adresses »."""
+    """Essai à blanc du script : docker répond qu'adresse-immich appartient à la pile « adresses »."""
     import os
     import subprocess
 
@@ -256,7 +256,7 @@ def test_script_keeps_the_container_of_another_stack(tmp_path):
         '#!/bin/sh\n[ "$1" = inspect ] && { echo adresses; exit 0; }\necho "$@" >> "$(dirname "$0")/appels"\n'
     )
     fake.chmod(0o755)
-    commande, _ = actions.build("tool_address", {"tool": "dockge"})
+    commande, _ = actions.build("tool_address", {"tool": "immich"})
     output = subprocess.run(
         commande,
         input=AUTH,
@@ -265,4 +265,4 @@ def test_script_keeps_the_container_of_another_stack(tmp_path):
         env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
     )
     assert output.returncode == 0 and output.stdout.strip() == "DEJA"
-    assert (tmp_path / "appels").read_text().strip() == "start adresse-dockge"  # rien d'écrit, rien de recréé
+    assert (tmp_path / "appels").read_text().strip() == "start adresse-immich"  # rien d'écrit, rien de recréé

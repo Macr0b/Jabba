@@ -19,12 +19,6 @@ const HELP = {
     ),
     "https://docs.nextcloud.com/",
   ],
-  dockge: [
-    t(
-      "Pour les réglages avancés des outils (fichiers compose). Il a la main sur tout le serveur : n'y touche que si tu sais ce que tu fais.",
-    ),
-    "https://github.com/louislam/dockge",
-  ],
   antivirus: [
     t(
       "ClamAV analyse les dépôts des invités, les nouveaux fichiers et les disques cochés. Un fichier infecté est mis à l'écart, jamais supprimé.",

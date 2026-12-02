@@ -7,6 +7,8 @@ Sommaire :
   POST /api/tools/{pid}/start        start_tool
   POST /api/tools/{pid}/stop         stop_tool
   POST /api/tools/{pid}/upgrade   update_tool
+  GET  /api/tools/{pid}/logs?lines=…     tool_logs_text (les journaux de ses conteneurs)
+  GET  /api/tools/{pid}/config          tool_config_text (super admin : compose et .env, secrets cachés)
   GET  /api/tools-usage                 usage_per_tool (mémoire et processeur de chaque outil)
   GET  /api/tools-versions              tool_versions (mise à jour disponible ?)
   POST /api/tools-versions/check     check_tool_versions
@@ -23,7 +25,7 @@ from fastapi.responses import Response
 import config
 from host import actions
 from security import guard, tool_access
-from services import background_tasks, home_data, tool_updates, tool_usage, tools
+from services import background_tasks, home_data, tool_logs, tool_updates, tool_usage, tools
 
 router = APIRouter()
 
@@ -123,3 +125,15 @@ async def set_favorite_tool(request: Request):
     except ValueError:
         raise HTTPException(400, "Outil inconnu")
     return {"tools": favorites}
+
+
+@router.get("/api/tools/{pid}/logs")
+def tool_logs_text(pid: str, request: Request, lines: int = 200):
+    guard.require_admin(request)
+    return {"text": tool_logs.logs(pid, max(10, min(lines, 2000)))}
+
+
+@router.get("/api/tools/{pid}/config")
+def tool_config_text(pid: str, request: Request):
+    guard.require_super_admin(request)
+    return {"text": tool_logs.config_text(pid)}

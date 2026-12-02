@@ -34,7 +34,7 @@ DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 CREDENTIALS_FILE = os.path.join(DATA_DIR, "identifiants-outils.json")
 _LOCK = threading.Lock()
 # Les outils qui ont une page où l'on se connecte (pas l'appli Jabba elle-même, ni les adresses).
-STORABLE = frozenset({"jellyfin", "nextcloud", "dockge", *catalog.OPTIONAL_TOOLS})
+STORABLE = frozenset({"jellyfin", "nextcloud", *catalog.OPTIONAL_TOOLS})
 # Pas de caractère de contrôle ; des longueurs raisonnables.
 LOGIN_TEXT = re.compile(r"[^\x00-\x1f\x7f]{1,200}")
 PASSWORD_TEXT = re.compile(r"[^\x00-\x1f\x7f]{1,500}")

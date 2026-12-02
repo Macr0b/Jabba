@@ -17,7 +17,7 @@ from host import commands
 from services import tools
 
 UNITS = {"b": 1, "kb": 1000, "mb": 1000**2, "gb": 1000**3, "kib": 1024, "mib": 1024**2, "gib": 1024**3, "tib": 1024**4}
-DEMO_USAGE = {"nextcloud": (2.4, 610 * 1024**2), "jellyfin": (0.8, 320 * 1024**2), "dockge": (0.1, 48 * 1024**2)}
+DEMO_USAGE = {"nextcloud": (2.4, 610 * 1024**2), "jellyfin": (0.8, 320 * 1024**2), "vaultwarden": (0.1, 48 * 1024**2)}
 
 
 def parse_size(text):

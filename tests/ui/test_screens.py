@@ -233,8 +233,7 @@ def test_tools_to_enable_and_memory(page):
     expect(bar).to_have_attribute("role", "img")
     widths = [bar.locator(part).evaluate("e => parseFloat(e.style.width)") for part in (".tools-part", ".system-part")]
     assert 0 < sum(widths) <= 100  # la barre se remplit selon la mémoire utilisée
-    for outil in (
-        "vaultwarden",
+    for outil in (  # Vaultwarden : déjà installé dans la démo
         "immich",
         "time-machine",
         "paperless",
@@ -507,12 +506,22 @@ def test_workbench_card_menus(page):
             "Installer sur cet appareil",
             "Redémarrer",
             "Mettre à jour",
+            "Journaux",
+            "Configuration",
             "Accès",
             "Aide",
             "Informations",
             "Désinstaller",
         ]
     )  # installé à la main, il se désinstalle quand même (ses réglages restent)
+    menu.get_by_role("menuitem", name="Journaux").click()  # ce que Dockge montrait, dans la carte
+    expect(jellyfin.locator(".tool-logs")).to_contain_text("Démarrage terminé")
+    jellyfin.locator(".logs-tools input[type=search]").fill("écoute")
+    expect(jellyfin.locator(".tool-logs")).not_to_contain_text("Démarrage terminé")
+    jellyfin.locator('[data-menu="jellyfin"]').click()
+    menu.get_by_role("menuitem", name="Configuration").click()
+    expect(jellyfin.locator(".tool-logs")).to_contain_text("••••••")
+    jellyfin.locator('[data-menu="jellyfin"]').click()
     menu.get_by_role("menuitem", name="Accès").click()
     expect(jellyfin.locator(".tool-panel")).to_contain_text("Qui peut ouvrir Jellyfin")
     expect(jellyfin.locator(".access-choice")).to_be_hidden()  # tous les comptes, par défaut
@@ -580,6 +589,8 @@ def test_ad_blocker_device_by_device(page):
             "Installer sur cet appareil",
             "Redémarrer",
             "Mettre à jour",
+            "Journaux",
+            "Configuration",
             "Accès",
             "Aide",
             "Informations",
@@ -634,8 +645,8 @@ def test_old_window_reloads_after_an_update(page):
 def test_logins_noted_in_jabba(page):
     """Un outil où l'on a créé son compte soi-même : on note l'identifiant et le mot de passe, Jabba les garde."""
     go_to(page, "outils")
-    card = page.locator("article.tool", has=page.locator('[data-menu="dockge"]'))
-    card.locator('[data-menu="dockge"]').click()
+    card = page.locator("article.tool", has=page.locator('[data-menu="vaultwarden"]'))
+    card.locator('[data-menu="vaultwarden"]').click()
     card.get_by_role("menuitem", name="Identifiants").click()
     panel = card.locator(".tool-panel")
     expect(panel).to_contain_text("Jabba les garde pour toi")
@@ -644,7 +655,7 @@ def test_logins_noted_in_jabba(page):
     panel.locator('[data-field="identifiant"]').fill("rob")
     secret.fill("mon secret")
     panel.get_by_role("button", name="Enregistrer").click()
-    expect(panel).to_contain_text("Le compte que tu as noté pour Dockge")
+    expect(panel).to_contain_text("Le compte que tu as noté pour Vaultwarden")
     expect(panel).not_to_contain_text("mon secret")
     panel.get_by_role("button", name="Afficher").click()
     expect(panel).to_contain_text("mon secret")
@@ -703,7 +714,7 @@ def test_hide_a_card_and_arrange_home(page):
     """« Masquer » cache la carte hors rangement ; « Afficher » la remet. L'Accueil se range aussi."""
     go_to(page, "outils")
     grid = page.locator("#workbench-grid")
-    card = grid.locator('[data-card="dockge"]')
+    card = grid.locator('[data-card="vaultwarden"]')
     expect(card).to_be_visible()
     page.get_by_role("button", name="Ranger").click()
     card.get_by_role("button", name="Masquer").click()
@@ -711,11 +722,11 @@ def test_hide_a_card_and_arrange_home(page):
     expect(card).to_be_hidden()
     page.reload()
     expect(grid.locator(":scope > article").first).to_be_visible()
-    expect(grid.locator('[data-card="dockge"]')).to_be_hidden()  # gardé sur le serveur
+    expect(grid.locator('[data-card="vaultwarden"]')).to_be_hidden()  # gardé sur le serveur
     page.get_by_role("button", name="Ranger").click()
-    grid.locator('[data-card="dockge"]').get_by_role("button", name="Afficher").click()
+    grid.locator('[data-card="vaultwarden"]').get_by_role("button", name="Afficher").click()
     page.get_by_role("button", name="Terminé").click()
-    expect(grid.locator('[data-card="dockge"]')).to_be_visible()
+    expect(grid.locator('[data-card="vaultwarden"]')).to_be_visible()
 
     go_to(page, "accueil")
     measures = page.locator("#home-measures")

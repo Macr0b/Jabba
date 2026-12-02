@@ -252,10 +252,10 @@ def test_logins_noted_by_you(vault):
     assert vault.stat().st_mode & 0o077 == 0  # lisible par l'appli seule
     tool_credentials.save("immich", "rob", "autre")
     assert tool_credentials.read("immich")["password"] == "autre"
-    tool_credentials.save("dockge", "rob", "dock")
+    tool_credentials.save("vaultwarden", "rob", "dock")
     tool_credentials.forget("immich")
     assert tool_credentials.read("immich") is None
-    assert tool_credentials.read("dockge")["password"] == "dock"  # les autres restent
+    assert tool_credentials.read("vaultwarden")["password"] == "dock"  # les autres restent
 
 
 def test_account_created_by_jabba_untouchable(vault):
@@ -306,7 +306,7 @@ def test_a_noted_account_never_becomes_a_drawn_password(vault):
 
 
 @pytest.mark.parametrize(
-    "name", ["nextcloud", "jabba-app", "dockge", "acces-domaine", "vaultwarden", "adresse-ntfy", "../etc", "", "A"]
+    "name", ["nextcloud", "jabba-app", "acces-domaine", "vaultwarden", "adresse-ntfy", "../etc", "", "A"]
 )
 def test_leftover_removal_never_touches_a_known_tool(name):
     with pytest.raises(actions.ActionError):

@@ -48,10 +48,7 @@ DEVICE_NAME = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")
 # Les outils qui ont une page où l'on se connecte, et le port où ils répondent sur le serveur.
 # Nextcloud et Jellyfin aussi (installés à la main avant la 0.16.6, ils gardent l'adresse qu'ils avaient :
 # réponse « DEJA »).
-TARGETS = {
-    "dockge": 5001,
-    **{tool_id: tool["port_local"] for tool_id, tool in catalog.OPTIONAL_TOOLS.items() if tool["port_local"]},
-}
+TARGETS = {tool_id: tool["port_local"] for tool_id, tool in catalog.OPTIONAL_TOOLS.items() if tool["port_local"]}
 WAIT_SECONDS = 120
 _STATE = {}  # outil -> "running" | message d'erreur
 _LOCK = threading.Lock()
@@ -93,7 +90,7 @@ def status(installed):
     """Pour la carte : la clé est-elle là ? et, pour chaque outil installé qui a une page, son adresse."""
     entries = []
     for tool in sorted(set(installed) & set(TARGETS)):
-        name = catalog.OPTIONAL_TOOLS.get(tool, {}).get("name", "Dockge" if tool == "dockge" else tool)
+        name = catalog.OPTIONAL_TOOLS.get(tool, {}).get("name", tool)
         entries.append({"id": tool, "name": name, "address": address(tool), "state": _STATE.get(tool)})
     return {"key_ready": bool(_token()), "keys_page": KEYS_PAGE, "tools": entries}
 

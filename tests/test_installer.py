@@ -16,13 +16,10 @@ def test_syntax():
     assert subprocess.run(["bash", "-n", os.path.join(ROOT, "installer.sh")]).returncode == 0
 
 
-def test_dockge_listens_only_on_the_server():
-    block = re.search(r"cat > /opt/dockge/compose.yaml <<'FIN'\n(.*?)\nFIN", SCRIPT, re.S).group(1)
-    ports = yaml.safe_load(block)["services"]["dockge"]["ports"]
-    assert ports == ["127.0.0.1:5001:5001"]
-    assert "tailscale serve --bg --https=5001 http://127.0.0.1:5001" in SCRIPT
-    assert "dockge.kuma.pet" not in SCRIPT  # plus de fichier téléchargé qui ouvrirait le port à tous
-    assert ".local:5001" not in SCRIPT.split("Anciennes installations")[0].split("cat > .env")[1]
+def test_dockge_no_longer_installed():
+    """Journaux et configuration de chaque outil sont dans l'Établi : Dockge (qui pilotait tout Docker) n'est plus posé."""
+    assert "louislam/dockge" not in SCRIPT and "--https=5001" not in SCRIPT
+    assert "mkdir -p /opt/stacks" in SCRIPT
 
 
 def test_server_account_outside_the_docker_group():

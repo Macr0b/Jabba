@@ -348,3 +348,10 @@ def test_chores_api(client, tmp_path, monkeypatch):
     assert client.patch(f"/api/chores/{task['id']}", json={"every_days": 0}, headers=H).status_code == 400
     assert client.delete(f"/api/chores/{task['id']}", headers=H).status_code == 200
     assert client.post("/api/chores/starter", headers=H).status_code == 200
+
+
+def test_tool_logs_and_config_api(client):
+    log_in_as(client, "serveur-demo", "demo-mot-de-passe")
+    assert "Démarrage terminé" in client.get("/api/tools/jellyfin/logs?lines=50", headers=H).json()["text"]
+    assert "••••••" in client.get("/api/tools/jellyfin/config", headers=H).json()["text"]
+    assert client.get("/api/tools/inconnu/logs", headers=H).status_code == 404

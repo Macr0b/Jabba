@@ -24,7 +24,7 @@ def _entry(name, purpose, place, present=True, note=""):
 def _tool_entries(installed):
     entries = []
     for tool in sorted(installed & tool_credentials.STORABLE - {"nextcloud", "time-machine"}):
-        name = catalog.OPTIONAL_TOOLS.get(tool, {}).get("name") or {"jellyfin": "Jellyfin", "dockge": "Dockge"}[tool]
+        name = catalog.OPTIONAL_TOOLS.get(tool, {}).get("name") or {"jellyfin": "Jellyfin"}[tool]
         login = tool_credentials.read(tool)
         if tool_credentials.created_by_jabba(tool):
             note = "Créé par Jabba." if login else "Installé avant la 0.16.2 : mot de passe tapé à l'activation."

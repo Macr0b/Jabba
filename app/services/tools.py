@@ -23,7 +23,6 @@ from services.service_error import ServiceError
 NAMES = {
     "jellyfin": ("Jellyfin", "Films et séries"),
     "nextcloud": ("Nextcloud", "Fichiers, photos, agenda"),
-    "dockge": ("Dockge", "Gestion avancée des outils"),
     "antivirus": ("Antivirus", "Analyse les fichiers déposés par les invités (ClamAV)"),
     "jabba-app": ("Appli Jabba", "Cette appli"),
     "adresses": ("Adresses", "Les adresses https des outils"),
@@ -37,6 +36,10 @@ RETIRED = {
     "changedetection": (
         "changedetection.io",
         "Remplacé par la veille des prix de la Mémoire d'atelier : à désinstaller",
+    ),
+    "dockge": (
+        "Dockge",
+        "Remplacé par « Journaux » et « Configuration » dans le menu ••• de chaque outil : à désinstaller",
     ),
 }
 # Outils du système : toujours actifs, sans interrupteur.
@@ -56,10 +59,10 @@ ADRESSES = {
 PORTS = {
     "jellyfin": 8096,
     "nextcloud": 8081,
-    "dockge": 5001,
+    "dockge": 5001,  # retiré, mais tant qu'il est là, son port reste fermé au Wi-Fi des invités
     **{tool_id: tool["port_local"] for tool_id, tool in catalog.OPTIONAL_TOOLS.items() if tool["port_local"]},
 }
-# Jamais ouverts aux invités du Wi-Fi : ils donnent la main sur le serveur.
+# Jamais ouverts aux invités du Wi-Fi : ils donnent la main sur le serveur (Dockge, tant qu'il est là).
 NEVER_ON_WIFI = {"dockge"}
 FALLBACK_ICONS = [
     "/web/favicon.png",
@@ -74,7 +77,7 @@ FALLBACK_ICONS = [
 # Jamais dans un cadre : Nextcloud a son propre écran (Fichiers). Ceux de l'Établi : voir frame_check.
 OUTSIDE_APP = {"nextcloud"}
 # Connus pour s'ouvrir dans un cadre de Jabba, sans avoir à le vérifier.
-ALWAYS_IN_APP = {"jellyfin", "dockge"}
+ALWAYS_IN_APP = {"jellyfin"}
 
 
 def _in_app(pid):
@@ -114,6 +117,8 @@ def _state(containers):
 
 
 def _is_leftover(pid, folder):
+    if pid in RETIRED:
+        return True  # Dockge vit dans /opt/dockge : retiré quand même
     return pid not in NAMES and pid not in actions_tools.KNOWN_STACKS and folder.startswith("/opt/stacks/")
 
 

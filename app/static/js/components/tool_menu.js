@@ -3,10 +3,11 @@
 //
 // Sommaire :
 //   partagé : toolMenuHtml, bindToolMenus, runToolAction
-//   interne : uninstall, removeLeftover
+//   interne : PANELS, uninstall, removeLeftover
 // AdGuard Home a en plus « Appareils » : le bloqueur de pubs, appareil par appareil (adblock_devices.js).
 // Les outils dont Jabba a créé le compte ont « Identifiants » (tool_login.js) ; pour le super admin,
-// « Accès » dit quels statuts et quels comptes peuvent ouvrir l'outil (tool_access.js).
+// « Accès » dit quels statuts et quels comptes peuvent ouvrir l'outil (tool_access.js). « Journaux » et
+// « Configuration » montrent ce que Dockge montrait (tool_logs.js).
 // Ceux qui ont une page ont « Installer sur cet appareil » (install_as_app.js) ; Nextcloud a
 // « Connecter un ordinateur ou un téléphone » (connect_device.js), son dossier synchronisé façon Dropbox.
 import { renderAdblockDevices } from "./adblock_devices.js";
@@ -15,6 +16,7 @@ import { bindMenus, menuHtml } from "./card_menu.js";
 import { renderInstallAsApp } from "./install_as_app.js";
 import { renderToolAccess } from "./tool_access.js";
 import { renderToolLogin } from "./tool_login.js";
+import { renderToolConfig, renderToolLogs } from "./tool_logs.js";
 import { confirmAction, toast } from "./dialogs.js";
 import { canUninstall, helpHtml, infoHtml, uninstallUrl } from "./tool_help.js";
 import { api } from "../core/api.js";
@@ -35,6 +37,11 @@ export function toolMenuHtml(item) {
   if (item.editable && item.state && item.state !== "stopped" && !item.system)
     entries.push({ action: "restart", text: t("Redémarrer") });
   if (item.editable && item.state) entries.push({ action: "upgrade", text: t("Mettre à jour") });
+  // Journaux et configuration : ce que Dockge montrait (tool_logs.js).
+  if (item.folder && item.state) {
+    entries.push({ action: "logs", text: t("Journaux") });
+    if (state.admin?.rank === "super") entries.push({ action: "config", text: t("Configuration") });
+  }
   // Qui y a accès : super admin, pour un outil installé (ou un outil de l'appli ajouté).
   if (state.admin?.rank === "super" && (item.state || (item.built_in && item.installed)))
     entries.push({ action: "access", text: t("Accès") });
@@ -104,6 +111,17 @@ async function removeLeftover(item, reload) {
   }
 }
 
+// Les panneaux qui s'ouvrent dans la carte : l'action du menu → ce qui le remplit.
+const PANELS = {
+  devices: (panel) => renderAdblockDevices(panel),
+  "install-app": renderInstallAsApp,
+  connect: renderConnectDevice,
+  access: renderToolAccess,
+  credentials: renderToolLogin,
+  logs: renderToolLogs,
+  config: renderToolConfig,
+};
+
 /** `items` : les outils affichés (ceux du serveur, ou ceux du catalogue), pour retrouver chaque carte. */
 export function bindToolMenus(scope, items, versions, reload) {
   bindMenus(scope, async (action, id) => {
@@ -118,30 +136,10 @@ export function bindToolMenus(scope, items, versions, reload) {
       panel.hidden = true;
       return;
     }
-    if (action === "devices") {
+    if (PANELS[action]) {
       panel.dataset.contenu = action;
       panel.hidden = false;
-      return renderAdblockDevices(panel);
-    }
-    if (action === "install-app") {
-      panel.dataset.contenu = action;
-      panel.hidden = false;
-      return renderInstallAsApp(panel, item);
-    }
-    if (action === "connect") {
-      panel.dataset.contenu = action;
-      panel.hidden = false;
-      return renderConnectDevice(panel, item);
-    }
-    if (action === "access") {
-      panel.dataset.contenu = action;
-      panel.hidden = false;
-      return renderToolAccess(panel, item);
-    }
-    if (action === "credentials") {
-      panel.dataset.contenu = action;
-      panel.hidden = false;
-      return renderToolLogin(panel, item);
+      return PANELS[action](panel, item);
     }
     let usage = null;
     if (action === "info") {
