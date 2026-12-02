@@ -1,7 +1,7 @@
 // Lecteur vidéo : lit tous les formats (conversion par le serveur), sous-titres, son, plein écran, image dans l'image.
 //
 // Sommaire :
-//   partagé : activePlayer, startVideo
+//   partagé : activePlayer, startVideo (entry.resumeAt : partir de là ; entry.onProgress : suivre la position)
 //   interne : readableTime, loadHls, openPlayer (son, plein écran, image dans l'image : player_controls.js)
 import { PLAYER_ICONS, setupFullscreen, setupPictureInPicture, setupSound } from "./player_controls.js";
 import { viewUrl, viewerElement } from "./viewer.js";
@@ -239,7 +239,18 @@ async function openPlayer(entry, info, directPlay) {
     playButton.innerHTML = PLAYER_ICONS.jouer;
     playButton.setAttribute("aria-label", t("Lecture"));
   });
+  // La vidéothèque suit où on en est : entry.onProgress(position, durée), toutes les 15 s et à la pause.
+  let lastReport = 0;
+  const report = (force = false) => {
+    if (!entry.onProgress || !playback.sid) return;
+    const now = Date.now();
+    if (!force && now - lastReport < 15000) return;
+    lastReport = now;
+    entry.onProgress(playback.start + video.currentTime, info.duration || video.duration || 0);
+  };
+  video.addEventListener("pause", () => report(true));
   video.addEventListener("timeupdate", () => {
+    report();
     const seconds = playback.start + video.currentTime;
     timeLabel.textContent = readableTime(seconds);
     if (!playback.dragging) bar.value = String(Math.floor(seconds));
@@ -417,6 +428,7 @@ async function openPlayer(entry, info, directPlay) {
   );
   activePlayer = {
     end: () => {
+      report(true);
       playback.finished = true;
       document.removeEventListener("keydown", keyboard);
       try {
@@ -432,5 +444,5 @@ async function openPlayer(entry, info, directPlay) {
       activePlayer = null;
     },
   };
-  from(0);
+  from(entry.resumeAt || 0); // la vidéothèque reprend là où on s'était arrêté
 }

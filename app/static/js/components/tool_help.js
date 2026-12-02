@@ -9,7 +9,7 @@ import { t } from "../core/i18n.js";
 const HELP = {
   jellyfin: [
     t(
-      "Tes films et séries, en streaming sur la télé, le téléphone ou l'ordinateur. Les disques ajoutés à Jabba apparaissent dans le dossier /disques.",
+      "Tes films et séries sur la télé : Jellyfin a de vraies applis pour Apple TV, Android TV, les télés Samsung et LG, et Chromecast. Sur le Mac, l'iPhone et l'iPad, la Vidéothèque de Jabba fait la même chose sans rien installer. Les disques ajoutés à Jabba apparaissent dans le dossier /disques.",
     ),
     "https://jellyfin.org/docs/",
   ],
@@ -73,6 +73,12 @@ const HELP = {
     ),
     "https://changedetection.io/tutorials",
   ],
+  videotheque: [
+    t(
+      "Tes films et séries en affiches, avec leur résumé pris sur Wikipédia, « Continuer à regarder », la reprise là où tu t'étais arrêté et « vu / pas vu », pour chaque compte. Choisis les dossiers des films et des séries ; la lecture passe par le lecteur de Jabba, qui lit tous les formats. Pour regarder sur une télé, Jellyfin reste là, avec ses applis.",
+    ),
+    "",
+  ],
   atelier: [
     t(
       "Le carnet de chaque machine (journal des interventions et des pannes, réglages, rappels d'entretien, dossier des manuels), le stock rangé par grandes catégories (Laser, CNC, Cuisine…) et par emplacements (pièce, meuble, bac), avec numéro d'inventaire, fournisseurs, garantie, photos et documents, et une alerte quand il faut racheter, les prêts, et une étiquette à QR code par machine, article ou emplacement.",
@@ -92,6 +98,7 @@ const UNINSTALL = {
   homebox: "/api/workbench/homebox/remove",
   changedetection: "/api/workbench/changedetection/remove",
   atelier: "/api/workbench/atelier/remove",
+  videotheque: "/api/workbench/videotheque/remove",
 };
 
 export const canUninstall = (id) => id in UNINSTALL;

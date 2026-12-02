@@ -19,6 +19,7 @@ const TOOLS = {
   homebox: "box",
   changedetection: "eye",
   atelier: "tool",
+  videotheque: "movie",
   antivirus: "virus",
   adresses: "link",
   "jabba-app": "device-desktop",
@@ -36,6 +37,7 @@ const SCREENS = {
   systeme: "server",
   reglages: "settings",
   favoris: "star",
+  videotheque: "movie",
   aide: "help-circle",
   plus: "dots",
 };

@@ -1,0 +1,170 @@
+"""Vidéothèque : noms de fichiers reconnus, dossiers relus, fiches de Wikipédia, reprise de lecture."""
+
+import pytest
+
+from services import disk_browser, files_source, video_library, video_names, wikipedia_info
+
+
+@pytest.mark.parametrize(
+    "name, title, year",
+    [
+        ("Inception (2010).mkv", "Inception", 2010),
+        ("Inception.2010.1080p.BluRay.x264-GROUPE.mkv", "Inception", 2010),
+        ("Le.Fabuleux.Destin.d'Amelie.Poulain.2001.MULTI.1080p.mkv", "Le Fabuleux Destin d'Amelie Poulain", 2001),
+        ("Les Tontons flingueurs.avi", "Les Tontons flingueurs", None),
+        ("1917 (2019).mp4", "1917", 2019),
+        ("Blade Runner 2049 (2017) [4K HDR].mkv", "Blade Runner 2049", 2017),
+    ],
+)
+def test_movie_names(name, title, year):
+    assert video_names.movie(name) == {"title": title, "year": year}
+
+
+def test_episode_names():
+    found = video_names.episode("Kaamelott S01E02 Les Tartes aux myrtilles.mkv", ["Kaamelott", "Livre 1"])
+    assert found == {"show": "Kaamelott", "season": 1, "episode": 2, "title": "Les Tartes aux myrtilles"}
+    # Sans dossier de série (ou un simple dossier « Saison 2 ») : la série vient du nom du fichier.
+    found = video_names.episode("The.Office.US.s02e05.720p.WEB.mkv", ["Saison 2"])
+    assert (found["show"], found["season"], found["episode"]) == ("The Office US", 2, 5)
+    assert video_names.episode("Dark 1x03.mp4", [])["episode"] == 3
+    assert video_names.episode("Inception (2010).mkv", []) is None
+    assert video_names.is_video("film.MKV") and not video_names.is_video("film-sample.mkv")
+    assert not video_names.is_video("film.srt")
+
+
+@pytest.fixture
+def library(tmp_path, monkeypatch):
+    media = tmp_path / "srv" / "media"
+    (media / "Films").mkdir(parents=True)
+    (media / "Séries" / "Kaamelott" / "Livre 1").mkdir(parents=True)
+    for name in ("Inception (2010).mkv", "Amélie (2001).mp4", ".cache.mkv", "notes.txt"):
+        (media / "Films" / name).write_bytes(b"x" * 10)
+    for number in (1, 2, 3):
+        (media / "Séries" / "Kaamelott" / "Livre 1" / f"Kaamelott S01E0{number}.mkv").write_bytes(b"x")
+    monkeypatch.setattr(video_library, "STATE_FILE", str(tmp_path / "videotheque.json"))
+    monkeypatch.setattr(video_library, "PROGRESS_FILE", str(tmp_path / "videotheque-progression.json"))
+    monkeypatch.setattr(video_library, "POSTERS_DIR", str(tmp_path / "affiches"))
+    monkeypatch.setattr(disk_browser, "roots", lambda: {"Films et séries": str(media)})
+    monkeypatch.setattr(files_source, "known_disks", lambda: {})
+    monkeypatch.setattr(video_library, "_frame", lambda path, target: False)
+    video_library.set_enabled(True)
+    video_library.set_folders(
+        [{"path": "/Films et séries/Films", "kind": "movies"}, {"path": "Films et séries/Séries/", "kind": "shows"}]
+    )
+    return media
+
+
+def test_folders_must_be_on_a_disk_or_server_folder(library):
+    with pytest.raises(ValueError):
+        video_library.set_folders([{"path": "/Mes photos", "kind": "movies"}])
+    with pytest.raises(ValueError):
+        video_library.set_folders([{"path": "/Films et séries/../../etc", "kind": "movies"}])
+    with pytest.raises(ValueError):
+        video_library.set_folders([{"path": "/Films et séries", "kind": "musique"}])
+    assert video_library.folders()[1]["path"] == "/Films et séries/Séries"
+
+
+def test_scan_finds_movies_and_episodes_and_keeps_unplugged_ones(library, monkeypatch):
+    assert video_library.scan() == 5
+    data = video_library.overview("rob")
+    assert [m["name"] for m in data["movies"]] == ["Amélie", "Inception"]
+    assert data["shows"][0] == {
+        "name": "Kaamelott",
+        "poster": "",
+        "summary": "",
+        "episodes": 3,
+        "unwatched": 3,
+        "added": data["shows"][0]["added"],
+    }
+    assert data["movies"][1]["path"] == "/Films et séries/Films/Inception (2010).mkv"
+    (library / "Films" / "Amélie (2001).mp4").unlink()
+    assert video_library.scan() == 4  # partie pour de bon
+    # Disque débranché : ses vidéos restent connues.
+    monkeypatch.setattr(video_library, "_present", lambda folder: "Séries" not in folder["path"])
+    import shutil
+
+    shutil.rmtree(library / "Séries")
+    assert video_library.scan() == 4
+
+
+def test_wikipedia_info_once_per_title(library, monkeypatch):
+    asked = []
+
+    def find(title, year, kind):
+        asked.append((title, year, kind))
+        return {
+            "title": title + " (film)",
+            "summary": "Un rêve dans un rêve.",
+            "year": year,
+            "url": "https://fr.wikipedia.org/wiki/x",
+            "image_url": "https://upload.wikimedia.org/a.jpg",
+        }
+
+    def download(url, path):
+        open(path, "wb").write(b"\xff\xd8 jpeg")
+        return "image/jpeg"
+
+    monkeypatch.setattr(wikipedia_info, "find", find)
+    monkeypatch.setattr(wikipedia_info, "download_image", download)
+    video_library.scan()
+    assert video_library.enrich(limit=10) == 3  # deux films et une série (pas un appel par épisode)
+    assert video_library.enrich(limit=10) == 0
+    assert sorted(asked) == [("Amélie", 2001, "movie"), ("Inception", 2010, "movie"), ("Kaamelott", None, "show")]
+    inception = next(m for m in video_library.overview("rob")["movies"] if m["title"] == "Inception")
+    assert inception["summary"] == "Un rêve dans un rêve." and inception["poster"]
+    path, kind = video_library.poster(inception["poster"])
+    assert kind == "image/jpeg" and open(path, "rb").read().startswith(b"\xff\xd8")
+    with pytest.raises(KeyError):
+        video_library.poster("movie|inconnu|")
+
+
+def test_progress_continue_watching_and_next_episode(library):
+    video_library.scan()
+    data = video_library.overview("rob")
+    inception = next(m for m in data["movies"] if m["title"] == "Inception")
+    video_library.save_progress("rob", inception["id"], 1800, 8880)
+    assert video_library.overview("rob")["continue"][0]["id"] == inception["id"]
+    assert video_library.overview("paul")["continue"] == []  # chacun son avancée
+    video_library.save_progress("rob", inception["id"], 8500, 8880)  # générique de fin : vu
+    movie = video_library.movie("rob", inception["id"])
+    assert movie["watched"] and movie["position"] == 0 and video_library.overview("rob")["continue"] == []
+    show = video_library.show("rob", "Kaamelott")
+    first = show["seasons"][0]["episodes"][0]
+    assert show["next"]["episode"] == 1
+    video_library.set_watched("rob", first["id"], True)
+    assert video_library.show("rob", "Kaamelott")["next"]["episode"] == 2
+    video_library.set_watched("rob", first["id"], False)
+    assert video_library.show("rob", "Kaamelott")["next"]["episode"] == 1
+    with pytest.raises(KeyError):
+        video_library.save_progress("rob", "inconnu", 1, 2)
+    with pytest.raises(KeyError):
+        video_library.show("rob", "Inconnue")
+
+
+def test_wikipedia_picks_the_film_of_the_right_year(monkeypatch):
+    pages = [
+        {"key": "Inception", "title": "Inception", "description": "page d'homonymie"},
+        {
+            "key": "Inception_(film)",
+            "title": "Inception (film)",
+            "description": "film de Christopher Nolan sorti en 2010",
+        },
+    ]
+    calls = []
+
+    def get(url, params=None):
+        calls.append(url)
+        if "search" in url:
+            return {"pages": pages}
+        return {
+            "title": "Inception (film)",
+            "extract": "Résumé.",
+            "description": "film de 2010",
+            "originalimage": {"source": "https://upload.wikimedia.org/i.jpg"},
+            "content_urls": {"desktop": {"page": "https://fr.wikipedia.org/wiki/Inception_(film)"}},
+        }
+
+    monkeypatch.setattr(wikipedia_info, "_get", get)
+    found = wikipedia_info.find("Inception", 2010)
+    assert found["title"] == "Inception (film)" and found["year"] == 2010 and calls[-1].endswith("Inception_%28film%29")
+    assert wikipedia_info.download_image("https://exemple.fr/i.jpg", "/tmp/x") is False  # seulement Wikimedia

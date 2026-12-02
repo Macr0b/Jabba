@@ -366,7 +366,7 @@ OPTIONAL_TOOLS = {
     },
     "jellyfin": {
         "name": "Jellyfin",
-        "role": "Films et séries, sur la télé, l'iPhone et le Mac",
+        "role": "Films et séries sur la télé (applis Apple TV, Android TV, Samsung, LG, Chromecast)",
         "memory_gb": 0.5,
         "port_https": None,  # son adresse à part : jellyfin.tailxxxx.ts.net
         "port_local": 8096,

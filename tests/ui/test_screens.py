@@ -244,7 +244,9 @@ def test_tools_to_enable_and_memory(page):
         expect(page.locator(f'#add-tools [data-enable="{outil}"]')).to_have_text("Installer")
     expect(page.locator("#add-tools [role=switch]")).to_have_count(0)  # installer n'est pas un curseur
     group_list = page.locator("#add-tools .group-title")
-    expect(group_list).to_have_text(["Fichiers et souvenirs", "Atelier et maison", "Sécurité", "Sauvegarde", "Veille"])
+    expect(group_list).to_have_text(
+        ["Fichiers et souvenirs", "Films et séries", "Atelier et maison", "Sécurité", "Sauvegarde", "Veille"]
+    )
     expect(page.locator('#add-tools [data-enable="nextcloud"]')).to_have_count(0)  # déjà installé (démo)
     immich = page.locator('[data-offer="immich"]')
     expect(immich).to_contain_text("Prend environ 3,0 Go de mémoire")
@@ -382,6 +384,20 @@ def test_workshop_stock_and_loans(page):
     expect(loan).to_contain_text("Prêté à Paul")
     loan.get_by_role("button", name="Rendu").click()
     expect(page.locator("details", has_text="Rendus")).to_be_visible()
+
+
+def test_video_library_first_steps(page):
+    """La vidéothèque s'active dans l'Établi ; sans dossier, elle propose de les choisir."""
+    go_to(page, "outils")
+    page.locator('[data-enable="videotheque"], [data-card="videotheque"]').first.wait_for()
+    if page.locator('[data-enable="videotheque"]').count():
+        page.locator('[data-enable="videotheque"]').click()
+    page.locator('[data-card="videotheque"]').get_by_role("link", name="Ouvrir").click()
+    expect(page.get_by_role("button", name="Actualiser")).to_be_visible()  # l'écran est chargé
+    folders = page.locator("#video-folders")
+    if folders.is_hidden():
+        page.get_by_role("button", name="Dossiers").click()
+    expect(folders.get_by_role("button", name="Ajouter un dossier de films")).to_be_visible()
 
 
 def test_workbench_card_menus(page):

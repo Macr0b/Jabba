@@ -16,6 +16,7 @@ Sommaire :
   workshop_stock.watch_stock / watch_warranty / watch_maintenance, workshop_loans.watch_loans :
                              articles sous leur seuil, garanties qui finissent, entretiens d'outils,
                              prêts qui traînent
+  video_library.watch : vidéothèque relue chaque heure, fiches cherchées sur Wikipédia
   dns_update.watch : l'entrée DNS du domaine suit l'adresse de la box (chaque heure, chez Cloudflare ou OVH)
   mass_deletion.watch_mass_deletion : beaucoup de fichiers supprimés d'un coup
   tool_updates.watch_tool_updates : nouvelle version d'un outil (une fois par jour)
@@ -62,6 +63,7 @@ from services import (
     tool_addresses,
     tool_updates,
     tools,
+    video_library,
     video_player,
     workshop,
     workshop_loans,
@@ -238,6 +240,7 @@ SCHEDULE = {
         workshop_stock.watch_warranty,
         workshop_stock.watch_maintenance,
         workshop_loans.watch_loans,
+        video_library.watch,
         dns_update.watch,
         disk_maintenance.watch_fragmentation,
         mass_deletion.watch_mass_deletion,

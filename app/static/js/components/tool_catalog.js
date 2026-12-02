@@ -35,7 +35,7 @@ export function memoryBannerHtml() {
 // « Ajouter un outil » : les outils pas encore installés, rangés par usage.
 const GROUPS = [
   [t("Fichiers et souvenirs"), ["nextcloud", "immich", "paperless"]],
-  [t("Films et séries"), ["jellyfin"]],
+  [t("Films et séries"), ["videotheque", "jellyfin"]],
   [t("Atelier et maison"), ["atelier", "homebox"]],
   [t("Sécurité"), ["vaultwarden", "adguard-home", "antivirus"]],
   [t("Sauvegarde"), ["time-machine"]],

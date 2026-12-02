@@ -238,3 +238,37 @@ def test_workshop_stock_loans_and_labels_through_the_api(client, tmp_path, monke
     imported = client.post("/api/workshop/stock/import", json={"text": "Nom;Quantité\nMiroir;2"}, headers=H).json()
     assert imported == {"added": 1, "skipped": []}
     assert client.post("/api/workshop/stock/import", json={"text": 3}, headers=H).status_code == 400
+
+
+def test_video_library_api(client, tmp_path, monkeypatch):
+    from services import disk_browser, files_source, video_library
+
+    media = tmp_path / "media"
+    (media / "Films").mkdir(parents=True)
+    (media / "Films" / "Inception (2010).mkv").write_bytes(b"x")
+    monkeypatch.setattr(video_library, "STATE_FILE", str(tmp_path / "videotheque.json"))
+    monkeypatch.setattr(video_library, "PROGRESS_FILE", str(tmp_path / "videotheque-progression.json"))
+    monkeypatch.setattr(disk_browser, "roots", lambda: {"Films et séries": str(media)})
+    monkeypatch.setattr(files_source, "known_disks", lambda: {})
+    monkeypatch.setattr(video_library, "enrich", lambda limit=6: 0)  # pas de Wikipédia pendant les tests
+    log_in_as(client, "serveur-demo", "demo-mot-de-passe")
+    assert client.get("/api/videos", headers=H).status_code == 404  # pas activée
+    client.post("/api/workbench/videotheque/install", json={}, headers=H)
+    body = {"folders": [{"path": "/Films et séries/Films", "kind": "movies"}]}
+    assert client.put("/api/videos/folders", json=body, headers=H).status_code == 200
+    assert client.post("/api/videos/scan", headers=H).json() == {"videos": 1}
+    movie = client.get("/api/videos", headers=H).json()["movies"][0]
+    assert movie["name"] == "Inception" and movie["year"] == 2010
+    assert (
+        client.post(
+            f"/api/videos/{movie['id']}/progress", json={"position": 600, "duration": 8880}, headers=H
+        ).status_code
+        == 200
+    )
+    assert client.get(f"/api/videos/movie/{movie['id']}", headers=H).json()["position"] == 600
+    assert client.post(f"/api/videos/{movie['id']}/progress", json={"position": "x"}, headers=H).status_code == 400
+    assert client.get("/api/videos/poster?key=inconnue", headers=H).status_code == 404
+    assert (
+        client.put("/api/videos/folders", json={"folders": [{"path": "/etc", "kind": "movies"}]}, headers=H).status_code
+        == 400
+    )

@@ -55,6 +55,7 @@ from routes import (
     tool_addresses,
     tools,
     trash,
+    video_library,
     workshop,
     workshop_stock,
 )
@@ -123,6 +124,7 @@ for module in (
     files_viewer,
     optional_tools,
     trash,
+    video_library,
     workshop,
     workshop_stock,
     disks,
