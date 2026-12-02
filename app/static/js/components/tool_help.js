@@ -79,6 +79,12 @@ const HELP = {
     ),
     "",
   ],
+  courses: [
+    t(
+      "La liste de courses de la maison, partagée entre les comptes et rangée par magasin. Tape plusieurs articles d'un coup (« lait, œufs, pain »), touche une ligne pour la barrer, retrouve tes habituels et tes récents d'un toucher. Ce qui passe sous son seuil dans le stock de la Mémoire d'atelier arrive tout seul, avec le lien et le prix du fournisseur ; « Acheté » remet la quantité dans le stock.",
+    ),
+    "",
+  ],
   atelier: [
     t(
       "Le carnet de chaque machine (journal des interventions et des pannes, réglages, rappels d'entretien, dossier des manuels), Mes outils (chaque outil, son état, prêté ou pas), le stock rangé par pôles et ateliers (Laser, CNC, Impression 3D, Couture, Bois, Métal…) et par emplacements (pièce, meuble, bac), avec numéro d'inventaire, fournisseurs, garantie, photos et documents, et une alerte quand il faut racheter, les prêts, et une étiquette à QR code par machine, article ou emplacement.",
@@ -100,6 +106,7 @@ const UNINSTALL = {
   homebox: "/api/workbench/homebox/remove",
   changedetection: "/api/workbench/changedetection/remove",
   atelier: "/api/workbench/atelier/remove",
+  courses: "/api/workbench/courses/remove",
   videotheque: "/api/workbench/videotheque/remove",
 };
 

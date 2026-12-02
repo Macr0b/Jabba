@@ -310,3 +310,22 @@ def test_tool_access_by_rank_and_account(client, tmp_path, monkeypatch):
     assert client.get("/api/workshop", headers=H).status_code == 200
     log_in_as(client, "serveur-demo", "demo-mot-de-passe")
     assert client.put("/api/workbench/atelier/access", json={"everyone": True}, headers=H).json() == {"rule": None}
+
+
+def test_shopping_api(client, tmp_path, monkeypatch):
+    from services import shopping
+
+    monkeypatch.setattr(shopping, "STATE_FILE", str(tmp_path / "courses.json"))
+    log_in_as(client, "serveur-demo", "demo-mot-de-passe")
+    assert client.get("/api/shopping", headers=H).status_code == 404  # pas activée
+    client.post("/api/workbench/courses/install", json={}, headers=H)
+    lines = client.post("/api/shopping/items", json={"name": "pain, beurre"}, headers=H).json()
+    assert [line["name"] for line in lines] == ["pain", "beurre"]
+    line = lines[0]["id"]
+    assert client.patch(f"/api/shopping/items/{line}", json={"checked": True}, headers=H).json()["checked"] is True
+    assert client.post("/api/shopping/clear", headers=H).json() == {"cleared": 1}
+    assert client.post("/api/shopping/favorites", json={"name": "Café", "on": True}, headers=H).status_code == 200
+    data = client.get("/api/shopping", headers=H).json()
+    assert data["recent"] == ["pain"] and data["favorites"] == ["Café"]
+    assert client.post("/api/shopping/items", json={"name": ""}, headers=H).status_code == 400
+    assert client.delete("/api/shopping/items/inconnu", headers=H).status_code == 404

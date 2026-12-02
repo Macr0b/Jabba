@@ -20,6 +20,7 @@ const TOOLS = {
   changedetection: "eye",
   atelier: "tool",
   videotheque: "movie",
+  courses: "shopping-cart",
   antivirus: "virus",
   adresses: "link",
   "jabba-app": "device-desktop",

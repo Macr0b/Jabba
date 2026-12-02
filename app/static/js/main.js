@@ -20,6 +20,7 @@ import "./pages/settings.js";
 import "./pages/favorites.js";
 import "./pages/system.js";
 import "./pages/tools.js";
+import "./pages/shopping.js";
 import "./pages/trash.js";
 import "./pages/video_library.js";
 import "./pages/workshop.js";

@@ -29,6 +29,7 @@ const LISTE = [
   "box",
   "eye",
   "tool",
+  "shopping-cart",
   "virus",
   "world",
   "world-www",

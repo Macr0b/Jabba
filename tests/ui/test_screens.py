@@ -433,6 +433,36 @@ def test_video_library_first_steps(page):
     expect(folders.get_by_role("button", name="Ajouter un dossier de films")).to_be_visible()
 
 
+def test_shopping_list(page):
+    """Courses : plusieurs articles d'un coup, toucher pour barrer, vider le caddie, puis le retrouver en « Récents »."""
+    import uuid
+
+    suffix = uuid.uuid4().hex[:5]  # la démo garde ses données d'un essai à l'autre
+    go_to(page, "outils")
+    page.locator('[data-enable="courses"], [data-card="courses"]').first.wait_for()
+    if page.locator('[data-enable="courses"]').count():
+        page.locator('[data-enable="courses"]').click()
+    page.locator('[data-card="courses"]').get_by_role("link", name="Ouvrir").click()
+    form = page.locator("#shop-add")
+    form.locator("input[name=name]").fill(f"lait {suffix}, pain {suffix}")
+    form.locator("input[name=store]").fill("Marché " + suffix)
+    form.get_by_role("button", name="Ajouter").click()
+    group = page.locator(".shop-group", has_text="Marché " + suffix)
+    expect(group.locator(".shop-line")).to_have_count(2)
+    page.get_by_role("button", name=f"Barrer lait {suffix}").click()
+    cart = page.locator(".shop-cart")
+    expect(cart).to_contain_text(f"lait {suffix}")
+    page.get_by_role("button", name=f"pain {suffix} dans les habituels").click()
+    expect(page.get_by_role("button", name=f"pain {suffix} : plus dans les habituels")).to_be_visible()
+    cart.get_by_role("button", name="Vider le caddie").click()
+    expect(page.locator(".shop-cart")).to_have_count(0)
+    page.locator(".shop-chips").get_by_role("button", name=f"+ lait {suffix}").click()  # récent : un toucher
+    expect(group.locator(".shop-line", has_text=f"lait {suffix}")).to_be_visible()  # dans son magasin d'avant
+    for name in (f"lait {suffix}", f"pain {suffix}"):
+        page.get_by_role("button", name=f"Retirer {name}").click()
+        expect(page.get_by_role("button", name=f"Retirer {name}")).to_have_count(0)
+
+
 def test_workbench_card_menus(page):
     """« ••• » sur chaque carte : Aide et Informations s'ouvrent dans la carte ; Désinstaller seulement pour ce que Jabba a installé."""
     go_to(page, "outils")

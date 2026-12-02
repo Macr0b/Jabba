@@ -36,7 +36,7 @@ export function memoryBannerHtml() {
 const GROUPS = [
   [t("Fichiers et souvenirs"), ["nextcloud", "immich", "paperless"]],
   [t("Films et séries"), ["videotheque", "jellyfin"]],
-  [t("Atelier et maison"), ["atelier", "homebox"]],
+  [t("Atelier et maison"), ["atelier", "courses", "homebox"]],
   [t("Sécurité"), ["vaultwarden", "adguard-home", "antivirus"]],
   [t("Sauvegarde"), ["time-machine"]],
   [t("Veille"), ["changedetection"]],
