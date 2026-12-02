@@ -12,6 +12,8 @@ import { confirmAction, toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
 import { bindPaperLists, paperListsHtml } from "../components/papers_lists.js";
 import { bindPaperMail, paperMailHtml } from "../components/papers_mail.js";
+import { bindPaperRules, paperRulesHtml } from "../components/papers_rules.js";
+import { bindSelection, bindViews, selectionHtml, viewsHtml } from "../components/papers_views.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatDay } from "../core/format.js";
@@ -24,6 +26,11 @@ import { showScanner } from "./papers_scan.js";
 
 // La recherche et les filtres (gardés pendant la visite).
 const view = { q: "", correspondent: "", type: "", tag: "", inbox: false };
+// Sélection pour fusionner : les documents choisis, dans l'ordre des touchers.
+const selection = { selecting: false };
+const selected = [];
+// Le panneau « Réglages » reste ouvert d'un rafraîchissement à l'autre (ajouter plusieurs règles d'affilée).
+let settingsOpen = false;
 
 export const entityName = (list, id) => list.find((entry) => entry.id === id)?.name || "";
 
@@ -51,10 +58,11 @@ function filtersHtml(data) {
           `<option value="${entry.id}"${view[key] === entry.id ? " selected" : ""}>${escapeHtml(entry.name)}</option>`,
       )
       .join("")}</select></label>`;
-  return `<div class="papers-filters">
+  return `${viewsHtml(data, view)}<div class="papers-filters">
       <input type="search" id="papers-search" value="${escapeHtml(view.q)}" placeholder="${escapeHtml(t("Un mot du document : edf, assurance, 2024…"))}" aria-label="${escapeHtml(t("Chercher dans les papiers"))}">
       <button class="stock-chip cat-orange" type="button" id="papers-inbox" aria-pressed="${view.inbox}">${escapeHtml(t`À vérifier (${data.counts.inbox})`)}</button>
       ${select("correspondent", t("Expéditeur"), data.correspondents)}${select("type", t("Type"), data.types)}${select("tag", t("Étiquette"), data.tags)}
+      ${selectionHtml(selected, selection.selecting)}
     </div>`;
 }
 
@@ -72,7 +80,9 @@ function cardHtml(doc, data) {
         : doc.inbox
           ? `<span class="badge p-warn">${escapeHtml(t("À vérifier"))}</span>`
           : "";
-  return `<a class="paper-card" href="#/papiers?doc=${encodeURIComponent(doc.id)}">
+  const order = selected.indexOf(doc.id) + 1;
+  const pick = selection.selecting ? ` data-pick="${escapeHtml(doc.id)}" aria-pressed="${order > 0}"` : "";
+  return `<a class="paper-card${order ? " picked" : ""}" href="#/papiers?doc=${encodeURIComponent(doc.id)}"${pick}>${order ? `<span class="pick-order">${order}</span>` : ""}
       <span class="paper-thumb">${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>
       <strong>${escapeHtml(doc.title)}</strong>${status}
       <span class="note">${escapeHtml(facts.filter(Boolean).join(" · "))} · n° ${doc.asn}</span>
@@ -90,7 +100,7 @@ function pageHtml(data) {
   const empty = data.counts.all
     ? t`<p class="note">Aucun document ne correspond.</p>`
     : t`<p class="note">Pas encore de papier. Glisse des fichiers ici, ou pose-les dans « ${escapeHtml(data.root)}/À classer ».</p>`;
-  return `${header}${importHtml(data.import)}<div id="papers-lists-panel" hidden>${paperListsHtml(data)}${paperMailHtml(data.mail || [], data.tags)}</div>
+  return `${header}${importHtml(data.import)}<div id="papers-lists-panel"${settingsOpen ? "" : " hidden"}>${paperListsHtml(data)}${paperRulesHtml(data)}${paperMailHtml(data.mail || [], data.tags)}</div>
     <div class="papers-drop" id="papers-drop">${filtersHtml(data)}
       <div class="papers-grid">${cards || empty}</div>
       <p class="note">${escapeHtml(t`Rangés dans ${data.root} · ${data.counts.all} documents`)}</p></div>`;
@@ -148,10 +158,12 @@ function bind(data) {
     };
   $("#papers-lists").onclick = () => {
     const panel = $("#papers-lists-panel");
-    if (panel) panel.hidden = !panel.hidden;
+    settingsOpen = !settingsOpen;
+    if (panel) panel.hidden = !settingsOpen;
   };
   bindPaperLists(data, refresh);
   bindPaperMail(refresh);
+  bindPaperRules(refresh);
   const reprise = $("#papers-import");
   if (reprise)
     reprise.onclick = async () => {
@@ -166,6 +178,10 @@ function bind(data) {
         api("/api/papers/import-paperless", { method: "POST" }).then(refresh, (error) => toast(error.message, true));
     };
   bindDrop();
+  if ($("#papers-select")) {
+    bindViews(data, view, refresh);
+    bindSelection(selected, selection, refresh);
+  }
   const search = $("#papers-search");
   if (!search) return;
   let timer;

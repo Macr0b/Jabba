@@ -387,5 +387,12 @@ def test_papers_api(client, tmp_path, monkeypatch):
     assert edited["inbox"] is False and edited["tags"] == [tag["id"]]
     assert client.get("/api/papers?q=facture", headers=H).json()["documents"][0]["id"] == doc
     assert client.post("/api/papers/lists/inconnu", json={"name": "x"}, headers=H).status_code == 400
+    field = client.post("/api/papers/lists/fields", json={"name": "Montant", "kind": "money"}, headers=H).json()
+    rule = {"name": "R", "when": {"source": "mail"}, "then": {"tags": [tag["id"]]}}
+    assert client.post("/api/papers/lists/rules", json=rule, headers=H).status_code == 200
+    edited = client.patch(f"/api/papers/{doc}", json={"fields": {field["id"]: "12,5"}}, headers=H).json()
+    assert edited["fields"] == {field["id"]: "12,5"} and len(client.get("/api/papers", headers=H).json()["rules"]) == 1
+    assert client.post("/api/papers/merge", json={"ids": [doc]}, headers=H).status_code == 400
+    assert client.post(f"/api/papers/{doc}/split", json={"ranges": "1-9"}, headers=H).status_code == 400
     assert client.delete(f"/api/papers/{doc}", headers=H).status_code == 200
     assert client.get(f"/api/papers/{doc}", headers=H).status_code == 404

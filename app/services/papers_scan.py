@@ -92,7 +92,7 @@ def scan(pages, who=None, title=""):
     try:
         with os.fdopen(handle, "wb") as output:
             output.write(pdf)
-        return papers.add_file(temporary, name, who)
+        return papers.add_file(temporary, name, who, origin="scan")
     finally:
         if os.path.exists(temporary):
             os.remove(temporary)

@@ -18,7 +18,9 @@ Sommaire :
   POST   /api/papers/scan                                 scan_pages ({pages: [{image, corners, rotate, filter}], title})
   POST   /api/papers/import-paperless                     import_paperless (reprendre tout Paperless)
   GET    /api/papers/import-paperless                     import_progress
-  POST   /api/papers/lists/{kind}                         add_entry (expéditeurs, types, étiquettes)
+  POST   /api/papers/merge                                merge_papers ({ids, title} : un nouveau document)
+  POST   /api/papers/{id}/split                           split_paper ({ranges : « 1-2, 3 »})
+  POST   /api/papers/lists/{kind}                         add_entry (expéditeurs, types, étiquettes, champs, règles, vues)
   PATCH  /api/papers/lists/{kind}/{id}                    edit_entry
   DELETE /api/papers/lists/{kind}/{id}                    remove_entry
   interne : _ready, _run, _body
@@ -34,7 +36,16 @@ from fastapi.responses import FileResponse
 from starlette.datastructures import UploadFile
 
 from security import tool_access
-from services import activity_log, papers, papers_import, papers_mail, papers_scan, safe_files, tool_credentials
+from services import (
+    activity_log,
+    papers,
+    papers_import,
+    papers_mail,
+    papers_pdf,
+    papers_scan,
+    safe_files,
+    tool_credentials,
+)
 
 router = APIRouter()
 TYPES = {".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".tif": "image/tiff", ".tiff": "image/tiff"}  # fmt: skip
@@ -211,6 +222,22 @@ def original(document_id: str, request: Request, cherchable: bool = False):
 def thumb(document_id: str, request: Request):
     _ready(request)
     return FileResponse(_run(papers.thumbnail_path, document_id), media_type="image/jpeg")
+
+
+@router.post("/api/papers/merge")
+async def merge_papers(request: Request):
+    _ready(request)
+    body = await _body(request)
+    return await asyncio.to_thread(
+        _run, papers_pdf.merge, body.get("ids"), str(body.get("title") or ""), request.state.name
+    )
+
+
+@router.post("/api/papers/{document_id}/split")
+async def split_paper(document_id: str, request: Request):
+    _ready(request)
+    body = await _body(request)
+    return await asyncio.to_thread(_run, papers_pdf.split, document_id, body.get("ranges"), request.state.name)
 
 
 @router.post("/api/papers/lists/{kind}")

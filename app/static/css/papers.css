@@ -143,3 +143,44 @@
   font-size: 17px;
   padding: 14px 22px;
 }
+.paper-card {
+  position: relative;
+}
+.paper-card.picked {
+  outline: 3px solid var(--accent);
+}
+.pick-order {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-weight: 700;
+}
+.papers-views {
+  margin-bottom: 10px;
+}
+.paper-list .rule-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.rule-row .rule-edit {
+  grid-column: 1 / -1;
+}
+.field-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.field-add input[name="name"] {
+  flex: 2 1 160px;
+}
+.field-add input[name="remind_days"] {
+  flex: 1 1 150px;
+}

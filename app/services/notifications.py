@@ -44,6 +44,7 @@ TYPES = {
     "backups": ("Sauvegardes", "Sauvegarde échouée, incomplète, ou en attente du disque."),
     "accounts": ("Comptes", "Demande de mot de passe oublié, compte ajouté ou retiré, rang changé."),
     "workshop": ("Entretien des machines", "Quand un rappel d'entretien de la mémoire d'atelier arrive à échéance."),
+    "papers": ("Échéances des papiers", "Une date de tes papiers approche (champ « prévenir avant »)."),
     "chores": ("Tâches de la maison", "Chaque matin, ce qui est à faire aujourd'hui (outil Tâches)."),
     "temperature": (
         "Température",

@@ -363,3 +363,80 @@ def test_mail_attachments_come_in(shelf, monkeypatch):
     assert papers_mail.check_account(account["id"]) == 1 and box.copied == [(3, '"Archives"')]
     with pytest.raises(ValueError):
         papers_mail.save_account({"server": "pas un serveur", "user": "x", "password": "y"})
+
+
+def _text_pdfs(tmp_path, *texts):
+    paths = []
+    for index, text in enumerate(texts):
+        path = tmp_path / f"page{index}.pdf"
+        path.write_bytes(_minimal_pdf(text))
+        paths.append(str(path))
+    return paths
+
+
+def test_rules_fields_and_views(shelf, monkeypatch):
+    if not shutil.which("pdftotext"):
+        pytest.skip("poppler absent")
+    from services import papers_rules
+
+    tmp_path, _ = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    edf = papers.add_entity("correspondents", {"name": "EDF"})
+    facture = papers.add_entity("types", {"name": "Facture"})
+    energie = papers.add_entity("tags", {"name": "Energie"})
+    due = papers.add_entity("fields", {"name": "Echeance", "kind": "date", "remind_days": 10})
+    amount = papers.add_entity("fields", {"name": "Montant", "kind": "money"})
+    with pytest.raises(ValueError):
+        papers.add_entity("fields", {"name": "X", "kind": "text", "remind_days": 3})  # rappel : seulement une date
+    papers.add_entity(
+        "rules",
+        {
+            "name": "Factures EDF",
+            "when": {"source": "any", "contains": "client 1234"},
+            "then": {"title": "{expediteur} {type} {annee}", "correspondent": edf["id"], "type": facture["id"],
+                     "tags": [energie["id"]], "fields": {amount["id"]: "84,20"}},
+        },
+    )  # fmt: skip
+    papers.add_entity(
+        "rules", {"name": "Courriels seulement", "when": {"source": "mail"}, "then": {"title": "Courriel"}}
+    )
+    (pdf,) = _text_pdfs(tmp_path, "Votre facture, numero client 1234, du 12 mars 2025, merci.")
+    document = papers.document(papers.add_file(pdf, "f.pdf", "rob")["id"])
+    assert document["title"] == "EDF Facture 2025" and document["source"] == "upload"
+    assert document["correspondent"] == edf["id"] and document["tags"] == [energie["id"]]
+    assert document["fields"] == {amount["id"]: "84,20"}
+    with pytest.raises(ValueError, match="nombre"):
+        papers.update(document["id"], {"fields": {amount["id"]: "beaucoup"}})
+    papers.update(document["id"], {"fields": {amount["id"]: "84,20", due["id"]: "2026-12-10"}})
+    sent = []
+    monkeypatch.setattr(papers.notifications, "send", lambda *args, **kwargs: sent.append(args))
+    monkeypatch.setattr(papers_rules.workshop, "_today", lambda: "2026-12-02")
+    papers._remind()
+    papers._remind()  # une seule alerte par échéance
+    assert len(sent) == 1 and sent[0][1] == "Echeance le 10/12/2026"
+    view = papers.add_entity("views", {"name": "EDF", "q": "facture", "filters": {"tag": energie["id"], "pirate": 1}})
+    assert view["filters"] == {"tag": energie["id"]} and papers.overview()["views"][0]["name"] == "EDF"
+    papers.delete_entity("fields", amount["id"])
+    assert amount["id"] not in papers.document(document["id"])["fields"]
+
+
+def test_merge_and_split(shelf):
+    if not shutil.which("pdfunite"):
+        pytest.skip("poppler absent")
+    from services import papers_pdf
+
+    tmp_path, _ = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    first, second, third = _text_pdfs(tmp_path, "Premiere page du contrat.", "Deuxieme page du contrat.", "Annexe.")
+    ids = [papers.add_file(path, f"{index}.pdf")["id"] for index, path in enumerate((first, second, third))]
+    merged = papers.document(papers_pdf.merge(ids, "Contrat complet", "rob")["id"])
+    assert merged["pages"] == 3 and "Deuxieme" in merged["text"] and merged["title"] == "Contrat complet"
+    with pytest.raises(ValueError):
+        papers_pdf.merge(ids[:1], "")
+    assert papers_pdf.parse_ranges("1-2, 3", 3) == [(1, 2), (3, 3)]
+    for wrong in ("0-1", "2-1", "4", "a", ""):
+        with pytest.raises(ValueError):
+            papers_pdf.parse_ranges(wrong, 3)
+    parts = [papers.document(part["id"]) for part in papers_pdf.split(merged["id"], "1-2, 3")]
+    assert [part["pages"] for part in parts] == [2, 1] and "Annexe" in parts[1]["text"]
+    assert parts[0]["title"] == "Contrat complet (p. 1-2)"

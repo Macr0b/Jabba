@@ -520,6 +520,34 @@ def test_papers_first_steps(page):
     page.get_by_role("button", name="Réglages").click()  # pas encore de dossier : rien ne casse
 
 
+def test_papers_fields_and_rules(page):
+    """Papiers, Réglages : un champ date qui prévient avant, puis une règle qui le remplit."""
+    go_to(page, "outils")
+    page.locator('[data-enable="papiers"], [data-card="papiers"]').first.wait_for()
+    if page.locator('[data-enable="papiers"]').count():
+        page.locator('[data-enable="papiers"]').click()
+    expect(page.locator('[data-card="papiers"]').get_by_role("link", name="Ouvrir")).to_be_visible()
+    page.evaluate(
+        """async () => (await import("/static/js/core/api.js")).api("/api/papers/root",
+            { method: "PUT", json: { path: "/Films et séries/Papiers" } })"""
+    )
+    go_to(page, "papiers")
+    page.get_by_role("button", name="Réglages").click()
+    form = page.locator("#field-add")
+    form.get_by_label("Nom du champ").fill("Fin de garantie")
+    form.get_by_label("Type du champ").select_option("date")
+    form.get_by_label("Prévenir combien de jours avant").fill("30")
+    form.get_by_role("button", name="Ajouter").click()
+    expect(page.get_by_text("Date · prévenir 30 j avant")).to_be_visible()
+    page.locator("summary", has_text="Ajouter une règle").click()
+    rule = page.locator('[data-rule-form=""]')
+    rule.get_by_label("Nom de la règle").fill("Achats Darty")
+    rule.get_by_label("et son texte contient").fill("darty")
+    rule.get_by_label("Fin de garantie").fill("2028-01-01")
+    rule.get_by_role("button", name="Ajouter la règle").click()
+    expect(page.locator('[data-list-entry^="rules/"]')).to_contain_text("Achats Darty")
+
+
 def test_scanner_finds_the_sheet(page, tmp_path):
     """Numériser : la photo d'une feuille posée de travers ; Jabba trouve ses 4 coins (à quelques % près)."""
     from PIL import Image, ImageDraw

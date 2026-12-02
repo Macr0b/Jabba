@@ -11,7 +11,7 @@ Fichiers : papiers.json (réglages, documents, expéditeurs, types, étiquettes)
 papiers-apercus/<id>.jpg ; papiers-cherchables/<id>.pdf (la version cherchable d'un scan).
 
 Sommaire :
-  INBOX, ENTITY_KINDS
+  INBOX, ENTITY_KINDS, LIST_KINDS (+ champs à toi, règles, vues : services/papers_rules.py)
   is_enabled() / set_enabled(on) / set_root(path)
   overview(query, filters)           : documents (filtrés, du plus récent), expéditeurs, types, étiquettes
   document(id)                       : un document, avec son texte
@@ -22,7 +22,7 @@ Sommaire :
   add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes
   watch()                            : relève le dossier « À classer », relance ce qui attend
   interne : _read, _write, _disks, _root_real, _virtual, _store, _queue, _work, _set_status, _process, _text,
-            _learning, _guess,
+            _learning, _guess, _clean, _remind,
             _search_text, _entity_fields
 """
 
@@ -34,7 +34,17 @@ import shutil
 import threading
 import time
 
-from services import disk_browser, files_source, json_files, papers_learn, papers_match, papers_ocr, workshop
+from services import (
+    disk_browser,
+    files_source,
+    json_files,
+    notifications,
+    papers_learn,
+    papers_match,
+    papers_ocr,
+    papers_rules,
+    workshop,
+)
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "papiers.json")
@@ -43,6 +53,9 @@ THUMB_DIR = os.path.join(DATA_DIR, "papiers-apercus")
 ARCHIVE_DIR = os.path.join(DATA_DIR, "papiers-cherchables")
 INBOX = "À classer"
 ENTITY_KINDS = ("correspondents", "types", "tags")
+# Les autres listes des réglages (services/papers_rules.py) : champs à toi, règles, vues enregistrées.
+LIST_KINDS = (*ENTITY_KINDS, "fields", "rules", "views")
+CLEANERS = {"fields": papers_rules.clean_field, "rules": papers_rules.clean_rule, "views": papers_rules.clean_view}
 MODES = ("auto", "any", "all", "exact", "none")
 MAX_SIZE = 200 * 1024**2
 _lock = threading.RLock()
@@ -52,7 +65,7 @@ _worker = None
 
 def _read():
     state = json_files.load(STATE_FILE, {}) or {}
-    for key in ("documents", *ENTITY_KINDS):
+    for key in ("documents", *LIST_KINDS):
         state.setdefault(key, [])
     state.setdefault("next_asn", 1)
     return state
@@ -124,9 +137,10 @@ def _store(state, source, name):
     return target
 
 
-def add_file(source, name, who=None, known=None, read=False):
+def add_file(source, name, who=None, known=None, read=False, origin="upload"):
     """`known` : ce qu'on sait déjà (import depuis Paperless : titre, date, texte…), sans relecture ;
-    avec `read`, seulement le titre et les étiquettes (courriel), et le document est lu comme les autres."""
+    avec `read`, seulement le titre et les étiquettes (courriel), et le document est lu comme les autres.
+    `origin` : upload, folder (À classer), mail ou scan — pour les règles."""
     extension = os.path.splitext(name)[1].lower()
     if extension not in papers_ocr.KINDS:
         raise ValueError(f"« {name} » : PDF, JPEG, PNG ou TIFF seulement.")
@@ -147,7 +161,7 @@ def add_file(source, name, who=None, known=None, read=False):
             "date": "", "correspondent": None, "type": None, "tags": [], "note": "", "inbox": True,
             "path": _virtual(state, target), "name": os.path.basename(target), "size": os.path.getsize(target),
             "sha256": digest, "pages": 0, "ocr": False, "status": "pending", "error": "", "added": time.time(),
-            "by": who,
+            "by": who, "source": origin, "fields": {},
         }  # fmt: skip
         if known and read:
             document.update({key: known[key] for key in ("title", "tags") if known.get(key)})
@@ -229,6 +243,7 @@ def _process(document_id):
         document["correspondent"] = document["correspondent"] or guess["correspondent"]
         document["type"] = document["type"] or guess["type"]
         document["tags"] = list(dict.fromkeys(document["tags"] + guess["tags"]))
+        document.update(papers_rules.apply(state["rules"], document, found["text"], state))  # le dernier mot
         _write(state)
 
 
@@ -318,7 +333,7 @@ def overview(query="", filters=None):
         documents.append(document)
     documents.sort(key=lambda d: (d["date"] or "", d["added"]), reverse=True)
     counts = {"all": len(state["documents"]), "inbox": sum(1 for d in state["documents"] if d["inbox"])}
-    entities = {kind: state[kind] for kind in ENTITY_KINDS}
+    entities = {kind: state[kind] for kind in LIST_KINDS}
     return {
         "root": state.get("root", ""),
         "ready": bool(_root_real(state)),
@@ -353,6 +368,8 @@ def update(document_id, fields):
             found["tags"] = list(dict.fromkeys(fields["tags"]))
         if "note" in fields:
             found["note"] = workshop._text(fields["note"], "parts")
+        if "fields" in fields:
+            found["fields"] = papers_rules.field_values(state["fields"], fields["fields"])
         found["inbox"] = fields.get("inbox") is True  # enregistrer = vérifié, sauf demande contraire
         _write(state)
     return found
@@ -403,33 +420,38 @@ def _entity_fields(kind, fields, current=None):
     return result
 
 
-def add_entity(kind, fields):
-    if kind not in ENTITY_KINDS:
+def _clean(kind, fields, current=None):
+    if kind not in LIST_KINDS:
         raise ValueError("Liste inconnue.")
+    if kind in CLEANERS:  # champ, règle, vue : remplacés en entier
+        return CLEANERS[kind]({**(current or {}), **fields})
+    return _entity_fields(kind, fields, current)
+
+
+def add_entity(kind, fields):
     with _lock:
         state = _read()
-        entry = {"id": workshop._new_id(), **_entity_fields(kind, fields)}
+        entry = {"id": workshop._new_id(), **_clean(kind, fields)}
         if any(e["name"].lower() == entry["name"].lower() for e in state[kind]):
             raise ValueError(f"« {entry['name']} » existe déjà.")
         state[kind].append(entry)
-        state[kind].sort(key=lambda e: papers_match.plain(e["name"]))
+        if kind in ENTITY_KINDS or kind == "fields":  # les règles et les vues gardent leur ordre
+            state[kind].sort(key=lambda e: papers_match.plain(e["name"]))
         _write(state)
     return entry
 
 
 def update_entity(kind, entry_id, fields):
-    if kind not in ENTITY_KINDS:
-        raise ValueError("Liste inconnue.")
     with _lock:
         state = _read()
-        entry = workshop._find(state[kind], entry_id, "élément")
-        entry.update(_entity_fields(kind, fields, entry))
+        entry = workshop._find(state.get(kind, []), entry_id, "élément")
+        entry.update(_clean(kind, fields, entry))
         _write(state)
     return entry
 
 
 def delete_entity(kind, entry_id):
-    if kind not in ENTITY_KINDS:
+    if kind not in LIST_KINDS:
         raise ValueError("Liste inconnue.")
     with _lock:
         state = _read()
@@ -441,6 +463,8 @@ def delete_entity(kind, entry_id):
                 document[key] = None
             if kind == "tags" and entry_id in document["tags"]:
                 document["tags"].remove(entry_id)
+            if kind == "fields":
+                document.get("fields", {}).pop(entry_id, None)
         _write(state)
 
 
@@ -460,7 +484,7 @@ def watch():
         if name.startswith(".") or not os.path.isfile(path) or time.time() - os.path.getmtime(path) < 30:
             continue  # encore en train d'arriver
         try:
-            added.append(add_file(path, name, "À classer")["title"])
+            added.append(add_file(path, name, "À classer", origin="folder")["title"])
         except ValueError:
             refused = os.path.join(inbox, "Refusés")  # déjà là, ou format inconnu : mis de côté, pas perdu
             os.makedirs(refused, exist_ok=True)
@@ -469,4 +493,21 @@ def watch():
         for document in state["documents"]:
             if document["status"] == "pending":
                 _queue(document["id"])
+    _remind()
     return added
+
+
+def _remind():
+    """Les échéances des champs date (« prévenir N jours avant ») : une alerte chacune, une seule fois."""
+    with _lock:
+        state = _read()
+        due = papers_rules.due_soon(state)
+        for document, field, value in due:
+            document.setdefault("announced", []).append(f"{field['id']}:{value}")
+        if due:
+            _write(state)
+    for document, field, value in due:
+        day = f"{value[8:10]}/{value[5:7]}/{value[:4]}"
+        notifications.send(
+            "papers", f"{field['name']} le {day}", document["title"], f"/#/papiers?doc={document['id']}", family="file"
+        )
