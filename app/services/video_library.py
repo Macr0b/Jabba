@@ -13,11 +13,14 @@ Sommaire :
   scan()                                : relit les dossiers (nouvelles vidéos, vidéos parties)
   enrich(limit)                         : cherche sur Wikipédia les fiches qui manquent (quelques-unes à la fois)
   overview(user)                        : continuer à regarder, ajoutés récemment, films, séries
-  movie(user, id) / show(user, name)    : un film ; une série, saison par saison, et l'épisode suivant
+  movie(user, id) / show(user, name)    : un film (et ses voisins : saga, réalisateur, genre) ; une série,
+                                          saison par saison, et l'épisode suivant
   poster(key)                           : (chemin, type) de l'affiche d'une fiche
   save_progress(user, id, position, duration) / set_watched(user, id, watched)
+  set_in_list(user, list, key, on)      : un film (son id) ou une série (« show:Nom ») dans « favorites »
+                                          (mes favoris) ou « later » (à regarder plus tard), par compte
   watch()                               : relit les dossiers chaque heure et complète les fiches
-  interne : _read, _write, _progress, _real_folder, _present, _info_key, _frame, _entry, _with_progress, _done
+  interne : _read, _write, _progress, _lists, _mark, _related, _real_folder, _present, _info_key, _frame, _entry, _with_progress, _done
 """
 
 import hashlib
@@ -205,8 +208,8 @@ def enrich(limit=6):
     for item_id, item in state["items"].items():
         key = item["info"]
         info = state["info"].get(key)
-        if info and info.get("found") and "cast" not in info:
-            pass  # fiche d'avant la réalisation et les acteurs : on la complète
+        if info and info.get("found") and "genres" not in info:
+            pass  # fiche d'avant les genres, la durée et la saga : on la complète
         elif info and (info.get("found") or time.time() - info.get("looked", 0) < LOOKUP_AGAIN_AFTER):
             continue
         wanted.setdefault(key, (item_id, item))
@@ -220,7 +223,10 @@ def enrich(limit=6):
         poster_file = os.path.join(POSTERS_DIR, hashlib.sha1(key.encode()).hexdigest()[:16])
         if found:
             info.update({k: found.get(k, "") for k in ("title", "summary", "url", "wikidata")})
-            info.update(wikipedia_info.people(found.get("wikidata", ""), kind) or {"directors": [], "cast": []})
+            info.update(
+                wikipedia_info.details(found.get("wikidata", ""), kind)
+                or {"directors": [], "cast": [], "genres": [], "duration": None, "saga": ""}
+            )
             info["year"] = item.get("year") or found.get("year")
             if found["image_url"]:
                 info["poster"] = wikipedia_info.download_image(found["image_url"], poster_file) or ""
@@ -267,6 +273,9 @@ def _with_progress(item_id, item, info, record):
         "summary": (info or {}).get("summary", ""),
         "directors": (info or {}).get("directors", []),
         "cast": (info or {}).get("cast", []),
+        "genres": (info or {}).get("genres", []),
+        "length": (info or {}).get("duration"),
+        "saga": (info or {}).get("saga", ""),
         "wiki": (info or {}).get("url", ""),
         "poster": item["info"] if (info or {}).get("poster") else "",
         "position": 0 if _done(record) else record.get("position", 0),
@@ -302,6 +311,43 @@ def set_watched(user, item_id, watched):
         json_files.save(PROGRESS_FILE, progress)
 
 
+LISTS = ("favorites", "later")  # mes favoris ; à regarder plus tard
+
+
+def _lists(user):
+    """Les listes d'un compte : {"favorites": {clés}, "later": {clés}} (gardées dans le fichier de progression)."""
+    stored = _progress().get("_lists", {})
+    return {name: set(stored.get(name, {}).get(user, [])) for name in LISTS}
+
+
+def set_in_list(user, list_name, key, on):
+    """Un film (son id) ou une série (« show:Nom ») dans une liste du compte, ou retiré."""
+    if list_name not in LISTS:
+        raise ValueError("Liste inconnue.")
+    state = _read()
+    if key.startswith("show:"):
+        if not any(item.get("show") == key[5:] for item in state["items"].values()):
+            raise KeyError("série")
+    elif key not in state["items"]:
+        raise KeyError("vidéo")
+    with _lock:
+        progress = _progress()
+        users = progress.setdefault("_lists", {}).setdefault(list_name, {})
+        mine = set(users.get(user, []))
+        if on:
+            mine.add(key)
+        else:
+            mine.discard(key)
+        users[user] = sorted(mine)
+        json_files.save(PROGRESS_FILE, progress)
+
+
+def _mark(video, key, lists):
+    video["favorite"] = key in lists["favorites"]
+    video["later"] = key in lists["later"]
+    return video
+
+
 # ---------------------------------------------------------------- lecture
 def overview(user):
     state = _read()
@@ -320,6 +366,8 @@ def overview(user):
                 "summary": video["summary"],
                 "directors": video["directors"],
                 "cast": video["cast"],
+                "genres": video["genres"],
+                "year": video["year"],
                 "episodes": 0,
                 "unwatched": 0,
                 "added": 0,
@@ -328,11 +376,23 @@ def overview(user):
         show["episodes"] += 1
         show["unwatched"] += 0 if video["watched"] else 1
         show["added"] = max(show["added"], video["added"] or 0)
+    lists = _lists(user)
+    for video in movies:
+        _mark(video, video["id"], lists)
+    for show in shows.values():
+        _mark(show, f"show:{show['name']}", lists)
+    genres = {}
+    for entry in [*movies, *shows.values()]:
+        for genre in entry["genres"]:
+            genres[genre] = genres.get(genre, 0) + 1
     started = [v for v in videos if v["position"] > 30 and not v["watched"]]
     return {
         "folders": state["folders"],
         "scanned": state.get("scanned", 0),
         "continue": sorted(started, key=lambda v: -v["updated"])[:12],
+        "favorites": [m for m in movies if m["favorite"]] + [s for s in shows.values() if s["favorite"]],
+        "later": [m for m in movies if m["later"]] + [s for s in shows.values() if s["later"]],
+        "genres": [name for name, _ in sorted(genres.items(), key=lambda pair: (-pair[1], pair[0]))],
         "recent": sorted(movies, key=lambda v: -(v["added"] or 0))[:12],
         "recent_shows": sorted(shows.values(), key=lambda s: -s["added"])[:12],
         "movies": movies,
@@ -345,7 +405,32 @@ def movie(user, item_id):
     if item_id not in state["items"]:
         raise KeyError("vidéo")
     item = state["items"][item_id]
-    return _with_progress(item_id, item, state["info"].get(item["info"]), _progress().get(user, {}).get(item_id))
+    result = _with_progress(item_id, item, state["info"].get(item["info"]), _progress().get(user, {}).get(item_id))
+    _mark(result, item_id, _lists(user))
+    result["related"] = _related(user, state, result)
+    return result
+
+
+def _related(user, state, film):
+    """Dans la même saga ; du même réalisateur ; dans le même genre (quelques-uns chacun, sans doublon)."""
+    mine = _progress().get(user, {})
+    others = [
+        _with_progress(i, item, state["info"].get(item["info"]), mine.get(i))
+        for i, item in state["items"].items()
+        if i != film["id"] and not item.get("show")
+    ]
+    seen = set()
+
+    def pick(test, limit=12):
+        found = [o for o in others if o["id"] not in seen and test(o)][:limit]
+        seen.update(o["id"] for o in found)
+        return sorted(found, key=lambda o: o["year"] or 0)
+
+    return {
+        "saga": pick(lambda o: film["saga"] and o["saga"] == film["saga"]),
+        "director": pick(lambda o: set(o["directors"]) & set(film["directors"])),
+        "genre": pick(lambda o: set(o["genres"]) & set(film["genres"])),
+    }
 
 
 def show(user, name):
@@ -373,4 +458,6 @@ def show(user, name):
         "wiki": first["wiki"],
         "seasons": [{"number": number, "episodes": items} for number, items in sorted(seasons.items())],
         "next": following,
+        **_mark({}, f"show:{name}", _lists(user)),
+        "genres": first["genres"],
     }

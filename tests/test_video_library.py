@@ -68,16 +68,8 @@ def test_scan_finds_movies_and_episodes_and_keeps_unplugged_ones(library, monkey
     assert video_library.scan() == 5
     data = video_library.overview("rob")
     assert [m["name"] for m in data["movies"]] == ["Amélie", "Inception"]
-    assert data["shows"][0] == {
-        "name": "Kaamelott",
-        "poster": "",
-        "summary": "",
-        "directors": [],
-        "cast": [],
-        "episodes": 3,
-        "unwatched": 3,
-        "added": data["shows"][0]["added"],
-    }
+    show = data["shows"][0]
+    assert (show["name"], show["episodes"], show["unwatched"], show["poster"]) == ("Kaamelott", 3, 3, "")
     assert data["movies"][1]["path"] == "/Films et séries/Films/Inception (2010).mkv"
     (library / "Films" / "Amélie (2001).mp4").unlink()
     assert video_library.scan() == 4  # partie pour de bon
@@ -110,8 +102,14 @@ def test_wikipedia_info_once_per_title(library, monkeypatch):
     monkeypatch.setattr(wikipedia_info, "download_image", download)
     monkeypatch.setattr(
         wikipedia_info,
-        "people",
-        lambda qid, kind: {"directors": ["Christopher Nolan"], "cast": ["Leonardo DiCaprio", "Marion Cotillard"]},
+        "details",
+        lambda qid, kind: {
+            "directors": ["Christopher Nolan"],
+            "cast": ["Leonardo DiCaprio", "Marion Cotillard"],
+            "genres": [],
+            "duration": None,
+            "saga": "",
+        },
     )
     video_library.scan()
     assert video_library.enrich(limit=10) == 3  # deux films et une série (pas un appel par épisode)
@@ -199,3 +197,107 @@ def test_wikidata_director_and_cast(monkeypatch):
     monkeypatch.setattr(wikipedia_info, "_get", get)
     assert wikipedia_info.people("Q25188") == {"directors": ["Christopher Nolan"], "cast": ["Leonardo DiCaprio"]}
     assert wikipedia_info.people("pas-un-id") == {"directors": [], "cast": []}
+
+
+def test_lists_per_account(library):
+    video_library.scan()
+    inception = next(m for m in video_library.overview("rob")["movies"] if m["title"] == "Inception")
+    video_library.set_in_list("rob", "favorites", inception["id"], True)
+    video_library.set_in_list("rob", "favorites", "show:Kaamelott", True)
+    video_library.set_in_list("rob", "later", inception["id"], True)
+    data = video_library.overview("rob")
+    assert [v["name"] for v in data["favorites"]] == ["Inception", "Kaamelott"]
+    assert [v["name"] for v in data["later"]] == ["Inception"]
+    movie = video_library.movie("rob", inception["id"])
+    assert movie["favorite"] and movie["later"] and video_library.show("rob", "Kaamelott")["favorite"]
+    assert video_library.overview("paul")["favorites"] == []  # chacun ses listes
+    video_library.set_in_list("rob", "later", inception["id"], False)
+    assert video_library.overview("rob")["later"] == []
+    with pytest.raises(ValueError):
+        video_library.set_in_list("rob", "poubelle", inception["id"], True)
+    with pytest.raises(KeyError):
+        video_library.set_in_list("rob", "favorites", "show:Inconnue", True)
+    with pytest.raises(KeyError):
+        video_library.set_in_list("rob", "favorites", "inconnu", True)
+
+
+def test_genres_and_related_films(library, monkeypatch):
+    for name in (
+        "Interstellar (2014).mkv",
+        "Tenet (2020).mkv",
+        "Le Hobbit (2012).mkv",
+        "Le Seigneur des anneaux (2001).mkv",
+    ):
+        (library / "Films" / name).write_bytes(b"x")
+    facts = {
+        "Inception": ("Christopher Nolan", ["Science-fiction", "Action"], ""),
+        "Interstellar": ("Christopher Nolan", ["Science-fiction"], ""),
+        "Tenet": ("Christopher Nolan", ["Action"], ""),
+        "Le Hobbit": ("Peter Jackson", ["Fantasy"], "Terre du Milieu"),
+        "Le Seigneur des anneaux": ("Peter Jackson", ["Fantasy"], "Terre du Milieu"),
+        "Amélie": ("Jean-Pierre Jeunet", ["Comédie"], ""),
+    }
+    monkeypatch.setattr(
+        wikipedia_info, "find", lambda t, y, k: {"title": t, "summary": "", "url": "", "image_url": "", "wikidata": t}
+    )
+    monkeypatch.setattr(
+        wikipedia_info,
+        "details",
+        lambda qid, kind: {
+            "directors": [facts.get(qid, ("x", [], ""))[0]],
+            "cast": [],
+            "genres": facts.get(qid, ("", [], ""))[1],
+            "duration": 148,
+            "saga": facts.get(qid, ("", [], ""))[2],
+        },
+    )
+    video_library.scan()
+    video_library.enrich(limit=20)
+    data = video_library.overview("rob")
+    assert data["genres"][:2] == ["Science-fiction", "Action"] or data["genres"][0] in (
+        "Fantasy",
+        "Science-fiction",
+        "Action",
+    )
+    films = {m["title"]: m for m in data["movies"]}
+    assert films["Inception"]["length"] == 148 and films["Inception"]["genres"] == ["Science-fiction", "Action"]
+    related = video_library.movie("rob", films["Inception"]["id"])["related"]
+    assert [m["title"] for m in related["director"]] == ["Interstellar", "Tenet"] and related["saga"] == []
+    hobbit = video_library.movie("rob", films["Le Hobbit"]["id"])["related"]
+    assert [m["title"] for m in hobbit["saga"]] == ["Le Seigneur des anneaux"] and hobbit[
+        "director"
+    ] == []  # pas en double
+
+
+def test_wikidata_genres_duration_and_saga(monkeypatch):
+    def claim(value):
+        return {"mainsnak": {"datavalue": {"value": value}}}
+
+    def get(url, params=None):
+        if "EntityData" in url:
+            return {
+                "entities": {
+                    "Q1": {
+                        "claims": {
+                            "P136": [claim({"id": "Q10"})],
+                            "P179": [claim({"id": "Q20"})],
+                            "P2047": [claim({"amount": "+178", "unit": "http://www.wikidata.org/entity/Q7727"})],
+                        }
+                    }
+                }
+            }
+        return {
+            "entities": {
+                "Q10": {"labels": {"fr": {"value": "film de fantasy"}}},
+                "Q20": {"labels": {"fr": {"value": "Le Seigneur des anneaux"}}},
+            }
+        }
+
+    monkeypatch.setattr(wikipedia_info, "_get", get)
+    assert wikipedia_info.details("Q1") == {
+        "directors": [],
+        "cast": [],
+        "genres": ["Fantasy"],
+        "duration": 178,
+        "saga": "Le Seigneur des anneaux",
+    }

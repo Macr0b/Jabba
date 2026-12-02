@@ -148,3 +148,43 @@
 .video-detail p .note {
   margin-right: 6px;
 }
+.video-favorite {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  background: rgb(0 0 0 / 0.55);
+  color: #f5c542;
+}
+.video-star[aria-pressed="true"] {
+  color: #f5c542;
+  border-color: #f5c542;
+}
+.video-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  margin: 4px 0 20px;
+}
+.video-tools select {
+  font: inherit;
+  margin-left: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bord);
+  background: var(--fond);
+  color: var(--texte);
+}
+.video-shelves[hidden],
+.video-row[hidden] {
+  display: none;
+}
+.video-detail .stock-chips {
+  margin: 4px 0 0;
+}

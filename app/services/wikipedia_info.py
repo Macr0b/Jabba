@@ -6,10 +6,12 @@ cherché qu'une fois.
 
 Sommaire :
   find(title, year, kind)        : {"title", "summary", "year", "url", "image_url", "wikidata"} ou None
-  people(wikidata_id, kind)      : {"directors", "cast"} : réalisation (ou création d'une série) et
-                                   acteurs, pris sur Wikidata (la base derrière Wikipédia, ouverte aussi)
+  details(wikidata_id, kind)     : {"directors", "cast", "genres", "duration", "saga"} : réalisation (ou
+                                   création d'une série), acteurs, genres, durée en minutes et saga, pris
+                                   sur Wikidata (la base derrière Wikipédia, ouverte aussi)
+  people(wikidata_id, kind)      : réalisation et acteurs seulement
   download_image(url, path)      : enregistre l'affiche (JPEG, PNG ou WebP, 5 Mo au plus) ; renvoie son type ou False
-  interne : _get, _pick, _summary, _labels, WORDS, PEOPLE
+  interne : _get, _pick, _summary, _labels, _duration, _genre, WORDS, PEOPLE
 """
 
 import os
@@ -102,7 +104,8 @@ def download_image(url, path):
     return kind
 
 
-# Sur Wikidata : réalisateur (P57) ou créateur d'une série (P170), distribution (P161).
+# Sur Wikidata : réalisateur (P57) ou créateur d'une série (P170), distribution (P161), genre (P136),
+# durée (P2047), fait partie de la série de films (P179).
 PEOPLE = {"movie": ("P57",), "show": ("P170", "P57")}
 MAX_CAST = 20
 
@@ -130,9 +133,31 @@ def _labels(ids):
     return names
 
 
-def people(wikidata_id, kind="movie"):
+def _duration(claims):
+    """La durée en minutes (P2047), quelle que soit l'unité donnée."""
+    units = {"Q7727": 1, "Q11574": 1 / 60, "Q25235": 60}  # minute, seconde, heure
+    for claim in claims.get("P2047", []):
+        value = claim.get("mainsnak", {}).get("datavalue", {}).get("value", {})
+        unit = str(value.get("unit", "")).rsplit("/", 1)[-1]
+        try:
+            return round(float(value.get("amount", "0")) * units.get(unit, 1)) or None
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _genre(label):
+    """« film de science-fiction » → « Science-fiction » ; « série télévisée dramatique » → « Dramatique »."""
+    text = re.sub(r"^(film|série télévisée|série|téléfilm|feuilleton télévisé)\s+(de |d'|du |des )?", "", label.strip())
+    text = re.sub(r"\s+(film|series|television series)$", "", text, flags=re.IGNORECASE)
+    return text[:1].upper() + text[1:] if text else ""
+
+
+def details(wikidata_id, kind="movie"):
+    """Réalisation, acteurs, genres, durée (minutes) et saga, d'après la fiche Wikidata ; None si elle ne répond pas."""
+    empty = {"directors": [], "cast": [], "genres": [], "duration": None, "saga": ""}
     if not re.fullmatch(r"Q\d+", wikidata_id or ""):
-        return {"directors": [], "cast": []}
+        return empty
     try:
         entity = _get(f"https://www.wikidata.org/wiki/Special:EntityData/{wikidata_id}.json")["entities"][wikidata_id]
         claims = entity.get("claims") or {}
@@ -142,8 +167,20 @@ def people(wikidata_id, kind="movie"):
             return [v["id"] for v in values if isinstance(v, dict) and v.get("id")][:limit]
 
         directors = [i for prop in PEOPLE[kind] for i in ids(prop, 5)]
-        cast = ids("P161", MAX_CAST)
-        names = _labels(list(dict.fromkeys(directors + cast)))
+        cast, genres, saga = ids("P161", MAX_CAST), ids("P136", 6), ids("P179", 1)
+        names = _labels(list(dict.fromkeys(directors + cast + genres + saga)))
     except (httpx.HTTPError, ValueError, KeyError):
         return None
-    return {"directors": [names[i] for i in directors if i in names], "cast": [names[i] for i in cast if i in names]}
+    return {
+        "directors": [names[i] for i in directors if i in names],
+        "cast": [names[i] for i in cast if i in names],
+        "genres": list(dict.fromkeys(g for g in (_genre(names[i]) for i in genres if i in names) if g)),
+        "duration": _duration(claims),
+        "saga": names.get(saga[0], "") if saga else "",
+    }
+
+
+def people(wikidata_id, kind="movie"):
+    """Réalisation et acteurs seulement (voir details)."""
+    found = details(wikidata_id, kind)
+    return found and {"directors": found["directors"], "cast": found["cast"]}

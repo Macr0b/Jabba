@@ -7,6 +7,7 @@ Sommaire :
   GET  /api/videos/poster?key=…          video_poster (affiche gardée sur le serveur)
   POST /api/videos/{id}/progress         save_progress ({"position", "duration"})
   POST /api/videos/{id}/watched          mark_watched ({"watched": true|false})
+  POST /api/videos/list                  in_list ({"list": "favorites"|"later", "key": id ou « show:Nom », "on"})
   PUT  /api/videos/folders               choose_folders (super admin)
   POST /api/videos/scan                  rescan (relire les dossiers, puis chercher les fiches)
   interne : _ready, _run, _body
@@ -17,14 +18,14 @@ import threading
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 
-from security import guard
+from security import guard, tool_access
 from services import video_library
 
 router = APIRouter()
 
 
 def _ready(request):
-    guard.require_admin(request)
+    tool_access.require(request, "videotheque")
     if not video_library.is_enabled():
         raise HTTPException(404, "La vidéothèque n'est pas activée (Établi).")
 
@@ -86,6 +87,20 @@ async def save_progress(item_id: str, request: Request):
 async def mark_watched(item_id: str, request: Request):
     _ready(request)
     _run(video_library.set_watched, request.state.name, item_id, bool((await _body(request)).get("watched")))
+    return {"ok": True}
+
+
+@router.post("/api/videos/list")
+async def in_list(request: Request):
+    _ready(request)
+    body = await _body(request)
+    _run(
+        video_library.set_in_list,
+        request.state.name,
+        str(body.get("list", "")),
+        str(body.get("key", "")),
+        bool(body.get("on")),
+    )
     return {"ok": True}
 
 

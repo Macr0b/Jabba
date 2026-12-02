@@ -1,7 +1,8 @@
 // Lecteur vidéo : lit tous les formats (conversion par le serveur), sous-titres, son, plein écran, image dans l'image.
 //
 // Sommaire :
-//   partagé : activePlayer, startVideo (entry.resumeAt : partir de là ; entry.onProgress : suivre la position)
+//   partagé : activePlayer, startVideo (entry.resumeAt : partir de là ; entry.onProgress : suivre la position ;
+//             entry.onEnded : à la fin)
 //   interne : readableTime, loadHls, openPlayer (son, plein écran, image dans l'image : player_controls.js)
 import { PLAYER_ICONS, setupFullscreen, setupPictureInPicture, setupSound } from "./player_controls.js";
 import { viewUrl, viewerElement } from "./viewer.js";
@@ -249,6 +250,11 @@ async function openPlayer(entry, info, directPlay) {
     entry.onProgress(playback.start + video.currentTime, info.duration || video.duration || 0);
   };
   video.addEventListener("pause", () => report(true));
+  // Fin de la vidéo : la vidéothèque lance l'épisode suivant (entry.onEnded).
+  video.addEventListener("ended", () => {
+    report(true);
+    if (entry.onEnded && !playback.finished) entry.onEnded();
+  });
   video.addEventListener("timeupdate", () => {
     report();
     const seconds = playback.start + video.currentTime;
