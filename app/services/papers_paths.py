@@ -121,6 +121,9 @@ def file_away(document_id):
         if not os.path.isdir(folder):
             os.makedirs(folder)
             disk_browser.finish_upload(folder)
+        real_root = os.path.realpath(root)
+        if os.path.realpath(folder) != real_root and not os.path.realpath(folder).startswith(real_root + os.sep):
+            return False  # un lien qui mène ailleurs : jamais en dehors du dossier des papiers
         shutil.move(current, target)
         document.update(path=papers._virtual(state, target), name=os.path.basename(target))
         papers._write(state)

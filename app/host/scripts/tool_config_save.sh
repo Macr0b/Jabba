@@ -29,7 +29,7 @@ if ! errors=$(docker compose -f ".jabba-new.$file" --env-file .jabba-new.env con
   echo "Refusé, rien n'a changé : $errors"
   exit 2
 fi
-if ! verdict=$(docker compose -f ".jabba-new.$file" --env-file .jabba-new.env config --format json 2>/dev/null | python3 -c "$4"); then
+if ! verdict=$(docker compose -f ".jabba-new.$file" --env-file .jabba-new.env config --format json 2>/dev/null | python3 -c "$4" "$0"); then
   rm -f ".jabba-new.$file" .jabba-new.env
   [ -n "$verdict" ] || verdict="Refusé : le fichier n'a pas pu être vérifié."
   echo "$verdict Rien n'a changé."

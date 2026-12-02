@@ -13,7 +13,7 @@ if ! errors=$(docker compose config -q 2>&1); then
   echo "Refusé, rien n'a été installé : $errors"
   exit 2
 fi
-if ! verdict=$(docker compose config --format json 2>/dev/null | python3 -c "$3"); then
+if ! verdict=$(docker compose config --format json 2>/dev/null | python3 -c "$3" "$0"); then
   cd / && rm -rf "$0"
   [ -n "$verdict" ] || verdict="Refusé : le fichier n'a pas pu être vérifié."
   echo "$verdict Rien n'a été installé."

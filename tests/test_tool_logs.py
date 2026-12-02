@@ -161,7 +161,10 @@ def test_resolved_compose_check_cannot_be_dodged():
         return {"services": {"app": {"image": "x", **fields}}}
 
     bind = lambda source: {"type": "bind", "source": source, "target": "/x"}  # noqa: E731
-    assert compose_check.risks(service(volumes=[bind("/srv/data/films"), bind("/opt/stacks/app/data")])) == []
+    assert (
+        compose_check.risks(service(volumes=[bind("/srv/data/films"), bind("/opt/stacks/app/data")]), "/opt/stacks/app")
+        == []
+    )
     assert compose_check.risks(service(volumes=[bind("/etc/localtime"), {"type": "volume", "source": "base"}])) == []
     assert compose_check.risks(service(devices=[{"source": "/dev/dri/renderD128", "target": "/dev/dri"}])) == []
     dangerous = [
@@ -174,14 +177,58 @@ def test_resolved_compose_check_cannot_be_dodged():
         service(volumes=[bind("/var/run/docker.sock")]),
         service(volumes=[bind("/opt/jabba")]),
         service(devices=["/dev/sda:/dev/sda"]),
+        service(volumes=[bind("/opt/stacks/jabba-app/donnees")]),  # les secrets de Jabba
+        service(volumes=[bind("/opt/stacks")]),  # tous les outils et leurs .env
+        service(volumes=[bind("/opt/stacks/nextcloud")]),  # un autre outil
+        service(volumes=[bind("/srv/../etc")]),
+        service(volumes_from=["jabba-app"]),
+        service(env_file=[{"path": "/etc/shadow"}]),
+        service(build={"context": "/"}),
+        service(build="/root"),
+        service(sysctls={"kernel.x": 1}),
+        {"services": {}, "volumes": {"v": {"driver_opts": {"type": "none", "o": "bind", "device": "/etc"}}}},
+        {"services": {}, "volumes": {"v": {"driver_opts": {"type": "ext4", "device": "/dev/sda1"}}}},
+        {"services": {}, "secrets": {"s": {"file": "/etc/shadow"}}},
+        {"services": {}, "configs": {"c": {"file": "/root/.ssh/id_ed25519"}}},
         {"services": "pas un dictionnaire"},
     ]
     for config in dangerous:
-        assert compose_check.risks(config), config
+        assert compose_check.risks(config, "/opt/stacks/app"), config
+    own = service(volumes=[bind("/opt/stacks/app/donnees")], build={"context": "/opt/stacks/app"})
+    assert compose_check.risks(own, "/opt/stacks/app") == []  # son propre dossier : oui
+    assert compose_check.risks(own, "/opt/stacks/autre") != []  # pas celui d'un autre
+    nas = {"services": {}, "volumes": {"v": {"driver_opts": {"type": "nfs", "o": "addr=nas", "device": ":/films"}}}}
+    assert compose_check.risks(nas) == []  # un partage du NAS : permis
 
 
 def test_scripts_receive_the_checker():
     commande, _ = actions.build("tool_config_save", {"folder": "/opt/stacks/essai", "compose": "services: {}\n"})
-    assert "def risks(config)" in commande[-1] and 'python3 -c "$4"' in commande[2]
+    assert "def risks(config, own=None)" in commande[-1] and 'python3 -c "$4" "$0"' in commande[2]
     commande, _ = actions.build("custom_tool_install", {"name": "essai", "compose": "services: {}\n"})
-    assert "def risks(config)" in commande[-1] and 'python3 -c "$3"' in commande[2]
+    assert "def risks(config, own=None)" in commande[-1] and 'python3 -c "$3" "$0"' in commande[2]
+
+
+def test_the_checker_runs_as_the_server_will_run_it():
+    """Le programme tel que les scripts le lancent : le compose résolu sur l'entrée, le dossier de l'outil."""
+    import json
+    import sys
+
+    from host.action_common import compose_checker
+
+    def run(config, folder):
+        return subprocess.run(
+            [sys.executable, "-c", compose_checker(), folder], input=json.dumps(config), capture_output=True, text=True
+        )
+
+    secrets = {"services": {"a": {"volumes": [{"type": "bind", "source": "/opt/stacks/jabba-app/donnees"}]}}}
+    refused = run(secrets, "/opt/stacks/essai")
+    assert refused.returncode == 2 and "/opt/stacks/jabba-app/donnees" in refused.stdout
+    mine = {"services": {"a": {"volumes": [{"type": "bind", "source": "/opt/stacks/essai/donnees"}]}}}
+    assert run(mine, "/opt/stacks/essai").returncode == 0
+    assert run(mine, "/etc").returncode == 2  # un dossier « à soi » hors de /opt/stacks n'est jamais accepté
+    assert (
+        subprocess.run(
+            [sys.executable, "-c", compose_checker()], input="pas du json", capture_output=True, text=True
+        ).returncode
+        == 2
+    )

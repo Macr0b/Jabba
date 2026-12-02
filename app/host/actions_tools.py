@@ -325,20 +325,20 @@ RISKY = (
     ),
     (re.compile(r"^\s*(cap_add|security_opt)\s*:", re.I | re.M), "des droits supplémentaires (cap_add, security_opt)"),
 )
-SENSITIVE = ("/", "/etc", "/root", "/home", "/boot", "/usr", "/bin", "/sbin", "/lib", "/proc", "/sys", "/run", "/var")
-ALLOWED_MOUNTS = ("/etc/localtime", "/etc/timezone")
 MOUNT = re.compile(r"""^\s*(?:-\s*|source\s*:\s*)["']?(/[^:"'\s]*)""", re.M)
 
 
-def compose_risks(text):
-    """Ce qui, dans un fichier compose, donnerait la main sur tout le serveur : la liste des raisons."""
+def compose_risks(text, folder=None):
+    """Ce qui, dans un fichier compose, donnerait la main sur tout le serveur : la liste des raisons. Une
+    première réponse rapide, sur le texte ; la vraie vérification se fait sur le fichier résolu
+    (host/compose_check.py, lancé par les scripts), avec les mêmes dossiers permis."""
+    from host import compose_check
+
     risks = [reason for pattern, reason in RISKY if pattern.search(text)]
     for source in MOUNT.findall(text):
-        path = source.rstrip("/") or "/"
-        if path.startswith(ALLOWED_MOUNTS) or path.startswith(("/srv/", "/opt/stacks/", "/dev/dri", "/mnt/")):
-            continue
-        if path in SENSITIVE or any(path.startswith(root + "/") for root in SENSITIVE if root != "/"):
-            risks.append(f"le dossier {path} du serveur")
+        risk = compose_check._mount_risk(source, folder)
+        if risk:
+            risks.append(risk)
     return risks
 
 
@@ -351,7 +351,7 @@ def _tool_config_save(args):
         raise ActionError("Fichier compose refusé (vide ou trop long).")
     if env is not None and (not isinstance(env, str) or len(env) > MAX_ENV or "\0" in env):
         raise ActionError(".env refusé (trop long).")
-    risks = compose_risks(compose)
+    risks = compose_risks(compose, folder)
     if risks:
         raise ActionError("Refusé, pour la sécurité du serveur : " + " ; ".join(dict.fromkeys(risks)) + ".")
     flag = "1" if env is not None else "0"
