@@ -47,13 +47,8 @@ TOKEN = re.compile(r"tskey-api-[A-Za-z0-9-]{10,200}")
 DEVICE_NAME = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")
 # Les outils qui ont une page où l'on se connecte, et le port où ils répondent sur le serveur.
 # Nextcloud et Jellyfin aussi (installés à la main avant la 0.16.6, ils gardent l'adresse qu'ils avaient :
-# réponse « DEJA ») ; changedetection n'a pas de compte : rien que le trousseau puisse confondre.
-WITHOUT_LOGIN = {"changedetection"}
-TARGETS = {
-    tool_id: tool["port_local"]
-    for tool_id, tool in catalog.OPTIONAL_TOOLS.items()
-    if tool["port_local"] and tool_id not in WITHOUT_LOGIN
-}
+# réponse « DEJA »).
+TARGETS = {tool_id: tool["port_local"] for tool_id, tool in catalog.OPTIONAL_TOOLS.items() if tool["port_local"]}
 WAIT_SECONDS = 120
 _STATE = {}  # outil -> "running" | message d'erreur
 _LOCK = threading.Lock()

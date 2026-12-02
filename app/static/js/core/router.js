@@ -36,7 +36,7 @@ export async function router() {
     const active =
       element.dataset.page === page ||
       (element.dataset.page === "outils" &&
-        ["ouvrir", "atelier", "videotheque", "courses", "taches", "papiers"].includes(page)) ||
+        ["ouvrir", "atelier", "videotheque", "courses", "taches", "papiers", "veille"].includes(page)) ||
       (element.dataset.page === "comptes" && ["nuage", "utilisateurs"].includes(page)) ||
       (element.dataset.page === "plus" &&
         ["disques", "systeme", "reglages", "journal", "corbeille", "utilisateurs", "invites", "sauvegardes"].includes(
@@ -58,6 +58,7 @@ export async function router() {
       videotheque: t("Vidéothèque"),
       courses: t("Courses"),
       taches: t("Tâches"),
+      veille: t("Veille des pages"),
       papiers: t("Papiers"),
     }[page] || page[0].toUpperCase() + page.slice(1));
   beforeRoute();

@@ -8,7 +8,7 @@ Jabba, c'est une méthode en trois couches et une appli pour la piloter :
 - **Le profil** : ce que le serveur partage, et avec qui.
   - **Perso** : le serveur d'une personne et de ses proches, joignable de partout par Tailscale.
   - **Groupe** : le serveur d'un lieu (asso, fablab, bureau), partagé sur place comme un NAS. Seuls les admins y accèdent à distance.
-- **L'établi** : des outils au choix (Nextcloud, Immich, Jellyfin…) et ceux intégrés à Jabba (Papiers, Vidéothèque, Mémoire d'atelier, Courses, Tâches), tous installés, chacun activé ou désactivé d'un interrupteur.
+- **L'établi** : des outils au choix (Nextcloud, Immich, Jellyfin…) et ceux intégrés à Jabba (Papiers, Vidéothèque, Mémoire d'atelier, Courses, Tâches, Veille des pages), tous installés, chacun activé ou désactivé d'un interrupteur.
 
 Ce dépôt contient **l'appli Jabba**.
 

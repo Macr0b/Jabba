@@ -1,0 +1,68 @@
+/* Écran Veille des pages (pages/page_watch.js) : une carte par page, les mesures en barres, le « diff ». */
+.watch-list {
+  display: grid;
+  gap: 14px;
+}
+.watch-card.paused {
+  opacity: 0.65;
+}
+.watch-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+.watch-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: inherit;
+}
+.watch-name .note {
+  overflow-wrap: anywhere;
+}
+/* Comme Uptime Kuma : une barre par mesure, la plus récente à droite. */
+.watch-bars {
+  display: flex;
+  gap: 3px;
+  height: 26px;
+  margin-bottom: 12px;
+}
+.watch-bars i {
+  flex: 1 1 0;
+  max-width: 10px;
+  border-radius: 99px;
+  background: var(--vert);
+}
+.watch-bars i.down {
+  background: var(--rouge);
+}
+.watch-diff {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+}
+.watch-diff li {
+  padding: 4px 10px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.watch-diff .added {
+  background: var(--vert-doux);
+  color: var(--vert-texte);
+}
+.watch-diff .removed {
+  background: var(--rouge-doux);
+  color: var(--rouge);
+  text-decoration: line-through;
+}
+.watch-form details {
+  grid-column: 1 / -1;
+}

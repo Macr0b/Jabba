@@ -158,24 +158,6 @@ NONLOCAL_BIND = (
     "sysctl -qw net.ipv4.ip_nonlocal_bind=1 && echo net.ipv4.ip_nonlocal_bind=1 > /etc/sysctl.d/90-jabba-adguard.conf"
 )
 
-CHANGEDETECTION_COMPOSE = """services:
-  changedetection:
-    image: ghcr.io/dgtlmoon/changedetection.io:latest
-    container_name: changedetection
-    restart: unless-stopped
-    network_mode: host
-    env_file: .env
-    environment:
-      LISTEN_HOST: 127.0.0.1
-      PORT: "5005"
-      TZ: Europe/Paris
-    volumes:
-      - ./donnees:/datastore
-"""
-
-CHANGEDETECTION_ENV = f"""BASE_URL=https://{TAILSCALE_MARK}:5005
-"""
-
 # Les dossiers de données communs à Nextcloud et Jellyfin (guide, ancienne étape 8.1) : films, séries,
 # téléchargements ; Nextcloud (www-data, 33) écrit dans les films et les téléchargements.
 DATA_FOLDERS = (
@@ -346,15 +328,5 @@ OPTIONAL_TOOLS = {
         # Tiré au sort et gardé par l'appli : elle fait l'installation d'AdGuard et règle les appareils.
         "password": True,
         "username": "admin",
-    },
-    "changedetection": {
-        "name": "changedetection.io",
-        "role": "Prévient quand une page web change (annonce, notice, page d'un site) ; les prix des fournisseurs du stock, la Mémoire d'atelier les suit déjà",
-        "memory_gb": 0.2,
-        "port_https": 5005,
-        "port_local": 5005,
-        "files": {"compose.yaml": CHANGEDETECTION_COMPOSE, ".env": CHANGEDETECTION_ENV},
-        "prepare": "",
-        "password": False,
     },
 }

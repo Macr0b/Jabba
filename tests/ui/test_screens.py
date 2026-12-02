@@ -236,16 +236,15 @@ def test_tools_to_enable_and_memory(page):
     for outil in (  # Vaultwarden : déjà installé dans la démo
         "immich",
         "time-machine",
-        "paperless",
-        "changedetection",
     ):
         expect(page.locator(f'#add-tools [data-enable="{outil}"]')).to_have_text("Installer")
+    expect(page.locator('#add-tools [data-enable="veille"]')).to_have_text("Ajouter")  # fait partie de Jabba
     expect(page.locator("#add-tools [role=switch]")).to_have_count(0)  # installer n'est pas un curseur
     group_list = page.locator("#add-tools .group-title")
     expect(group_list).to_have_text(
         ["Fichiers et souvenirs", "Films et séries", "Atelier et maison", "Sécurité", "Sauvegarde", "Veille"]
     )
-    for retired in ("homebox",):  # Jabba le fait lui-même : plus proposé
+    for retired in ("homebox", "paperless", "changedetection"):  # Jabba le fait lui-même : plus proposé
         expect(page.locator(f'#add-tools [data-enable="{retired}"]')).to_have_count(0)
     expect(page.locator('#add-tools [data-enable="nextcloud"]')).to_have_count(0)  # déjà installé (démo)
     immich = page.locator('[data-offer="immich"]')
@@ -545,6 +544,29 @@ def test_back_forward_and_scroll(page):
     page.go_back()
     bar.locator(".history-forward").click()
     expect(page).to_have_url(page.root + "/#/aide?sujet=deux")
+
+
+def test_page_watch_add_open_remove(page):
+    """Veille des pages : ajoutée dans l'Établi, une page collée, sa fiche (retour « ‹ »), puis supprimée."""
+    go_to(page, "outils")
+    page.locator('[data-enable="veille"], [data-card="veille"]').first.wait_for()
+    if page.locator('[data-enable="veille"]').count():
+        page.locator('[data-enable="veille"]').click()
+    expect(page.locator('[data-card="veille"]').get_by_role("link", name="Ouvrir")).to_be_visible()
+    page.evaluate("location.hash = '#/veille'")
+    form = page.locator('[data-watch-form=""]')
+    form.get_by_label("Adresse de la page").fill("https://exemple.invalid/annonce")
+    form.get_by_label("Nom (facultatif)").fill("Annonce établi")
+    form.get_by_label("Que surveiller").select_option("online")
+    form.get_by_role("button", name="Surveiller cette page").click()
+    card = page.locator(".watch-card", has_text="Annonce établi")
+    expect(card).to_be_visible()
+    card.locator(".watch-name").click()
+    expect(page.locator("h1")).to_have_text("Annonce établi")
+    expect(page.locator("#history-bar .history-back")).to_contain_text("Veille des pages")
+    page.get_by_role("button", name="Supprimer Annonce établi").click()
+    page.get_by_role("dialog").get_by_role("button", name="Supprimer").click()
+    expect(page.locator(".watch-card")).to_have_count(0)
 
 
 def test_papers_fields_and_rules(page):

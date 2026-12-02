@@ -2,7 +2,7 @@
 
 import pytest
 
-from services import price_parse, price_watch, shopping, workshop, workshop_loans, workshop_stock
+from services import price_parse, price_watch, shopping, web_fetch, workshop, workshop_loans, workshop_stock
 
 JSON_LD = """<html><head><title>Fraise 6 mm | Outillage</title>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage"},
@@ -36,15 +36,15 @@ def test_only_public_addresses(monkeypatch):
     def resolve(address):
         return lambda host, port: [(None, None, None, None, (address, port))]
 
-    monkeypatch.setattr(price_watch.socket, "getaddrinfo", resolve("192.168.1.10"))
-    assert not price_watch._public("https://box.example/")  # la box : jamais
-    monkeypatch.setattr(price_watch.socket, "getaddrinfo", resolve("127.0.0.1"))
-    assert not price_watch._public("http://localhost:8000/")
-    monkeypatch.setattr(price_watch.socket, "getaddrinfo", resolve("100.64.0.3"))
-    assert not price_watch._public("https://serveur.tailnet/")  # Tailscale non plus
-    monkeypatch.setattr(price_watch.socket, "getaddrinfo", resolve("93.184.216.34"))
-    assert price_watch._public("https://boutique.example/fraise")
-    assert not price_watch._public("file:///etc/passwd")
+    monkeypatch.setattr(web_fetch.socket, "getaddrinfo", resolve("192.168.1.10"))
+    assert not web_fetch.public("https://box.example/")  # la box : jamais
+    monkeypatch.setattr(web_fetch.socket, "getaddrinfo", resolve("127.0.0.1"))
+    assert not web_fetch.public("http://localhost:8000/")
+    monkeypatch.setattr(web_fetch.socket, "getaddrinfo", resolve("100.64.0.3"))
+    assert not web_fetch.public("https://serveur.tailnet/")  # Tailscale non plus
+    monkeypatch.setattr(web_fetch.socket, "getaddrinfo", resolve("93.184.216.34"))
+    assert web_fetch.public("https://boutique.example/fraise")
+    assert not web_fetch.public("file:///etc/passwd")
 
 
 @pytest.fixture

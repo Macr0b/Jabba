@@ -19,6 +19,7 @@ Sommaire :
   video_library.watch : vidéothèque relue chaque heure, fiches cherchées sur Wikipédia
   papers_mail.watch : la relève des courriels de Papiers (toutes les 10 minutes)
   papers.watch : les papiers posés dans « À classer » entrent (chaque minute)
+  page_watch.watch : la veille des pages (chaque page à son rythme, de 5 min à 1 jour)
   chores.watch : l'alerte du matin des Tâches (une fois par jour, après 8 h)
   price_watch.watch : prix et stock des liens fournisseurs, chaque lien une fois par jour (quelques-uns à la fois)
   server_screen.watch : l'écran du serveur s'éteint après 1 minute (au démarrage, puis chaque jour)
@@ -63,6 +64,7 @@ from services import (
     nextcloud_accounts,
     nextcloud_settings,
     notifications,
+    page_watch,
     papers,
     papers_mail,
     power,
@@ -238,6 +240,7 @@ SCHEDULE = {
         antivirus.watch_deposits,
         antivirus_disks.watch,
         papers.watch,
+        page_watch.watch,
         guest_network.sync_guest_tools,
         guest_network.apply_firewall,
     ],

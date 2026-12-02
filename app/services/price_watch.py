@@ -7,8 +7,8 @@ Rien à régler : chaque fournisseur avec un lien est surveillé. Alertes :
   - baisse de prix de 5 % ou plus ;
   - prix voulu atteint (champ « Prix voulu » du fournisseur) ;
   - retour en stock.
-Sécurité : seulement http(s), vers une adresse publique (jamais le réseau de la maison ni le serveur),
-redirections vérifiées une à une, 3 Mo au plus, 20 s au plus.
+Sécurité : services/web_fetch.py (adresses publiques seulement, redirections vérifiées, taille et durée
+limitées).
 
 Fichier : veille-prix.json → {"links": {url: {history: [{at, price, in_stock}], checked, error, currency, title}}}
 
@@ -20,28 +20,24 @@ Sommaire :
   check(url, link)          : lit la page maintenant ; renvoie les alertes à envoyer
   check_item(item_id)       : « Vérifier maintenant » sur la fiche d'un article
   watch()                   : la surveillance (quelques liens à la fois, chacun une fois par jour)
-  interne : _read, _write, _public, _fetch, _view, _events, _tell, _money
+  interne : _read, _write, _fetch, _view, _events, _tell, _money
 """
 
-import ipaddress
 import os
-import socket
 import threading
 import time
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlparse
 
 import httpx
 
 import config
-from services import json_files, notifications, price_parse, workshop, workshop_stock
+from services import json_files, notifications, price_parse, web_fetch, workshop, workshop_stock
 
 STATE_FILE = os.path.join(workshop.DATA_DIR, "veille-prix.json")
 DROP_PERCENT = 5
 CHECK_EVERY = 24 * 3600
 PER_ROUND = 6
-MAX_BYTES = 3 * 1024 * 1024
 MAX_POINTS = 120
-USER_AGENT = "Mozilla/5.0 (compatible; Jabba/1.0; veille des prix d'un atelier)"
 _lock = threading.Lock()
 
 
@@ -73,37 +69,9 @@ def watched():
 
 
 # ---------------------------------------------------------------- lecture de la page
-def _public(url):
-    """Vrai si le lien mène à une adresse publique (pas la box, pas le serveur, pas Tailscale)."""
-    parts = urlparse(url)
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        return False
-    try:
-        addresses = {info[4][0] for info in socket.getaddrinfo(parts.hostname, parts.port or 443)}
-    except OSError:
-        return False
-    return bool(addresses) and all(ipaddress.ip_address(address.split("%")[0]).is_global for address in addresses)
-
-
 def _fetch(url):
-    """Le HTML de la page, en suivant au plus 5 redirections vérifiées ; ValueError avec la raison sinon."""
-    headers = {"User-Agent": USER_AGENT, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5", "Accept": "text/html"}
-    for _ in range(6):
-        if not _public(url):
-            raise ValueError("adresse refusée (pas une page publique)")
-        with httpx.stream("GET", url, headers=headers, timeout=20, follow_redirects=False) as response:
-            if response.is_redirect:
-                url = urljoin(url, response.headers.get("location", ""))
-                continue
-            if response.status_code >= 400:
-                raise ValueError(f"la page répond {response.status_code}")
-            body = b""
-            for chunk in response.iter_bytes():
-                body += chunk
-                if len(body) > MAX_BYTES:
-                    break
-            return body.decode(response.encoding or "utf-8", errors="replace")
-    raise ValueError("trop de redirections")
+    """Le HTML de la page (services/web_fetch.py : adresses publiques seulement, redirections vérifiées)."""
+    return web_fetch.fetch(url)
 
 
 # ---------------------------------------------------------------- historique et alertes

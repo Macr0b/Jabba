@@ -131,11 +131,14 @@ def test_new_catalog_tools():
 
 
 def test_tools_jabba_does_itself_are_no_longer_offered():
-    """Homebox (Mémoire d'atelier), Paperless (Papiers), comme ntfy avant eux : plus au catalogue."""
-    for retired in ("ntfy", "homebox", "paperless"):
-        assert retired not in catalog.OPTIONAL_TOOLS
-    compose = catalog.CHANGEDETECTION_COMPOSE  # réseau de l'hôte, mais il n'écoute que le serveur lui-même
-    assert "network_mode: host" in compose and "LISTEN_HOST: 127.0.0.1" in compose and "ports:" not in compose
+    """Homebox (Mémoire d'atelier), Paperless (Papiers), changedetection (Veille des pages), comme ntfy avant
+    eux : plus au catalogue ; encore installés quelque part, leur carte propose de les désinstaller."""
+    from services import tools
+
+    for retired in ("ntfy", "homebox", "paperless", "changedetection"):
+        assert retired not in catalog.OPTIONAL_TOOLS and retired in tools.RETIRED
+    commande, _ = actions.build("remove_leftover_tool", {"tool": "changedetection"})
+    assert commande[-3:-1] == ["/opt/stacks/changedetection", "5005"]
 
 
 @pytest.mark.parametrize(

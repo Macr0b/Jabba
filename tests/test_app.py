@@ -396,3 +396,22 @@ def test_papers_api(client, tmp_path, monkeypatch):
     assert client.post(f"/api/papers/{doc}/split", json={"ranges": "1-9"}, headers=H).status_code == 400
     assert client.delete(f"/api/papers/{doc}", headers=H).status_code == 200
     assert client.get(f"/api/papers/{doc}", headers=H).status_code == 404
+
+
+def test_page_watch_api(client, tmp_path, monkeypatch):
+    from services import page_watch
+
+    monkeypatch.setattr(page_watch, "STATE_FILE", str(tmp_path / "veille.json"))
+    monkeypatch.setattr(page_watch, "TEXT_DIR", str(tmp_path / "textes"))
+    monkeypatch.setattr(page_watch.web_fetch, "fetch", lambda url: "<main><p>Bonjour</p></main>")
+    log_in_as(client, "serveur-demo", "demo-mot-de-passe")
+    assert client.get("/api/page-watch", headers=H).status_code == 404  # pas activée
+    client.post("/api/workbench/veille/install", json={}, headers=H)
+    page = client.post("/api/page-watch", json={"url": "https://exemple.org/", "selector": "main"}, headers=H).json()
+    assert page["checked"] and page["error"] == "" and page["name"] == "exemple.org"
+    assert client.post("/api/page-watch", json={"url": "file:///etc/passwd"}, headers=H).status_code == 400
+    assert client.patch(f"/api/page-watch/{page['id']}", json={"paused": True}, headers=H).json()["paused"]
+    assert client.post(f"/api/page-watch/{page['id']}/check", headers=H).status_code == 200
+    assert [p["id"] for p in client.get("/api/page-watch", headers=H).json()["pages"]] == [page["id"]]
+    assert client.delete(f"/api/page-watch/{page['id']}", headers=H).status_code == 200
+    assert client.delete(f"/api/page-watch/{page['id']}", headers=H).status_code == 404

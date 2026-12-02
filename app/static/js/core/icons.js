@@ -21,6 +21,7 @@ const TOOLS = {
   videotheque: "movie",
   courses: "shopping-cart",
   taches: "checklist",
+  veille: "eye",
   papiers: "file-text",
   antivirus: "virus",
   adresses: "link",

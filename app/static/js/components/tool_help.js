@@ -49,11 +49,11 @@ const HELP = {
     ),
     "https://github.com/AdguardTeam/AdGuardHome/wiki",
   ],
-  changedetection: [
+  veille: [
     t(
-      "Colle l'adresse d'une page (une annonce, une notice, la page d'un site) : il la relit régulièrement et te montre ce qui a changé. Pour le prix et le stock des fournisseurs de ton atelier, pas besoin : la Mémoire d'atelier les suit déjà.",
+      "Colle l'adresse d'une page (une annonce, les nouveautés d'un logiciel, la notice d'une machine) : Jabba la relit à ton rythme et te prévient quand elle change, en te montrant ce qui a été ajouté et retiré. Tu peux ne surveiller qu'un morceau de la page, ignorer des lignes (date du jour, compteur) et n'être prévenu que si certains mots apparaissent. Ou choisis « Si le site répond » : une alerte quand il tombe, une autre quand il revient. Pour le prix et le stock des fournisseurs de l'atelier, la Mémoire d'atelier les suit déjà.",
     ),
-    "https://changedetection.io/tutorials",
+    "",
   ],
   videotheque: [
     t(
@@ -98,7 +98,7 @@ const UNINSTALL = {
   "adguard-home": "/api/workbench/adguard-home/remove",
   atelier: "/api/workbench/atelier/remove",
   courses: "/api/workbench/courses/remove",
-  changedetection: "/api/workbench/changedetection/remove",
+  veille: "/api/workbench/veille/remove",
   taches: "/api/workbench/taches/remove",
   papiers: "/api/workbench/papiers/remove",
   videotheque: "/api/workbench/videotheque/remove",

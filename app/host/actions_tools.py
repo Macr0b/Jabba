@@ -187,7 +187,7 @@ def leftover_tool(args):
 
 # Outils retirés du catalogue parce que Jabba les fait lui-même : le port https que Tailscale leur
 # servait (sur le réseau de l'hôte, changedetection n'en déclarait aucun que le script puisse retrouver).
-RETIRED_PORTS = {"homebox": 7745, "dockge": 5001, "paperless": 8000}
+RETIRED_PORTS = {"homebox": 7745, "dockge": 5001, "paperless": 8000, "changedetection": 5005}
 # Ses dossiers à lui, retirés seulement s'ils sont vides (jamais un fichier de quelqu'un).
 RETIRED_EMPTY_FOLDERS = {
     "paperless": ("/srv/data/downloads/Paperless-a-classer", "/srv/data/Paperless/Documents", "/srv/data/Paperless"),
