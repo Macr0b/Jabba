@@ -10,9 +10,10 @@ Sommaire
 Principe : une image téléchargée garde l'empreinte (sha256) de ce que le registre
 publiait ce jour-là. Si le registre publie aujourd'hui une autre empreinte pour la
 même étiquette (« latest », « 32 »…), une version plus récente existe. On ne télécharge
-rien : le bouton « Mettre à jour » de l'Établi reste un clic de l'admin.
+rien : le bouton « Mettre à jour » de l'Établi reste un clic de l'admin. Sauf pour les rouages cachés
+de l'Établi (tools.BEHIND_THE_SCENES : Caddy, ouvert sur Internet) : ils se mettent à jour tout seuls.
   forget  : après « Mettre à jour » : l'outil est à jour (on revérifiera au prochain passage)
-  interne : _read_state, _write_state, _anonymous_token, _http_get, _local_images
+  interne : _read_state, _write_state, _anonymous_token, _http_get, _local_images, _tell
 """
 
 import json
@@ -24,7 +25,7 @@ import httpx
 
 import config
 from host import actions, commands
-from services import json_files, notifications, tools
+from services import background_tasks, json_files, notifications, tools
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "mises-a-jour-outils.json")
@@ -152,16 +153,25 @@ def check_all(now=None, get=_http_get):
         current[tool["id"]] = entry
         already_known = previous.get(tool["id"], {}).get("images") == newer
         if newer and not already_known:
-            notifications.send(
-                "updates",
-                f"Mise à jour disponible : {tool['name']}",
-                "Installe-la depuis l'Établi (bouton « Mettre à jour »). Tes réglages et tes fichiers sont conservés.",
-                "/#/outils",
-                family="tool",
-            )
+            _tell(tool)
     state = {"tools": current, "read": int(now)}
     _write_state(state)
     return state
+
+
+def _tell(tool):
+    """Nouvelle version : une alerte, ou la mise à jour tout de suite pour un rouage caché de l'Établi."""
+    if tool["id"] in tools.BEHIND_THE_SCENES:
+        args = {"folder": tool["folder"], "gesture": "update", "address": ""}
+        background_tasks.start_task(f"Mise à jour de {tool['name']}", "tool", args, None, tool["id"])
+        return
+    notifications.send(
+        "updates",
+        f"Mise à jour disponible : {tool['name']}",
+        "Installe-la depuis l'Établi (bouton « Mettre à jour »). Tes réglages et tes fichiers sont conservés.",
+        "/#/outils",
+        family="tool",
+    )
 
 
 def summary():

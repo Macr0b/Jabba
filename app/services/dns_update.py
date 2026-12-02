@@ -50,14 +50,14 @@ def watch(now=None):
     try:
         result = sync_now(domain_access.read())
     except ERRORS as error:
-        notifications.send("security", "Domaine : DNS pas à jour", str(error), "/#/outils", family="system")
+        notifications.send("security", "Domaine : DNS pas à jour", str(error), "/#/reglages?r=serveur", family="system")
         return None
     if result == "corrige":
         notifications.send(
             "updates",
             "Domaine : adresse de la box changée",
             f"Jabba a corrigé l'entrée DNS chez {NAMES[provider()]} ; le domaine suit dans l'heure.",
-            "/#/outils",
+            "/#/reglages?r=serveur",
             family="system",
         )
     return result

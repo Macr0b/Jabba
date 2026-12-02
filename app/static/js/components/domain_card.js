@@ -1,4 +1,4 @@
-// Accès par le domaine, dans l'Établi : Nextcloud joignable depuis Internet, en HTTPS.
+// Accès par le domaine, dans Réglages › Serveur : Nextcloud joignable depuis Internet, en HTTPS.
 // Jabba, lui, reste réservé à Tailscale. Chacun saisit son propre domaine (rien dans le code).
 //
 // Sommaire :

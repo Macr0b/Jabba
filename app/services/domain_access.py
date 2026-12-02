@@ -1,4 +1,4 @@
-"""Accès par le domaine (outil de l'Établi) : Nextcloud joignable depuis Internet, en HTTPS.
+"""Accès par le domaine (Réglages › Serveur ; son conteneur Caddy est caché de l'Établi) : Nextcloud joignable depuis Internet, en HTTPS.
 
 Chacun met son propre domaine (rien n'est écrit dans le code) : l'admin le saisit ici.
 Seul Nextcloud est ouvert, à l'adresse <préfixe>.<domaine> ; Jabba reste réservé à Tailscale.

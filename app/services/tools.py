@@ -1,7 +1,7 @@
 """Outils du serveur : les projets Docker (Jellyfin, Nextcloud…) et leurs icônes.
 
 Sommaire :
-  NAMES, SYSTEM_TOOLS, PORTS, NEVER_ON_WIFI, FALLBACK_ICONS, OUTSIDE_APP : réglages connus
+  NAMES, SYSTEM_TOOLS, BEHIND_THE_SCENES, PORTS, NEVER_ON_WIFI, FALLBACK_ICONS, OUTSIDE_APP : réglages connus
   list_tools : les outils installés, avec leur état
   find_tool : un outil par son identifiant
   find_icon : l'icône d'un outil (site de l'outil, sinon icône de secours)
@@ -27,10 +27,14 @@ NAMES = {
     "antivirus": ("Antivirus", "Analyse les fichiers déposés par les invités (ClamAV)"),
     "jabba-app": ("Appli Jabba", "Cette appli"),
     "adresses": ("Adresses", "Les adresses https des outils"),
+    "acces-domaine": ("Accès par le domaine", "Ouvre Nextcloud depuis Internet, en HTTPS (Caddy)"),
     **{tool_id: (tool["name"], tool["role"]) for tool_id, tool in catalog.OPTIONAL_TOOLS.items()},
 }
 # Outils du système : toujours actifs, sans interrupteur.
 SYSTEM_TOOLS = {"jabba-app", "adresses"}
+# Rouages réglés ailleurs, cachés de l'Établi : « acces-domaine » (Caddy) se règle dans Réglages › Serveur
+# (carte « Accès par le domaine ») et se met à jour tout seul (services/tool_updates.py).
+BEHIND_THE_SCENES = {"acces-domaine"}
 # Conteneur « adresse » (Tailscale) qui suit l'interrupteur de chaque outil (adresse à part :
 # services/tool_addresses.py).
 ADRESSES = {
@@ -115,7 +119,7 @@ def _tool(pid, project):
         "folder": project["folder"],
         "containers": project["containers"],
         "editable": pid != "jabba-app" and bool(project["folder"]),
-        "system": pid in SYSTEM_TOOLS,
+        "system": pid in SYSTEM_TOOLS or pid in BEHIND_THE_SCENES,
         "icon": pid in PORTS,
         "in_app": _in_app(pid),
         # Outil en option publié sur Tailscale : l'écran en déduit son adresse (même serveur, ce port).

@@ -150,3 +150,11 @@ def test_share_links_use_the_public_address(serveur):
     domain_access.enable("exemple.fr", "cloud")
     assert domain_access.public_link(link) == "https://cloud.exemple.fr/s/AbCd?dir=/x"
     assert domain_access.public_link(None) is None
+
+
+def test_domain_container_hidden_from_the_workbench():
+    """Le conteneur Caddy a un nom lisible, mais pas de carte dans l'Établi : il se règle dans Réglages › Serveur."""
+    from services import tools
+
+    item = tools._tool("acces-domaine", {"folder": "/opt/stacks/acces-domaine", "containers": []})
+    assert item["name"] == "Accès par le domaine" and item["system"] is True

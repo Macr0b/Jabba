@@ -128,3 +128,20 @@ def test_unreachable_registry_suggests_nothing(serveur):
 
     etat = tool_updates.check_all(now=1, get=failure)
     assert etat["tools"]["nextcloud"]["up_to_date"] is True and alerts == []
+
+
+def test_domain_caddy_updates_itself_without_alert(serveur, monkeypatch):
+    """Caddy (acces-domaine), ouvert sur Internet et caché de l'Établi : mis à jour tout seul, sans alerte."""
+    _, alerts = serveur
+    tool = {
+        "id": "acces-domaine",
+        "name": "Accès par le domaine",
+        "editable": True,
+        "folder": "/opt/stacks/acces-domaine",
+    }
+    monkeypatch.setattr(tool_updates.tools, "list_tools", lambda: [{**tool, "containers": [{"name": "nextcloud"}]}])
+    started = []
+    monkeypatch.setattr(tool_updates.background_tasks, "start_task", lambda *a, **k: started.append(a))
+    tool_updates.check_all(now=1, get=Registry({"32": "sha256:neuf"}))
+    assert alerts == [] and len(started) == 1
+    assert started[0][2] == {"folder": "/opt/stacks/acces-domaine", "gesture": "update", "address": ""}
