@@ -117,43 +117,13 @@ def test_install_as_a_long_task(monkeypatch, tmp_path):
         optional_tools.install("inconnu", "rob")
 
 
-def test_paperless_tailscale_address_secrets_and_password(tmp_path):
-    """Paperless : deux secrets tirés au sort (un par ligne), l'adresse Tailscale, le mot de passe de l'admin."""
-    commande, _ = actions.build("install_optional_tool", {"tool": "paperless"})
-    commande[6] = ""
-    tools = tmp_path / "outils"
-    tools.mkdir()
-    (tools / "tailscale").write_text(
-        '#!/bin/sh\ncase "$1" in status) printf \'{\\n  "Self": {\\n    "DNSName": "serveur-test.exemple.ts.net.",\\n  }\\n}\\n\';; esac\n'
-    )
-    (tools / "tailscale").chmod(0o755)
-    (tools / "docker").write_text("#!/bin/sh\nexit 0\n")
-    (tools / "docker").chmod(0o755)
-    env = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}"}
-    word = "@MOT_DE_PASSE_ADMIN@-astucieux"  # même s'il contient la marque, il est recopié une fois
-    output = subprocess.run(
-        ["sh", "-c", commande[2], str(tmp_path / "pile"), *commande[4:]],
-        input=word,
-        text=True,
-        capture_output=True,
-        env=env,
-        timeout=10,
-    )
-    assert output.returncode == 0, output.stderr
-    settings = dict(line.split("=", 1) for line in (tmp_path / "pile" / ".env").read_text().splitlines() if "=" in line)
-    assert settings["PAPERLESS_URL"] == "https://serveur-test.exemple.ts.net:8000"
-    assert settings["PAPERLESS_ADMIN_PASSWORD"] == f"'{word}'"
-    assert len(settings["DB_PASSWORD"]) == 48 and settings["DB_PASSWORD"] == settings["PAPERLESS_SECRET_KEY"]
-
-
 def test_new_catalog_tools():
-    for outil in ("adguard-home", "paperless", "immich"):
+    for outil in ("adguard-home", "immich"):
         commande, _ = actions.build("install_optional_tool", {"tool": outil})
         assert commande[3] == f"/opt/stacks/{outil}"
     assert (
         '"127.0.0.1:3000:3000/tcp"' in catalog.ADGUARD_COMPOSE and '"${IP_LOCALE}:53:53/tcp"' in catalog.ADGUARD_COMPOSE
     )
-    assert '"127.0.0.1:8000:8000"' in catalog.PAPERLESS_COMPOSE
     ports = [outil["port_local"] for outil in catalog.OPTIONAL_TOOLS.values() if outil["port_local"]]
     assert len(ports) == len(set(ports)) and not {8090, 5001, 9000, 8443} & set(ports)  # aucun port déjà pris
     assert catalog.OPTIONAL_TOOLS["nextcloud"]["port_local"] == 8081  # les ports de l'ancienne installation
@@ -161,9 +131,8 @@ def test_new_catalog_tools():
 
 
 def test_tools_jabba_does_itself_are_no_longer_offered():
-    """Homebox (Mémoire d'atelier), comme ntfy avant lui : plus au catalogue. changedetection reste : il veille
-    n'importe quelle page, la Mémoire d'atelier seulement les prix de ses fournisseurs."""
-    for retired in ("ntfy", "homebox"):
+    """Homebox (Mémoire d'atelier), Paperless (Papiers), comme ntfy avant eux : plus au catalogue."""
+    for retired in ("ntfy", "homebox", "paperless"):
         assert retired not in catalog.OPTIONAL_TOOLS
     compose = catalog.CHANGEDETECTION_COMPOSE  # réseau de l'hôte, mais il n'écoute que le serveur lui-même
     assert "network_mode: host" in compose and "LISTEN_HOST: 127.0.0.1" in compose and "ports:" not in compose
@@ -174,7 +143,7 @@ def test_tools_jabba_does_itself_are_no_longer_offered():
     ["Avec des espaces et é accents", "dollar$HOME-et-\\-barre", 'guillemet"xxxxxxxxxxxxx', "#dièse&et<chevrons>"],
 )
 def test_password_accepts_anything_but_an_apostrophe(word):
-    assert actions.host_input("install_optional_tool", {"tool": "paperless"}, word) == word
+    assert actions.host_input("install_optional_tool", {"tool": "time-machine"}, word) == word
 
 
 def test_password_quoted_in_the_env_file(tmp_path):
@@ -262,14 +231,14 @@ def test_logins_noted_by_you(vault):
 
 
 def test_account_created_by_jabba_untouchable(vault):
-    mot_de_passe = tool_credentials.password_for("paperless")
+    mot_de_passe = tool_credentials.password_for("adguard-home")
     for action in (
-        lambda: tool_credentials.save("paperless", "admin", "x"),
-        lambda: tool_credentials.forget("paperless"),
+        lambda: tool_credentials.save("adguard-home", "admin", "x"),
+        lambda: tool_credentials.forget("adguard-home"),
     ):
         with pytest.raises(ValueError, match="créé par Jabba"):
             action()
-    assert tool_credentials.read("paperless") == {
+    assert tool_credentials.read("adguard-home") == {
         "username": "admin",
         "password": mot_de_passe,
         "created_by_jabba": True,
@@ -302,10 +271,10 @@ def test_logins_refused(vault, outil, identifiant, mot_de_passe):
 
 def test_a_noted_account_never_becomes_a_drawn_password(vault):
     """Fichier abîmé ou ancien : une entrée qui n'est pas du bon type est ignorée, jamais renvoyée de travers."""
-    vault.write_text('{"paperless": {"identifiant": "x", "mot_de_passe": "y"}, "homebox": "chaine"}')
+    vault.write_text('{"adguard-home": {"identifiant": "x", "mot_de_passe": "y"}, "homebox": "chaine"}')
     assert tool_credentials.read("homebox") is None
-    assert tool_credentials.read("paperless") is None
-    assert isinstance(tool_credentials.password_for("paperless"), str)
+    assert tool_credentials.read("adguard-home") is None
+    assert isinstance(tool_credentials.password_for("adguard-home"), str)
 
 
 @pytest.mark.parametrize(
@@ -319,9 +288,12 @@ def test_leftover_removal_never_touches_a_known_tool(name):
 def test_leftover_tool_removed_entirely(monkeypatch):
     """ntfy, resté d'une ancienne version : « Désinstaller » retire tout, en tâche longue."""
     commande, _ = actions.build("remove_leftover_tool", {"tool": "ntfy"})
-    assert commande[-2:] == ["/opt/stacks/ntfy", ""] and "docker compose down -v" in commande[2]
+    assert commande[-3:] == ["/opt/stacks/ntfy", "", ""] and "docker compose down -v" in commande[2]
     commande, _ = actions.build("remove_leftover_tool", {"tool": "homebox"})
-    assert commande[-2:] == ["/opt/stacks/homebox", "7745"]  # son port Tailscale est fermé aussi
+    assert commande[-3:] == ["/opt/stacks/homebox", "7745", ""]  # son port Tailscale est fermé aussi
+    commande, _ = actions.build("remove_leftover_tool", {"tool": "paperless"})  # ses dossiers, s'ils sont vides
+    assert commande[-3:-1] == ["/opt/stacks/paperless", "8000"] and "Paperless-a-classer" in commande[-1]
+    assert 'rmdir "$folder"' in commande[2] and "rm -rf /srv" not in commande[2]
     started = []
     monkeypatch.setattr(
         optional_tools.background_tasks, "start_task", lambda *a, **k: started.append(a) or {"id": "t1"}

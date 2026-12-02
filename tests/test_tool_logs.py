@@ -37,7 +37,7 @@ def test_config_hides_secrets(tmp_path):
 
 def test_dockge_removed_from_its_own_folder():
     commande, _ = actions.build("remove_leftover_tool", {"tool": "dockge"})
-    assert commande[-2:] == ["/opt/dockge", "5001"]  # jamais /opt/stacks, où vivent les autres outils
+    assert commande[-3:-1] == ["/opt/dockge", "5001"]  # jamais /opt/stacks, où vivent les autres outils
 
 
 def test_risky_compose_refused():

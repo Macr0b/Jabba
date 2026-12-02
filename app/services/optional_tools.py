@@ -8,7 +8,7 @@ Sommaire :
   BUILT_IN               : les outils qui font partie de l'appli (mémoire d'atelier, courses, tâches, papiers, vidéothèque), sans conteneur
   memory_budget(usage)   : mémoire du serveur (totale, utilisée, prise par les outils, libre)
   catalog(installed)     : les outils en option, installés ou non, avec la mémoire qu'ils prendraient
-  install(name, who)     : installation en tâche longue ; le compte de l'outil (AdGuard, Paperless,
+  install(name, who)     : installation en tâche longue ; le compte de l'outil (AdGuard,
                            Time Machine) reçoit un mot de passe tiré au sort, rien à taper
   remove(name, who)      : retrait (données gardées)
   remove_leftover(name, who) : retrait complet d'un outil que Jabba ne connaît plus (ntfy…)

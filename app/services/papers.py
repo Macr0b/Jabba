@@ -1,4 +1,4 @@
-"""Papiers (outil de l'appli, à activer dans l'Établi) : tes documents rangés et retrouvés, comme Paperless-ngx.
+"""Papiers (outil de l'appli, à activer dans l'Établi) : tes documents rangés et retrouvés (à la Paperless-ngx).
 
 Tu déposes un PDF ou une photo (ou le scanner l'enregistre dans « À classer ») : Jabba lit son texte
 (services/papers_ocr.py, reconnaissance de caractères si c'est un scan), devine sa date, son expéditeur,
@@ -138,9 +138,8 @@ def _store(state, source, name):
     return target
 
 
-def add_file(source, name, who=None, known=None, read=False, origin="upload"):
-    """`known` : ce qu'on sait déjà (import depuis Paperless : titre, date, texte…), sans relecture ;
-    avec `read`, seulement le titre et les étiquettes (courriel), et le document est lu comme les autres.
+def add_file(source, name, who=None, preset=None, origin="upload"):
+    """`preset` : un titre et des étiquettes déjà connus (courriel) ; le document est lu comme les autres.
     `origin` : upload, folder (À classer), mail ou scan — pour les règles."""
     extension = os.path.splitext(name)[1].lower()
     if extension not in papers_ocr.KINDS:
@@ -164,20 +163,8 @@ def add_file(source, name, who=None, known=None, read=False, origin="upload"):
             "sha256": digest, "pages": 0, "ocr": False, "status": "pending", "error": "", "added": time.time(),
             "by": who, "source": origin, "fields": {},
         }  # fmt: skip
-        if known and read:
-            document.update({key: known[key] for key in ("title", "tags") if known.get(key)})
-        elif known:
-            document.update(
-                {
-                    key: known[key]
-                    for key in ("title", "date", "correspondent", "type", "tags", "note")
-                    if known.get(key)
-                }
-            )
-            document.update(pages=known.get("pages") or 0, ocr=True, imported=True, inbox=False)
-            os.makedirs(TEXT_DIR, exist_ok=True)
-            with open(os.path.join(TEXT_DIR, f"{document['id']}.txt"), "w", encoding="utf-8") as file:
-                file.write(known.get("text") or "")
+        if preset:
+            document.update({key: preset[key] for key in ("title", "tags") if preset.get(key)})
         state["next_asn"] += 1
         state["documents"].append(document)
         _write(state)
@@ -217,17 +204,14 @@ def _set_status(document_id, status, error=""):
 
 def _process(document_id):
     path = real_path(document_id)
-    if workshop._find(_read()["documents"], document_id, "document").get("imported"):
-        found = {"text": _text(document_id), "pages": None, "ocr": True}  # déjà lu par Paperless
-    else:
-        found = papers_ocr.read(path)
-        os.makedirs(TEXT_DIR, exist_ok=True)
-        with open(os.path.join(TEXT_DIR, f"{document_id}.txt"), "w", encoding="utf-8") as file:
-            file.write(found["text"])
-        if found.get("archive"):  # un scan : sa version PDF cherchable
-            os.makedirs(ARCHIVE_DIR, exist_ok=True)
-            with open(os.path.join(ARCHIVE_DIR, f"{document_id}.pdf"), "wb") as file:
-                file.write(found["archive"])
+    found = papers_ocr.read(path)
+    os.makedirs(TEXT_DIR, exist_ok=True)
+    with open(os.path.join(TEXT_DIR, f"{document_id}.txt"), "w", encoding="utf-8") as file:
+        file.write(found["text"])
+    if found.get("archive"):  # un scan : sa version PDF cherchable
+        os.makedirs(ARCHIVE_DIR, exist_ok=True)
+        with open(os.path.join(ARCHIVE_DIR, f"{document_id}.pdf"), "wb") as file:
+            file.write(found["archive"])
     try:
         os.makedirs(THUMB_DIR, exist_ok=True)
         with open(os.path.join(THUMB_DIR, f"{document_id}.jpg"), "wb") as file:
@@ -407,10 +391,6 @@ def replace_file(document_id, path):
 
 
 def reprocess(document_id):
-    with _lock:
-        state = _read()
-        workshop._find(state["documents"], document_id, "document").pop("imported", None)  # relu pour de bon
-        _write(state)
     _set_status(document_id, "pending")
     _queue(document_id)
 

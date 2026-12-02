@@ -15,7 +15,6 @@ const TOOLS = {
   vaultwarden: "lock",
   immich: "photo",
   "time-machine": "history",
-  paperless: "file-text",
   homebox: "box",
   changedetection: "eye",
   atelier: "tool",

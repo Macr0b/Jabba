@@ -411,7 +411,7 @@ TS_NOM=$(tailscale status --json | jq -r '.Self.DNSName' | sed 's/\.$//')
 [ -n "$TS_LOGIN" ] || echec "Compte Tailscale introuvable."
 ok "Connecté : $TS_NOM (compte $TS_LOGIN)"
 # Clé d'accès à l'API Tailscale, donnée une fois : le serveur n'expire plus, et Jabba donne une adresse
-# à part à chaque outil activé (paperless.tailxxxx.ts.net…), pour que le trousseau ne mélange pas les
+# à part à chaque outil activé (immich.tailxxxx.ts.net…), pour que le trousseau ne mélange pas les
 # mots de passe. Gardée par l'appli jusqu'à son expiration (services/tool_addresses.py). Facultative.
 CLE_API_FICHIER=/opt/stacks/jabba-app/donnees/tailscale-api.json
 CLE_API=""

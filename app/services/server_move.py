@@ -3,7 +3,7 @@
 Sur l'ancien serveur (Réglages → Serveur → Déménager, super admin) :
   1. Jabba arrête les outils (rien ne change plus après la copie), puis copie sur un disque, dans
      `.demenagement-jabba/`, les réglages et les données de tous les outils (/opt/stacks : comptes,
-     bases de Nextcloud, Jellyfin, Jabba lui-même…), le compte de Dockge, les tâches planifiées et les
+     bases de Nextcloud, Jellyfin, Jabba lui-même…), les tâches planifiées et les
      adresses https du serveur. Les fichiers (/srv/data) aussi, sauf si la copie va sur le disque de
      données lui-même : il suffit alors de le mettre dans le nouvel ordinateur.
   2. « Éteindre l'ancien serveur » libère ses noms dans Tailscale (le nouveau reprend les mêmes

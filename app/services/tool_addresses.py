@@ -1,4 +1,4 @@
-"""Une adresse à part pour chaque outil (paperless.tailxxxx.ts.net, immich.tailxxxx.ts.net…).
+"""Une adresse à part pour chaque outil (immich.tailxxxx.ts.net, vaultwarden.tailxxxx.ts.net…).
 
 Tous les outils partageaient l'adresse du serveur, avec un numéro de port différent : le trousseau
 du navigateur ignore le port, mélangeait les comptes et écrasait un mot de passe par un autre.
@@ -169,8 +169,6 @@ def _create(tool, who):
         from services import tool_setup  # Nextcloud doit accepter sa nouvelle adresse
 
         tool_setup.after_address(tool, url)
-        if catalog.OPTIONAL_TOOLS.get(tool, {}).get("address_variable"):
-            commands.run_action("address_in_tool", tool=tool, address=url.removeprefix("https://"))
     with _LOCK:
         saved = json_files.load(ADDRESSES_FILE, {})
         saved[tool] = url

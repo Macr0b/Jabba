@@ -100,9 +100,9 @@ def test_key_refused_by_tailscale_is_not_kept(ts):
 
 def test_addresses_created_then_key_forgotten(ts):
     tool_addresses.save_token(TOKEN)
-    runs = tool_addresses.create_missing({"paperless", "immich", "homebox", "nextcloud", "jabba-app"}, "rob")
-    assert runs == ["immich", "nextcloud", "paperless"]  # homebox (plus au catalogue), Jabba : rien
-    assert tool_addresses.address("paperless") == "https://paperless.tail1234.ts.net"
+    runs = tool_addresses.create_missing({"vaultwarden", "immich", "homebox", "nextcloud", "jabba-app"}, "rob")
+    assert runs == ["immich", "nextcloud", "vaultwarden"]  # homebox (plus au catalogue), Jabba : rien
+    assert tool_addresses.address("vaultwarden") == "https://vaultwarden.tail1234.ts.net"
     assert tool_addresses.address("immich") == "https://immich.tail1234.ts.net"
     # Une clé d'inscription à usage unique par outil ; la clé d'accès ne quitte jamais l'appli.
     keys = [a for a in ts.calls if a[1] == "/tailnet/-/keys"]
@@ -111,12 +111,9 @@ def test_addresses_created_then_key_forgotten(ts):
     start = [a for a in ts.actions if a[0] == "tool_address"]
     assert [a[1] for a in start] == [AUTH, AUTH, AUTH] and all(TOKEN not in str(a) for a in ts.actions)
     # La machine ne doit pas expirer au bout de 6 mois.
-    assert ("POST", "/device/n-paperless/key", {"keyExpiryDisabled": True}, f"Bearer {TOKEN}") in ts.calls
-    # Paperless apprend sa nouvelle adresse ; Immich n'en a pas besoin.
-    settings = [a for a in ts.actions if a[0] == "address_in_tool"]
-    assert settings == [("address_in_tool", None, {"tool": "paperless", "address": "paperless.tail1234.ts.net"})]
+    assert ("POST", "/device/n-vaultwarden/key", {"keyExpiryDisabled": True}, f"Bearer {TOKEN}") in ts.calls
     assert tool_addresses.status(set())["key_ready"]  # gardée : les prochains outils auront leur adresse seuls
-    assert tool_addresses.create_missing({"paperless"}, "rob") == []  # déjà là : rien à refaire
+    assert tool_addresses.create_missing({"vaultwarden"}, "rob") == []  # déjà là : rien à refaire
 
 
 def test_a_failure_keeps_the_key_and_says_why(ts, monkeypatch):
@@ -148,25 +145,20 @@ def test_old_machine_with_the_same_name_ignored(ts):
 
 def test_without_key_nothing_runs(ts):
     with pytest.raises(tool_addresses.AddressError, match="clé"):
-        tool_addresses.create_missing({"paperless"})
+        tool_addresses.create_missing({"vaultwarden"})
 
 
 def test_address_action_refuses_the_rest():
     for args in ({"tool": "jabba-app"}, {"tool": "../x"}, {"tool": "changedetection"}, {}):
         with pytest.raises(actions.ActionError):
             actions.build("tool_address", args)
-    commande, _ = actions.build("tool_address", {"tool": "paperless"})
-    assert commande[-2:] == ["paperless", "8000"]  # le port vient du catalogue, pas de la demande
+    commande, _ = actions.build("tool_address", {"tool": "vaultwarden"})
+    assert commande[-2:] == ["vaultwarden", "8222"]  # le port vient du catalogue, pas de la demande
     with pytest.raises(actions.ActionError):
-        actions.host_input("tool_address", {"tool": "paperless"}, TOKEN)  # jamais la clé d'accès
-    assert actions.host_input("tool_address", {"tool": "paperless"}, AUTH) == AUTH
-    for adresse in ("paperless.exemple.fr", "a b.ts.net", "x;rm.ts.net", "", None):
-        with pytest.raises(actions.ActionError):
-            actions.build("address_in_tool", {"tool": "paperless", "address": adresse})
+        actions.host_input("tool_address", {"tool": "vaultwarden"}, TOKEN)  # jamais la clé d'accès
+    assert actions.host_input("tool_address", {"tool": "vaultwarden"}, AUTH) == AUTH
     with pytest.raises(actions.ActionError):
-        actions.build("address_in_tool", {"tool": "immich", "address": "immich.tail1234.ts.net"})
-    commande, _ = actions.build("address_in_tool", {"tool": "paperless", "address": "paperless.tail1234.ts.net"})
-    assert commande[-3:] == ["paperless", "PAPERLESS_URL", "paperless.tail1234.ts.net"]
+        actions.build("address_in_tool", {"tool": "vaultwarden", "address": "vaultwarden.tail1234.ts.net"})
 
 
 def test_tool_link_takes_its_address(ts, monkeypatch):

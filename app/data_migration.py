@@ -346,7 +346,6 @@ RENAMED_KEYS = {
     "utilise": "used",
     "utilisee": "used_space",
     "valeur": "value",
-    "variable_adresse": "address_variable",
     "vers": "destination",
     "version_appli": "app_version",
     "visites": "visits",

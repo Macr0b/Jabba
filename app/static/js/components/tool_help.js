@@ -49,12 +49,6 @@ const HELP = {
     ),
     "https://github.com/AdguardTeam/AdGuardHome/wiki",
   ],
-  paperless: [
-    t(
-      "Pour aller plus loin que l'outil Papiers de Jabba (relève des courriels, règles et flux avancés, apprentissage automatique), au prix d'1 Go de mémoire. Dépose tes papiers dans Fichiers › Téléchargements › Paperless-a-classer. Connexion : menu … → Identifiants (compte créé par Jabba).",
-    ),
-    "https://docs.paperless-ngx.com/",
-  ],
   changedetection: [
     t(
       "Colle l'adresse d'une page (une annonce, une notice, la page d'un site) : il la relit régulièrement et te montre ce qui a changé. Pour le prix et le stock des fournisseurs de ton atelier, pas besoin : la Mémoire d'atelier les suit déjà.",
@@ -69,7 +63,7 @@ const HELP = {
   ],
   papiers: [
     t(
-      "Tes documents (factures, contrats, notices, fiches de paie) lus, rangés et retrouvés par n'importe quel mot, même dans un scan. Dépose un PDF ou une photo, ou pose-le dans le dossier « À classer » (depuis le scanner, Nextcloud ou Fichiers) : Jabba lit son texte, devine sa date, son expéditeur, son type et ses étiquettes, et le range par année. Il arrive « À vérifier » jusqu'à ce que tu le relises. Comme Paperless-ngx, sans ses 1 Go de mémoire.",
+      "Tes documents (factures, contrats, notices, fiches de paie) lus, rangés et retrouvés par n'importe quel mot, même dans un scan. Dépose un PDF ou une photo, ou pose-le dans le dossier « À classer » (depuis le scanner, Nextcloud ou Fichiers) : Jabba lit son texte, devine sa date, son expéditeur, son type et ses étiquettes, et le range par année. Il arrive « À vérifier » jusqu'à ce que tu le relises. Scanner au téléphone, PDF cherchable, courriels, règles, champs à toi, fusionner, découper, tourner : tout est dans Jabba.",
     ),
     "",
   ],
@@ -102,7 +96,6 @@ const UNINSTALL = {
   immich: "/api/workbench/immich/remove",
   "time-machine": "/api/workbench/time-machine/remove",
   "adguard-home": "/api/workbench/adguard-home/remove",
-  paperless: "/api/workbench/paperless/remove",
   atelier: "/api/workbench/atelier/remove",
   courses: "/api/workbench/courses/remove",
   changedetection: "/api/workbench/changedetection/remove",

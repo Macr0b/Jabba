@@ -146,15 +146,9 @@ def _fetch(account):
                     output.write(content)
                 try:
                     title = subject if len(files) == 1 and subject else os.path.splitext(name)[0]
-                    known = {"title": title, "tags": [account["tag"]] if account.get("tag") else []}
-                    papers.add_file(
-                        temporary,
-                        name,
-                        f"Courriel de {_decode(message.get('From'))[:80]}",
-                        known,
-                        read=True,
-                        origin="mail",
-                    )
+                    preset = {"title": title, "tags": [account["tag"]] if account.get("tag") else []}
+                    sender = f"Courriel de {_decode(message.get('From'))[:80]}"
+                    papers.add_file(temporary, name, sender, preset, origin="mail")
                     imported += 1
                 except ValueError:
                     pass  # déjà là

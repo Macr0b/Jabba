@@ -1,11 +1,11 @@
 """Les identifiants des outils de l'Établi, gardés par Jabba (menu « … » → Identifiants, super admin).
 
 Deux sortes de comptes :
-  - créés par Jabba : AdGuard Home, Paperless et Time Machine ont besoin d'un compte dès
+  - créés par Jabba : AdGuard Home et Time Machine ont besoin d'un compte dès
     l'installation ; Jabba tire au sort le mot de passe (rien à taper). Le même est repris si
     l'outil est retiré puis rallumé (ses données sont gardées). Jabba s'en sert lui-même : on ne
     peut pas le changer d'ici.
-  - notés par toi : pour un outil où tu as créé ton compte (Jellyfin, Immich, Homebox…), tu
+  - notés par toi : pour un outil où tu as créé ton compte (Jellyfin, Immich…), tu
     enregistres une fois l'identifiant et le mot de passe, et Jabba les garde pour toi.
 Tout est dans un fichier lisible par l'appli seule.
 

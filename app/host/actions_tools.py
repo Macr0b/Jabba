@@ -5,10 +5,10 @@ Chaque action : un nom, des paramètres vérifiés, une commande construite ici 
 les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   caddyfile : la configuration de Caddy pour publier un outil à une adresse
   optional_tool : le nom et l'entrée du catalogue d'un outil en option, ou un refus
-  optional_password  : le mot de passe demandé par un outil (Time Machine, Paperless) : 15 à 128 caractères, sans apostrophe
+  optional_password  : le mot de passe demandé par un outil (Time Machine, AdGuard Home) : 15 à 128 caractères, sans apostrophe
   leftover_tool : le nom d'un outil retiré du catalogue (ntfy…), ou un refus
   compose_risks : ce qui, dans un fichier compose, donnerait la main sur tout le serveur
-  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _address_in_tool, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _custom_tool_install, _tool_config_restore, _nextcloud
+  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _custom_tool_install, _tool_config_restore, _nextcloud
 """
 
 import re
@@ -187,21 +187,25 @@ def leftover_tool(args):
 
 # Outils retirés du catalogue parce que Jabba les fait lui-même : le port https que Tailscale leur
 # servait (sur le réseau de l'hôte, changedetection n'en déclarait aucun que le script puisse retrouver).
-RETIRED_PORTS = {"homebox": 7745, "dockge": 5001}
+RETIRED_PORTS = {"homebox": 7745, "dockge": 5001, "paperless": 8000}
+# Ses dossiers à lui, retirés seulement s'ils sont vides (jamais un fichier de quelqu'un).
+RETIRED_EMPTY_FOLDERS = {
+    "paperless": ("/srv/data/downloads/Paperless-a-classer", "/srv/data/Paperless/Documents", "/srv/data/Paperless"),
+}
 
 
 def _remove_leftover(args):
     name = leftover_tool(args)
     folder = "/opt/dockge" if name == "dockge" else f"/opt/stacks/{name}"  # Dockge : installé à part (socle)
-    return ["sh", "-c", script("leftover_remove"), folder, str(RETIRED_PORTS.get(name, ""))], 300
+    empty = " ".join(RETIRED_EMPTY_FOLDERS.get(name, ()))
+    return ["sh", "-c", script("leftover_remove"), folder, str(RETIRED_PORTS.get(name, "")), empty], 300
 
 
 # ---------------------------------------------------------------- adresse à part d'un outil (services/tool_addresses.py)
 # Un conteneur Tailscale par outil, sur le réseau du serveur (les outils n'écoutent que 127.0.0.1) :
 # https://<outil>.tailxxxx.ts.net renvoie vers 127.0.0.1:<port>. Mode « userspace », sans toucher au
 # Tailscale du serveur ; inscription une seule fois (TS_AUTH_ONCE), l'état est gardé dans ./etat.
-# Scripts : host/scripts/tool_address.sh (l'adresse), puis host/scripts/address_in_tool.sh (l'outil
-# apprend sa nouvelle adresse : une ligne de son .env, puis relance).
+# Script : host/scripts/tool_address.sh.
 AUTH_KEY = re.compile(r"tskey-auth-[A-Za-z0-9-]{10,200}")
 
 
@@ -219,21 +223,8 @@ def _tool_address(args):
     return ["sh", "-c", script("tool_address"), name, str(port)], 300
 
 
-def _address_in_tool(args):
-    from host import catalog
-
-    name, _ = _address_target(args)
-    variable = (catalog.OPTIONAL_TOOLS.get(name) or {}).get("address_variable")
-    if not variable:
-        raise ActionError(f"Pas d'adresse à régler dans {name!r}")
-    host = host_name(args.get("address"))
-    if not host.endswith(".ts.net"):
-        raise ActionError(f"Adresse refusée : {host!r}")
-    return ["sh", "-c", script("address_in_tool"), name, variable, host], 300
-
-
 def optional_password(name, text):
-    """Le mot de passe demandé par un outil (Time Machine, Paperless) : 15 à 128 caractères, sans apostrophe."""
+    """Le mot de passe demandé par un outil (Time Machine, AdGuard Home) : 15 à 128 caractères, sans apostrophe."""
     from host import catalog
 
     if not catalog.OPTIONAL_TOOLS[name]["password"]:
@@ -495,7 +486,6 @@ ACTIONS = {
     "remove_optional_tool": _remove_optional,
     "remove_leftover_tool": _remove_leftover,
     "tool_address": _tool_address,
-    "address_in_tool": _address_in_tool,
     "remove_domain_access": _remove_domain_access,
     "nextcloud": _nextcloud,
 }

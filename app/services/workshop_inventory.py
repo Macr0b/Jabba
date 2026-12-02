@@ -4,10 +4,10 @@ Sommaire :
   stats(today)               : nombre d'articles et valeur d'achat, par grande catégorie et par emplacement ;
                                à racheter, garanties qui finissent, entretiens en retard
   export_csv()               : tout le stock en CSV (point-virgule, pour Excel et Numbers en français)
-  import_csv(text, who)      : ajoute les lignes d'un CSV (mêmes colonnes, ou l'export de Homebox) ; catégories et emplacements
+  import_csv(text, who)      : ajoute les lignes d'un CSV (mêmes colonnes que l'export) ; catégories et emplacements
                                créés au besoin ; un nom déjà pris est passé
   duplicate(id, who)         : une copie de l'article (« … (copie) »), avec un nouveau numéro, sans dossier
-  interne : COLUMNS, HOMEBOX, _from_homebox, _import_row, _price, _path_id, _groups
+  interne : COLUMNS, _import_row, _price, _path_id, _groups
 """
 
 import csv
@@ -36,42 +36,6 @@ COLUMNS = (
     ("warranty_until", "Garantie jusqu'au"),
     ("note", "Note"),
 )
-
-
-# L'export CSV de Homebox (en-têtes « HB.… ») : ses colonnes, vers les nôtres. Pour passer de Homebox à la
-# Mémoire d'atelier sans rien retaper (Homebox n'est plus proposé dans l'Établi).
-HOMEBOX = {
-    "hb.name": "name",
-    "hb.location": "place_path",
-    "hb.labels": "tags",
-    "hb.quantity": "quantity",
-    "hb.description": "note",
-    "hb.notes": "homebox_notes",
-    "hb.manufacturer": "brand",
-    "hb.model_number": "model",
-    "hb.serial_number": "serial",
-    "hb.purchase_price": "purchase_price",
-    "hb.purchase_from": "purchase_shop",
-    "hb.purchase_time": "purchase_date",
-    "hb.warranty_expires": "warranty_until",
-}
-
-
-def _from_homebox(values):
-    """Une ligne de Homebox : emplacement « Garage / Étagère », étiquettes « a;b », dates avec l'heure."""
-    if values.get("place_path"):
-        values["place_path"] = values["place_path"].replace("/", "›")
-    if values.get("tags"):
-        values["tags"] = values["tags"].replace(";", ",")
-    for key in ("purchase_date", "warranty_until"):
-        date = values.get(key, "")[:10]
-        values[key] = date if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) and not date.startswith("0001") else ""
-    if values.get("purchase_price"):
-        price = _price(values["purchase_price"])
-        values["purchase_price"] = f"{price:g} €" if price else ""
-    notes = values.pop("homebox_notes", "")
-    values["note"] = "\n".join(part for part in (values.get("note", ""), notes) if part)
-    return values
 
 
 def _price(text):
@@ -152,11 +116,10 @@ def import_csv(text, who=None):
         raise ValueError("Le fichier est vide.")
     delimiter = ";" if text.split("\n", 1)[0].count(";") >= text.split("\n", 1)[0].count(",") else ","
     rows = list(csv.reader(io.StringIO(text), delimiter=delimiter))
-    titles = {title.lower(): key for key, title in COLUMNS} | HOMEBOX
+    titles = {title.lower(): key for key, title in COLUMNS}
     header = [titles.get(cell.strip().lower()) for cell in rows[0]]
-    homebox = any(cell.strip().lower().startswith("hb.") for cell in rows[0])
     if "name" not in header:
-        raise ValueError("Colonne « Nom » introuvable : pars d'un export du stock (ou de Homebox).")
+        raise ValueError("Colonne « Nom » introuvable : pars d'un export du stock.")
     if len(rows) > 5001:
         raise ValueError("5000 lignes au plus.")
     added, skipped = 0, []
@@ -165,7 +128,7 @@ def import_csv(text, who=None):
         names = {item["name"].lower() for item in state["items"]}
         for row in rows[1:]:
             values = {key: cell.strip() for key, cell in zip(header, row) if key}
-            refused = _import_row(state, _from_homebox(values) if homebox else values, names, who)
+            refused = _import_row(state, values, names, who)
             if refused is None:
                 added += 1
             elif refused:

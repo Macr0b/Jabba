@@ -158,58 +158,6 @@ NONLOCAL_BIND = (
     "sysctl -qw net.ipv4.ip_nonlocal_bind=1 && echo net.ipv4.ip_nonlocal_bind=1 > /etc/sysctl.d/90-jabba-adguard.conf"
 )
 
-# Papiers numérisés : on dépose dans Téléchargements › Paperless-a-classer (visible dans Fichiers et
-# Nextcloud, qui y écrivent en groupe www-data) ; Paperless lit le texte, range, puis retire le fichier.
-PAPERLESS_COMPOSE = """services:
-  broker:
-    image: docker.io/valkey/valkey:9-alpine
-    restart: unless-stopped
-    volumes:
-      - ./redis:/data
-  db:
-    image: docker.io/library/postgres:18
-    restart: unless-stopped
-    volumes:
-      - ./postgres:/var/lib/postgresql
-    environment:
-      POSTGRES_DB: paperless
-      POSTGRES_USER: paperless
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-  webserver:
-    image: ghcr.io/paperless-ngx/paperless-ngx:latest
-    container_name: paperless
-    restart: unless-stopped
-    depends_on:
-      - db
-      - broker
-    ports:
-      - "127.0.0.1:8000:8000"
-    volumes:
-      - ./donnees:/usr/src/paperless/data
-      - /srv/data/Paperless/Documents:/usr/src/paperless/media
-      - ./export:/usr/src/paperless/export
-      - /srv/data/downloads/Paperless-a-classer:/usr/src/paperless/consume
-    env_file: .env
-    environment:
-      PAPERLESS_REDIS: redis://broker:6379
-      PAPERLESS_DBHOST: db
-      PAPERLESS_DBENGINE: postgresql
-      PAPERLESS_DBPASS: ${DB_PASSWORD}
-"""
-
-PAPERLESS_ENV = f"""DB_PASSWORD={SECRET_MARK}
-PAPERLESS_SECRET_KEY={SECRET_MARK}
-PAPERLESS_URL=https://{TAILSCALE_MARK}:8000
-PAPERLESS_OCR_LANGUAGE=fra+eng
-PAPERLESS_TIME_ZONE=Europe/Paris
-PAPERLESS_ADMIN_USER=admin
-PAPERLESS_ADMIN_PASSWORD='{PASSWORD_MARK}'
-USERMAP_UID=1000
-USERMAP_GID=1000
-"""
-
-# Surveille des pages web (prix, retour en stock, notice mise à jour) et prévient quand elles changent.
-# Sur le réseau de l'hôte, mais n'écoute que 127.0.0.1 : seul le serveur lui-même le joint.
 CHANGEDETECTION_COMPOSE = """services:
   changedetection:
     image: ghcr.io/dgtlmoon/changedetection.io:latest
@@ -398,25 +346,6 @@ OPTIONAL_TOOLS = {
         # Tiré au sort et gardé par l'appli : elle fait l'installation d'AdGuard et règle les appareils.
         "password": True,
         "username": "admin",
-    },
-    "paperless": {
-        "name": "Paperless",
-        "role": "Tes papiers numérisés, lus et rangés tout seuls, retrouvés par recherche",
-        "memory_gb": 1.5,
-        "port_https": 8000,
-        "port_local": 8000,
-        "files": {"compose.yaml": PAPERLESS_COMPOSE, ".env": PAPERLESS_ENV},
-        "prepare": (
-            "mkdir -p /srv/data/downloads/Paperless-a-classer /srv/data/Paperless/Documents"
-            " && chown 1000:1000 /srv/data/Paperless /srv/data/Paperless/Documents"
-            " && chown 1000:33 /srv/data/downloads/Paperless-a-classer"
-            " && chmod 2775 /srv/data/downloads/Paperless-a-classer"
-        ),
-        "password": True,
-        "username": "admin",
-        # Avec une adresse à part (services/tool_addresses.py), Paperless doit la connaître : sinon il
-        # refuse les formulaires venus d'une autre adresse que celle-ci.
-        "address_variable": "PAPERLESS_URL",
     },
     "changedetection": {
         "name": "changedetection.io",

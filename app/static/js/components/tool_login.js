@@ -1,6 +1,6 @@
 // Les identifiants d'un outil, gardés par Jabba (menu « … » → Identifiants, super admin).
-// Compte créé par Jabba (AdGuard, Paperless, Time Machine) : à copier, il ne se change pas d'ici.
-// Compte créé par toi dans l'outil (Jellyfin, Immich, Homebox…) : tu le notes une fois, Jabba le garde,
+// Compte créé par Jabba (AdGuard, Time Machine) : à copier, il ne se change pas d'ici.
+// Compte créé par toi dans l'outil (Jellyfin, Immich…) : tu le notes une fois, Jabba le garde,
 // et tu peux le modifier ou le faire oublier. Tout se fait dans la carte, sans fenêtre par-dessus.
 // Les champs ne sont pas des champs « mot de passe » du navigateur : le trousseau ne propose pas de les
 // enregistrer pour l'adresse de Jabba (ce qui écraserait un autre mot de passe).

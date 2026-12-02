@@ -16,8 +16,6 @@ Sommaire :
   DELETE /api/papers/mail/{id}                            remove_mail
   POST   /api/papers/mail/{id}/check                      check_mail (relever tout de suite)
   POST   /api/papers/scan                                 scan_pages ({pages: [{image, corners, rotate, filter}], title})
-  POST   /api/papers/import-paperless                     import_paperless (reprendre tout Paperless)
-  GET    /api/papers/import-paperless                     import_progress
   POST   /api/papers/merge                                merge_papers ({ids, title} : un nouveau document)
   POST   /api/papers/{id}/split                           split_paper ({ranges : « 1-2, 3 »})
   POST   /api/papers/{id}/rotate                          rotate_paper ({angle : 90/180/270, pages : « 2, 4-5 » ou vide})
@@ -40,12 +38,10 @@ from security import tool_access
 from services import (
     activity_log,
     papers,
-    papers_import,
     papers_mail,
     papers_pdf,
     papers_scan,
     safe_files,
-    tool_credentials,
 )
 
 router = APIRouter()
@@ -81,13 +77,7 @@ def paper_list(
     _ready(request)
     filters = {"correspondent": correspondent, "type": type, "tag": tag, "inbox": inbox}
     data = papers.overview(q, {key: value for key, value in filters.items() if value})
-    # Paperless installé (Jabba a ses identifiants) : le bouton « Reprendre tout Paperless » apparaît.
-    return {
-        **data,
-        "paperless": tool_credentials.read("paperless") is not None,
-        "import": papers_import.progress(),
-        "mail": papers_mail.accounts(),
-    }
+    return {**data, "mail": papers_mail.accounts()}
 
 
 @router.put("/api/papers/root")
@@ -164,18 +154,6 @@ async def scan_pages(request: Request):
         _run, papers_scan.scan, body.get("pages"), request.state.name, str(body.get("title") or "")
     )
     return document
-
-
-@router.post("/api/papers/import-paperless")
-def import_paperless(request: Request):
-    _ready(request)
-    return _run(papers_import.start, request.state.name)
-
-
-@router.get("/api/papers/import-paperless")
-def import_progress(request: Request):
-    _ready(request)
-    return papers_import.progress()
 
 
 @router.get("/api/papers/{document_id}")

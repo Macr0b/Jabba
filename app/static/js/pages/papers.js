@@ -1,4 +1,4 @@
-// Écran Papiers : tes documents lus, rangés et retrouvés, comme Paperless-ngx.
+// Écran Papiers : tes documents lus, rangés et retrouvés (à la Paperless-ngx).
 // Déposer (glisser des fichiers, ou le bouton), chercher par n'importe quel mot (même dans un scan),
 // filtrer par expéditeur, type, étiquette ou « À vérifier », et une carte par document avec son aperçu.
 // Fiche d'un document : pages/papers_doc.js ; expéditeurs, types et étiquettes : components/papers_lists.js.
@@ -7,8 +7,8 @@
 // Sommaire :
 //   partagé : pages.papiers (écran ; ?doc=… : la fiche d'un document ; ?numeriser : le scanner), chipsHtml,
 //             entityName
-//   interne : view, setupHtml, filtersHtml, cardHtml, pageHtml, importHtml, sendFiles, bind, bindDrop, keepFresh
-import { confirmAction, toast } from "../components/dialogs.js";
+//   interne : view, setupHtml, filtersHtml, cardHtml, pageHtml, sendFiles, bind, bindDrop, keepFresh
+import { toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
 import { bindPaperLists, paperListsHtml } from "../components/papers_lists.js";
 import { bindPaperMail, paperMailHtml } from "../components/papers_mail.js";
@@ -91,8 +91,7 @@ function cardHtml(doc, data) {
 
 function pageHtml(data) {
   const header = t`<div class="header" id="papers-page"><div><h1>Papiers</h1><p class="subtitle">Dépose un PDF ou une photo : Jabba le lit, le date, le range, et tu le retrouves par n'importe quel mot.</p></div>
-      <div class="actions">${data.paperless && data.ready ? t`<button class="btn" type="button" id="papers-import">Reprendre tout Paperless</button>` : ""}
-        <button class="btn" type="button" id="papers-lists">Réglages</button>
+      <div class="actions">        <button class="btn" type="button" id="papers-lists">Réglages</button>
         ${data.ready ? t`<a class="btn" href="#/papiers?numeriser">📷 Numériser</a>` : ""}
         <label class="btn btn-primary">Déposer des papiers<input type="file" id="papers-files" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,application/pdf,image/*" hidden></label></div></div>`;
   if (!data.ready) return header + setupHtml();
@@ -100,19 +99,10 @@ function pageHtml(data) {
   const empty = data.counts.all
     ? t`<p class="note">Aucun document ne correspond.</p>`
     : t`<p class="note">Pas encore de papier. Glisse des fichiers ici, ou pose-les dans « ${escapeHtml(data.root)}/À classer ».</p>`;
-  return `${header}${importHtml(data.import)}<div id="papers-lists-panel"${settingsOpen ? "" : " hidden"}>${paperListsHtml(data)}${paperRulesHtml(data)}${paperMailHtml(data.mail || [], data.tags)}</div>
+  return `${header}<div id="papers-lists-panel"${settingsOpen ? "" : " hidden"}>${paperListsHtml(data)}${paperRulesHtml(data)}${paperMailHtml(data.mail || [], data.tags)}</div>
     <div class="papers-drop" id="papers-drop">${filtersHtml(data)}
       <div class="papers-grid">${cards || empty}</div>
       <p class="note">${escapeHtml(t`Rangés dans ${data.root} · ${data.counts.all} documents`)}</p></div>`;
-}
-
-/** Import depuis Paperless : où il en est (la page se relit toute seule pendant l'import). */
-function importHtml(state) {
-  if (state.running)
-    return `<p class="note" role="status">${escapeHtml(t`Reprise de Paperless : ${state.done} / ${state.total || "…"} documents`)}</p>`;
-  if (state.error)
-    return `<p class="note" role="status">${escapeHtml(t`Reprise de Paperless arrêtée : ${state.error}`)}</p>`;
-  return "";
 }
 
 async function sendFiles(files) {
@@ -164,19 +154,6 @@ function bind(data) {
   bindPaperLists(data, refresh);
   bindPaperMail(refresh);
   bindPaperRules(refresh);
-  const reprise = $("#papers-import");
-  if (reprise)
-    reprise.onclick = async () => {
-      const ok = await confirmAction({
-        title: t("Reprendre tout Paperless ?"),
-        text: t(
-          "Ses expéditeurs, types, étiquettes et tous ses documents (original, titre, date, texte déjà lu) arrivent ici. Paperless n'est pas touché : tu le désinstalles quand tu veux, après avoir vérifié.",
-        ),
-        confirmLabel: t("Reprendre"),
-      });
-      if (ok)
-        api("/api/papers/import-paperless", { method: "POST" }).then(refresh, (error) => toast(error.message, true));
-    };
   bindDrop();
   if ($("#papers-select")) {
     bindViews(data, view, refresh);
@@ -206,7 +183,7 @@ function bind(data) {
 
 /** Tant que des documents sont en cours de lecture, la liste se relit toute seule. */
 function keepFresh(data) {
-  if (!data.import.running && !data.documents.some((doc) => doc.status === "pending")) return;
+  if (!data.documents.some((doc) => doc.status === "pending")) return;
   setTimeout(() => {
     if ($("#papers-page") && !content.contains(document.activeElement))
       pages.papiers(new URLSearchParams()).catch(() => {});

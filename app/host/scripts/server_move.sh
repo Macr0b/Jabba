@@ -32,7 +32,7 @@ case ",$(findmnt -no OPTIONS "$disk")," in
 esac
 step=space
 rm -rf "$copy" "$copy.tmp"
-needed=$(du -sbx --exclude='adresse-*' --exclude=adresses /opt/stacks /opt/dockge/data 2>/dev/null | awk '{s+=$1} END {print s+0}')
+needed=$(du -sbx --exclude='adresse-*' --exclude=adresses /opt/stacks 2>/dev/null | awk '{s+=$1} END {print s+0}')
 if [ "$with_files" = 1 ]; then
   needed=$((needed + $(du -sbx --exclude=Restaurations /srv/data | cut -f1)))
 fi
@@ -41,13 +41,12 @@ free=$(df -B1 --output=avail "$disk" | tail -1 | tr -d ' ')
 mkdir -p "$copy.tmp" || exit 11
 step=stop
 for stack in $(docker ps --format '{{.Label "com.docker.compose.project.working_dir"}}' | sort -u); do
-  case "$stack" in /opt/stacks/jabba-app|/opt/dockge|"") continue ;; esac
+  case "$stack" in /opt/stacks/jabba-app|"") continue ;; esac
   echo "$stack" >> "$copy.tmp/outils-arretes"
   docker compose --project-directory "$stack" stop >/dev/null 2>&1 || exit 13
 done
 step=tools
 what=(stacks)
-[ -d /opt/dockge/data ] && what+=(dockge/data)
 tar -C /opt --numeric-owner --xattrs --acls --one-file-system \
   --exclude='stacks/adresse-*' --exclude=stacks/adresses -cpf "$copy.tmp/outils.tar" "${what[@]}"
 [ $? -le 1 ] || exit 14

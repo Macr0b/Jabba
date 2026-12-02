@@ -325,22 +325,3 @@ def test_my_tools_grouped_by_fablab_pole(alerts):
     assert poles == {"Trotec": laser["id"], "Nettoyeur de lentille": laser["id"], "Rabot": bois["id"], "Mètre": None}
     workshop.update_machine(machine["id"], {"pole": bois["id"]})
     assert {t["name"]: t["pole"] for t in workshop_tools.board("2026-12-02")["tools"]}["Trotec"] == bois["id"]
-
-
-def test_import_from_homebox_export(alerts):
-    """L'export CSV de Homebox passe tel quel : emplacements, étiquettes, achat, garantie, notes."""
-    from services import workshop_inventory
-
-    text = (
-        "HB.import_ref,HB.location,HB.labels,HB.asset_id,HB.name,HB.quantity,HB.description,HB.notes,"
-        "HB.purchase_price,HB.purchase_from,HB.purchase_time,HB.manufacturer,HB.model_number,HB.serial_number,"
-        "HB.warranty_expires\n"
-        ",Garage / Étagère,Outils;Valeur élevée,000-001,Perceuse,1,Visseuse 18 V,Batterie fatiguée,129.90,"
-        "Leroy Merlin,2024-03-02T00:00:00Z,Makita,DHP482,SN123,0001-01-01\n"
-    )
-    assert workshop_inventory.import_csv(text, "rob") == {"added": 1, "skipped": []}
-    item = workshop_stock.overview()["items"][0]
-    assert item["place_path"] == "Garage › Étagère" and item["tags"] == ["Outils", "Valeur élevée"]
-    assert (item["brand"], item["model"], item["serial"]) == ("Makita", "DHP482", "SN123")
-    assert item["purchase_date"] == "2024-03-02" and not item["warranty_until"]  # 0001-01-01 : pas de garantie
-    assert item["purchase_price"] == "129.9 €" and "Batterie fatiguée" in item["note"]

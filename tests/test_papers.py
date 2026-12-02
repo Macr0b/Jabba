@@ -150,53 +150,6 @@ def test_match_modes():
     assert not papers_match.matches({"name": "Gaz", "match": ""}, "Gazette du quartier")  # mot entier
 
 
-def test_import_everything_from_paperless(shelf, monkeypatch):
-    """Expéditeurs, types, étiquettes (avec leurs mots) et documents (original, titre, date, texte), sans relecture."""
-    import httpx
-
-    from services import papers_import
-
-    papers.set_root("Mes dossiers/Papiers")
-    monkeypatch.setattr(papers, "_queue", lambda document_id: None)
-    lists = {
-        "/api/correspondents/": [{"id": 7, "name": "EDF", "match": "edf", "matching_algorithm": 1}],
-        "/api/document_types/": [{"id": 3, "name": "Facture", "match": "", "matching_algorithm": 6}],
-        "/api/tags/": [{"id": 9, "name": "Maison", "match": "", "matching_algorithm": 0}],
-        "/api/documents/": [
-            {"id": 1, "title": "Facture EDF", "created_date": "2025-03-12", "correspondent": 7, "document_type": 3,
-             "tags": [9], "content": "EDF 230 kWh", "page_count": 2, "original_file_name": "edf.pdf"},
-            {"id": 2, "title": "Doublon", "created_date": "2025-03-12", "correspondent": None, "document_type": None,
-             "tags": [], "content": "", "original_file_name": "edf-bis.pdf"},
-        ],
-    }  # fmt: skip
-
-    def answer(request):
-        if request.url.path.endswith("/download/"):
-            return httpx.Response(200, content=b"%PDF-1.4 meme fichier")
-        return httpx.Response(200, json={"results": lists[request.url.path], "next": None})
-
-    client = httpx.Client(base_url="http://paperless", transport=httpx.MockTransport(answer))
-    monkeypatch.setattr(papers_import, "_client", lambda: client)
-    papers_import._state.update(running=True, done=0, total=0, skipped=0, error="")
-    papers_import._run(client, "rob")
-    assert papers_import.progress() == {"running": False, "done": 2, "total": 2, "skipped": 1, "error": ""}
-    data = papers.overview("kwh")
-    [doc] = data["documents"]
-    assert doc["title"] == "Facture EDF" and doc["date"] == "2025-03-12" and not doc["inbox"] and doc["pages"] == 2
-    assert doc["correspondent"] == data["correspondents"][0]["id"] and data["correspondents"][0]["match"] == "edf"
-    assert data["tags"][0]["mode"] == "none" and doc["tags"] == [data["tags"][0]["id"]]
-    assert papers.document(doc["id"])["text"] == "EDF 230 kWh"
-
-
-def test_import_needs_paperless_credentials(shelf, monkeypatch):
-    from services import papers_import
-
-    papers.set_root("Mes dossiers/Papiers")
-    monkeypatch.setattr(papers_import.tool_credentials, "read", lambda tool: None)
-    with pytest.raises(ValueError, match="identifiants"):
-        papers_import.start("rob")
-
-
 def _photo(tmp_path):
     """Une feuille blanche un peu de travers sur une table sombre, avec du texte."""
     import base64

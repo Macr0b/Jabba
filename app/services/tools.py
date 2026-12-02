@@ -33,11 +33,8 @@ NAMES = {
 # dit par quoi ils sont remplacés, et « Désinstaller » les retire en entier (outil d'une ancienne version).
 RETIRED = {
     "ntfy": ("ntfy", "Retiré de Jabba (les alertes passent par l'appli elle-même) : à désinstaller"),
-    "homebox": (
-        "Homebox",
-        "Remplacé par la Mémoire d'atelier : exporte ton inventaire en CSV dans Homebox, importe-le dans "
-        "Mémoire d'atelier › Inventaire, puis désinstalle-le",
-    ),
+    "homebox": ("Homebox", "Remplacé par la Mémoire d'atelier (outils, stock, prêts) : à désinstaller"),
+    "paperless": ("Paperless", "Remplacé par Papiers, intégré à Jabba : à désinstaller"),
     "dockge": (
         "Dockge",
         "Remplacé par « Journaux » et « Configuration » dans le menu ••• de chaque outil : à désinstaller",
@@ -141,7 +138,7 @@ def _tool(pid, project):
         # Outil en option publié sur Tailscale : l'écran en déduit son adresse (même serveur, ce port).
         "port_https": (catalog.OPTIONAL_TOOLS.get(pid) or {}).get("port_https"),
         "optional": pid in catalog.OPTIONAL_TOOLS,
-        # Outil retiré de Jabba (ntfy, Homebox, Dockge) : « Désinstaller » le retire en entier.
+        # Outil retiré de Jabba (ntfy, Homebox, Dockge, Paperless) : « Désinstaller » le retire en entier.
         "leftover": pid in RETIRED,
         # Outil à toi : « Désinstaller » le retire en entier aussi, données comprises (dit avant).
         "custom": custom,

@@ -74,7 +74,7 @@ function inventoryHtml(data, prices = []) {
     ${groupTableHtml(t("Par grande catégorie"), data.by_category, t("Sans catégorie"))}
     ${groupTableHtml(t("Par emplacement"), data.by_place, t("Sans emplacement"))}
     <section class="card pad"><h2>Tableur</h2>
-      <p class="note">Tout le stock dans un fichier pour Excel ou Numbers ; ou l'inverse : remplir le stock d'un coup à partir d'un tableau (mêmes colonnes que l'export, ou l'export CSV de Homebox ; les noms déjà là sont passés, les catégories et emplacements manquants sont créés).</p>
+      <p class="note">Tout le stock dans un fichier pour Excel ou Numbers ; ou l'inverse : remplir le stock d'un coup à partir d'un tableau (mêmes colonnes que l'export ; les noms déjà là sont passés, les catégories et emplacements manquants sont créés).</p>
       <div class="actions"><a class="btn" href="/api/workshop/stock/export.csv" download>Exporter (CSV)</a>
         <label class="btn">Importer un CSV<input type="file" id="import-file" accept=".csv,text/csv" hidden></label></div>
     </section>`;
