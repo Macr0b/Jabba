@@ -443,8 +443,8 @@ def test_merge_and_split(shelf):
 
 
 def test_rotate_pages(shelf):
-    if not shutil.which("qpdf"):
-        pytest.skip("qpdf absent")
+    if not shutil.which("pdfunite"):
+        pytest.skip("poppler absent")
     import subprocess
 
     from services import papers_pdf
