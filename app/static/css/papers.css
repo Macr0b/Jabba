@@ -210,3 +210,75 @@
   color: var(--accent-fonce);
   font-weight: 600;
 }
+/* La caméra de Numériser (components/scan_camera.js), plein écran. */
+.scan-camera {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px);
+  background: #000;
+  color: #fff;
+}
+.scan-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.scan-view video,
+.scan-view svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.scan-view polygon {
+  fill: rgba(64, 210, 180, 0.18);
+  stroke: var(--accent);
+  stroke-width: 8;
+  vector-effect: non-scaling-stroke;
+}
+.scan-camera.flash .scan-view {
+  outline: 6px solid #fff;
+}
+.scan-hint {
+  margin: 0;
+  text-align: center;
+  color: #fff;
+}
+.scan-camera .actions {
+  justify-content: center;
+}
+.scan-shutter {
+  min-width: 120px;
+  min-height: 56px;
+}
+/* Fiche d'un document : les actions rares rangées sous « Plus… », comme le menu « … » d'Adobe Scan. */
+.paper-more {
+  position: relative;
+}
+.paper-more > summary {
+  list-style: none;
+}
+.paper-more > summary::-webkit-details-marker {
+  display: none;
+}
+.paper-more-panel {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 10px;
+  min-width: min(320px, 80vw);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 760px) {
+  .paper-more-panel {
+    right: auto;
+    left: 0;
+  }
+}

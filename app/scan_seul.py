@@ -6,10 +6,12 @@ Entrée : {"pages": [{"image": base64, "corners": [[x, y] ×4 en fraction (haut-
 bas-droite, bas-gauche)], "rotate": 0|90|180|270, "filter": "color"|"gray"|"document"}]}.
 Pour chaque page : redressée selon ses 4 coins (perspective), tournée, puis le filtre (« document » :
 fond blanc, texte noir, comme une photocopie) ; le tout en PDF A4 à 200 points par pouce.
+Mode « card » (carte d'identité, carte de visite) : les photos vont par deux, recto en haut et verso en
+dessous, sur une même page A4, à la taille réelle d'une carte (85,6 mm de large), comme une photocopie.
 
 Sommaire :
   main : lit la demande, écrit le PDF
-  interne : _coefficients, _page, _document_filter
+  interne : _coefficients, _page, _document_filter, _cards
 """
 
 import base64
@@ -71,9 +73,31 @@ def _page(page):
     return ImageOps.grayscale(image) if kind == "gray" else image
 
 
+A4 = (1654, 2339)  # 210 × 297 mm à 200 points par pouce
+CARD_WIDTH = round(85.6 / 25.4 * DPI)  # la largeur d'une carte bancaire ou d'identité
+
+
+def _cards(images):
+    """Deux par deux sur une page A4 blanche : recto en haut, verso dessous, centrés, à la taille réelle."""
+    sheets = []
+    for start in range(0, len(images), 2):
+        sheet = Image.new("RGB", A4, "white")
+        top = 260
+        for card in images[start : start + 2]:
+            card = card.convert("RGB")
+            width = CARD_WIDTH if card.width >= card.height else round(CARD_WIDTH * 0.63)
+            card = card.resize((width, max(1, round(card.height * width / card.width))), Image.LANCZOS)
+            sheet.paste(card, ((A4[0] - card.width) // 2, top))
+            top += card.height + 160
+        sheets.append(sheet)
+    return sheets
+
+
 def main():
     request = json.loads(sys.stdin.buffer.read())
     pages = [_page(page) for page in request["pages"][:50]]
+    if request.get("mode") == "card":
+        pages = _cards(pages)
     output = io.BytesIO()
     pages[0].save(output, "PDF", resolution=DPI, save_all=True, append_images=pages[1:])
     sys.stdout.buffer.write(output.getvalue())

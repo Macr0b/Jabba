@@ -5,7 +5,8 @@
 // ajuster au doigt. Tout se fait sur une copie réduite (160 px), en un clin d'œil.
 //
 // Sommaire :
-//   partagé : detectCorners(source) → [[x, y] ×4] en fractions de la largeur et de la hauteur ; INSET
+//   partagé : detectCorners(source) → [[x, y] ×4] en fractions de la largeur et de la hauteur ; INSET ;
+//             findSheet(source) → les mêmes coins, ou null sans feuille nette
 //   interne : SIZE, grayPixels, otsu, largestBright
 
 const SIZE = 160;
@@ -79,10 +80,16 @@ function largestBright(gray, width, height, threshold) {
   return best;
 }
 
+/** Les coins, ou le cadre en retrait (INSET) s'il n'y a pas de feuille nette, pour l'ajuster au doigt. */
 export function detectCorners(source) {
+  return findSheet(source) || INSET.map((point) => [...point]);
+}
+
+/** Les 4 coins de la feuille, ou null s'il n'y a pas de feuille nette (la capture automatique attend). */
+export function findSheet(source) {
   const { gray, width, height } = grayPixels(source);
   const zone = largestBright(gray, width, height, otsu(gray));
-  if (zone.length < gray.length * 0.15) return INSET.map((point) => [...point]); // pas de feuille nette
+  if (zone.length < gray.length * 0.15) return null; // pas de feuille nette
   let [topLeft, topRight, bottomRight, bottomLeft] = [zone[0], zone[0], zone[0], zone[0]];
   const score = (index, sx, sy) => sx * (index % width) + sy * Math.floor(index / width);
   for (const index of zone) {

@@ -5,7 +5,7 @@
 // Sommaire :
 //   partagé : docFieldsHtml(doc, data), readDocFields(form), docToolsHtml(doc), bindDocTools(doc, refresh),
 //             fileInto(ids, current, refresh), copyTo(ids)
-//   interne : INPUT_TYPES, rotateHtml, share, split, rotate
+//   interne : INPUT_TYPES, formatsHtml, rotateHtml, share, split, rotate
 import { toast } from "./dialogs.js";
 import { pickFolder } from "./folder_picker.js";
 import { pickPaperFolder } from "./papers_folder_picker.js";
@@ -33,6 +33,14 @@ export function readDocFields(form) {
   return fields;
 }
 
+/** Télécharger autrement : un PDF léger (pour un courriel) ou les pages en images JPEG. */
+function formatsHtml(doc) {
+  const base = `/api/papers/${encodeURIComponent(doc.id)}/download?as=`;
+  return t`<details class="paper-split"><summary>Télécharger en…</summary><div class="actions">
+      <a class="btn btn-small" href="${base}light" download>PDF léger (courriel)</a>
+      <a class="btn btn-small" href="${base}jpeg" download>Images JPEG</a></div></details>`;
+}
+
 function rotateHtml(doc) {
   const several = doc.name.toLowerCase().endsWith(".pdf") && doc.pages > 1;
   const pages = several
@@ -56,7 +64,12 @@ export function docToolsHtml(doc) {
   const where = doc.folder ? doc.folder.replaceAll("/", " › ") : t("Rangement automatique");
   return `<button class="btn" type="button" id="paper-folder" title="${escapeHtml(t("Ranger dans…"))}">📁 ${escapeHtml(where)}</button>
     <button class="btn" type="button" id="paper-share">${escapeHtml(t("Partager"))}</button>
-    <button class="btn" type="button" id="paper-copy">${escapeHtml(t("Copier vers…"))}</button>${rotateHtml(doc)}${split}`;
+    <details class="paper-more"><summary class="btn">${escapeHtml(t("Plus…"))}</summary>
+      <div class="paper-more-panel card pad">
+        <button class="btn btn-small" type="button" id="paper-copy">${escapeHtml(t("Copier vers…"))}</button>
+        ${formatsHtml(doc)}${rotateHtml(doc)}${split}
+        <div class="actions"><button class="btn btn-small" type="button" id="paper-reprocess">${escapeHtml(t("Relire le texte"))}</button>
+          <button class="btn btn-small btn-danger" type="button" id="paper-delete">${escapeHtml(t("Supprimer"))}</button></div></div></details>`;
 }
 
 async function share(doc) {
@@ -127,6 +140,17 @@ export async function copyTo(ids) {
 }
 
 export function bindDocTools(doc, refresh) {
+  const more = document.querySelector(".paper-more");
+  // « Plus… » se referme quand on touche ailleurs, comme un menu.
+  more.ontoggle = () => {
+    if (!more.open) return;
+    const close = (event) => {
+      if (more.contains(event.target)) return;
+      more.open = false;
+      document.removeEventListener("click", close);
+    };
+    setTimeout(() => document.addEventListener("click", close));
+  };
   $("#paper-folder").onclick = () => fileInto([doc.id], doc.folder || "", refresh);
   $("#paper-copy").onclick = () => copyTo([doc.id]);
   $("#paper-share").onclick = () => share(doc);

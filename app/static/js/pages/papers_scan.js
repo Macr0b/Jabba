@@ -1,15 +1,16 @@
-// Papiers : numériser avec le téléphone, comme Adobe Scan. Prendre chaque page en photo (l'appareil
-// photo s'ouvre), Jabba repère les bords de la feuille (components/doc_corners.js) — 4 poignées à
+// Papiers : numériser avec le téléphone, comme Adobe Scan. La caméra dans Jabba avec capture automatique
+// (components/scan_camera.js), ou chaque page en photo (l'appareil photo du téléphone), Jabba repère les bords de la feuille (components/doc_corners.js) — 4 poignées à
 // ajuster au doigt —, on tourne, on choisit le filtre (Document : fond blanc, texte noir ; Gris ;
 // Couleur), on range les pages, puis « Terminer » : le serveur redresse et assemble un PDF, qui entre
 // dans Papiers et y est lu et rendu cherchable (services/papers_scan.py).
 //
 // Sommaire :
 //   partagé : showScanner()
-//   interne : MAX_SIDE, PREVIEW, pages, folder, loadPhoto, pageHtml, scannerHtml, render, bindHandles, bindPage, finish
+//   interne : MAX_SIDE, PREVIEW, pages, folder, mode, loadPhoto, pageHtml, scannerHtml, render, bindHandles, bindPage, finish
 import { toast } from "../components/dialogs.js";
 import { detectCorners } from "../components/doc_corners.js";
 import { pickPaperFolder } from "../components/papers_folder_picker.js";
+import { cameraAvailable, openCamera } from "../components/scan_camera.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -18,6 +19,7 @@ const MAX_SIDE = 2600; // assez pour lire un texte fin, sans envoyer 12 Mo par p
 const PREVIEW = { document: "grayscale(1) contrast(1.8) brightness(1.15)", gray: "grayscale(1)", color: "none" };
 let pages = []; // {image (JPEG base64), url, corners, rotate, filter, ratio}
 let folder = ""; // « Ranger dans… » choisi avant de terminer ("" : rangement automatique)
+let mode = "pages"; // "card" : recto et verso d'une carte sur une même page
 
 /** Une photo → réduite, en JPEG, et ses coins repérés. */
 function loadPhoto(file) {
@@ -75,8 +77,12 @@ function scannerHtml() {
   return t`<a hidden data-parent href="#/papiers">Papiers</a>
     <div class="header"><div><h1>Numériser</h1><p class="subtitle">Pose la feuille sur un fond plus sombre, bien éclairée, puis prends-la en photo. Ajuste les coins si besoin.</p></div></div>
     <div class="actions scan-take">
-      <label class="btn btn-primary">📷 Prendre une page<input type="file" accept="image/*" capture="environment" id="scan-camera" hidden></label>
+      ${cameraAvailable() ? `<button class="btn btn-primary" type="button" id="scan-live">${t("📷 Scanner (capture automatique)")}</button>` : ""}
+      <label class="btn${cameraAvailable() ? "" : " btn-primary"}">Prendre une page<input type="file" accept="image/*" capture="environment" id="scan-camera" hidden></label>
       <label class="btn">Depuis les photos<input type="file" accept="image/*" multiple id="scan-photos" hidden></label></div>
+    <div class="stock-chips scan-modes" role="group" aria-label="Que numériser">
+      <button class="stock-chip" type="button" data-mode="pages" aria-pressed="${mode === "pages"}">Document</button>
+      <button class="stock-chip" type="button" data-mode="card" aria-pressed="${mode === "card"}">Carte (recto + verso sur une page)</button></div>
     <ol class="scan-pages">${pages.map(pageHtml).join("")}</ol>
     ${
       pages.length
@@ -141,11 +147,13 @@ async function finish(form) {
     const json = {
       title: form.elements.namedItem("title").value,
       folder,
+      mode,
       pages: pages.map(({ image, corners, rotate, filter }) => ({ image, corners, rotate, filter })),
     };
     const document = await api("/api/papers/scan", { method: "POST", json });
     pages = [];
     folder = "";
+    mode = "pages";
     toast(t("Document numérisé : lecture en cours"));
     location.hash = `#/papiers?doc=${encodeURIComponent(document.id)}`;
   } catch (error) {
@@ -168,6 +176,23 @@ function render() {
     render();
   };
   $("#scan-camera").onchange = (event) => add(event.target.files);
+  const live = $("#scan-live");
+  if (live)
+    live.onclick = async () => {
+      try {
+        // Chaque page prise arrive comme une photo ; l'écran se redessine à la fermeture de la caméra.
+        await openCamera(async (file) => pages.push(await loadPhoto(file)));
+      } catch {
+        toast(t("La caméra n'est pas accessible : autorise-la, ou utilise « Prendre une page »."), true);
+      }
+      render();
+    };
+  content.querySelectorAll("[data-mode]").forEach((chip) => {
+    chip.onclick = () => {
+      mode = chip.dataset.mode;
+      render();
+    };
+  });
   $("#scan-photos").onchange = (event) => add(event.target.files);
   content.querySelectorAll("[data-page]").forEach(bindPage);
   const form = $("#scan-finish");

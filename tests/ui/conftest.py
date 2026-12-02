@@ -125,7 +125,9 @@ def browser():
     with playwright.sync_playwright() as pw:
         # Google Chrome sur GitHub (le Chromium de Playwright ne lit pas le H.264) ; ailleurs, celui qui est là.
         channel = os.environ.get("JABBA_UI_NAVIGATEUR")
-        b = pw.chromium.launch(**({"channel": channel} if channel else {}))
+        # Une fausse caméra (une mire qui bouge) : pour tester Numériser sans appareil.
+        fake_camera = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
+        b = pw.chromium.launch(args=fake_camera, **({"channel": channel} if channel else {}))
         yield pw, b
         b.close()
 
@@ -139,7 +141,8 @@ def page(request, browser, jabba_app):
     pw, b = browser
     opts = DEVICES[request.param]
     ctx = b.new_context(
-        **(pw.devices[opts] if isinstance(opts, str) else opts), permissions=["clipboard-read", "clipboard-write"]
+        **(pw.devices[opts] if isinstance(opts, str) else opts),
+        permissions=["clipboard-read", "clipboard-write", "camera"],
     )
     p = ctx.new_page()
     errors = []

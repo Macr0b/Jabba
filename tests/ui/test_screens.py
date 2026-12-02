@@ -637,6 +637,32 @@ def test_papers_file_into_a_new_folder(page, tmp_path):
     expect(page.locator("code")).to_contain_text("Papiers/Admin/Comptabilité/facture.jpg")
 
 
+def test_scanner_live_camera_and_card_mode(page):
+    """Numériser avec la caméra dans Jabba : elle s'ouvre, « Prendre » ajoute une page, « Terminé » la
+    referme ; le mode Carte se choisit d'un toucher."""
+    go_to(page, "outils")
+    page.locator('[data-enable="papiers"], [data-card="papiers"]').first.wait_for()
+    if page.locator('[data-enable="papiers"]').count():
+        page.locator('[data-enable="papiers"]').click()
+    expect(page.locator('[data-card="papiers"]').get_by_role("link", name="Ouvrir")).to_be_visible()
+    go_to(page, "papiers?numeriser")
+    page.get_by_role("button", name="📷 Scanner (capture automatique)").click()
+    camera = page.get_by_role("dialog", name="Appareil photo")
+    expect(camera).to_be_visible()
+    camera.get_by_role("button", name="Auto").click()  # la mire bouge : on déclenche à la main
+    expect(camera.get_by_role("button", name="Auto")).to_have_attribute("aria-pressed", "false")
+    camera.get_by_role("button", name="Prendre").click()
+    expect(camera.locator(".scan-hint")).to_contain_text("Page 1 prise")
+    camera.get_by_role("button", name="Terminé").click()
+    expect(camera).to_have_count(0)
+    expect(page.locator(".scan-page")).to_have_count(1)
+    page.get_by_role("button", name="Carte (recto + verso sur une page)").click()
+    expect(page.get_by_role("button", name="Carte (recto + verso sur une page)")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(page.locator(".scan-page")).to_have_count(1)  # la page prise est restée
+
+
 def test_scanner_finds_the_sheet(page, tmp_path):
     """Numériser : la photo d'une feuille posée de travers ; Jabba trouve ses 4 coins (à quelques % près)."""
     from PIL import Image, ImageDraw

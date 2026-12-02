@@ -618,3 +618,52 @@ def test_choose_folder_create_export(shelf):
     (other,) = _text_pdfs(tmp_path, "Autre facture EDF, avril 2025, consommation et montant.")
     arrived = papers.document(papers.add_file(other, "avril.pdf")["id"])
     assert "/Admin/Comptabilité/Énergie/" in arrived["path"]  # la règle choisit le dossier
+
+
+def test_download_light_pdf_and_jpeg(shelf):
+    if not shutil.which("pdftoppm"):
+        pytest.skip("poppler absent")
+    import io
+    import zipfile
+
+    from services import papers_convert
+
+    tmp_path, _ = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    two = tmp_path / "deux.pdf"
+    pages = [Image.new("RGB", (1654, 2339), color) for color in ("white", "lightgray")]
+    pages[0].save(two, "PDF", resolution=200, save_all=True, append_images=pages[1:])
+    big = two.stat().st_size
+    document = papers.add_file(str(two), "deux.pdf")
+    light, name, kind = papers_convert.convert(document["id"], "light")
+    assert light.startswith(b"%PDF") and name == "deux (léger).pdf" and kind == "application/pdf" and len(light) < big
+    images, name, kind = papers_convert.convert(document["id"], "jpeg")
+    assert kind == "application/zip" and name == "deux (images).zip"
+    assert zipfile.ZipFile(io.BytesIO(images)).namelist() == ["deux-1.jpg", "deux-2.jpg"]
+    with pytest.raises(ValueError):
+        papers_convert.convert(document["id"], "docx")
+
+
+def test_card_mode_puts_front_and_back_on_one_page(monkeypatch):
+    import base64
+    import io
+    import subprocess
+
+    from services import papers_scan
+
+    def card(color):
+        output = io.BytesIO()
+        Image.new("RGB", (856, 540), color).save(output, "JPEG")
+        return {"image": base64.b64encode(output.getvalue()).decode(), "corners": None, "filter": "color"}
+
+    monkeypatch.setenv("JABBA_SANS_BAC_A_SABLE", "1")
+
+    def pages(pdf):
+        info = subprocess.run(["pdfinfo", "-"], input=pdf, capture_output=True).stdout.decode()
+        return int(info.split("Pages:")[1].split()[0])
+
+    both = [card("red"), card("blue")]
+    assert pages(papers_scan.build_pdf(papers_scan.check(both), "card")) == 1  # recto et verso ensemble
+    assert pages(papers_scan.build_pdf(papers_scan.check(both), "pages")) == 2
+    with pytest.raises(ValueError):
+        papers_scan.scan([card("red")], mode="poster")

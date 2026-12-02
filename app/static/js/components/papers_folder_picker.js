@@ -85,6 +85,7 @@ export function pickPaperFolder({ title = t("Ranger dans…"), current = "" } = 
       resolve(answer);
     };
     dialogElement.returnValue = "";
+    dialogForm.innerHTML = t`<h2>${escapeHtml(title)}</h2><p class="note">Chargement des dossiers…</p>`;
     dialogElement.showModal();
     api("/api/papers/folders").then(
       (tree) => {
@@ -96,6 +97,5 @@ export function pickPaperFolder({ title = t("Ranger dans…"), current = "" } = 
         dialogElement.close("no");
       },
     );
-    render();
   });
 }

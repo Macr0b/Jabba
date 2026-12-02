@@ -5,10 +5,10 @@ ne voit que ce qu'on lui passe), qui entre dans Papiers comme un document dépos
 et rendu cherchable.
 
 Sommaire :
-  MAX_PAGES, FILTERS
+  MAX_PAGES, FILTERS, MODES
   check(pages)          : vérifie la demande (ValueError sinon) ; renvoie les pages nettoyées
-  build_pdf(pages)      : les octets du PDF
-  scan(pages, who)      : construit le PDF et le dépose dans Papiers ; renvoie le document
+  build_pdf(pages, mode) : les octets du PDF (mode « card » : recto et verso sur une page)
+  scan(pages, who, title, folder, mode) : construit le PDF et le dépose dans Papiers ; renvoie le document
   interne : _limit
 """
 
@@ -27,6 +27,7 @@ from services import papers, sandbox
 MAX_PAGES = 30
 MAX_IMAGE = 12 * 1024**2  # une photo de téléphone, déjà réduite par l'écran
 FILTERS = ("color", "gray", "document")
+MODES = ("pages", "card")  # card : recto et verso d'une carte sur une même page (scan_seul.py)
 MEMORY = 2 * 1024**3
 
 
@@ -70,12 +71,12 @@ def check(pages):
     return clean
 
 
-def build_pdf(pages):
+def build_pdf(pages, mode="pages"):
     with open(os.path.join(config.APP_DIR, "scan_seul.py")) as file:
         code = file.read()
     done = sandbox.run(
         [sys.executable, "-I", "-c", code],
-        input=json.dumps({"pages": pages}).encode(),
+        input=json.dumps({"pages": pages, "mode": mode}).encode(),
         capture_output=True,
         timeout=300,
         preexec_fn=_limit,
@@ -85,8 +86,10 @@ def build_pdf(pages):
     return done.stdout
 
 
-def scan(pages, who=None, title="", folder=""):
-    pdf = build_pdf(check(pages))
+def scan(pages, who=None, title="", folder="", mode="pages"):
+    if mode not in MODES:
+        raise ValueError("Mode inconnu.")
+    pdf = build_pdf(check(pages), mode)
     name = (title.strip()[:120] or time.strftime("Scan du %Y-%m-%d à %Hh%M")).replace("/", "-") + ".pdf"
     handle, temporary = tempfile.mkstemp(dir=papers.DATA_DIR, prefix=".scan-")
     try:

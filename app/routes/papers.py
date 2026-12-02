@@ -12,6 +12,7 @@ Sommaire :
   DELETE /api/papers/{id}                                 remove_paper (à la corbeille)
   POST   /api/papers/{id}/reprocess                       reprocess (relire le texte)
   GET    /api/papers/{id}/file                            original (à ouvrir dans le navigateur)
+  GET    /api/papers/{id}/download?as=light|jpeg            download_as (PDF léger, ou les pages en JPEG)
   GET    /api/papers/{id}/thumb                           thumb (aperçu de la première page)
   GET    /api/papers/mail                                 mail_accounts (les boîtes relevées, sans mot de passe)
   POST   /api/papers/mail                                 add_mail ({server, user, password, folder, sender, subject, after, move_to, tag})
@@ -38,7 +39,7 @@ import os
 import tempfile
 from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile
@@ -50,6 +51,7 @@ from services import (
     activity_log,
     papers,
     papers_bulk,
+    papers_convert,
     papers_export,
     papers_folders,
     papers_mail,
@@ -190,7 +192,13 @@ async def scan_pages(request: Request):
     _ready(request)
     body = await _body(request)
     document = await asyncio.to_thread(
-        _run, papers_scan.scan, body.get("pages"), request.state.name, str(body.get("title") or ""), body.get("folder")
+        _run,
+        papers_scan.scan,
+        body.get("pages"),
+        request.state.name,
+        str(body.get("title") or ""),
+        body.get("folder"),
+        body.get("mode") or "pages",
     )
     return document
 
@@ -234,6 +242,14 @@ def original(document_id: str, request: Request, cherchable: bool = False):
     return FileResponse(
         path, media_type=TYPES.get(os.path.splitext(name)[1].lower(), "application/octet-stream"), headers=headers
     )
+
+
+@router.get("/api/papers/{document_id}/download")
+async def download_as(document_id: str, request: Request, kind: str = Query("", alias="as")):
+    _ready(request)
+    data, name, media_type = await asyncio.to_thread(_run, papers_convert.convert, document_id, kind)
+    headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"}
+    return Response(data, media_type=media_type, headers=headers)
 
 
 @router.get("/api/papers/{document_id}/thumb")

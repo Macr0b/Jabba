@@ -44,9 +44,7 @@ function docHtml(doc, data) {
         <div class="actions"><a class="btn btn-primary" href="${file}" target="_blank" rel="noopener">Ouvrir</a>
           <a class="btn" href="${file}" download="${escapeHtml(doc.name)}">Télécharger</a>
           ${doc.archive ? t`<a class="btn" href="${file}?cherchable=1" target="_blank" rel="noopener">PDF cherchable</a>` : ""}
-          <button class="btn" type="button" id="paper-reprocess">Relire le texte</button>
-          ${docToolsHtml(doc)}
-          <button class="btn" type="button" id="paper-delete">Supprimer</button></div>
+          ${docToolsHtml(doc)}</div>
         <form class="workshop-form" id="paper-form">
           <label class="field large"><span>Titre</span><input name="title" required maxlength="200" value="${escapeHtml(doc.title)}"></label>
           <label class="field"><span>Date du document</span><input name="date" type="date" value="${escapeHtml(doc.date)}"></label>
