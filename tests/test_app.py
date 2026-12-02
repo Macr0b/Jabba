@@ -393,6 +393,11 @@ def test_papers_api(client, tmp_path, monkeypatch):
     edited = client.patch(f"/api/papers/{doc}", json={"fields": {field["id"]: "12,5"}}, headers=H).json()
     assert edited["fields"] == {field["id"]: "12,5"} and len(client.get("/api/papers", headers=H).json()["rules"]) == 1
     assert client.post("/api/papers/merge", json={"ids": [doc]}, headers=H).status_code == 400
+    for route in ("/api/papers/folders", "/api/papers/separator", "/api/papers/export"):  # pas pris pour un id
+        assert client.get(route, headers=H).status_code == 200, route
+    made = client.post("/api/papers/folders", json={"parent": "", "name": "Admin"}, headers=H).json()
+    assert made == {"folder": "Admin"} and "Admin" in client.get("/api/papers/folders", headers=H).json()["folders"]
+    assert client.post("/api/papers/folder", json={"ids": [doc], "folder": "../x"}, headers=H).status_code == 400
     assert client.post(f"/api/papers/{doc}/split", json={"ranges": "1-9"}, headers=H).status_code == 400
     assert client.delete(f"/api/papers/{doc}", headers=H).status_code == 200
     assert client.get(f"/api/papers/{doc}", headers=H).status_code == 404

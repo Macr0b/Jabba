@@ -606,6 +606,37 @@ def test_papers_fields_and_rules(page):
     expect(page.get_by_role("link", name="Télécharger le .zip")).to_have_attribute("href", "/api/papers/export")
 
 
+def test_papers_file_into_a_new_folder(page, tmp_path):
+    """« Ranger dans… » : sur la fiche, créer « Admin › Comptabilité » sur le moment et y ranger le papier."""
+    from PIL import Image
+
+    go_to(page, "outils")
+    page.locator('[data-enable="papiers"], [data-card="papiers"]').first.wait_for()
+    if page.locator('[data-enable="papiers"]').count():
+        page.locator('[data-enable="papiers"]').click()
+    expect(page.locator('[data-card="papiers"]').get_by_role("link", name="Ouvrir")).to_be_visible()
+    page.evaluate(
+        """async () => (await import("/static/js/core/api.js")).api("/api/papers/root",
+            { method: "PUT", json: { path: "/Films et séries/Papiers" } })"""
+    )
+    photo = tmp_path / "facture.jpg"
+    Image.new("RGB", (600, 800), "white").save(photo)
+    go_to(page, "papiers")
+    page.locator("#papers-files").set_input_files(str(photo))
+    page.locator(".paper-card", has_text="facture").first.click()
+    page.locator("#paper-folder").click()
+    dialog = page.locator("#dialog")
+    dialog.get_by_label("Nom du nouveau dossier").fill("Admin")
+    dialog.get_by_role("button", name="Créer").click()
+    expect(dialog.locator(".chosen-path")).to_contain_text("Admin")
+    dialog.get_by_label("Nom du nouveau dossier").fill("Comptabilité")
+    dialog.get_by_role("button", name="Créer").click()
+    expect(dialog.locator(".chosen-path")).to_contain_text("Admin › Comptabilité")
+    dialog.get_by_role("button", name="Ranger ici").click()
+    expect(page.locator("#paper-folder")).to_contain_text("Admin › Comptabilité")
+    expect(page.locator("code")).to_contain_text("Papiers/Admin/Comptabilité/facture.jpg")
+
+
 def test_scanner_finds_the_sheet(page, tmp_path):
     """Numériser : la photo d'une feuille posée de travers ; Jabba trouve ses 4 coins (à quelques % près)."""
     from PIL import Image, ImageDraw

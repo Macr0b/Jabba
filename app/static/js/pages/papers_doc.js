@@ -78,7 +78,7 @@ function bindDoc(doc) {
       toast(error.message, true);
     }
   };
-  bindDocTools(doc);
+  bindDocTools(doc, refresh);
   $("#paper-reprocess").onclick = () =>
     api(`/api/papers/${encodeURIComponent(doc.id)}/reprocess`, { method: "POST" }).then(() => {
       toast(t("Relecture en cours"));

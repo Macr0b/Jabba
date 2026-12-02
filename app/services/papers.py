@@ -134,7 +134,8 @@ def _store(state, source, name):
 
 
 def add_file(source, name, who=None, preset=None, origin="upload"):
-    """`preset` : un titre et des étiquettes déjà connus (courriel) ; le document est lu comme les autres.
+    """`preset` : un titre, des étiquettes (courriel) ou un dossier (« Ranger dans… » au scan) déjà connus ;
+    le document est lu comme les autres.
     `origin` : upload, folder (À classer), mail ou scan — pour les règles."""
     extension = os.path.splitext(name)[1].lower()
     if extension not in papers_ocr.KINDS:
@@ -160,6 +161,7 @@ def add_file(source, name, who=None, preset=None, origin="upload"):
         }  # fmt: skip
         if preset:
             document.update({key: preset[key] for key in ("title", "tags") if preset.get(key)})
+            document["folder"] = papers_paths.clean_folder(preset.get("folder"))
         state["next_asn"] += 1
         state["documents"].append(document)
         _write(state)
@@ -365,6 +367,8 @@ def update(document_id, fields):
             found["note"] = workshop._text(fields["note"], "parts")
         if "fields" in fields:
             found["fields"] = papers_rules.field_values(state["fields"], fields["fields"])
+        if "folder" in fields:  # « Ranger dans… » (services/papers_folders.py)
+            found["folder"] = papers_paths.clean_folder(fields["folder"])
         found["inbox"] = fields.get("inbox") is True  # enregistrer = vérifié, sauf demande contraire
         _write(state)
     _file_away(document_id)  # le fichier suit (titre, date, expéditeur changés)

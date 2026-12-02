@@ -6,9 +6,10 @@
 //
 // Sommaire :
 //   partagé : showScanner()
-//   interne : MAX_SIDE, PREVIEW, pages, loadPhoto, pageHtml, scannerHtml, render, bindHandles, bindPage, finish
+//   interne : MAX_SIDE, PREVIEW, pages, folder, loadPhoto, pageHtml, scannerHtml, render, bindHandles, bindPage, finish
 import { toast } from "../components/dialogs.js";
 import { detectCorners } from "../components/doc_corners.js";
+import { pickPaperFolder } from "../components/papers_folder_picker.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -16,6 +17,7 @@ import { t } from "../core/i18n.js";
 const MAX_SIDE = 2600; // assez pour lire un texte fin, sans envoyer 12 Mo par page
 const PREVIEW = { document: "grayscale(1) contrast(1.8) brightness(1.15)", gray: "grayscale(1)", color: "none" };
 let pages = []; // {image (JPEG base64), url, corners, rotate, filter, ratio}
+let folder = ""; // « Ranger dans… » choisi avant de terminer ("" : rangement automatique)
 
 /** Une photo → réduite, en JPEG, et ses coins repérés. */
 function loadPhoto(file) {
@@ -79,6 +81,7 @@ function scannerHtml() {
     ${
       pages.length
         ? t`<form class="inline-form scan-finish" id="scan-finish"><input name="title" maxlength="120" placeholder="Titre (facultatif)" aria-label="Titre du document">
+      <button class="btn" type="button" id="scan-folder">📁 ${escapeHtml(folder ? folder.replaceAll("/", " › ") : t("Rangement automatique"))}</button>
       <button class="btn btn-primary" type="submit">Terminer (${pages.length} page${pages.length > 1 ? "s" : ""})</button></form>`
         : t`<p class="note">Pas encore de page.</p>`
     }`;
@@ -137,10 +140,12 @@ async function finish(form) {
   try {
     const json = {
       title: form.elements.namedItem("title").value,
+      folder,
       pages: pages.map(({ image, corners, rotate, filter }) => ({ image, corners, rotate, filter })),
     };
     const document = await api("/api/papers/scan", { method: "POST", json });
     pages = [];
+    folder = "";
     toast(t("Document numérisé : lecture en cours"));
     location.hash = `#/papiers?doc=${encodeURIComponent(document.id)}`;
   } catch (error) {
@@ -166,11 +171,19 @@ function render() {
   $("#scan-photos").onchange = (event) => add(event.target.files);
   content.querySelectorAll("[data-page]").forEach(bindPage);
   const form = $("#scan-finish");
-  if (form)
+  if (form) {
     form.onsubmit = (event) => {
       event.preventDefault();
       finish(form);
     };
+    $("#scan-folder").onclick = async () => {
+      const title = form.elements.namedItem("title").value; // gardé quand l'écran se redessine
+      const chosen = await pickPaperFolder({ current: folder });
+      if (chosen !== null) folder = chosen;
+      render();
+      $("#scan-finish").elements.namedItem("title").value = title;
+    };
+  }
 }
 
 export function showScanner() {

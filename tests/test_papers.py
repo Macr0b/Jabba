@@ -575,3 +575,46 @@ def test_separator_ranges():
     assert papers_separator._ranges([3], 5) == [(1, 2), (4, 5)]
     assert papers_separator._ranges([1, 4, 5], 6) == [(2, 3), (6, 6)]  # en tête, en double : rien de vide
     assert papers_separator.separator_pages("a\fSEPARATEUR  JABBA\fb") == [2]
+
+
+def test_choose_folder_create_export(shelf):
+    if not shutil.which("pdftotext"):
+        pytest.skip("poppler absent")
+    from services import papers_folders
+
+    tmp_path, mine = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    (pdf,) = _text_pdfs(tmp_path, "Facture EDF du 12 mars 2025, consommation et montant total.")
+    document = papers.add_file(pdf, "edf.pdf")
+    papers.update(document["id"], {"title": "Facture mars"})
+    assert papers_folders.create("Admin", "Comptabilité") == "Admin/Comptabilité"
+    assert papers_folders.create("Admin/Comptabilité", "Énergie") == "Admin/Comptabilité/Énergie"
+    for wrong in (("Admin", ""), ("..", "x"), ("À classer", "x"), ("Admin", "../../etc")):
+        with pytest.raises(ValueError):
+            papers_folders.create(*wrong)
+    assert papers_folders.choose([document["id"]], "Admin/Comptabilité/Énergie") == 1
+    moved = papers.document(document["id"])
+    assert moved["path"] == "Mes dossiers/Papiers/Admin/Comptabilité/Énergie/scan.pdf" or moved["path"].endswith(
+        "Admin/Comptabilité/Énergie/edf.pdf"
+    )
+    tree = papers_folders.tree()
+    assert (
+        tree["folders"][:3] == ["2025", "Admin", "Admin/Comptabilité"]
+        or "Admin/Comptabilité/Énergie" in tree["folders"]
+    )
+    assert tree["recent"] == ["Admin/Comptabilité/Énergie"] and "À classer" not in tree["folders"]
+    papers_folders.choose([document["id"]], "")  # retour au rangement par le modèle
+    assert papers.document(document["id"])["path"].startswith("Mes dossiers/Papiers/2025/")
+    assert (mine / "Papiers/Admin/Comptabilité/Énergie").is_dir()  # créé par toi : il reste, même vide
+    share = mine / "Partage"
+    share.mkdir()
+    assert papers_folders.export_to([document["id"]], "/Mes dossiers/Partage") == 1
+    assert papers_folders.export_to([document["id"]], "Mes dossiers/Partage") == 1
+    assert sorted(p.name for p in share.iterdir()) == ["edf (2).pdf", "edf.pdf"]
+    with pytest.raises(ValueError):
+        papers_folders.export_to([document["id"]], "/Ailleurs/x")
+    rule = {"name": "EDF", "when": {"contains": "edf"}, "then": {"folder": "Admin/Comptabilité/Énergie"}}
+    papers.add_entity("rules", rule)
+    (other,) = _text_pdfs(tmp_path, "Autre facture EDF, avril 2025, consommation et montant.")
+    arrived = papers.document(papers.add_file(other, "avril.pdf")["id"])
+    assert "/Admin/Comptabilité/Énergie/" in arrived["path"]  # la règle choisit le dossier

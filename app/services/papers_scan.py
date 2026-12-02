@@ -85,14 +85,14 @@ def build_pdf(pages):
     return done.stdout
 
 
-def scan(pages, who=None, title=""):
+def scan(pages, who=None, title="", folder=""):
     pdf = build_pdf(check(pages))
     name = (title.strip()[:120] or time.strftime("Scan du %Y-%m-%d à %Hh%M")).replace("/", "-") + ".pdf"
     handle, temporary = tempfile.mkstemp(dir=papers.DATA_DIR, prefix=".scan-")
     try:
         with os.fdopen(handle, "wb") as output:
             output.write(pdf)
-        return papers.add_file(temporary, name, who, origin="scan")
+        return papers.add_file(temporary, name, who, {"folder": folder}, origin="scan")
     finally:
         if os.path.exists(temporary):
             os.remove(temporary)

@@ -205,3 +205,8 @@
   flex: 1 1 160px;
   min-width: 0;
 }
+.folder-row.chosen {
+  background: var(--accent-doux);
+  color: var(--accent-fonce);
+  font-weight: 600;
+}

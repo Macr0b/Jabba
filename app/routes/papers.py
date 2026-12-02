@@ -20,6 +20,10 @@ Sommaire :
   POST   /api/papers/mail/{id}/check                      check_mail (relever tout de suite)
   POST   /api/papers/scan                                 scan_pages ({pages: [{image, corners, rotate, filter}], title})
   POST   /api/papers/bulk                                 bulk_edit ({ids, action, value} : plusieurs documents d'un coup)
+  GET    /api/papers/folders                              folder_tree (les dossiers des papiers, les derniers choisis)
+  POST   /api/papers/folders                              new_folder ({parent, name})
+  POST   /api/papers/folder                               choose_folder ({ids, folder} : « Ranger dans… »)
+  POST   /api/papers/export-to                            export_to ({ids, destination} : une copie dans Fichiers)
   POST   /api/papers/merge                                merge_papers ({ids, title} : un nouveau document)
   POST   /api/papers/{id}/split                           split_paper ({ranges : « 1-2, 3 »})
   POST   /api/papers/{id}/rotate                          rotate_paper ({angle : 90/180/270, pages : « 2, 4-5 » ou vide})
@@ -47,6 +51,7 @@ from services import (
     papers,
     papers_bulk,
     papers_export,
+    papers_folders,
     papers_mail,
     papers_paths,
     papers_pdf,
@@ -73,6 +78,13 @@ def paper_list(
     filters = {"correspondent": correspondent, "type": type, "tag": tag, "inbox": inbox}
     data = papers.overview(q, {key: value for key, value in filters.items() if value})
     return {**data, "mail": papers_mail.accounts()}
+
+
+# Avant « /api/papers/{id} » : sinon « folders » serait pris pour l'identifiant d'un document.
+@router.get("/api/papers/folders")
+def folder_tree(request: Request):
+    _ready(request)
+    return papers_folders.tree()
 
 
 @router.get("/api/papers/separator")
@@ -178,7 +190,7 @@ async def scan_pages(request: Request):
     _ready(request)
     body = await _body(request)
     document = await asyncio.to_thread(
-        _run, papers_scan.scan, body.get("pages"), request.state.name, str(body.get("title") or "")
+        _run, papers_scan.scan, body.get("pages"), request.state.name, str(body.get("title") or ""), body.get("folder")
     )
     return document
 
@@ -238,6 +250,32 @@ async def bulk_edit(request: Request):
     if body.get("action") == "delete":
         activity_log.record("file", f"{count} papier(s) mis à la corbeille", request.state.name)
     return {"changed": count}
+
+
+@router.post("/api/papers/folders")
+async def new_folder(request: Request):
+    _ready(request)
+    body = await _body(request)
+    return {"folder": _run(papers_folders.create, body.get("parent"), body.get("name"))}
+
+
+@router.post("/api/papers/folder")
+async def choose_folder(request: Request):
+    _ready(request)
+    body = await _body(request)
+    count = await asyncio.to_thread(_run, papers_folders.choose, body.get("ids"), body.get("folder"))
+    return {"changed": count}
+
+
+@router.post("/api/papers/export-to")
+async def export_to(request: Request):
+    _ready(request)
+    body = await _body(request)
+    count = await asyncio.to_thread(_run, papers_folders.export_to, body.get("ids"), body.get("destination"))
+    activity_log.record(
+        "file", f"{count} papier(s) copié(s) vers {str(body.get('destination'))[:200]}", request.state.name
+    )
+    return {"copied": count}
 
 
 @router.post("/api/papers/merge")

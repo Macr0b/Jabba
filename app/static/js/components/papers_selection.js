@@ -8,6 +8,7 @@
 //   partagé : selectionHtml(selected, selecting, data), bindSelection(selected, state, refresh, data)
 //   interne : actionsHtml, bulk, merge
 import { confirmAction, toast } from "./dialogs.js";
+import { copyTo, fileInto } from "./papers_doc_tools.js";
 import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -19,6 +20,8 @@ function actionsHtml(data) {
       .map((entry) => `<option value="${action}:${entry.id}">${escapeHtml(entry.name)}</option>`)
       .join("")}</optgroup>`;
   return `<select data-bulk aria-label="${escapeHtml(t("Changer les documents choisis"))}"><option value="" selected disabled>${escapeHtml(t("Changer…"))}</option>
+      <option value="folder:">${escapeHtml(t("Ranger dans…"))}</option>
+      <option value="copy:">${escapeHtml(t("Copier vers…"))}</option>
       <option value="checked:">${escapeHtml(t("Marquer vérifié"))}</option>
       ${group("add_tag", t("Ajouter l'étiquette"), data.tags)}${group("remove_tag", t("Retirer l'étiquette"), data.tags)}
       ${group("correspondent", t("Expéditeur"), data.correspondents, t("(aucun)"))}${group("type", t("Type"), data.types, t("(aucun)"))}</select>`;
@@ -94,6 +97,9 @@ export function bindSelection(selected, state, refresh, data) {
   if (change)
     change.onchange = () => {
       const [action, value] = change.value.split(":");
+      change.value = "";
+      if (action === "folder") return fileInto([...selected], "", refresh);
+      if (action === "copy") return copyTo([...selected]);
       bulk(selected, action, value || null, refresh);
     };
   document.querySelectorAll("[data-bulk-button]").forEach((button) => {

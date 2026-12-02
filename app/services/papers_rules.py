@@ -20,7 +20,7 @@ Sommaire :
 
 import datetime
 
-from services import papers_match, price_parse, workshop
+from services import papers_match, papers_paths, price_parse, workshop
 
 SOURCES = ("any", "upload", "folder", "mail", "scan")
 FIELD_KINDS = ("text", "number", "money", "date")
@@ -46,6 +46,7 @@ def clean_rule(fields):
             "type": then.get("type") or None,
             "tags": [str(tag) for tag in then.get("tags", [])][:20],
             "fields": {str(key): str(value)[:200] for key, value in then.get("fields", {}).items()},
+            "folder": papers_paths.clean_folder(then.get("folder")),
         },
     }
 
@@ -120,6 +121,8 @@ def apply(rules, document, text, state):
         changes["fields"] = {**changes.get("fields", document.get("fields", {})), **values}
         if then["title"]:
             changes["title"] = _title(then["title"], {**document, **changes}, state)
+        if then.get("folder"):
+            changes["folder"] = then["folder"]
     return changes
 
 

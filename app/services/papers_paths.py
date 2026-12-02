@@ -10,6 +10,7 @@ papiers, jamais dans « À classer ».
 Sommaire :
   DEFAULT, PLACEHOLDERS
   clean_template(text)                   : le modèle vérifié (ValueError sinon)
+  clean_folder(text)                     : un dossier choisi (« Ranger dans… »), vérifié
   relative(template, document, names)    : les morceaux du chemin, prêts à l'emploi (sans caractère interdit)
   file_away(id)                          : déplace le fichier là où le modèle le veut (renvoie vrai s'il a bougé)
   set_template(text)                     : enregistre le modèle et range tous les documents (renvoie combien ont bougé)
@@ -45,6 +46,18 @@ def clean_template(text):
     return template
 
 
+def clean_folder(text):
+    """Un dossier choisi dans le dossier des papiers (« Admin/Comptabilité/Énergie ») : morceaux sans
+    caractère interdit, jamais « .. », jamais « À classer » ; vide = rangement par le modèle seul."""
+    parts = [part.strip() for part in str(text or "").replace("\\", "/").split("/") if part.strip()]
+    if any(part in (".", "..") for part in parts) or len(parts) > 8 or len("/".join(parts)) > 300:
+        raise ValueError("Dossier refusé (8 niveaux au plus, sans « .. »).")
+    parts = [_clean_part(part) for part in parts]
+    if parts and parts[0] == INBOX:
+        raise ValueError("Pas dans « À classer » : ce dossier sert à faire entrer de nouveaux papiers.")
+    return "/".join(parts)
+
+
 def _clean_part(text):
     """Un morceau de chemin sans caractère interdit, ni point ni espace au bout (Windows, Nextcloud)."""
     cleaned = " ".join(FORBIDDEN.sub("-", text).split()).strip(" .")
@@ -68,7 +81,12 @@ def _values(document, names):
 
 
 def relative(template, document, names):
+    """Le chemin du fichier : le modèle ; ou, si un dossier a été choisi (« Ranger dans… »), ce dossier
+    puis le nom du fichier donné par la fin du modèle."""
     values = _values(document, names)
+    chosen = document.get("folder") or ""
+    if chosen:
+        template = template.rsplit("/", 1)[-1]
     parts = []
     for part in template.split("/"):
         for key, value in values.items():
@@ -76,7 +94,7 @@ def relative(template, document, names):
         parts.append(_clean_part(part))
     extension = os.path.splitext(document["name"])[1].lower()
     parts[-1] += extension
-    return parts
+    return [*chosen.split("/"), *parts] if chosen else parts
 
 
 def _free(target, current):
@@ -89,7 +107,9 @@ def _free(target, current):
 
 
 def _remove_empty(folder, root, keep):
-    while os.path.realpath(folder) != os.path.realpath(root) and folder.startswith(root) and folder != keep:
+    """Retire les dossiers vidés par un déplacement, jusqu'au dossier des papiers ; jamais ceux de `keep`
+    (« À classer » et les dossiers que tu as créés toi-même)."""
+    while os.path.realpath(folder) != os.path.realpath(root) and folder.startswith(root) and folder not in keep:
         try:
             os.rmdir(folder)  # seulement s'il est vide
         except OSError:
@@ -127,7 +147,8 @@ def file_away(document_id):
         shutil.move(current, target)
         document.update(path=papers._virtual(state, target), name=os.path.basename(target))
         papers._write(state)
-    _remove_empty(os.path.dirname(current), root, os.path.join(root, INBOX))
+    kept = {os.path.join(root, INBOX), *(os.path.join(root, *path.split("/")) for path in state.get("folders", []))}
+    _remove_empty(os.path.dirname(current), root, kept)
     return True
 
 

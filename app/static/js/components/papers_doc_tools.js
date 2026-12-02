@@ -3,9 +3,12 @@
 // et « Découper » (des morceaux de pages qui deviennent des documents). Serveur : services/papers.py, services/papers_pdf.py.
 //
 // Sommaire :
-//   partagé : docFieldsHtml(doc, data), readDocFields(form), docToolsHtml(doc), bindDocTools(doc)
+//   partagé : docFieldsHtml(doc, data), readDocFields(form), docToolsHtml(doc), bindDocTools(doc, refresh),
+//             fileInto(ids, current, refresh), copyTo(ids)
 //   interne : INPUT_TYPES, rotateHtml, share, split, rotate
 import { toast } from "./dialogs.js";
+import { pickFolder } from "./folder_picker.js";
+import { pickPaperFolder } from "./papers_folder_picker.js";
 import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -50,7 +53,10 @@ export function docToolsHtml(doc) {
             <button class="btn" type="submit">Découper</button></form>
           <p class="note">Chaque morceau devient un document ; celui-ci reste, à supprimer si tu veux.</p></details>`
       : "";
-  return `<button class="btn" type="button" id="paper-share">${escapeHtml(t("Partager"))}</button>${rotateHtml(doc)}${split}`;
+  const where = doc.folder ? doc.folder.replaceAll("/", " › ") : t("Rangement automatique");
+  return `<button class="btn" type="button" id="paper-folder" title="${escapeHtml(t("Ranger dans…"))}">📁 ${escapeHtml(where)}</button>
+    <button class="btn" type="button" id="paper-share">${escapeHtml(t("Partager"))}</button>
+    <button class="btn" type="button" id="paper-copy">${escapeHtml(t("Copier vers…"))}</button>${rotateHtml(doc)}${split}`;
 }
 
 async function share(doc) {
@@ -96,7 +102,33 @@ async function rotate(doc, form, angle) {
   }
 }
 
-export function bindDocTools(doc) {
+/** « Ranger dans… » et « Copier vers… » : pour un document (ici) ou plusieurs (la sélection). */
+export async function fileInto(ids, current, refresh) {
+  const folder = await pickPaperFolder({ current });
+  if (folder === null) return;
+  try {
+    await api("/api/papers/folder", { method: "POST", json: { ids, folder } });
+    toast(folder ? t`Rangé dans ${folder.replaceAll("/", " › ")}` : t("Rangé automatiquement"));
+    refresh();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+export async function copyTo(ids) {
+  const destination = await pickFolder({ title: t("Copier vers…"), confirmLabel: t("Copier ici") });
+  if (!destination) return;
+  try {
+    const answer = await api("/api/papers/export-to", { method: "POST", json: { ids, destination } });
+    toast(t`${answer.copied} copie(s) dans ${destination}`);
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+export function bindDocTools(doc, refresh) {
+  $("#paper-folder").onclick = () => fileInto([doc.id], doc.folder || "", refresh);
+  $("#paper-copy").onclick = () => copyTo([doc.id]);
   $("#paper-share").onclick = () => share(doc);
   const turn = $("#paper-rotate");
   turn.onsubmit = (event) => {

@@ -61,6 +61,7 @@ function ruleFormHtml(rule, data) {
       <label class="field"><span>et son nom de fichier contient</span><input name="filename" value="${escapeHtml(when.filename || "")}"></label>
       <label class="field"><span>et l'expéditeur du courriel contient</span><input name="sender" value="${escapeHtml(when.sender || "")}" placeholder="edf.fr"></label>
       <label class="field large"><span>Alors, titre (modèle)</span><input name="title" value="${escapeHtml(then.title || "")}" placeholder="{expediteur} {type} {mois} {annee}"></label>
+      <label class="field large"><span>Ranger dans (dossier, facultatif)</span><input name="folder" maxlength="300" value="${escapeHtml(then.folder || "")}" placeholder="Admin/Comptabilité/Énergie"></label>
       <label class="field"><span>Expéditeur</span><select name="correspondent"><option value="">—</option>${options(data.correspondents, then.correspondent)}</select></label>
       <label class="field"><span>Type</span><select name="type"><option value="">—</option>${options(data.types, then.type)}</select></label>
       ${tags ? `<fieldset class="large"><legend>${t("Étiquettes")}</legend>${tags}</fieldset>` : ""}${fields}
@@ -108,6 +109,7 @@ function readRule(form) {
       title: value("title"),
       correspondent: value("correspondent"),
       type: value("type"),
+      folder: value("folder"),
       tags: [...form.querySelectorAll("[name=tags]:checked")].map((box) => box.value),
       fields,
     },
