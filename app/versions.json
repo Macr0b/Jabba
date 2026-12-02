@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.20.1",
+    "date": "2026-12-02",
+    "changes": [
+      "Jellyfin se désinstalle depuis l'Établi (menu •••), même s'il avait été installé à la main : ses réglages restent dans son dossier et tes films ne bougent pas. Le réinstaller depuis « Ajouter un outil » retrouve tout."
+    ]
+  },
+  {
     "version": "0.20.0",
     "date": "2026-12-02",
     "changes": [

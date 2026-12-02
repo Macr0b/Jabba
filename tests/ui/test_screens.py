@@ -415,8 +415,17 @@ def test_workbench_card_menus(page):
     menu = jellyfin.get_by_role("menu")
     expect(menu).to_be_visible()
     expect(menu.get_by_role("menuitem")).to_have_text(
-        ["Identifiants", "Installer sur cet appareil", "Redémarrer", "Mettre à jour", "Accès", "Aide", "Informations"]
-    )  # installé hors de Jabba : pas de « Désinstaller »
+        [
+            "Identifiants",
+            "Installer sur cet appareil",
+            "Redémarrer",
+            "Mettre à jour",
+            "Accès",
+            "Aide",
+            "Informations",
+            "Désinstaller",
+        ]
+    )  # installé à la main, il se désinstalle quand même (ses réglages restent)
     menu.get_by_role("menuitem", name="Accès").click()
     expect(jellyfin.locator(".tool-panel")).to_contain_text("Qui peut ouvrir Jellyfin")
     expect(jellyfin.locator(".access-choice")).to_be_hidden()  # tous les comptes, par défaut

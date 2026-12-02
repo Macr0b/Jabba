@@ -87,8 +87,10 @@ const HELP = {
   ],
 };
 
-/** Les outils qu'on peut désinstaller depuis l'Établi (installés par Jabba), et comment. */
+/** Les outils qu'on peut désinstaller depuis l'Établi, et comment. Jellyfin aussi, même installé
+ * à la main : ses réglages restent dans son dossier, les films ne bougent pas. */
 const UNINSTALL = {
+  jellyfin: "/api/workbench/jellyfin/remove",
   antivirus: "/api/antivirus/remove",
   vaultwarden: "/api/workbench/vaultwarden/remove",
   immich: "/api/workbench/immich/remove",
