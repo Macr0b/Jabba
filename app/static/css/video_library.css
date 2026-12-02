@@ -142,3 +142,9 @@
     top: calc(120px * 1.5 - 12px);
   }
 }
+.video-row[hidden] {
+  display: none;
+}
+.video-detail p .note {
+  margin-right: 6px;
+}

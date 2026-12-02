@@ -5,9 +5,11 @@ Sans compte ni clé : la recherche et les résumés de Wikipédia sont ouverts �
 cherché qu'une fois.
 
 Sommaire :
-  find(title, year, kind)        : {"title", "summary", "year", "url", "image_url"} ou None
+  find(title, year, kind)        : {"title", "summary", "year", "url", "image_url", "wikidata"} ou None
+  people(wikidata_id, kind)      : {"directors", "cast"} : réalisation (ou création d'une série) et
+                                   acteurs, pris sur Wikidata (la base derrière Wikipédia, ouverte aussi)
   download_image(url, path)      : enregistre l'affiche (JPEG, PNG ou WebP, 5 Mo au plus) ; renvoie son type ou False
-  interne : _get, _pick, _summary, WORDS
+  interne : _get, _pick, _summary, _labels, WORDS, PEOPLE
 """
 
 import os
@@ -56,6 +58,7 @@ def _summary(language, key):
         "year": int(found.group(0)) if found else None,
         "url": ((data.get("content_urls") or {}).get("desktop") or {}).get("page", ""),
         "image_url": image,
+        "wikidata": data.get("wikibase_item", ""),
     }
 
 
@@ -97,3 +100,50 @@ def download_image(url, path):
         file.write(data)
     os.replace(path + ".tmp", path)
     return kind
+
+
+# Sur Wikidata : réalisateur (P57) ou créateur d'une série (P170), distribution (P161).
+PEOPLE = {"movie": ("P57",), "show": ("P170", "P57")}
+MAX_CAST = 20
+
+
+def _labels(ids):
+    """Les noms (en français, sinon en anglais) d'une liste de fiches Wikidata."""
+    if not ids:
+        return {}
+    data = _get(
+        "https://www.wikidata.org/w/api.php",
+        {
+            "action": "wbgetentities",
+            "ids": "|".join(ids[:50]),
+            "props": "labels",
+            "languages": "fr|en",
+            "format": "json",
+        },
+    )
+    names = {}
+    for entity_id, entity in (data.get("entities") or {}).items():
+        labels = entity.get("labels") or {}
+        label = (labels.get("fr") or labels.get("en") or {}).get("value")
+        if label:
+            names[entity_id] = label
+    return names
+
+
+def people(wikidata_id, kind="movie"):
+    if not re.fullmatch(r"Q\d+", wikidata_id or ""):
+        return {"directors": [], "cast": []}
+    try:
+        entity = _get(f"https://www.wikidata.org/wiki/Special:EntityData/{wikidata_id}.json")["entities"][wikidata_id]
+        claims = entity.get("claims") or {}
+
+        def ids(prop, limit):
+            values = [c.get("mainsnak", {}).get("datavalue", {}).get("value", {}) for c in claims.get(prop, [])]
+            return [v["id"] for v in values if isinstance(v, dict) and v.get("id")][:limit]
+
+        directors = [i for prop in PEOPLE[kind] for i in ids(prop, 5)]
+        cast = ids("P161", MAX_CAST)
+        names = _labels(list(dict.fromkeys(directors + cast)))
+    except (httpx.HTTPError, ValueError, KeyError):
+        return None
+    return {"directors": [names[i] for i in directors if i in names], "cast": [names[i] for i in cast if i in names]}

@@ -72,6 +72,8 @@ def test_scan_finds_movies_and_episodes_and_keeps_unplugged_ones(library, monkey
         "name": "Kaamelott",
         "poster": "",
         "summary": "",
+        "directors": [],
+        "cast": [],
         "episodes": 3,
         "unwatched": 3,
         "added": data["shows"][0]["added"],
@@ -106,12 +108,18 @@ def test_wikipedia_info_once_per_title(library, monkeypatch):
 
     monkeypatch.setattr(wikipedia_info, "find", find)
     monkeypatch.setattr(wikipedia_info, "download_image", download)
+    monkeypatch.setattr(
+        wikipedia_info,
+        "people",
+        lambda qid, kind: {"directors": ["Christopher Nolan"], "cast": ["Leonardo DiCaprio", "Marion Cotillard"]},
+    )
     video_library.scan()
     assert video_library.enrich(limit=10) == 3  # deux films et une série (pas un appel par épisode)
     assert video_library.enrich(limit=10) == 0
     assert sorted(asked) == [("Amélie", 2001, "movie"), ("Inception", 2010, "movie"), ("Kaamelott", None, "show")]
     inception = next(m for m in video_library.overview("rob")["movies"] if m["title"] == "Inception")
     assert inception["summary"] == "Un rêve dans un rêve." and inception["poster"]
+    assert inception["directors"] == ["Christopher Nolan"] and "Marion Cotillard" in inception["cast"]
     path, kind = video_library.poster(inception["poster"])
     assert kind == "image/jpeg" and open(path, "rb").read().startswith(b"\xff\xd8")
     with pytest.raises(KeyError):
@@ -168,3 +176,26 @@ def test_wikipedia_picks_the_film_of_the_right_year(monkeypatch):
     found = wikipedia_info.find("Inception", 2010)
     assert found["title"] == "Inception (film)" and found["year"] == 2010 and calls[-1].endswith("Inception_%28film%29")
     assert wikipedia_info.download_image("https://exemple.fr/i.jpg", "/tmp/x") is False  # seulement Wikimedia
+
+
+def test_wikidata_director_and_cast(monkeypatch):
+    def get(url, params=None):
+        if "EntityData" in url:
+            claim = lambda q: {"mainsnak": {"datavalue": {"value": {"id": q}}}}  # noqa: E731
+            return {
+                "entities": {
+                    "Q25188": {"claims": {"P57": [claim("Q25191")], "P161": [claim("Q38111"), claim("Q8927")]}}
+                }
+            }
+        assert params["ids"] == "Q25191|Q38111|Q8927"
+        return {
+            "entities": {
+                "Q25191": {"labels": {"fr": {"value": "Christopher Nolan"}}},
+                "Q38111": {"labels": {"en": {"value": "Leonardo DiCaprio"}}},
+                "Q8927": {"labels": {}},
+            }
+        }
+
+    monkeypatch.setattr(wikipedia_info, "_get", get)
+    assert wikipedia_info.people("Q25188") == {"directors": ["Christopher Nolan"], "cast": ["Leonardo DiCaprio"]}
+    assert wikipedia_info.people("pas-un-id") == {"directors": [], "cast": []}

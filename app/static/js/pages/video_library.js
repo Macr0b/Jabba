@@ -4,8 +4,8 @@
 // Données sur le serveur (services/video_library.py).
 //
 // Sommaire :
-//   partagé : pages.videotheque (accueil ; ?film=… ; ?serie=…)
-//   interne : clock, posterHtml, cardHtml, showCardHtml, rowHtml, foldersHtml, homeHtml, bindHome,
+//   partagé : pages.videotheque (accueil ; ?film=… ; ?serie=… ; ?qui=… : chercher un réalisateur, un acteur)
+//   interne : clock, plain, searchText, peopleHtml, posterHtml, cardHtml, showCardHtml, rowHtml, foldersHtml, homeHtml, bindHome,
 //             play, playButtonsHtml, showMovie, episodeHtml, showShow, bindPlay, chooseFolders
 import { confirmAction, toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
@@ -22,6 +22,27 @@ const clock = (seconds) => {
   return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}` : `${minutes} min`;
 };
 
+/** Ce que la recherche lit : le titre, la réalisation et les acteurs (sans accents ni majuscules). */
+const plain = (text) =>
+  String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+const searchText = (video) => plain([video.name, ...(video.directors || []), ...(video.cast || [])].join(" | "));
+
+/** Réalisation et acteurs : chaque nom mène à ses autres films de la vidéothèque. */
+function peopleHtml(video) {
+  const link = (name) => `<a class="link" href="#/videotheque?qui=${encodeURIComponent(name)}">${escapeHtml(name)}</a>`;
+  const lines = [];
+  if (video.directors?.length)
+    lines.push(
+      `<p><span class="note">${video.show ? t("Création") : t("Réalisation")}</span> ${video.directors.map(link).join(", ")}</p>`,
+    );
+  if (video.cast?.length)
+    lines.push(`<p><span class="note">${t("Avec")}</span> ${video.cast.map(link).join(", ")}</p>`);
+  return lines.join("");
+}
+
 function posterHtml(key, name, big = false) {
   return key
     ? `<img class="video-poster${big ? " big" : ""}" src="/api/videos/poster?key=${encodeURIComponent(key)}" alt="" loading="lazy">`
@@ -37,7 +58,7 @@ function cardHtml(video) {
     ? `S${String(video.season).padStart(2, "0")}E${String(video.episode).padStart(2, "0")}${video.episode_title ? " · " + video.episode_title : ""}`
     : video.year || "";
   const done = video.duration ? Math.min(100, Math.round((100 * video.position) / video.duration)) : 0;
-  return `<a class="video-card" href="${href}" data-name="${escapeHtml((video.name || "").toLowerCase())}">
+  return `<a class="video-card" href="${href}" data-name="${escapeHtml(searchText(video))}">
       ${posterHtml(video.poster, video.name)}
       ${done ? `<span class="video-progress" style="--done:${done}%"></span>` : ""}
       ${video.watched ? `<span class="video-seen" title="${escapeHtml(t("Vu"))}">✓</span>` : ""}
@@ -46,7 +67,7 @@ function cardHtml(video) {
 
 function showCardHtml(show) {
   const left = show.unwatched ? t`${show.unwatched} à voir` : t("Tout vu");
-  return `<a class="video-card" href="#/videotheque?serie=${encodeURIComponent(show.name)}" data-name="${escapeHtml(show.name.toLowerCase())}">
+  return `<a class="video-card" href="#/videotheque?serie=${encodeURIComponent(show.name)}" data-name="${escapeHtml(searchText(show))}">
       ${posterHtml(show.poster, show.name)}
       <strong>${escapeHtml(show.name)}</strong><span class="note">${t`${show.episodes} épisodes`} · ${escapeHtml(left)}</span></a>`;
 }
@@ -80,7 +101,7 @@ function homeHtml(data) {
         ? data.folders.length
           ? t`<p class="note">Aucune vidéo trouvée pour l'instant : « Actualiser » relit les dossiers. Les affiches arrivent peu à peu.</p>`
           : ""
-        : `<input type="search" id="video-search" class="video-search" placeholder="${escapeHtml(t("Chercher un film ou une série"))}" aria-label="${escapeHtml(t("Chercher un film ou une série"))}">
+        : `<input type="search" id="video-search" class="video-search" placeholder="${escapeHtml(t("Un titre, un réalisateur, un acteur…"))}" aria-label="${escapeHtml(t("Chercher un film ou une série"))}">
       ${rowHtml(t("Continuer à regarder"), data.continue.map(cardHtml))}
       ${rowHtml(t("Films ajoutés récemment"), data.recent.map(cardHtml))}
       ${rowHtml(t("Séries"), data.shows.map(showCardHtml), true)}
@@ -98,7 +119,7 @@ async function chooseFolders(folders, kind) {
   toast(t("Dossier ajouté : la vidéothèque se remplit, les affiches arrivent peu à peu"));
 }
 
-function bindHome(data) {
+function bindHome(data, person = "") {
   const refresh = () => pages.videotheque(new URLSearchParams()).catch(showError);
   $("#show-folders").onclick = () => ($("#video-folders").hidden = !$("#video-folders").hidden);
   $("#rescan").onclick = async () => {
@@ -127,13 +148,22 @@ function bindHome(data) {
       if (ok) api("/api/videos/folders", { method: "PUT", json: { folders: [] } }).then(refresh, showError);
     };
   const search = $("#video-search");
-  if (search)
+  if (search) {
+    // Pendant une recherche, seules les grilles restent (les rangées « continuer », « récents » doublonnent).
     search.oninput = () => {
-      const words = search.value.toLowerCase().trim();
+      const words = plain(search.value).trim();
       content
         .querySelectorAll(".video-card")
         .forEach((card) => (card.hidden = words && !card.dataset.name.includes(words)));
+      content.querySelectorAll(".video-row").forEach((row) => {
+        row.hidden = (words && !row.querySelector(".video-grid")) || !row.querySelector(".video-card:not([hidden])");
+      });
     };
+    if (person) {
+      search.value = person;
+      search.oninput();
+    }
+  }
 }
 
 /** Lance la lecture dans la visionneuse ; la position part au serveur, l'écran se met à jour à la fermeture. */
@@ -193,6 +223,7 @@ async function showMovie(id) {
         <div class="actions">${playButtonsHtml(movie)}
           <button class="btn" type="button" data-watched="${escapeHtml(movie.id)}" data-value="${!movie.watched}">${movie.watched ? t("Marquer comme pas vu") : t("Marquer comme vu")}</button></div>
         ${movie.summary ? `<p>${escapeHtml(movie.summary)}</p>` : ""}
+        ${peopleHtml(movie)}
         ${movie.wiki ? `<p><a class="link" href="${escapeHtml(movie.wiki)}" target="_blank" rel="noopener noreferrer">${t("Sur Wikipédia ↗")}</a></p>` : ""}
         <p class="note"><code>${escapeHtml(movie.path)}</code></p></div></div>`;
   bindPlay([movie], () => showMovie(id).catch(showError));
@@ -224,6 +255,7 @@ async function showShow(name) {
       <div><h1>${escapeHtml(show.name)}</h1>
         ${next ? `<div class="actions"><button class="btn btn-primary" type="button" data-play="${escapeHtml(next.id)}" data-from="${next.position}">▶ ${escapeHtml(nextLabel)}</button></div>` : t`<p class="note">Tout est vu.</p>`}
         ${show.summary ? `<p>${escapeHtml(show.summary)}</p>` : ""}
+        ${peopleHtml({ ...show, show: show.name })}
         ${show.wiki ? `<p><a class="link" href="${escapeHtml(show.wiki)}" target="_blank" rel="noopener noreferrer">${t("Sur Wikipédia ↗")}</a></p>` : ""}</div></div>
     ${seasons}`;
   bindPlay(
@@ -238,5 +270,5 @@ pages.videotheque = async (params) => {
   content.innerHTML = t`<div class="header"><div><h1>Vidéothèque</h1></div></div>${loadingHtml()}`;
   const data = await api("/api/videos");
   content.innerHTML = homeHtml(data);
-  bindHome(data);
+  bindHome(data, params.get("qui") || ""); // ?qui= : un nom cliqué sur une fiche (réalisateur, acteur)
 };

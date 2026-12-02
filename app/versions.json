@@ -3,7 +3,7 @@
     "version": "0.20.0",
     "date": "2026-12-02",
     "changes": [
-      "Nouvelle Vidéothèque (à activer dans l'Établi) : tes films et séries en affiches, avec leur résumé pris sur Wikipédia, sans aucun compte à créer. « Continuer à regarder », reprise là où tu t'étais arrêté, épisode suivant, vu / pas vu, pour chaque compte ; la lecture passe par le lecteur de Jabba, qui lit tous les formats. Jellyfin reste proposé pour regarder sur une télé.",
+      "Nouvelle Vidéothèque (à activer dans l'Établi) : tes films et séries en affiches, avec leur résumé, la réalisation et les acteurs pris sur Wikipédia et Wikidata, sans aucun compte à créer. La recherche trouve un film par son titre, son réalisateur ou un acteur ; un nom sur une fiche montre ses autres films. « Continuer à regarder », reprise là où tu t'étais arrêté, épisode suivant, vu / pas vu, pour chaque compte ; la lecture passe par le lecteur de Jabba, qui lit tous les formats. Jellyfin reste proposé pour regarder sur une télé.",
       "Stock de l'atelier, ce que Homebox faisait de mieux : des emplacements rangés sur trois niveaux (Atelier › Étagère du fond › Bac 3), chacun avec sa page « ce qu'il y a dedans » et son étiquette QR à coller sur le bac.",
       "Chaque article reçoit un numéro d'inventaire (000-001), imprimé sur son étiquette ; tape #000-001 dans la recherche pour le retrouver. Les articles déjà là reçoivent le leur tout seuls.",
       "Fiche d'un article : marque, modèle, numéro de série, date, prix et magasin d'achat, fin de garantie (une alerte arrive un mois avant), et ses photos et documents, rangés dans tes fichiers dans un dossier à son nom.",

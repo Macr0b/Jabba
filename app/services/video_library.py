@@ -1,4 +1,5 @@
-"""Vidéothèque : les films et les séries des dossiers choisis, avec affiches et résumés de Wikipédia,
+"""Vidéothèque : les films et les séries des dossiers choisis, avec affiches, résumés, réalisation et
+acteurs pris sur Wikipédia et Wikidata,
 et pour chaque compte, où il en est (reprendre, « continuer à regarder », vu / pas vu).
 
 Outil de l'appli (rien à installer), à activer dans l'Établi. Les vidéos restent où elles sont ; la
@@ -204,7 +205,9 @@ def enrich(limit=6):
     for item_id, item in state["items"].items():
         key = item["info"]
         info = state["info"].get(key)
-        if info and (info.get("found") or time.time() - info.get("looked", 0) < LOOKUP_AGAIN_AFTER):
+        if info and info.get("found") and "cast" not in info:
+            pass  # fiche d'avant la réalisation et les acteurs : on la complète
+        elif info and (info.get("found") or time.time() - info.get("looked", 0) < LOOKUP_AGAIN_AFTER):
             continue
         wanted.setdefault(key, (item_id, item))
     done = 0
@@ -216,7 +219,8 @@ def enrich(limit=6):
         info = {"found": bool(found), "looked": time.time(), "poster": ""}
         poster_file = os.path.join(POSTERS_DIR, hashlib.sha1(key.encode()).hexdigest()[:16])
         if found:
-            info.update({k: found[k] for k in ("title", "summary", "url")})
+            info.update({k: found.get(k, "") for k in ("title", "summary", "url", "wikidata")})
+            info.update(wikipedia_info.people(found.get("wikidata", ""), kind) or {"directors": [], "cast": []})
             info["year"] = item.get("year") or found.get("year")
             if found["image_url"]:
                 info["poster"] = wikipedia_info.download_image(found["image_url"], poster_file) or ""
@@ -261,6 +265,8 @@ def _with_progress(item_id, item, info, record):
         "episode_title": item.get("title") if item.get("show") else None,
         "name": item.get("show") or (info or {}).get("title") or item.get("title"),
         "summary": (info or {}).get("summary", ""),
+        "directors": (info or {}).get("directors", []),
+        "cast": (info or {}).get("cast", []),
         "wiki": (info or {}).get("url", ""),
         "poster": item["info"] if (info or {}).get("poster") else "",
         "position": 0 if _done(record) else record.get("position", 0),
@@ -312,6 +318,8 @@ def overview(user):
                 "name": video["show"],
                 "poster": video["poster"],
                 "summary": video["summary"],
+                "directors": video["directors"],
+                "cast": video["cast"],
                 "episodes": 0,
                 "unwatched": 0,
                 "added": 0,
@@ -360,6 +368,8 @@ def show(user, name):
         "name": name,
         "poster": first["poster"],
         "summary": first["summary"],
+        "directors": first["directors"],
+        "cast": first["cast"],
         "wiki": first["wiki"],
         "seasons": [{"number": number, "episodes": items} for number, items in sorted(seasons.items())],
         "next": following,
