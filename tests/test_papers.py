@@ -645,6 +645,8 @@ def test_download_light_pdf_and_jpeg(shelf):
 
 
 def test_card_mode_puts_front_and_back_on_one_page(monkeypatch):
+    if not shutil.which("pdfinfo"):
+        pytest.skip("poppler absent")
     import base64
     import io
     import subprocess
