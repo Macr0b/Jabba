@@ -4,7 +4,7 @@ du serveur.
 
 Chaque action : un nom, des paramètres vérifiés, une commande construite ici (host/actions.py
 les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
-  interne : _app_folder, _os_release, _kernel, _reboot_required, _updates_log, _tailscale_devices, _power, _reboot, _restart_policy_read, _restart_policy_timer, _restart_policy_apply, _app_folder_action, _app_update_ready, _app_update_install, _task_state, _task_log, _network_route, _wifi_firewall, _data_folder, _snapshot_path, _restic_env, _restic_installed, _install_restic, _start_backup, _move, _move_cancel, _move_end, _server_user, _first_account, _check_server_password, _change_server_password
+  interne : _app_folder, _os_release, _screen_sleep, _kernel, _reboot_required, _updates_log, _tailscale_devices, _power, _reboot, _restart_policy_read, _restart_policy_timer, _restart_policy_apply, _app_folder_action, _app_update_ready, _app_update_install, _task_state, _task_log, _network_route, _wifi_firewall, _data_folder, _snapshot_path, _restic_env, _restic_installed, _install_restic, _start_backup, _move, _move_cancel, _move_end, _server_user, _first_account, _check_server_password, _change_server_password
 """
 
 import re
@@ -25,6 +25,11 @@ def _app_folder(value):
 
 def _os_release(args):
     return ["cat", "/etc/os-release"], 10
+
+
+def _screen_sleep(args):
+    """L'écran du serveur s'éteint après 1 minute, et peu de messages le rallument (host/scripts/screen_sleep.sh)."""
+    return ["sh", "-c", script("screen_sleep")], 30
 
 
 def _kernel(args):
@@ -257,6 +262,7 @@ def _change_server_password(args):
 ACTIONS = {
     "system_version": _os_release,
     "kernel": _kernel,
+    "screen_sleep": _screen_sleep,
     "restart_required": _reboot_required,
     "update_log": _updates_log,
     "tailscale_devices": _tailscale_devices,

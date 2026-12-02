@@ -17,6 +17,7 @@ Sommaire :
                              articles sous leur seuil, garanties qui finissent, entretiens d'outils,
                              prêts qui traînent
   video_library.watch : vidéothèque relue chaque heure, fiches cherchées sur Wikipédia
+  server_screen.watch : l'écran du serveur s'éteint après 1 minute (au démarrage, puis chaque jour)
   dns_update.watch : l'entrée DNS du domaine suit l'adresse de la box (chaque heure, chez Cloudflare ou OVH)
   mass_deletion.watch_mass_deletion : beaucoup de fichiers supprimés d'un coup
   tool_updates.watch_tool_updates : nouvelle version d'un outil (une fois par jour)
@@ -60,6 +61,7 @@ from services import (
     power,
     public_mode,
     restart_policy,
+    server_screen,
     tool_addresses,
     tool_updates,
     tools,
@@ -252,6 +254,7 @@ SCHEDULE = {
         tool_addresses.watch,
         domain_access.watch_protection,
         nextcloud_settings.keep_deleted_files,
+        server_screen.watch,
     ],
 }
 

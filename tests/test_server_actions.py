@@ -564,3 +564,20 @@ def test_old_disk_made_writable_for_nextcloud(tmp_path):
     assert lines[1].split()[3] == "rw,nofail,x-systemd.automount,uid=1000,gid=33,umask=002"
     assert lines[2].split()[3] == "rw,nofail,x-systemd.automount"
     assert lines[0] == "UUID=aaaa / ext4 defaults 0 1"
+
+
+def test_screen_sleep_action_and_once_a_day(monkeypatch):
+    from host import actions, commands
+    from services import server_screen
+
+    command, timeout = actions.build("screen_sleep", {})
+    assert command[:2] == ["sh", "-c"] and "consoleblank" in command[2] and "kernel.printk = 3 4 1 3" in command[2]
+    asked = []
+    monkeypatch.setattr(
+        commands, "run_action", lambda name, **a: asked.append(name) or (0, "consoleblank=60 printk=3\n", "")
+    )
+    monkeypatch.setattr(server_screen.config, "DEMO", False)
+    monkeypatch.setitem(server_screen.STATE, "last", 0.0)
+    server_screen.watch()
+    server_screen.watch()  # pas deux fois le même jour
+    assert asked == ["screen_sleep"] and server_screen.STATE["status"] == "consoleblank=60 printk=3"
