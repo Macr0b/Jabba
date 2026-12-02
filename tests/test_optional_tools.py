@@ -161,9 +161,12 @@ def test_new_catalog_tools():
 
 
 def test_tools_jabba_does_itself_are_no_longer_offered():
-    """Homebox (Mémoire d'atelier) et changedetection (veille des prix), comme ntfy avant eux : plus au catalogue."""
-    for retired in ("ntfy", "homebox", "changedetection"):
+    """Homebox (Mémoire d'atelier), comme ntfy avant lui : plus au catalogue. changedetection reste : il veille
+    n'importe quelle page, la Mémoire d'atelier seulement les prix de ses fournisseurs."""
+    for retired in ("ntfy", "homebox"):
         assert retired not in catalog.OPTIONAL_TOOLS
+    compose = catalog.CHANGEDETECTION_COMPOSE  # réseau de l'hôte, mais il n'écoute que le serveur lui-même
+    assert "network_mode: host" in compose and "LISTEN_HOST: 127.0.0.1" in compose and "ports:" not in compose
 
 
 @pytest.mark.parametrize(
@@ -317,8 +320,8 @@ def test_leftover_tool_removed_entirely(monkeypatch):
     """ntfy, resté d'une ancienne version : « Désinstaller » retire tout, en tâche longue."""
     commande, _ = actions.build("remove_leftover_tool", {"tool": "ntfy"})
     assert commande[-2:] == ["/opt/stacks/ntfy", ""] and "docker compose down -v" in commande[2]
-    commande, _ = actions.build("remove_leftover_tool", {"tool": "changedetection"})
-    assert commande[-2:] == ["/opt/stacks/changedetection", "5005"]  # son port Tailscale est fermé aussi
+    commande, _ = actions.build("remove_leftover_tool", {"tool": "homebox"})
+    assert commande[-2:] == ["/opt/stacks/homebox", "7745"]  # son port Tailscale est fermé aussi
     started = []
     monkeypatch.setattr(
         optional_tools.background_tasks, "start_task", lambda *a, **k: started.append(a) or {"id": "t1"}

@@ -48,7 +48,7 @@ export function toolMenuHtml(item) {
   entries.push({ action: "help", text: t("Aide") }, { action: "info", text: t("Informations") });
   if (item.installable !== false && canUninstall(item.id) && item.installed !== false)
     entries.push({ action: "uninstall", text: t("Désinstaller"), danger: true });
-  if (item.leftover) entries.push({ action: "remove-leftover", text: t("Désinstaller"), danger: true });
+  if (item.leftover || item.custom) entries.push({ action: "remove-leftover", text: t("Désinstaller"), danger: true });
   return menuHtml(item.id, escapeHtml(t`Plus d'options pour ${item.name}`), entries);
 }
 
@@ -91,13 +91,15 @@ async function uninstall(item, reload) {
   }
 }
 
-// Un outil d'une ancienne version de Jabba (retiré du catalogue, comme ntfy) : retiré en entier.
+// Un outil retiré de Jabba (ntfy, Homebox, Dockge) ou un outil à toi : retiré en entier, données comprises.
 async function removeLeftover(item, reload) {
   const ok = await confirmAction({
     title: t`Désinstaller ${item.name} ?`,
-    text: t(
-      "Cet outil ne fait plus partie de Jabba. Il est arrêté et retiré du serveur avec ses données et son adresse.",
-    ),
+    text: item.custom
+      ? t`Il est arrêté et retiré du serveur avec son dossier /opt/stacks/${item.id} : ses données qui s'y trouvent sont supprimées. Ce qu'il range ailleurs (dans /srv par exemple) reste.`
+      : t(
+          "Cet outil ne fait plus partie de Jabba. Il est arrêté et retiré du serveur avec ses données et son adresse.",
+        ),
     confirmLabel: t("Désinstaller"),
     danger: true,
   });

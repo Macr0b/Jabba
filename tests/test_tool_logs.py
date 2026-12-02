@@ -121,3 +121,23 @@ def test_save_keeps_secrets_validates_and_rolls_back(tmp_path):
     looping = 'case "$*" in *restarting*) echo abc123 ;; esac\nexit 0\n'
     result, tool = _run_save(tmp_path, "services:\n  a:\n    image: casse\n", None, looping)
     assert result.returncode == 3 and "nouveau" in (tool / "compose.yaml").read_text()
+
+
+def test_custom_tool_install_with_the_same_guards():
+    ok = "services:\n  domotique:\n    image: ghcr.io/home-assistant/home-assistant:stable\n"
+    commande, _ = actions.build("custom_tool_install", {"name": "home-assistant", "compose": ok, "env": ""})
+    assert commande[3:6] == ["/opt/stacks/home-assistant", ok, ""]
+    for name in ("jabba-app", "nextcloud", "immich", "adresses", "adresse-x", "homebox", "dockge", "../x", "A", ""):
+        with pytest.raises(ActionError):
+            actions.build("custom_tool_install", {"name": name, "compose": ok})
+    with pytest.raises(ActionError, match="sécurité"):
+        actions.build("custom_tool_install", {"name": "x", "compose": ok + "    volumes:\n      - /:/hote\n"})
+
+
+def test_unknown_stack_is_yours_not_a_leftover():
+    from services import tools
+
+    mine = tools._tool("home-assistant", {"folder": "/opt/stacks/home-assistant", "containers": []})
+    assert mine["custom"] and not mine["leftover"] and mine["role"] == "Ajouté à la main"
+    ntfy = tools._tool("ntfy", {"folder": "/opt/stacks/ntfy", "containers": []})
+    assert ntfy["leftover"] and not ntfy["custom"]

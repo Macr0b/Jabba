@@ -440,3 +440,7 @@ body.fullscreen main {
     monospace;
   white-space: pre;
 }
+.custom-tool summary {
+  cursor: pointer;
+  padding: 6px 0;
+}

@@ -5,7 +5,7 @@ Sommaire :
   list_tools : les outils installés, avec leur état
   find_tool : un outil par son identifiant
   find_icon : l'icône d'un outil (site de l'outil, sinon icône de secours)
-  interne : _in_app, _projects, _state, _is_leftover, _tool
+  interne : _in_app, _projects, _state, _is_custom, _tool
 """
 
 import json
@@ -16,7 +16,7 @@ import httpx
 
 import config
 from host import actions_tools, catalog, commands
-from services import frame_check, tool_addresses, tool_credentials
+from services import custom_tools, frame_check, tool_addresses, tool_credentials
 from services.service_error import ServiceError
 
 # ---------------------------------------------------------------- outils (Docker)
@@ -32,10 +32,11 @@ NAMES = {
 # Outils retirés du catalogue parce que Jabba les fait lui-même : encore installés chez quelqu'un, leur carte
 # dit par quoi ils sont remplacés, et « Désinstaller » les retire en entier (outil d'une ancienne version).
 RETIRED = {
-    "homebox": ("Homebox", "Remplacé par la Mémoire d'atelier (stock, emplacements, étiquettes) : à désinstaller"),
-    "changedetection": (
-        "changedetection.io",
-        "Remplacé par la veille des prix de la Mémoire d'atelier : à désinstaller",
+    "ntfy": ("ntfy", "Retiré de Jabba (les alertes passent par l'appli elle-même) : à désinstaller"),
+    "homebox": (
+        "Homebox",
+        "Remplacé par la Mémoire d'atelier : exporte ton inventaire en CSV dans Homebox, importe-le dans "
+        "Mémoire d'atelier › Inventaire, puis désinstalle-le",
     ),
     "dockge": (
         "Dockge",
@@ -116,14 +117,15 @@ def _state(containers):
     return "partial" if "running" in states else "stopped"
 
 
-def _is_leftover(pid, folder):
-    if pid in RETIRED:
-        return True  # Dockge vit dans /opt/dockge : retiré quand même
-    return pid not in NAMES and pid not in actions_tools.KNOWN_STACKS and folder.startswith("/opt/stacks/")
+def _is_custom(pid, folder):
+    """Une pile de /opt/stacks que Jabba ne connaît pas : un outil à toi (ajouté ici, ou autrefois avec Dockge)."""
+    known = pid in NAMES or pid in RETIRED or pid in actions_tools.KNOWN_STACKS or pid.startswith("adresse")
+    return not known and folder.startswith("/opt/stacks/")
 
 
 def _tool(pid, project):
-    name, role = NAMES.get(pid) or RETIRED.get(pid) or (pid, "")
+    custom = _is_custom(pid, project["folder"])
+    name, role = NAMES.get(pid) or RETIRED.get(pid) or (custom_tools.describe(pid) if custom else (pid, ""))
     return {
         "id": pid,
         "name": name,
@@ -139,8 +141,10 @@ def _tool(pid, project):
         # Outil en option publié sur Tailscale : l'écran en déduit son adresse (même serveur, ce port).
         "port_https": (catalog.OPTIONAL_TOOLS.get(pid) or {}).get("port_https"),
         "optional": pid in catalog.OPTIONAL_TOOLS,
-        # Outil d'une ancienne version, retiré du catalogue (ntfy…) : « Désinstaller » le retire en entier.
-        "leftover": _is_leftover(pid, project["folder"]),
+        # Outil retiré de Jabba (ntfy, Homebox, Dockge) : « Désinstaller » le retire en entier.
+        "leftover": pid in RETIRED,
+        # Outil à toi : « Désinstaller » le retire en entier aussi, données comprises (dit avant).
+        "custom": custom,
         # Menu « Identifiants » : le compte créé par Jabba, ou celui que tu y notes (tool_credentials.py).
         "credentials": pid in tool_credentials.STORABLE,
         "jabba_credentials": tool_credentials.created_by_jabba(pid),

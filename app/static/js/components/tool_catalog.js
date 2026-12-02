@@ -39,6 +39,7 @@ const GROUPS = [
   [t("Atelier et maison"), ["atelier", "courses", "taches"]],
   [t("Sécurité"), ["vaultwarden", "adguard-home", "antivirus"]],
   [t("Sauvegarde"), ["time-machine"]],
+  [t("Veille"), ["changedetection"]],
 ];
 
 /** Un outil pas encore installé : ce qu'il fait, ce qu'il prendrait en mémoire, et « Installer ». */

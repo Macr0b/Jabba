@@ -11,6 +11,7 @@ import { $, content, escapeHtml } from "../core/dom.js";
 import { antivirusOfferHtml, bindAntivirus } from "../components/antivirus_card.js";
 import { applyArrangement, bindOrdering, loadArrangement } from "../components/card_order.js";
 import { bindCatalog, memoryBannerHtml } from "../components/tool_catalog.js";
+import { bindCustomTool, customToolHtml } from "../components/custom_tool.js";
 import { toolCardHtml } from "../components/tool_card.js";
 import { bindToolMenus, runToolAction } from "../components/tool_menu.js";
 import { formatBytes, formatWhen } from "../core/format.js";
@@ -43,6 +44,7 @@ pages.outils = async () => {
     <div class="grid g2" id="workbench-grid">${mine.map((item) => toolCardHtml(item, updateAvailable(item.id), favorites.tools.includes(item.id))).join("")}</div>
     <h2 class="section-title">Ajouter un outil</h2>
     <div id="add-tools"></div>
+    ${customToolHtml()}
     <p class="note">« Mettre à jour » télécharge la dernière version de l'outil et le relance (1 à 5 minutes). Tes réglages et tes fichiers sont conservés.
       Jabba regarde chaque jour si une version plus récente existe${lastCheck} et t'alerte. <button class="link" type="button" id="check-versions">Vérifier maintenant</button></p>
     <p class="note">Jabba lui-même, l'accès depuis Internet et les adresses des outils : <a href="#/reglages?r=serveur">Réglages</a>.</p>`;
@@ -58,6 +60,7 @@ pages.outils = async () => {
     .catch(() => {});
   const reloadPage = () => pages.outils().catch(showError);
   bindAntivirus(reloadPage);
+  bindCustomTool(reloadPage);
   bindToolMenus(content, tools, versions, reloadPage);
   const grid = $("#workbench-grid");
   applyArrangement(grid, savedOrder, { pausedLast: true }); // en pause : après ceux qui tournent

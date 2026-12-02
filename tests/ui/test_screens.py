@@ -237,14 +237,15 @@ def test_tools_to_enable_and_memory(page):
         "immich",
         "time-machine",
         "paperless",
+        "changedetection",
     ):
         expect(page.locator(f'#add-tools [data-enable="{outil}"]')).to_have_text("Installer")
     expect(page.locator("#add-tools [role=switch]")).to_have_count(0)  # installer n'est pas un curseur
     group_list = page.locator("#add-tools .group-title")
     expect(group_list).to_have_text(
-        ["Fichiers et souvenirs", "Films et séries", "Atelier et maison", "Sécurité", "Sauvegarde"]
+        ["Fichiers et souvenirs", "Films et séries", "Atelier et maison", "Sécurité", "Sauvegarde", "Veille"]
     )
-    for retired in ("homebox", "changedetection"):  # Jabba les fait lui-même : plus proposés
+    for retired in ("homebox",):  # Jabba le fait lui-même : plus proposé
         expect(page.locator(f'#add-tools [data-enable="{retired}"]')).to_have_count(0)
     expect(page.locator('#add-tools [data-enable="nextcloud"]')).to_have_count(0)  # déjà installé (démo)
     immich = page.locator('[data-offer="immich"]')
@@ -491,6 +492,20 @@ def test_chores(page):
     row.get_by_role("button", name="Supprimer").click()
     page.locator("dialog[open]").get_by_role("button", name="Supprimer").click()
     expect(page.locator(".chore", has_text=name)).to_have_count(0)
+
+
+def test_custom_tool(page):
+    """« Un outil à toi » : refusé s'il donne la main sur le serveur ; sinon vérifié puis installé."""
+    go_to(page, "outils")
+    page.locator(".custom-tool summary").click()
+    form = page.locator("#custom-tool-form")
+    form.locator("input[name=name]").fill("essai-perso")
+    form.locator("textarea[name=compose]").fill("services:\n  a:\n    image: x\n    privileged: true\n")
+    form.get_by_role("button", name="Vérifier et installer").click()
+    expect(page.locator(".toast").last).to_contain_text("sécurité")
+    form.locator("textarea[name=compose]").fill("services:\n  a:\n    image: x\n")
+    form.get_by_role("button", name="Vérifier et installer").click()
+    expect(page.locator(".toast").last).to_contain_text("Outil installé")
 
 
 def test_workbench_card_menus(page):

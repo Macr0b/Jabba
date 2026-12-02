@@ -19,6 +19,7 @@ from host import catalog as host_catalog
 from services import (
     background_tasks,
     chores,
+    custom_tools,
     measurements,
     shopping,
     tool_addresses,
@@ -145,6 +146,7 @@ def remove_leftover(name, who=None):
 
     def then(_output):
         tool_credentials.forget(name)  # ses identifiants partent de « Mes codes » avec lui
+        custom_tools.forget(name)
         return ""
 
     return background_tasks.start_task(

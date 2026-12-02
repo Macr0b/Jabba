@@ -55,6 +55,12 @@ const HELP = {
     ),
     "https://docs.paperless-ngx.com/",
   ],
+  changedetection: [
+    t(
+      "Colle l'adresse d'une page (une annonce, une notice, la page d'un site) : il la relit régulièrement et te montre ce qui a changé. Pour le prix et le stock des fournisseurs de ton atelier, pas besoin : la Mémoire d'atelier les suit déjà.",
+    ),
+    "https://changedetection.io/tutorials",
+  ],
   videotheque: [
     t(
       "Tes films et séries en affiches, avec leur résumé pris sur Wikipédia, « Continuer à regarder », la reprise là où tu t'étais arrêté et « vu / pas vu », pour chaque compte. Choisis les dossiers des films et des séries ; la lecture passe par le lecteur de Jabba, qui lit tous les formats. Pour regarder sur une télé, Jellyfin reste là, avec ses applis.",
@@ -93,6 +99,7 @@ const UNINSTALL = {
   paperless: "/api/workbench/paperless/remove",
   atelier: "/api/workbench/atelier/remove",
   courses: "/api/workbench/courses/remove",
+  changedetection: "/api/workbench/changedetection/remove",
   taches: "/api/workbench/taches/remove",
   videotheque: "/api/workbench/videotheque/remove",
 };

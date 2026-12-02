@@ -9,6 +9,7 @@ Sommaire :
   PUT  /api/workbench/{outil}/credentials save_tool_login (super admin ; noter l'identifiant et le mot de passe)
   DELETE /api/workbench/{outil}/credentials forget_tool_login (super admin)
   GET  /api/workbench/access               access_overview (super admin) : les règles, les statuts et les comptes à cocher
+  POST /api/workbench/custom               add_custom_tool (super admin, mot de passe récent : {name, title, role, compose, env})
   PUT  /api/workbench/{outil}/access       save_access (super admin) : {everyone, ranks, accounts}
   GET  /api/arrangement/{ecran}           cards_order (admin) : l'ordre et les cartes masquées (« Ranger »)
   PUT  /api/arrangement/{ecran}           save_cards_order (admin)
@@ -20,7 +21,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from host import actions
 from security import accounts, guard, tool_access
-from services import activity_log, card_order, optional_tools, tool_credentials, tool_usage, tools
+from services import activity_log, card_order, custom_tools, optional_tools, tool_credentials, tool_usage, tools
 
 router = APIRouter()
 
@@ -144,3 +145,13 @@ async def save_access(tool: str, request: Request):
     except (ValueError, TypeError) as error:
         raise HTTPException(400, str(error))
     return {"rule": rule}
+
+
+@router.post("/api/workbench/custom")
+async def add_custom_tool(request: Request):
+    guard.require_super_admin(request, strong=True)  # le mot de passe, redemandé après 10 min
+    body = await request.json()
+    try:
+        return custom_tools.install(body, request.state.name)
+    except (actions.ActionError, ValueError) as error:
+        raise HTTPException(400, str(error))

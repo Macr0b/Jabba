@@ -8,7 +8,7 @@ les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   optional_password  : le mot de passe demandé par un outil (Time Machine, Paperless) : 15 à 128 caractères, sans apostrophe
   leftover_tool : le nom d'un outil retiré du catalogue (ntfy…), ou un refus
   compose_risks : ce qui, dans un fichier compose, donnerait la main sur tout le serveur
-  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _address_in_tool, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _tool_config_restore, _nextcloud
+  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _address_in_tool, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _custom_tool_install, _tool_config_restore, _nextcloud
 """
 
 import re
@@ -171,7 +171,7 @@ def _remove_optional(args):
 # Resté sur le serveur d'une ancienne version : Jabba ne le connaît plus, on le retire en entier
 # (conteneurs, volumes, dossier, adresse à part). Jamais un outil que Jabba connaît encore.
 LEFTOVER_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,39}")
-KNOWN_STACKS = {"nextcloud", "jellyfin", "jabba-app", "antivirus", DOMAIN_FOLDER.rsplit("/", 1)[1]}
+KNOWN_STACKS = {"nextcloud", "jellyfin", "jabba-app", "adresses", "antivirus", DOMAIN_FOLDER.rsplit("/", 1)[1]}
 
 
 def leftover_tool(args):
@@ -187,7 +187,7 @@ def leftover_tool(args):
 
 # Outils retirés du catalogue parce que Jabba les fait lui-même : le port https que Tailscale leur
 # servait (sur le réseau de l'hôte, changedetection n'en déclarait aucun que le script puisse retrouver).
-RETIRED_PORTS = {"homebox": 7745, "changedetection": 5005, "dockge": 5001}
+RETIRED_PORTS = {"homebox": 7745, "dockge": 5001}
 
 
 def _remove_leftover(args):
@@ -367,6 +367,22 @@ def _tool_config_save(args):
     return command, 300
 
 
+def _custom_tool_install(args):
+    """Un outil à toi : un nom libre (pas celui d'un outil de Jabba), et les mêmes garde-fous qu'à la modification."""
+    from host import catalog
+
+    name = str(args.get("name") or "")
+    taken = name in KNOWN_STACKS or name in catalog.OPTIONAL_TOOLS or name in RETIRED_PORTS or name == "ntfy"
+    if taken or name.startswith("adresse") or not LEFTOVER_NAME.fullmatch(name):
+        raise ActionError(
+            f"Nom refusé : {name!r} (lettres minuscules, chiffres et tirets ; pas celui d'un outil de Jabba)."
+        )
+    folder = f"/opt/stacks/{name}"
+    args = {**args, "folder": folder, "env": args.get("env") or ""}
+    command, timeout = _tool_config_save(args)  # mêmes vérifications du compose et du .env
+    return ["sh", "-c", script("custom_install"), folder, command[4], command[5]], 1800
+
+
 def _tool_config_restore(args):
     folder = str(args.get("folder") or "")
     if not EDITABLE_FOLDER.fullmatch(folder):
@@ -472,6 +488,7 @@ ACTIONS = {
     "tool_logs": _tool_logs,
     "tool_config": _tool_config,
     "tool_config_save": _tool_config_save,
+    "custom_tool_install": _custom_tool_install,
     "tool_config_restore": _tool_config_restore,
     "domain_access": _domain_access,
     "install_optional_tool": _install_optional,
