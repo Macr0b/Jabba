@@ -34,7 +34,8 @@ export async function router() {
   document.querySelectorAll("[data-page]").forEach((element) => {
     const active =
       element.dataset.page === page ||
-      (element.dataset.page === "outils" && ["ouvrir", "atelier", "videotheque", "courses", "taches", "papiers"].includes(page)) ||
+      (element.dataset.page === "outils" &&
+        ["ouvrir", "atelier", "videotheque", "courses", "taches", "papiers"].includes(page)) ||
       (element.dataset.page === "comptes" && ["nuage", "utilisateurs"].includes(page)) ||
       (element.dataset.page === "plus" &&
         ["disques", "systeme", "reglages", "journal", "corbeille", "utilisateurs", "invites", "sauvegardes"].includes(

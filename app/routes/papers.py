@@ -10,6 +10,7 @@ Sommaire :
   POST   /api/papers/{id}/reprocess                       reprocess (relire le texte)
   GET    /api/papers/{id}/file                            original (à ouvrir dans le navigateur)
   GET    /api/papers/{id}/thumb                           thumb (aperçu de la première page)
+  POST   /api/papers/scan                                 scan_pages ({pages: [{image, corners, rotate, filter}], title})
   POST   /api/papers/import-paperless                     import_paperless (reprendre tout Paperless)
   GET    /api/papers/import-paperless                     import_progress
   POST   /api/papers/lists/{kind}                         add_entry (expéditeurs, types, étiquettes)
@@ -18,6 +19,7 @@ Sommaire :
   interne : _ready, _run, _body
 """
 
+import asyncio
 import os
 import tempfile
 from urllib.parse import quote
@@ -27,7 +29,7 @@ from fastapi.responses import FileResponse
 from starlette.datastructures import UploadFile
 
 from security import tool_access
-from services import activity_log, papers, papers_import, safe_files, tool_credentials
+from services import activity_log, papers, papers_import, papers_scan, safe_files, tool_credentials
 
 router = APIRouter()
 TYPES = {".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".tif": "image/tiff", ".tiff": "image/tiff"}  # fmt: skip
@@ -101,6 +103,16 @@ async def upload(request: Request):
     return {"added": added, "refused": refused}
 
 
+@router.post("/api/papers/scan")
+async def scan_pages(request: Request):
+    _ready(request)
+    body = await _body(request)
+    document = await asyncio.to_thread(
+        _run, papers_scan.scan, body.get("pages"), request.state.name, str(body.get("title") or "")
+    )
+    return document
+
+
 @router.post("/api/papers/import-paperless")
 def import_paperless(request: Request):
     _ready(request)
@@ -140,9 +152,9 @@ def reprocess(document_id: str, request: Request):
 
 
 @router.get("/api/papers/{document_id}/file")
-def original(document_id: str, request: Request):
+def original(document_id: str, request: Request, cherchable: bool = False):
     _ready(request)
-    path = _run(papers.real_path, document_id)
+    path = _run(papers.archive_path if cherchable else papers.real_path, document_id)
     name = os.path.basename(path)
     headers = {
         "Content-Disposition": f"inline; filename*=UTF-8''{quote(name)}",

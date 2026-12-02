@@ -41,6 +41,7 @@ function docHtml(doc, data) {
         <p class="subtitle">n° ${doc.asn} · ${escapeHtml(status)}${doc.inbox ? ` · <span class="badge p-warn">${escapeHtml(t("À vérifier"))}</span>` : ""}</p>
         <div class="actions"><a class="btn btn-primary" href="${file}" target="_blank" rel="noopener">Ouvrir</a>
           <a class="btn" href="${file}" download="${escapeHtml(doc.name)}">Télécharger</a>
+          ${doc.archive ? t`<a class="btn" href="${file}?cherchable=1" target="_blank" rel="noopener">PDF cherchable</a>` : ""}
           <button class="btn" type="button" id="paper-reprocess">Relire le texte</button>
           <button class="btn" type="button" id="paper-delete">Supprimer</button></div>
         <form class="workshop-form" id="paper-form">

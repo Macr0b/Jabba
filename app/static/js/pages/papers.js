@@ -5,7 +5,8 @@
 // Outil de l'appli, à activer dans l'Établi. Données sur le serveur (services/papers.py).
 //
 // Sommaire :
-//   partagé : pages.papiers (écran ; ?doc=… : la fiche d'un document), chipsHtml, entityName
+//   partagé : pages.papiers (écran ; ?doc=… : la fiche d'un document ; ?numeriser : le scanner), chipsHtml,
+//             entityName
 //   interne : view, setupHtml, filtersHtml, cardHtml, pageHtml, importHtml, sendFiles, bind, bindDrop, keepFresh
 import { confirmAction, toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
@@ -18,6 +19,7 @@ import { pages } from "../core/pages.js";
 import { showError } from "../core/router.js";
 import { loadingHtml } from "../core/tasks.js";
 import { showPaper } from "./papers_doc.js";
+import { showScanner } from "./papers_scan.js";
 
 // La recherche et les filtres (gardés pendant la visite).
 const view = { q: "", correspondent: "", type: "", tag: "", inbox: false };
@@ -80,6 +82,7 @@ function pageHtml(data) {
   const header = t`<div class="header" id="papers-page"><div><h1>Papiers</h1><p class="subtitle">Dépose un PDF ou une photo : Jabba le lit, le date, le range, et tu le retrouves par n'importe quel mot.</p></div>
       <div class="actions">${data.paperless && data.ready ? t`<button class="btn" type="button" id="papers-import">Reprendre tout Paperless</button>` : ""}
         <button class="btn" type="button" id="papers-lists">Expéditeurs, types, étiquettes</button>
+        ${data.ready ? t`<a class="btn" href="#/papiers?numeriser">📷 Numériser</a>` : ""}
         <label class="btn btn-primary">Déposer des papiers<input type="file" id="papers-files" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,application/pdf,image/*" hidden></label></div></div>`;
   if (!data.ready) return header + setupHtml();
   const cards = data.documents.map((doc) => cardHtml(doc, data)).join("");
@@ -194,6 +197,7 @@ function keepFresh(data) {
 
 pages.papiers = async (params) => {
   if (params.get("doc")) return showPaper(params.get("doc"));
+  if (params.has("numeriser")) return showScanner();
   if (!$("#papers-page")) content.innerHTML = t`<div class="header"><div><h1>Papiers</h1></div></div>${loadingHtml()}`;
   const query = new URLSearchParams(
     Object.entries(view)

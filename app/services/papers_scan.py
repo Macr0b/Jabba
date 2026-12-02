@@ -1,0 +1,98 @@
+"""Papiers : numériser avec le téléphone (comme Adobe Scan). Les photos des pages arrivent avec leurs
+4 coins (repérés sur le téléphone, ajustables au doigt), leur rotation et leur filtre ; le serveur les
+redresse et les assemble en un PDF (scan_seul.py, dans le bac à sable : sous « nobody », sans droits,
+ne voit que ce qu'on lui passe), qui entre dans Papiers comme un document déposé : lu, deviné, rangé,
+et rendu cherchable.
+
+Sommaire :
+  MAX_PAGES, FILTERS
+  check(pages)          : vérifie la demande (ValueError sinon) ; renvoie les pages nettoyées
+  build_pdf(pages)      : les octets du PDF
+  scan(pages, who)      : construit le PDF et le dépose dans Papiers ; renvoie le document
+  interne : _limit
+"""
+
+import base64
+import binascii
+import json
+import os
+import resource
+import sys
+import tempfile
+import time
+
+import config
+from services import papers, sandbox
+
+MAX_PAGES = 30
+MAX_IMAGE = 12 * 1024**2  # une photo de téléphone, déjà réduite par l'écran
+FILTERS = ("color", "gray", "document")
+MEMORY = 2 * 1024**3
+
+
+def _limit():
+    resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
+
+
+def check(pages):
+    if not isinstance(pages, list) or not 1 <= len(pages) <= MAX_PAGES:
+        raise ValueError(f"De 1 à {MAX_PAGES} pages.")
+    clean = []
+    for page in pages:
+        try:
+            image = base64.b64decode(str(page.get("image", "")), validate=True)
+        except (binascii.Error, AttributeError):
+            raise ValueError("Photo illisible.")
+        if not image or len(image) > MAX_IMAGE:
+            raise ValueError("Photo vide ou trop grande.")
+        corners = page.get("corners")
+        valid = (
+            isinstance(corners, list)
+            and len(corners) == 4
+            and all(
+                isinstance(point, list)
+                and len(point) == 2
+                and all(isinstance(v, (int, float)) and -0.1 <= v <= 1.1 for v in point)
+                for point in corners
+            )
+        )
+        rotate = page.get("rotate", 0)
+        if rotate not in (0, 90, 180, 270) or page.get("filter", "document") not in FILTERS:
+            raise ValueError("Rotation ou filtre inconnu.")
+        clean.append(
+            {
+                "image": base64.b64encode(image).decode(),
+                "corners": corners if valid else None,
+                "rotate": rotate,
+                "filter": page.get("filter", "document"),
+            }
+        )
+    return clean
+
+
+def build_pdf(pages):
+    with open(os.path.join(config.APP_DIR, "scan_seul.py")) as file:
+        code = file.read()
+    done = sandbox.run(
+        [sys.executable, "-I", "-c", code],
+        input=json.dumps({"pages": pages}).encode(),
+        capture_output=True,
+        timeout=300,
+        preexec_fn=_limit,
+    )
+    if done.returncode != 0 or not done.stdout.startswith(b"%PDF"):
+        raise ValueError("Assemblage impossible : " + done.stderr.decode(errors="replace").strip()[-200:])
+    return done.stdout
+
+
+def scan(pages, who=None, title=""):
+    pdf = build_pdf(check(pages))
+    name = (title.strip()[:120] or time.strftime("Scan du %Y-%m-%d à %Hh%M")).replace("/", "-") + ".pdf"
+    handle, temporary = tempfile.mkstemp(dir=papers.DATA_DIR, prefix=".scan-")
+    try:
+        with os.fdopen(handle, "wb") as output:
+            output.write(pdf)
+        return papers.add_file(temporary, name, who)
+    finally:
+        if os.path.exists(temporary):
+            os.remove(temporary)

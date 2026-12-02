@@ -520,6 +520,32 @@ def test_papers_first_steps(page):
     page.get_by_role("button", name="Expéditeurs, types, étiquettes").click()  # pas encore de dossier : rien ne casse
 
 
+def test_scanner_finds_the_sheet(page, tmp_path):
+    """Numériser : la photo d'une feuille posée de travers ; Jabba trouve ses 4 coins (à quelques % près)."""
+    from PIL import Image, ImageDraw
+
+    photo = tmp_path / "feuille.jpg"
+    image = Image.new("RGB", (1600, 2100), (60, 50, 40))
+    quad = [(240, 200), (1360, 280), (1440, 1920), (160, 1840)]
+    ImageDraw.Draw(image).polygon(quad, fill=(230, 225, 215))
+    image.save(photo)
+    go_to(page, "outils")
+    page.locator('[data-enable="papiers"], [data-card="papiers"]').first.wait_for()
+    if page.locator('[data-enable="papiers"]').count():
+        page.locator('[data-enable="papiers"]').click()
+    expect(page.locator('[data-card="papiers"]').get_by_role("link", name="Ouvrir")).to_be_visible()
+    go_to(page, "papiers?numeriser")
+    page.locator("#scan-photos").set_input_files(str(photo))
+    expect(page.locator(".scan-page")).to_have_count(1)
+    points = page.locator(".scan-page polygon").get_attribute("points").split()
+    found = [tuple(float(v) / 1000 for v in point.split(",")) for point in points]
+    for (x, y), (ex, ey) in zip(found, quad):
+        assert abs(x - ex / 1600) < 0.03 and abs(y - ey / 2100) < 0.03, (found, quad)
+    expect(page.get_by_role("button", name="Terminer (1 page)")).to_be_visible()
+    page.get_by_role("button", name="Retirer la page 1").click()
+    expect(page.locator(".scan-page")).to_have_count(0)
+
+
 def test_workbench_card_menus(page):
     """« ••• » sur chaque carte : Aide et Informations s'ouvrent dans la carte ; Désinstaller seulement pour ce que Jabba a installé."""
     go_to(page, "outils")

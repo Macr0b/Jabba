@@ -8,7 +8,7 @@ On le retrouve par n'importe quel mot de son texte. Les fichiers restent des fic
 visibles dans l'écran Fichiers ; supprimé, un document part dans la corbeille (30 jours).
 
 Fichiers : papiers.json (réglages, documents, expéditeurs, types, étiquettes) ; papiers-textes/<id>.txt ;
-papiers-apercus/<id>.jpg.
+papiers-apercus/<id>.jpg ; papiers-cherchables/<id>.pdf (la version cherchable d'un scan).
 
 Sommaire :
   INBOX, ENTITY_KINDS
@@ -18,7 +18,7 @@ Sommaire :
   add_file(real_path, name, who, known) : range un fichier et le met dans la file de lecture (ValueError si déjà là)
   update(id, fields) / delete(id)    : modifier (le marque vérifié) / mettre à la corbeille
   reprocess(id)                      : relire son texte
-  real_path(id) / thumbnail_path(id)
+  real_path(id) / thumbnail_path(id) / archive_path(id)
   add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes
   watch()                            : relève le dossier « À classer », relance ce qui attend
   interne : _read, _write, _disks, _root_real, _virtual, _store, _queue, _work, _set_status, _process, _text,
@@ -39,6 +39,7 @@ DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "papiers.json")
 TEXT_DIR = os.path.join(DATA_DIR, "papiers-textes")
 THUMB_DIR = os.path.join(DATA_DIR, "papiers-apercus")
+ARCHIVE_DIR = os.path.join(DATA_DIR, "papiers-cherchables")
 INBOX = "À classer"
 ENTITY_KINDS = ("correspondents", "types", "tags")
 MODES = ("any", "all", "exact", "none")
@@ -204,6 +205,10 @@ def _process(document_id):
         os.makedirs(TEXT_DIR, exist_ok=True)
         with open(os.path.join(TEXT_DIR, f"{document_id}.txt"), "w", encoding="utf-8") as file:
             file.write(found["text"])
+        if found.get("archive"):  # un scan : sa version PDF cherchable
+            os.makedirs(ARCHIVE_DIR, exist_ok=True)
+            with open(os.path.join(ARCHIVE_DIR, f"{document_id}.pdf"), "wb") as file:
+                file.write(found["archive"])
     try:
         os.makedirs(THUMB_DIR, exist_ok=True)
         with open(os.path.join(THUMB_DIR, f"{document_id}.jpg"), "wb") as file:
@@ -215,6 +220,7 @@ def _process(document_id):
         document = workshop._find(state["documents"], document_id, "document")
         guess = papers_match.guess(found["text"], state)
         document.update(pages=found["pages"] or document["pages"], ocr=found["ocr"], status="ready", error="")
+        document["archive"] = os.path.isfile(os.path.join(ARCHIVE_DIR, f"{document_id}.pdf"))
         document["date"] = document["date"] or guess["date"]
         document["correspondent"] = document["correspondent"] or guess["correspondent"]
         document["type"] = document["type"] or guess["type"]
@@ -232,6 +238,14 @@ def real_path(document_id):
     if real is None or not os.path.isfile(real):
         raise KeyError("fichier du document")
     return real
+
+
+def archive_path(document_id):
+    """Le PDF cherchable d'un scan (KeyError s'il n'y en a pas)."""
+    path = os.path.join(ARCHIVE_DIR, f"{workshop._find(_read()['documents'], document_id, 'document')['id']}.pdf")
+    if not os.path.isfile(path):
+        raise KeyError("PDF cherchable")
+    return path
 
 
 def thumbnail_path(document_id):
@@ -325,7 +339,7 @@ def delete(document_id):
             pass  # le fichier n'est plus là : on retire quand même la fiche
         state["documents"] = [d for d in state["documents"] if d["id"] != document_id]
         _write(state)
-    for folder, extension in ((TEXT_DIR, "txt"), (THUMB_DIR, "jpg")):
+    for folder, extension in ((TEXT_DIR, "txt"), (THUMB_DIR, "jpg"), (ARCHIVE_DIR, "pdf")):
         try:
             os.remove(os.path.join(folder, f"{document_id}.{extension}"))
         except OSError:

@@ -103,3 +103,43 @@
   gap: 6px;
   align-items: center;
 }
+/* Numériser (pages/papers_scan.js) : chaque page avec ses 4 poignées. */
+.scan-pages {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.scan-frame {
+  position: relative;
+  width: 100%;
+  background: #000;
+  border-radius: 10px;
+  overflow: hidden;
+  touch-action: none;
+}
+.scan-frame img,
+.scan-frame svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scan-frame polygon {
+  fill: rgb(56 214 175 / 0.18);
+  stroke: var(--accent);
+  stroke-width: 6;
+  vector-effect: non-scaling-stroke;
+}
+.scan-handle {
+  fill: var(--accent);
+  stroke: #fff;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  cursor: grab;
+}
+.scan-take .btn-primary {
+  font-size: 17px;
+  padding: 14px 22px;
+}

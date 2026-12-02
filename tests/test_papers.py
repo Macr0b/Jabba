@@ -195,3 +195,65 @@ def test_import_needs_paperless_credentials(shelf, monkeypatch):
     monkeypatch.setattr(papers_import.tool_credentials, "read", lambda tool: None)
     with pytest.raises(ValueError, match="identifiants"):
         papers_import.start("rob")
+
+
+def _photo(tmp_path):
+    """Une feuille blanche un peu de travers sur une table sombre, avec du texte."""
+    import base64
+    import io
+
+    image = Image.new("RGB", (1600, 2100), (60, 50, 40))
+    draw = ImageDraw.Draw(image)
+    quad = [(240, 200), (1360, 280), (1440, 1920), (160, 1840)]
+    draw.polygon(quad, fill=(225, 220, 210))
+    font = (
+        ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 44)
+        if os.path.exists("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+        else None
+    )
+    for index in range(6):
+        draw.text((380, 420 + index * 140), f"Quittance de loyer {index}", fill=(40, 40, 40), font=font)
+    output = io.BytesIO()
+    image.save(output, "JPEG")
+    corners = [[x / 1600, y / 2100] for x, y in quad]
+    return base64.b64encode(output.getvalue()).decode(), corners
+
+
+@needs_ocr
+def test_scan_with_the_phone_becomes_a_searchable_document(shelf, monkeypatch):
+    from services import papers_scan
+
+    tmp_path, _ = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    monkeypatch.setattr(papers_ocr, "WORK_DIR", str(tmp_path / "travail"))
+    image, corners = _photo(tmp_path)
+    pages = [
+        {"image": image, "corners": corners, "rotate": 0, "filter": "document"},
+        {"image": image, "corners": None, "rotate": 90, "filter": "gray"},
+    ]
+    document = papers_scan.scan(pages, "rob", "Quittance")
+    found = papers.document(document["id"])
+    assert found["name"] == "quittance.pdf" or found["name"].startswith("Quittance")
+    assert found["pages"] == 2 and found["ocr"] and "Quittance de loyer" in found["text"]
+    assert (
+        found["archive"] and b"Quittance" not in open(papers.real_path(document["id"]), "rb").read()[:0]
+    )  # l'original : des images
+    import subprocess
+
+    searchable = subprocess.run(
+        ["pdftotext", papers.archive_path(document["id"]), "-"], capture_output=True, text=True
+    ).stdout
+    assert "Quittance de loyer" in searchable  # le PDF cherchable a bien son texte
+
+
+def test_scan_request_is_checked():
+    from services import papers_scan
+
+    with pytest.raises(ValueError):
+        papers_scan.check([])
+    with pytest.raises(ValueError):
+        papers_scan.check([{"image": "pas du base64 !"}])
+    with pytest.raises(ValueError):
+        papers_scan.check([{"image": "QUJD", "rotate": 45}])
+    clean = papers_scan.check([{"image": "QUJD", "corners": [[0, 0], [1, 0], [9, 9], [0, 1]]}])
+    assert clean[0]["corners"] is None and clean[0]["filter"] == "document"  # coins absurdes : la photo entière

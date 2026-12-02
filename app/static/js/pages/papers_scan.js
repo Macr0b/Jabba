@@ -1,0 +1,178 @@
+// Papiers : numériser avec le téléphone, comme Adobe Scan. Prendre chaque page en photo (l'appareil
+// photo s'ouvre), Jabba repère les bords de la feuille (components/doc_corners.js) — 4 poignées à
+// ajuster au doigt —, on tourne, on choisit le filtre (Document : fond blanc, texte noir ; Gris ;
+// Couleur), on range les pages, puis « Terminer » : le serveur redresse et assemble un PDF, qui entre
+// dans Papiers et y est lu et rendu cherchable (services/papers_scan.py).
+//
+// Sommaire :
+//   partagé : showScanner()
+//   interne : MAX_SIDE, PREVIEW, pages, loadPhoto, pageHtml, scannerHtml, render, bindHandles, bindPage, finish
+import { toast } from "../components/dialogs.js";
+import { detectCorners } from "../components/doc_corners.js";
+import { api } from "../core/api.js";
+import { $, content, escapeHtml } from "../core/dom.js";
+import { t } from "../core/i18n.js";
+
+const MAX_SIDE = 2600; // assez pour lire un texte fin, sans envoyer 12 Mo par page
+const PREVIEW = { document: "grayscale(1) contrast(1.8) brightness(1.15)", gray: "grayscale(1)", color: "none" };
+let pages = []; // {image (JPEG base64), url, corners, rotate, filter, ratio}
+
+/** Une photo → réduite, en JPEG, et ses coins repérés. */
+function loadPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(image.naturalWidth * scale);
+      canvas.height = Math.round(image.naturalHeight * scale);
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      const jpeg = canvas.toDataURL("image/jpeg", 0.85);
+      resolve({
+        image: jpeg.split(",")[1],
+        url: jpeg,
+        corners: detectCorners(canvas),
+        rotate: 0,
+        filter: "document",
+        ratio: canvas.width / canvas.height,
+      });
+    };
+    image.onerror = () => reject(new Error(t("Photo illisible.")));
+    image.src = url;
+  });
+}
+
+function pageHtml(page, index) {
+  const points = page.corners.map(([x, y]) => `${x * 1000},${y * 1000}`).join(" ");
+  const handles = page.corners
+    .map(
+      ([x, y], corner) =>
+        `<circle class="scan-handle" data-corner="${corner}" cx="${x * 1000}" cy="${y * 1000}" r="34"><title>${escapeHtml(t("Glisser pour ajuster le coin"))}</title></circle>`,
+    )
+    .join("");
+  const filters = { document: t("Document"), gray: t("Gris"), color: t("Couleur") };
+  return `<li class="scan-page card pad" data-page="${index}">
+      <div class="scan-frame" style="aspect-ratio:${page.ratio}">
+        <img src="${page.url}" alt="${escapeHtml(t`Page ${index + 1}`)}" style="filter:${PREVIEW[page.filter]}">
+        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><polygon points="${points}"/>${handles}</svg></div>
+      <div class="actions"><strong>${escapeHtml(t`Page ${index + 1}`)}</strong>
+        <select data-filter aria-label="${escapeHtml(t("Filtre"))}">${Object.entries(filters)
+          .map(
+            ([value, label]) =>
+              `<option value="${value}"${value === page.filter ? " selected" : ""}>${escapeHtml(label)}</option>`,
+          )
+          .join("")}</select>
+        <button class="btn btn-small" type="button" data-rotate aria-label="${escapeHtml(t("Tourner"))}">↻ ${page.rotate ? page.rotate + "°" : ""}</button>
+        <button class="btn btn-small" type="button" data-up aria-label="${escapeHtml(t("Plus tôt"))}"${index ? "" : " disabled"}>←</button>
+        <button class="btn btn-small" type="button" data-remove aria-label="${escapeHtml(t`Retirer la page ${index + 1}`)}">×</button></div></li>`;
+}
+
+function scannerHtml() {
+  return t`<p><a class="link" href="#/papiers">← Papiers</a></p>
+    <div class="header"><div><h1>Numériser</h1><p class="subtitle">Pose la feuille sur un fond plus sombre, bien éclairée, puis prends-la en photo. Ajuste les coins si besoin.</p></div></div>
+    <div class="actions scan-take">
+      <label class="btn btn-primary">📷 Prendre une page<input type="file" accept="image/*" capture="environment" id="scan-camera" hidden></label>
+      <label class="btn">Depuis les photos<input type="file" accept="image/*" multiple id="scan-photos" hidden></label></div>
+    <ol class="scan-pages">${pages.map(pageHtml).join("")}</ol>
+    ${
+      pages.length
+        ? t`<form class="inline-form scan-finish" id="scan-finish"><input name="title" maxlength="120" placeholder="Titre (facultatif)" aria-label="Titre du document">
+      <button class="btn btn-primary" type="submit">Terminer (${pages.length} page${pages.length > 1 ? "s" : ""})</button></form>`
+        : t`<p class="note">Pas encore de page.</p>`
+    }`;
+}
+
+/** Les 4 poignées : glisser au doigt ou à la souris. */
+function bindHandles(item, page) {
+  const svg = item.querySelector("svg");
+  item.querySelectorAll(".scan-handle").forEach((handle) => {
+    handle.onpointerdown = (event) => {
+      event.preventDefault();
+      handle.setPointerCapture(event.pointerId);
+      const corner = Number(handle.dataset.corner);
+      handle.onpointermove = (move) => {
+        const box = svg.getBoundingClientRect();
+        const x = Math.min(1, Math.max(0, (move.clientX - box.left) / box.width));
+        const y = Math.min(1, Math.max(0, (move.clientY - box.top) / box.height));
+        page.corners[corner] = [x, y];
+        handle.setAttribute("cx", x * 1000);
+        handle.setAttribute("cy", y * 1000);
+        svg
+          .querySelector("polygon")
+          .setAttribute("points", page.corners.map(([px, py]) => `${px * 1000},${py * 1000}`).join(" "));
+      };
+      handle.onpointerup = () => (handle.onpointermove = null);
+    };
+  });
+}
+
+function bindPage(item) {
+  const index = Number(item.dataset.page);
+  const page = pages[index];
+  bindHandles(item, page);
+  item.querySelector("[data-filter]").onchange = (event) => {
+    page.filter = event.target.value;
+    item.querySelector("img").style.filter = PREVIEW[page.filter];
+  };
+  item.querySelector("[data-rotate]").onclick = () => {
+    page.rotate = (page.rotate + 90) % 360;
+    render();
+  };
+  item.querySelector("[data-up]").onclick = () => {
+    [pages[index - 1], pages[index]] = [pages[index], pages[index - 1]];
+    render();
+  };
+  item.querySelector("[data-remove]").onclick = () => {
+    pages.splice(index, 1);
+    render();
+  };
+}
+
+async function finish(form) {
+  const button = form.querySelector("[type=submit]");
+  button.disabled = true;
+  button.textContent = t("Assemblage…");
+  try {
+    const json = {
+      title: form.elements.namedItem("title").value,
+      pages: pages.map(({ image, corners, rotate, filter }) => ({ image, corners, rotate, filter })),
+    };
+    const document = await api("/api/papers/scan", { method: "POST", json });
+    pages = [];
+    toast(t("Document numérisé : lecture en cours"));
+    location.hash = `#/papiers?doc=${encodeURIComponent(document.id)}`;
+  } catch (error) {
+    toast(error.message, true);
+    button.disabled = false;
+    button.textContent = t("Terminer");
+  }
+}
+
+function render() {
+  content.innerHTML = scannerHtml();
+  const add = async (files) => {
+    for (const file of files) {
+      try {
+        pages.push(await loadPhoto(file));
+      } catch (error) {
+        toast(error.message, true);
+      }
+    }
+    render();
+  };
+  $("#scan-camera").onchange = (event) => add(event.target.files);
+  $("#scan-photos").onchange = (event) => add(event.target.files);
+  content.querySelectorAll("[data-page]").forEach(bindPage);
+  const form = $("#scan-finish");
+  if (form)
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      finish(form);
+    };
+}
+
+export function showScanner() {
+  render();
+}
