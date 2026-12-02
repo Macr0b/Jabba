@@ -22,6 +22,7 @@ const TOOLS = {
   videotheque: "movie",
   courses: "shopping-cart",
   taches: "checklist",
+  papiers: "file-text",
   antivirus: "virus",
   adresses: "link",
   "jabba-app": "device-desktop",

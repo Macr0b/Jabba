@@ -1,0 +1,197 @@
+"""Papiers : déposer, lire (texte et scans), deviner, ranger, retrouver, « À classer », corbeille."""
+
+import os
+import shutil
+import time
+
+import pytest
+from PIL import Image, ImageDraw, ImageFont
+
+from services import disk_browser, papers, papers_match, papers_ocr
+
+needs_ocr = pytest.mark.skipif(not (shutil.which("tesseract") and shutil.which("pdftotext")), reason="tesseract absent")
+
+
+def _scan(path, lines, pdf=True):
+    image = Image.new("L", (1240, 1754), 255)
+    draw = ImageDraw.Draw(image)
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 42)
+    except OSError:
+        font = ImageFont.load_default()
+    for index, line in enumerate(lines):
+        draw.text((100, 150 + index * 90), line, fill=0, font=font)
+    image.save(path, "PDF" if pdf else "JPEG")
+    return path
+
+
+@pytest.fixture
+def shelf(tmp_path, monkeypatch):
+    mine = tmp_path / "mes-dossiers"
+    mine.mkdir()
+    monkeypatch.setenv("DOSSIERS_DISQUE", f"Mes dossiers={mine}")
+    monkeypatch.setenv("JABBA_SANS_BAC_A_SABLE", "1")
+    monkeypatch.setattr(disk_browser, "TRASH_NAME", str(tmp_path / "corbeille"))
+    monkeypatch.setattr(papers.files_source, "known_disks", lambda: {})
+    for name, value in (("STATE_FILE", "papiers.json"), ("TEXT_DIR", "textes"), ("THUMB_DIR", "apercus")):
+        monkeypatch.setattr(papers, name, str(tmp_path / value))
+    monkeypatch.setattr(papers, "_queue", lambda document_id: papers._process(document_id))  # tout de suite
+    papers.set_enabled(True)
+    return tmp_path, mine
+
+
+def test_root_and_inbox_folder(shelf):
+    _, mine = shelf
+    assert papers.overview()["ready"] is False
+    assert papers.set_root("/Mes dossiers/Papiers/") == "Mes dossiers/Papiers"
+    assert (mine / "Papiers" / "À classer").is_dir()
+    with pytest.raises(ValueError):
+        papers.set_root("/Ailleurs/x")
+    with pytest.raises(ValueError):
+        papers.set_root("/Mes dossiers/../../etc")
+
+
+@needs_ocr
+def test_scan_is_read_guessed_filed_and_found(shelf):
+    tmp_path, mine = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    edf = papers.add_entity("correspondents", {"name": "EDF", "match": "edf, électricité de france"})
+    facture = papers.add_entity("types", {"name": "Facture"})
+    energie = papers.add_entity("tags", {"name": "Énergie", "match": "kwh", "color": "yellow"})
+    papers.add_entity("tags", {"name": "Voiture"})
+    scan = _scan(tmp_path / "scan.pdf", ["EDF Facture", "Date : 12/03/2025", "Consommation 230 kWh", "Total 84,20 EUR"])
+    document = papers.add_file(str(scan), "scan.pdf", "rob")
+    assert not scan.exists() and document["asn"] == 1 and document["inbox"]
+    found = papers.document(document["id"])
+    assert found["status"] == "ready" and found["ocr"] and "Consommation" in found["text"]
+    assert found["date"] == "2025-03-12" and found["correspondent"] == edf["id"] and found["type"] == facture["id"]
+    assert found["tags"] == [energie["id"]]
+    assert os.path.isfile(papers.real_path(document["id"])) and "/Papiers/" in papers.real_path(document["id"])
+    assert os.path.getsize(papers.thumbnail_path(document["id"])) > 1000
+    assert [d["id"] for d in papers.overview("consommation edf")["documents"]] == [document["id"]]
+    assert papers.overview("impots")["documents"] == []
+    assert papers.overview(filters={"tag": energie["id"]})["counts"] == {"all": 1, "inbox": 1}
+    twin = tmp_path / "bis.pdf"
+    shutil.copy(papers.real_path(document["id"]), twin)
+    with pytest.raises(ValueError, match="déjà là"):  # le même fichier une deuxième fois
+        papers.add_file(str(twin), "bis.pdf")
+
+
+@needs_ocr
+def test_edit_marks_checked_and_delete_goes_to_trash(shelf):
+    tmp_path, _ = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    photo = _scan(tmp_path / "notice.jpg", ["Notice perceuse", "Garantie 2 ans"], pdf=False)
+    document = papers.add_file(str(photo), "notice.jpg")
+    updated = papers.update(document["id"], {"title": "Notice de la perceuse", "date": "2024-05-01", "tags": []})
+    assert updated["inbox"] is False and updated["title"] == "Notice de la perceuse"
+    with pytest.raises(ValueError):
+        papers.update(document["id"], {"correspondent": "inconnu"})
+    path = papers.real_path(document["id"])
+    papers.delete(document["id"])
+    assert not os.path.exists(path) and papers.overview()["documents"] == []
+    assert any("notice" in name for _, _, names in os.walk(tmp_path / "corbeille") for name in names)
+
+
+@needs_ocr
+def test_inbox_folder_is_picked_up(shelf):
+    tmp_path, mine = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    inbox = mine / "Papiers" / "À classer"
+    _scan(inbox / "releve.pdf", ["Banque", "Relevé de compte"])
+    (inbox / "liste.txt").write_text("pas un papier")
+    old = time.time() - 120
+    for name in ("releve.pdf", "liste.txt"):
+        os.utime(inbox / name, (old, old))
+    assert papers.watch() == ["releve"]
+    assert not (inbox / "releve.pdf").exists() and any((inbox / "Refusés").iterdir())  # mis de côté, pas perdu
+
+
+def test_text_pdf_without_ocr(shelf, tmp_path):
+    if not shutil.which("pdftotext"):
+        pytest.skip("poppler absent")
+    pdf = tmp_path / "texte.pdf"
+    pdf.write_bytes(
+        _minimal_pdf("Contrat d'assurance habitation, signe le 3 avril 2023, a Strasbourg, par les deux parties.")
+    )
+    found = papers_ocr.read(str(pdf))
+    assert not found["ocr"] and "assurance" in found["text"] and found["pages"] == 1
+    assert papers_match.find_date(found["text"]) == "2023-04-03"
+    with pytest.raises(ValueError):
+        papers_ocr.read(str(tmp_path / "x.docx"))
+
+
+def _minimal_pdf(text):
+    """Un PDF d'une page avec du vrai texte (pas une image)."""
+    stream = f"BT /F1 11 Tf 40 700 Td ({text}) Tj ET".encode("latin-1")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out, offsets = b"%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % number + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    out += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    return out + b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref)
+
+
+def test_match_modes():
+    entry = {"name": "Mutuelle", "match": "harmonie, mutuelle sante", "mode": "any"}
+    assert papers_match.matches(entry, "HARMONIE Mutuelle — remboursement")
+    assert not papers_match.matches({**entry, "mode": "all"}, "Harmonie seulement")
+    assert not papers_match.matches({**entry, "mode": "none"}, "harmonie")
+    assert papers_match.matches({"name": "Impôts", "match": ""}, "Avis d'impots 2024")  # sans mots : le nom
+    assert not papers_match.matches({"name": "Gaz", "match": ""}, "Gazette du quartier")  # mot entier
+
+
+def test_import_everything_from_paperless(shelf, monkeypatch):
+    """Expéditeurs, types, étiquettes (avec leurs mots) et documents (original, titre, date, texte), sans relecture."""
+    import httpx
+
+    from services import papers_import
+
+    papers.set_root("Mes dossiers/Papiers")
+    monkeypatch.setattr(papers, "_queue", lambda document_id: None)
+    lists = {
+        "/api/correspondents/": [{"id": 7, "name": "EDF", "match": "edf", "matching_algorithm": 1}],
+        "/api/document_types/": [{"id": 3, "name": "Facture", "match": "", "matching_algorithm": 6}],
+        "/api/tags/": [{"id": 9, "name": "Maison", "match": "", "matching_algorithm": 0}],
+        "/api/documents/": [
+            {"id": 1, "title": "Facture EDF", "created_date": "2025-03-12", "correspondent": 7, "document_type": 3,
+             "tags": [9], "content": "EDF 230 kWh", "page_count": 2, "original_file_name": "edf.pdf"},
+            {"id": 2, "title": "Doublon", "created_date": "2025-03-12", "correspondent": None, "document_type": None,
+             "tags": [], "content": "", "original_file_name": "edf-bis.pdf"},
+        ],
+    }  # fmt: skip
+
+    def answer(request):
+        if request.url.path.endswith("/download/"):
+            return httpx.Response(200, content=b"%PDF-1.4 meme fichier")
+        return httpx.Response(200, json={"results": lists[request.url.path], "next": None})
+
+    client = httpx.Client(base_url="http://paperless", transport=httpx.MockTransport(answer))
+    monkeypatch.setattr(papers_import, "_client", lambda: client)
+    papers_import._state.update(running=True, done=0, total=0, skipped=0, error="")
+    papers_import._run(client, "rob")
+    assert papers_import.progress() == {"running": False, "done": 2, "total": 2, "skipped": 1, "error": ""}
+    data = papers.overview("kwh")
+    [doc] = data["documents"]
+    assert doc["title"] == "Facture EDF" and doc["date"] == "2025-03-12" and not doc["inbox"] and doc["pages"] == 2
+    assert doc["correspondent"] == data["correspondents"][0]["id"] and data["correspondents"][0]["match"] == "edf"
+    assert data["tags"][0]["mode"] == "none" and doc["tags"] == [data["tags"][0]["id"]]
+    assert papers.document(doc["id"])["text"] == "EDF 230 kWh"
+
+
+def test_import_needs_paperless_credentials(shelf, monkeypatch):
+    from services import papers_import
+
+    papers.set_root("Mes dossiers/Papiers")
+    monkeypatch.setattr(papers_import.tool_credentials, "read", lambda tool: None)
+    with pytest.raises(ValueError, match="identifiants"):
+        papers_import.start("rob")

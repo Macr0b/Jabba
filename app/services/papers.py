@@ -1,0 +1,429 @@
+"""Papiers (outil de l'appli, à activer dans l'Établi) : tes documents rangés et retrouvés, comme Paperless-ngx.
+
+Tu déposes un PDF ou une photo (ou le scanner l'enregistre dans « À classer ») : Jabba lit son texte
+(services/papers_ocr.py, reconnaissance de caractères si c'est un scan), devine sa date, son expéditeur,
+son type et ses étiquettes (services/papers_match.py), lui donne un numéro d'archive, et le range dans
+<dossier des papiers>/<année>/. Il arrive marqué « À vérifier » jusqu'à ce que tu le relises.
+On le retrouve par n'importe quel mot de son texte. Les fichiers restent des fichiers ordinaires,
+visibles dans l'écran Fichiers ; supprimé, un document part dans la corbeille (30 jours).
+
+Fichiers : papiers.json (réglages, documents, expéditeurs, types, étiquettes) ; papiers-textes/<id>.txt ;
+papiers-apercus/<id>.jpg.
+
+Sommaire :
+  INBOX, ENTITY_KINDS
+  is_enabled() / set_enabled(on) / set_root(path)
+  overview(query, filters)           : documents (filtrés, du plus récent), expéditeurs, types, étiquettes
+  document(id)                       : un document, avec son texte
+  add_file(real_path, name, who, known) : range un fichier et le met dans la file de lecture (ValueError si déjà là)
+  update(id, fields) / delete(id)    : modifier (le marque vérifié) / mettre à la corbeille
+  reprocess(id)                      : relire son texte
+  real_path(id) / thumbnail_path(id)
+  add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes
+  watch()                            : relève le dossier « À classer », relance ce qui attend
+  interne : _read, _write, _disks, _root_real, _virtual, _store, _queue, _work, _set_status, _process, _text,
+            _search_text, _entity_fields
+"""
+
+import datetime
+import hashlib
+import os
+import queue
+import shutil
+import threading
+import time
+
+from services import disk_browser, files_source, json_files, papers_match, papers_ocr, workshop
+
+DATA_DIR = os.environ.get("JABBA_DATA", "/data")
+STATE_FILE = os.path.join(DATA_DIR, "papiers.json")
+TEXT_DIR = os.path.join(DATA_DIR, "papiers-textes")
+THUMB_DIR = os.path.join(DATA_DIR, "papiers-apercus")
+INBOX = "À classer"
+ENTITY_KINDS = ("correspondents", "types", "tags")
+MODES = ("any", "all", "exact", "none")
+MAX_SIZE = 200 * 1024**2
+_lock = threading.RLock()
+_jobs = queue.Queue()
+_worker = None
+
+
+def _read():
+    state = json_files.load(STATE_FILE, {}) or {}
+    for key in ("documents", *ENTITY_KINDS):
+        state.setdefault(key, [])
+    state.setdefault("next_asn", 1)
+    return state
+
+
+def _write(state):
+    json_files.save(STATE_FILE, state)
+
+
+def is_enabled():
+    return bool(_read().get("active"))
+
+
+def set_enabled(enabled):
+    with _lock:
+        state = _read()
+        state["active"] = bool(enabled)
+        _write(state)
+
+
+def _disks():
+    return {**disk_browser.roots(), **files_source.known_disks()}, set()
+
+
+def _root_real(state):
+    """Le dossier des papiers sur le serveur (None s'il n'est pas choisi ou plus branché)."""
+    if not state.get("root"):
+        return None
+    try:
+        real, _ = disk_browser.resolve(state["root"], *_disks())
+    except disk_browser.Refusal:
+        return None
+    return real if real and os.path.isdir(real) else None
+
+
+def set_root(path):
+    path = "/".join(part for part in str(path or "").split("/") if part)
+    try:
+        real, _ = disk_browser.resolve(path, *_disks())
+    except disk_browser.Refusal:
+        real = None
+    if "/" not in path or real is None:
+        raise ValueError("Choisis un dossier sur un disque ou dans « Mes dossiers ».")
+    os.makedirs(os.path.join(real, INBOX), exist_ok=True)
+    disk_browser.finish_upload(os.path.join(real, INBOX))
+    with _lock:
+        state = _read()
+        state["root"] = path
+        _write(state)
+    return path
+
+
+def _virtual(state, real):
+    return state["root"] + "/" + os.path.relpath(real, _root_real(state)).replace(os.sep, "/")
+
+
+def _store(state, source, name):
+    """Range le fichier dans <dossier>/<année>/ sous un nom libre ; renvoie son chemin réel."""
+    folder = os.path.join(_root_real(state), str(datetime.date.today().year))
+    if not os.path.isdir(folder):
+        os.makedirs(folder)
+        disk_browser.finish_upload(folder)  # au compte du serveur, comme ce qu'on crée dans Fichiers
+    base, extension = os.path.splitext(os.path.basename(name))
+    target, number = os.path.join(folder, base + extension.lower()), 2
+    while os.path.exists(target):
+        target, number = os.path.join(folder, f"{base} ({number}){extension.lower()}"), number + 1
+    shutil.move(source, target)
+    disk_browser.finish_upload(target)
+    return target
+
+
+def add_file(source, name, who=None, known=None):
+    """`known` : ce qu'on sait déjà (import depuis Paperless : titre, date, texte…), sans relecture."""
+    extension = os.path.splitext(name)[1].lower()
+    if extension not in papers_ocr.KINDS:
+        raise ValueError(f"« {name} » : PDF, JPEG, PNG ou TIFF seulement.")
+    if os.path.getsize(source) > MAX_SIZE:
+        raise ValueError(f"« {name} » : 200 Mo au plus.")
+    with open(source, "rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    with _lock:
+        state = _read()
+        if not _root_real(state):
+            raise ValueError("Choisis d'abord le dossier des papiers.")
+        twin = next((doc for doc in state["documents"] if doc["sha256"] == digest), None)
+        if twin:
+            raise ValueError(f"« {name} » est déjà là : {twin['title']} (n° {twin['asn']}).")
+        target = _store(state, source, name)
+        document = {
+            "id": workshop._new_id(), "asn": state["next_asn"], "title": os.path.splitext(name)[0][:200],
+            "date": "", "correspondent": None, "type": None, "tags": [], "note": "", "inbox": True,
+            "path": _virtual(state, target), "name": os.path.basename(target), "size": os.path.getsize(target),
+            "sha256": digest, "pages": 0, "ocr": False, "status": "pending", "error": "", "added": time.time(),
+            "by": who,
+        }  # fmt: skip
+        if known:
+            document.update(
+                {
+                    key: known[key]
+                    for key in ("title", "date", "correspondent", "type", "tags", "note")
+                    if known.get(key)
+                }
+            )
+            document.update(pages=known.get("pages") or 0, ocr=True, imported=True, inbox=False)
+            os.makedirs(TEXT_DIR, exist_ok=True)
+            with open(os.path.join(TEXT_DIR, f"{document['id']}.txt"), "w", encoding="utf-8") as file:
+                file.write(known.get("text") or "")
+        state["next_asn"] += 1
+        state["documents"].append(document)
+        _write(state)
+    _queue(document["id"])
+    return document
+
+
+def _queue(document_id):
+    global _worker
+    _jobs.put(document_id)
+    if _worker is None or not _worker.is_alive():
+        _worker = threading.Thread(target=_work, daemon=True, name="papiers")
+        _worker.start()
+
+
+def _work():
+    """Une lecture à la fois : la reconnaissance de caractères est gourmande."""
+    while True:
+        try:
+            document_id = _jobs.get(timeout=60)
+        except queue.Empty:
+            return
+        try:
+            _process(document_id)
+        except Exception as error:  # noqa: BLE001 — un document illisible ne bloque pas la file
+            _set_status(document_id, "error", str(error)[:300] or "lecture impossible")
+
+
+def _set_status(document_id, status, error=""):
+    with _lock:
+        state = _read()
+        document = next((d for d in state["documents"] if d["id"] == document_id), None)
+        if document:
+            document.update(status=status, error=error)
+            _write(state)
+
+
+def _process(document_id):
+    path = real_path(document_id)
+    if workshop._find(_read()["documents"], document_id, "document").get("imported"):
+        found = {"text": _text(document_id), "pages": None, "ocr": True}  # déjà lu par Paperless
+    else:
+        found = papers_ocr.read(path)
+        os.makedirs(TEXT_DIR, exist_ok=True)
+        with open(os.path.join(TEXT_DIR, f"{document_id}.txt"), "w", encoding="utf-8") as file:
+            file.write(found["text"])
+    try:
+        os.makedirs(THUMB_DIR, exist_ok=True)
+        with open(os.path.join(THUMB_DIR, f"{document_id}.jpg"), "wb") as file:
+            file.write(papers_ocr.thumbnail(path))
+    except (RuntimeError, OSError):
+        pass  # pas d'aperçu : la carte montre une icône
+    with _lock:
+        state = _read()
+        document = workshop._find(state["documents"], document_id, "document")
+        guess = papers_match.guess(found["text"], state)
+        document.update(pages=found["pages"] or document["pages"], ocr=found["ocr"], status="ready", error="")
+        document["date"] = document["date"] or guess["date"]
+        document["correspondent"] = document["correspondent"] or guess["correspondent"]
+        document["type"] = document["type"] or guess["type"]
+        document["tags"] = list(dict.fromkeys(document["tags"] + guess["tags"]))
+        _write(state)
+
+
+def real_path(document_id):
+    state = _read()
+    document = workshop._find(state["documents"], document_id, "document")
+    try:
+        real, _ = disk_browser.resolve(document["path"], *_disks())
+    except disk_browser.Refusal:
+        real = None
+    if real is None or not os.path.isfile(real):
+        raise KeyError("fichier du document")
+    return real
+
+
+def thumbnail_path(document_id):
+    path = os.path.join(THUMB_DIR, f"{workshop._find(_read()['documents'], document_id, 'document')['id']}.jpg")
+    if not os.path.isfile(path):
+        raise KeyError("aperçu")
+    return path
+
+
+def _text(document_id):
+    try:
+        with open(os.path.join(TEXT_DIR, f"{document_id}.txt"), encoding="utf-8") as file:
+            return file.read()
+    except OSError:
+        return ""
+
+
+def _search_text(document, names):
+    parts = [document["title"], document["note"], str(document["asn"]), document["name"], _text(document["id"])]
+    parts += [names.get(document["correspondent"], ""), names.get(document["type"], "")]
+    parts += [names.get(tag, "") for tag in document["tags"]]
+    return papers_match.plain(" ".join(parts))
+
+
+def overview(query="", filters=None):
+    """Les documents qui contiennent tous les mots cherchés (titre, texte, expéditeur…), du plus récent."""
+    filters = filters or {}
+    state = _read()
+    names = {entry["id"]: entry["name"] for kind in ENTITY_KINDS for entry in state[kind]}
+    words = papers_match.plain(query).split()
+    documents = []
+    for document in state["documents"]:
+        if any(document.get(key) != value for key, value in filters.items() if key in ("correspondent", "type")):
+            continue
+        if filters.get("tag") and filters["tag"] not in document["tags"]:
+            continue
+        if filters.get("inbox") and not document["inbox"]:
+            continue
+        if words and not all(word in _search_text(document, names) for word in words):
+            continue
+        documents.append(document)
+    documents.sort(key=lambda d: (d["date"] or "", d["added"]), reverse=True)
+    counts = {"all": len(state["documents"]), "inbox": sum(1 for d in state["documents"] if d["inbox"])}
+    entities = {kind: state[kind] for kind in ENTITY_KINDS}
+    return {
+        "root": state.get("root", ""),
+        "ready": bool(_root_real(state)),
+        "documents": documents,
+        "counts": counts,
+        **entities,
+    }
+
+
+def document(document_id):
+    found = workshop._find(_read()["documents"], document_id, "document")
+    return {**found, "text": _text(document_id)}
+
+
+def update(document_id, fields):
+    with _lock:
+        state = _read()
+        found = workshop._find(state["documents"], document_id, "document")
+        known = {kind: {entry["id"] for entry in state[kind]} for kind in ENTITY_KINDS}
+        if "title" in fields:
+            found["title"] = workshop._text(fields["title"], "title", required=True)
+        if "date" in fields:
+            found["date"] = workshop._date(fields["date"]) if fields["date"] else ""
+        for key, kind in (("correspondent", "correspondents"), ("type", "types")):
+            if key in fields:
+                if fields[key] and fields[key] not in known[kind]:
+                    raise ValueError("Choix inconnu.")
+                found[key] = fields[key] or None
+        if "tags" in fields:
+            if not isinstance(fields["tags"], list) or not set(fields["tags"]) <= known["tags"]:
+                raise ValueError("Étiquette inconnue.")
+            found["tags"] = list(dict.fromkeys(fields["tags"]))
+        if "note" in fields:
+            found["note"] = workshop._text(fields["note"], "parts")
+        found["inbox"] = fields.get("inbox") is True  # enregistrer = vérifié, sauf demande contraire
+        _write(state)
+    return found
+
+
+def delete(document_id):
+    with _lock:
+        state = _read()
+        found = workshop._find(state["documents"], document_id, "document")
+        try:
+            disk_browser.delete(found["path"], *_disks())  # à la corbeille, 30 jours
+        except disk_browser.Refusal:
+            pass  # le fichier n'est plus là : on retire quand même la fiche
+        state["documents"] = [d for d in state["documents"] if d["id"] != document_id]
+        _write(state)
+    for folder, extension in ((TEXT_DIR, "txt"), (THUMB_DIR, "jpg")):
+        try:
+            os.remove(os.path.join(folder, f"{document_id}.{extension}"))
+        except OSError:
+            pass
+
+
+def reprocess(document_id):
+    with _lock:
+        state = _read()
+        workshop._find(state["documents"], document_id, "document").pop("imported", None)  # relu pour de bon
+        _write(state)
+    _set_status(document_id, "pending")
+    _queue(document_id)
+
+
+def _entity_fields(kind, fields, current=None):
+    result = {}
+    if current is None or "name" in fields:
+        result["name"] = workshop._text(fields.get("name"), "name", required=True)
+    if current is None or "match" in fields:
+        result["match"] = workshop._text(fields.get("match"), "title")
+    if current is None or "mode" in fields:
+        mode = fields.get("mode") or "any"
+        if mode not in MODES:
+            raise ValueError("Mode inconnu.")
+        result["mode"] = mode
+    if kind == "tags" and (current is None or "color" in fields):
+        color = fields.get("color") or "grey"
+        if color not in ("green", "blue", "orange", "purple", "red", "yellow", "grey"):
+            raise ValueError("Couleur inconnue.")
+        result["color"] = color
+    return result
+
+
+def add_entity(kind, fields):
+    if kind not in ENTITY_KINDS:
+        raise ValueError("Liste inconnue.")
+    with _lock:
+        state = _read()
+        entry = {"id": workshop._new_id(), **_entity_fields(kind, fields)}
+        if any(e["name"].lower() == entry["name"].lower() for e in state[kind]):
+            raise ValueError(f"« {entry['name']} » existe déjà.")
+        state[kind].append(entry)
+        state[kind].sort(key=lambda e: papers_match.plain(e["name"]))
+        _write(state)
+    return entry
+
+
+def update_entity(kind, entry_id, fields):
+    if kind not in ENTITY_KINDS:
+        raise ValueError("Liste inconnue.")
+    with _lock:
+        state = _read()
+        entry = workshop._find(state[kind], entry_id, "élément")
+        entry.update(_entity_fields(kind, fields, entry))
+        _write(state)
+    return entry
+
+
+def delete_entity(kind, entry_id):
+    if kind not in ENTITY_KINDS:
+        raise ValueError("Liste inconnue.")
+    with _lock:
+        state = _read()
+        workshop._find(state[kind], entry_id, "élément")
+        state[kind] = [e for e in state[kind] if e["id"] != entry_id]
+        key = {"correspondents": "correspondent", "types": "type"}.get(kind)
+        for document in state["documents"]:
+            if key and document[key] == entry_id:
+                document[key] = None
+            if kind == "tags" and entry_id in document["tags"]:
+                document["tags"].remove(entry_id)
+        _write(state)
+
+
+def watch():
+    """Chaque minute : les fichiers posés dans « À classer » (scanner, Nextcloud, Fichiers) entrent ; ce qui
+    attend encore d'être lu (après un redémarrage) repart dans la file."""
+    if not is_enabled():
+        return []
+    state = _read()
+    root = _root_real(state)
+    if not root:
+        return []
+    added = []
+    inbox = os.path.join(root, INBOX)
+    for name in sorted(os.listdir(inbox)) if os.path.isdir(inbox) else []:
+        path = os.path.join(inbox, name)
+        if name.startswith(".") or not os.path.isfile(path) or time.time() - os.path.getmtime(path) < 30:
+            continue  # encore en train d'arriver
+        try:
+            added.append(add_file(path, name, "À classer")["title"])
+        except ValueError:
+            refused = os.path.join(inbox, "Refusés")  # déjà là, ou format inconnu : mis de côté, pas perdu
+            os.makedirs(refused, exist_ok=True)
+            shutil.move(path, os.path.join(refused, f"{int(time.time())}-{name}"))
+    if _worker is None or not _worker.is_alive():
+        for document in state["documents"]:
+            if document["status"] == "pending":
+                _queue(document["id"])
+    return added

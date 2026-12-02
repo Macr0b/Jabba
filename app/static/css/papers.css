@@ -1,0 +1,105 @@
+/* Écran Papiers (pages/papers.js, papers_doc.js) : des cartes avec l'aperçu de la première page. */
+.papers-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.papers-filters input[type="search"] {
+  flex: 1 1 260px;
+  font: inherit;
+  font-size: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--bord);
+  background: var(--fond);
+  color: var(--texte);
+}
+.papers-filters select,
+.paper-list input,
+.paper-list select {
+  font: inherit;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bord);
+  background: var(--fond);
+  color: var(--texte);
+}
+.papers-drop {
+  border-radius: 16px;
+  outline: 2px dashed transparent;
+  outline-offset: 6px;
+}
+.papers-drop.over {
+  outline-color: var(--accent);
+}
+.papers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+.paper-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--carte);
+  color: var(--texte);
+  text-decoration: none;
+}
+.paper-card .badge {
+  align-self: flex-start;
+}
+.paper-thumb {
+  display: block;
+  aspect-ratio: 1 / 1.414;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bord-doux);
+}
+.paper-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.paper-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: 24px;
+}
+@media (max-width: 700px) {
+  .paper-detail {
+    grid-template-columns: 1fr;
+  }
+  .paper-thumb.big {
+    max-width: 220px;
+  }
+}
+.paper-text {
+  max-height: 400px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font:
+    13px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+.paper-list .setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto auto;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  .paper-list .setting-row {
+    grid-template-columns: 1fr auto;
+  }
+}
+.papers-filters label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}

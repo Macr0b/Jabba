@@ -21,6 +21,7 @@ import "./pages/favorites.js";
 import "./pages/system.js";
 import "./pages/tools.js";
 import "./pages/chores.js";
+import "./pages/papers.js";
 import "./pages/shopping.js";
 import "./pages/trash.js";
 import "./pages/video_library.js";

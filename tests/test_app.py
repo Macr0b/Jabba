@@ -355,3 +355,37 @@ def test_tool_logs_and_config_api(client):
     assert "Démarrage terminé" in client.get("/api/tools/jellyfin/logs?lines=50", headers=H).json()["text"]
     assert "••••••" in client.get("/api/tools/jellyfin/config", headers=H).json()["text"]
     assert client.get("/api/tools/inconnu/logs", headers=H).status_code == 404
+
+
+def test_papers_api(client, tmp_path, monkeypatch):
+    from services import disk_browser, papers
+
+    mine = tmp_path / "mes-dossiers"
+    mine.mkdir()
+    monkeypatch.setenv("DOSSIERS_DISQUE", f"Mes dossiers={mine}")
+    monkeypatch.setattr(papers.files_source, "known_disks", lambda: {})
+    monkeypatch.setattr(disk_browser, "TRASH_NAME", str(tmp_path / "corbeille"))
+    for name, value in (("STATE_FILE", "papiers.json"), ("TEXT_DIR", "textes"), ("THUMB_DIR", "apercus")):
+        monkeypatch.setattr(papers, name, str(tmp_path / value))
+    monkeypatch.setattr(papers, "DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(papers, "_queue", lambda document_id: None)  # la lecture est essayée dans test_papers.py
+    log_in_as(client, "serveur-demo", "demo-mot-de-passe")
+    assert client.get("/api/papers", headers=H).status_code == 404  # pas activés
+    client.post("/api/workbench/papiers/install", json={}, headers=H)
+    assert client.put("/api/papers/root", json={"path": "/Mes dossiers/Papiers"}, headers=H).status_code == 200
+    files = [
+        ("files", ("facture.pdf", b"%PDF-1.4 essai", "application/pdf")),
+        ("files", ("x.exe", b"MZ", "application/octet-stream")),
+    ]
+    sent = client.post("/api/papers/upload", files=files, headers=H).json()
+    assert len(sent["added"]) == 1 and "PDF, JPEG" in sent["refused"][0]
+    doc = sent["added"][0]
+    response = client.get(f"/api/papers/{doc}/file", headers=H)
+    assert response.content == b"%PDF-1.4 essai" and response.headers["content-security-policy"] == "sandbox"
+    tag = client.post("/api/papers/lists/tags", json={"name": "Maison", "color": "green"}, headers=H).json()
+    edited = client.patch(f"/api/papers/{doc}", json={"title": "Facture", "tags": [tag["id"]]}, headers=H).json()
+    assert edited["inbox"] is False and edited["tags"] == [tag["id"]]
+    assert client.get("/api/papers?q=facture", headers=H).json()["documents"][0]["id"] == doc
+    assert client.post("/api/papers/lists/inconnu", json={"name": "x"}, headers=H).status_code == 400
+    assert client.delete(f"/api/papers/{doc}", headers=H).status_code == 200
+    assert client.get(f"/api/papers/{doc}", headers=H).status_code == 404

@@ -508,6 +508,18 @@ def test_custom_tool(page):
     expect(page.locator(".toast").last).to_contain_text("Outil installé")
 
 
+def test_papers_first_steps(page):
+    """Papiers : ajouté dans l'Établi, il demande d'abord où ranger (un clic pour « Mes dossiers › Papiers »)."""
+    go_to(page, "outils")
+    page.locator('[data-enable="papiers"], [data-card="papiers"]').first.wait_for()
+    if page.locator('[data-enable="papiers"]').count():
+        page.locator('[data-enable="papiers"]').click()
+    page.locator('[data-card="papiers"]').get_by_role("link", name="Ouvrir").click()
+    expect(page.get_by_role("heading", name="Où ranger tes papiers ?")).to_be_visible()
+    expect(page.get_by_role("button", name="Utiliser « Mes dossiers › Papiers »")).to_be_visible()
+    page.get_by_role("button", name="Expéditeurs, types, étiquettes").click()  # pas encore de dossier : rien ne casse
+
+
 def test_workbench_card_menus(page):
     """« ••• » sur chaque carte : Aide et Informations s'ouvrent dans la carte ; Désinstaller seulement pour ce que Jabba a installé."""
     go_to(page, "outils")

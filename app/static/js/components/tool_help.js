@@ -51,7 +51,7 @@ const HELP = {
   ],
   paperless: [
     t(
-      "Dépose tes papiers (PDF, photos de documents) dans Fichiers › Téléchargements › Paperless-a-classer : Paperless lit le texte, les range et les retrouve par recherche. Connexion : menu … → Identifiants (compte créé par Jabba).",
+      "Pour aller plus loin que l'outil Papiers de Jabba (relève des courriels, règles et flux avancés, apprentissage automatique), au prix d'1 Go de mémoire. Dépose tes papiers dans Fichiers › Téléchargements › Paperless-a-classer. Connexion : menu … → Identifiants (compte créé par Jabba).",
     ),
     "https://docs.paperless-ngx.com/",
   ],
@@ -64,6 +64,12 @@ const HELP = {
   videotheque: [
     t(
       "Tes films et séries en affiches, avec leur résumé pris sur Wikipédia, « Continuer à regarder », la reprise là où tu t'étais arrêté et « vu / pas vu », pour chaque compte. Choisis les dossiers des films et des séries ; la lecture passe par le lecteur de Jabba, qui lit tous les formats. Pour regarder sur une télé, Jellyfin reste là, avec ses applis.",
+    ),
+    "",
+  ],
+  papiers: [
+    t(
+      "Tes documents (factures, contrats, notices, fiches de paie) lus, rangés et retrouvés par n'importe quel mot, même dans un scan. Dépose un PDF ou une photo, ou pose-le dans le dossier « À classer » (depuis le scanner, Nextcloud ou Fichiers) : Jabba lit son texte, devine sa date, son expéditeur, son type et ses étiquettes, et le range par année. Il arrive « À vérifier » jusqu'à ce que tu le relises. Comme Paperless-ngx, sans ses 1 Go de mémoire.",
     ),
     "",
   ],
@@ -101,6 +107,7 @@ const UNINSTALL = {
   courses: "/api/workbench/courses/remove",
   changedetection: "/api/workbench/changedetection/remove",
   taches: "/api/workbench/taches/remove",
+  papiers: "/api/workbench/papiers/remove",
   videotheque: "/api/workbench/videotheque/remove",
 };
 
