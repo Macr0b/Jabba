@@ -115,7 +115,7 @@ pages.sauvegardes = async () => {
             ? t`
         <label class="setting-row"><span><strong>Sauvegarde chaque nuit</strong></span>
           <button class="switch" role="switch" aria-checked="${data.active}" id="backup-enabled" aria-label="Sauvegarde chaque nuit"><span></span></button></label>
-        <label class="setting-row"><span><strong>Heure</strong><br><span class="note">Une sauvegarde manquée (serveur éteint, disque absent) part dès que possible.${data.starts && data.starts !== data.hour ? t` Cette heure tombe hors des <a href="#/reglages?r=serveur">créneaux des gros travaux</a> : elle part à ${escapeHtml(data.starts)}.` : ""}</span></span>
+        <label class="setting-row"><span><strong>Heure</strong><br><span class="note">Une sauvegarde manquée (serveur éteint, disque absent) part dès que possible.${data.starts && data.starts !== data.hour ? t` Cette heure tombe hors des <a href="#/reglages?r=serveur">heures de travail</a> : elle part à ${escapeHtml(data.starts)}.` : ""}</span></span>
           <input type="time" id="backup-time" value="${escapeHtml(data.hour)}" style="width:auto"></label>
         ${data.sources
           .map(

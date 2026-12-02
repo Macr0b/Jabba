@@ -1,16 +1,16 @@
-"""Créneaux des gros travaux, côté Jellyfin : ses tâches lourdes (aperçus de la barre de lecture, images
-des chapitres, segments, volume audio, personnes) ne partent que pendant les créneaux, et s'arrêtent à
+"""Heures de travail, côté Jellyfin : ses tâches lourdes (aperçus de la barre de lecture, images
+des chapitres, segments, volume audio, personnes) ne partent que pendant les heures de travail, et s'arrêtent à
 leur fin (« durée maximale » d'un déclencheur Jellyfin).
 
-Jellyfin garde son propre planning : Jabba y remplace les déclencheurs de ces tâches par un par créneau.
-Ceux d'origine sont gardés ; sans créneau choisi, Jellyfin les retrouve. Il faut ses identifiants
+Jellyfin garde son propre planning : Jabba y remplace les déclencheurs de ces tâches par un par plage.
+Ceux d'origine sont gardés ; sans plage choisie, Jellyfin les retrouve. Il faut ses identifiants
 (créés par Jabba, ou notés dans le menu ••• › Identifiants de sa carte).
 
 Sommaire :
   HEAVY              : les tâches lourdes de Jellyfin (clés de son planning)
-  triggers(ranges)   : un déclencheur quotidien par créneau, arrêté à la fin du créneau
-  apply()            : recale le planning de Jellyfin sur les créneaux (ou rend celui d'origine)
-  watch()            : chaque passage : recale si les créneaux ont changé depuis (Jellyfin installé après…)
+  triggers(ranges)   : un déclencheur quotidien par plage, arrêté à la fin de la plage
+  apply()            : recale le planning de Jellyfin sur les heures de travail (ou rend celui d'origine)
+  watch()            : chaque passage : recale si les plages ont changé depuis (Jellyfin installé après…)
   status()           : où en est Jellyfin, pour la carte
   interne : _token, _remember
 """
@@ -24,7 +24,7 @@ import httpx
 import config
 from services import heavy_hours, json_files, tool_credentials
 
-FILE = os.path.join(heavy_hours.DATA_DIR, "gros-travaux-jellyfin.json")
+FILE = os.path.join(heavy_hours.DATA_DIR, "heures-travail-jellyfin.json")
 JELLYFIN = "http://127.0.0.1:8096"
 CLIENT = 'MediaBrowser Client="Jabba", Device="Jabba", DeviceId="jabba-installation", Version="1"'
 HEAVY = {

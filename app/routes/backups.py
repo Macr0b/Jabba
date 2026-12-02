@@ -36,7 +36,7 @@ def backup_state(request: Request):
         "path": settings["path"],
         "plugged": backups.disk_is_present(settings) if settings["path"] else None,
         "hour": settings["hour"],
-        "starts": backups.start_hour(settings),  # décalée au début d'un créneau des gros travaux si besoin
+        "starts": backups.start_hour(settings),  # décalée au début d'une plage des heures de travail si besoin
         "next": backups.next_run(settings) if settings["active"] else None,
         "sources": [
             {"id": key, "name": name, "detail": label, "active": settings["sources"].get(key, True)}

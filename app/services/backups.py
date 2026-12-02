@@ -28,7 +28,7 @@ Sommaire :
   read_state        : le résultat de la dernière sauvegarde
   result            : le dernier résultat, en clair
   is_due            : faut-il lancer la sauvegarde de cette nuit ? (manquée : dès que possible)
-  start_hour        : l'heure de départ (la choisie, ou le début du plus long créneau des gros travaux)
+  start_hour        : l'heure de départ (la choisie, ou le début de la plus longue plage des heures de travail)
   next_run          : l'heure du prochain passage (aujourd'hui ou demain)
   restic_command    : en démo seulement : restic lancé dans le conteneur (sur le serveur, c'est l'action « restic »)
   run_restic        : une lecture ou une restauration restic : par la liste fermée sur le serveur, ou dans le conteneur en démo
@@ -204,7 +204,7 @@ def is_due(settings, now=None):
 
 
 def start_hour(settings):
-    """L'heure choisie, si elle tombe dans un créneau des gros travaux ; sinon le début du plus long."""
+    """L'heure choisie, si elle tombe dans les heures de travail ; sinon le début de la plus longue plage."""
     return heavy_hours.fit(settings["hour"])
 
 

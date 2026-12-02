@@ -88,7 +88,7 @@ function sectionsHtml(entry) {
     </div>
     <div data-tab="serveur">
       <div class="grid g2">
-        ${card("gros-travaux", t("Créneaux des gros travaux"))}
+        ${card("heures-travail", t("Heures de travail"))}
         ${card("redem", t("Redémarrage après une mise à jour"))}
         ${card("public", t("Serveur ouvert au public"))}
         ${superAdmin ? card("demenagement", t("Déménager vers un nouvel ordinateur")) : ""}
@@ -111,7 +111,7 @@ function loadCards() {
     [myCodesCard, "mes-codes", t("Mes codes")],
     [alertsCard, "alertes", t("Alertes")],
     [heartbeatCard, "surveillance", t("Si le serveur ne répond plus")],
-    [heavyHoursCard, "gros-travaux", t("Créneaux des gros travaux")],
+    [heavyHoursCard, "heures-travail", t("Heures de travail")],
     [restartPolicyCard, "redem", t("Redémarrage après une mise à jour")],
     [publicModeCard, "public", t("Serveur ouvert au public")],
     [serverMoveCard, "demenagement", t("Déménager vers un nouvel ordinateur")],

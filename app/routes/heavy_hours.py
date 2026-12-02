@@ -1,7 +1,7 @@
-"""API des créneaux des gros travaux (Réglages › Serveur) : quand le serveur fait ses tâches gourmandes.
+"""API des heures de travail (Réglages › Serveur) : quand le serveur fait ses tâches gourmandes.
 
 Sommaire :
-  GET  /api/heavy-hours   heavy_hours_state (créneaux, et ce qui les suit : sauvegarde, antivirus, Jellyfin)
+  GET  /api/heavy-hours   heavy_hours_state (plages, et ce qui les suit : sauvegarde, antivirus, Jellyfin)
   POST /api/heavy-hours   set_heavy_hours ({ranges: [{start, end}]} ; liste vide : la nuit, de 2 h à 6 h)
   interne : _installed ; _run, _body (routes/tool_helpers.py)
 """

@@ -161,7 +161,7 @@ def test_one_measure_a_month(serveur, monkeypatch):
     monkeypatch.setattr(disk_maintenance.time, "time", lambda: 10_000_000)
     monkeypatch.setattr(disk_maintenance.heavy_hours, "is_now", lambda: False)
     disk_maintenance.watch_fragmentation()
-    assert started == []  # attend un créneau des gros travaux
+    assert started == []  # attend les heures de travail
     monkeypatch.setattr(disk_maintenance.heavy_hours, "is_now", lambda: True)
     disk_maintenance.watch_fragmentation()
     assert started == [1]

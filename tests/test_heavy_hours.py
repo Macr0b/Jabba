@@ -1,4 +1,4 @@
-"""Créneaux des gros travaux : plages vérifiées (même à cheval sur minuit), ce qui les attend (antivirus,
+"""Heures de travail : plages vérifiées (même à cheval sur minuit), ce qui les attend (antivirus,
 sauvegarde, fragmentation, Jellyfin), et l'API (super admin pour changer)."""
 
 import time
@@ -17,8 +17,8 @@ H = {"X-Jabba": "1"}
 
 @pytest.fixture(autouse=True)
 def files(tmp_path, monkeypatch):
-    monkeypatch.setattr(heavy_hours, "FILE", str(tmp_path / "gros-travaux.json"))
-    monkeypatch.setattr(heavy_hours_jellyfin, "FILE", str(tmp_path / "gros-travaux-jellyfin.json"))
+    monkeypatch.setattr(heavy_hours, "FILE", str(tmp_path / "heures-travail.json"))
+    monkeypatch.setattr(heavy_hours_jellyfin, "FILE", str(tmp_path / "heures-travail-jellyfin.json"))
     idle = type("Fil", (), {"__init__": lambda self, **kwargs: None, "start": lambda self: None})
     monkeypatch.setattr(heavy_hours, "threading", SimpleNamespace(Thread=idle))  # Jellyfin : appelé à la main
 
@@ -48,10 +48,10 @@ def test_backup_moves_into_the_longest_range():
     settings = {**backups.read(), "active": True, "path": "/srv/sauvegarde", "hour": "03:30"}
     assert backups.start_hour(settings) == "03:30"  # sans choix : la nuit, 3 h 30 y tombe
     heavy_hours.save([{"start": "12:00", "end": "14:00"}, {"start": "23:00", "end": "07:00"}], "rob")
-    assert backups.start_hour(settings) == "03:30"  # dans un créneau : l'heure choisie est gardée
+    assert backups.start_hour(settings) == "03:30"  # dans une plage : l'heure choisie est gardée
     settings["hour"] = "19:00"
     settings["last_success"] = {"end": datetime(2026, 12, 2, 23, 30).timestamp()}  # celle d'hier soir
-    assert backups.start_hour(settings) == "23:00"  # hors créneau : début du plus long
+    assert backups.start_hour(settings) == "23:00"  # hors des plages : début de la plus longue
     assert not backups.is_due(settings, datetime(2026, 12, 3, 22, 0))
     assert backups.is_due(settings, datetime(2026, 12, 3, 23, 5))
 

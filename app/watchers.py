@@ -8,8 +8,8 @@ Sommaire :
   heartbeat.watch : signal de vie au service extérieur qui prévient si le serveur se tait (toutes les 5 minutes)
   heat_watch.watch : processeur trop chaud pendant 10 minutes, puis refroidi (chaque minute)
   disk_health.watch_disk_health : santé SMART des disques (une fois par jour)
-  disk_maintenance.watch_fragmentation : fragmentation des disques à plateaux (une fois par mois, créneaux des gros travaux)
-  heavy_hours_jellyfin.watch : tâches lourdes de Jellyfin calées sur les créneaux des gros travaux (chaque heure)
+  disk_maintenance.watch_fragmentation : fragmentation des disques à plateaux (une fois par mois, heures de travail)
+  heavy_hours_jellyfin.watch : tâches lourdes de Jellyfin calées sur les heures de travail (chaque heure)
   antivirus.watch_deposits : nouveaux dépôts des invités analysés (chaque minute)
   antivirus_disks.watch : analyse des disques (en cours, du mois, nouveaux fichiers chaque heure)
   antivirus.install_by_default : antivirus installé de base, une fois, si la mémoire suffit

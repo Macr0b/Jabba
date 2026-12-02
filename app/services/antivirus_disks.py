@@ -2,7 +2,7 @@
 
 - Nouveaux fichiers du disque de données : chaque heure, les fichiers arrivés ou déplacés depuis
   le dernier passage (envois depuis Fichiers ou Nextcloud, copies…) sont analysés.
-- Disques cochés : analyse complète chaque mois, pendant les créneaux des gros travaux (services/heavy_hours.py ;
+- Disques cochés : analyse complète chaque mois, pendant les heures de travail (services/heavy_hours.py ;
   la nuit de 2 h à 6 h sans choix), un disque à la fois,
   en tâche de fond sur le serveur, en priorité basse et sur un demi-cœur au plus (l'antivirus est
   limité au démarrage de Jabba). Le disque de données est coché de base. Chaque mois suffit : les
