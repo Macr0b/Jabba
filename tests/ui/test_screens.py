@@ -521,6 +521,10 @@ def test_workbench_card_menus(page):
     jellyfin.locator('[data-menu="jellyfin"]').click()
     menu.get_by_role("menuitem", name="Configuration").click()
     expect(jellyfin.locator(".tool-logs")).to_contain_text("••••••")
+    jellyfin.get_by_role("button", name="Modifier").click()  # avec garde-fous : copie, vérification, retour
+    expect(jellyfin.locator(".config-edit textarea[name=compose]")).to_contain_text("image:")
+    jellyfin.get_by_role("button", name="Vérifier et appliquer").click()
+    expect(jellyfin.locator("[data-result]")).to_have_text("Appliqué : l'outil est reparti.")
     jellyfin.locator('[data-menu="jellyfin"]').click()
     menu.get_by_role("menuitem", name="Accès").click()
     expect(jellyfin.locator(".tool-panel")).to_contain_text("Qui peut ouvrir Jellyfin")

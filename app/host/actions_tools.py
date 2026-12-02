@@ -7,7 +7,8 @@ les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   optional_tool : le nom et l'entrée du catalogue d'un outil en option, ou un refus
   optional_password  : le mot de passe demandé par un outil (Time Machine, Paperless) : 15 à 128 caractères, sans apostrophe
   leftover_tool : le nom d'un outil retiré du catalogue (ntfy…), ou un refus
-  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _address_in_tool, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _tool, _tool_folder, _tool_logs, _tool_config, _nextcloud
+  compose_risks : ce qui, dans un fichier compose, donnerait la main sur tout le serveur
+  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _address_in_tool, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _tool_config_restore, _nextcloud
 """
 
 import re
@@ -318,6 +319,61 @@ def _tool_config(args):
     return ["sh", "-c", script("tool_config"), _tool_folder(args)], 15
 
 
+# Modifier la configuration d'un outil (ce que Dockge permettait), avec garde-fous : jamais Jabba
+# lui-même ni ses rouages ; rien qui donne la main sur tout le serveur ; copie, vérification par
+# « docker compose config », retour automatique si l'outil ne repart pas (host/scripts/tool_config_save.sh).
+EDITABLE_FOLDER = re.compile(r"/opt/stacks/(?!jabba-app$|adresses$|adresse-|acces-domaine$)[a-z0-9][a-z0-9_.-]{0,63}")
+MAX_COMPOSE = 100_000
+MAX_ENV = 20_000
+RISKY = (
+    (re.compile(r"privileged\s*:\s*['\"]?true", re.I), "« privileged: true » (tous les droits sur le serveur)"),
+    (re.compile(r"docker\.sock"), "la prise de Docker (la main sur tous les outils et le serveur)"),
+    (
+        re.compile(r"^\s*(pid|ipc|userns_mode|cgroup)\s*:\s*['\"]?host", re.I | re.M),
+        "partager les processus du serveur",
+    ),
+    (re.compile(r"^\s*(cap_add|security_opt)\s*:", re.I | re.M), "des droits supplémentaires (cap_add, security_opt)"),
+)
+SENSITIVE = ("/", "/etc", "/root", "/home", "/boot", "/usr", "/bin", "/sbin", "/lib", "/proc", "/sys", "/run", "/var")
+ALLOWED_MOUNTS = ("/etc/localtime", "/etc/timezone", "/var/run/tailscale")
+MOUNT = re.compile(r"""^\s*(?:-\s*|source\s*:\s*)["']?(/[^:"'\s]*)""", re.M)
+
+
+def compose_risks(text):
+    """Ce qui, dans un fichier compose, donnerait la main sur tout le serveur : la liste des raisons."""
+    risks = [reason for pattern, reason in RISKY if pattern.search(text)]
+    for source in MOUNT.findall(text):
+        path = source.rstrip("/") or "/"
+        if path.startswith(ALLOWED_MOUNTS) or path.startswith(("/srv/", "/opt/stacks/", "/dev/dri", "/mnt/")):
+            continue
+        if path in SENSITIVE or any(path.startswith(root + "/") for root in SENSITIVE if root != "/"):
+            risks.append(f"le dossier {path} du serveur")
+    return risks
+
+
+def _tool_config_save(args):
+    folder = str(args.get("folder") or "")
+    if not EDITABLE_FOLDER.fullmatch(folder):
+        raise ActionError("Cet outil ne se modifie pas d'ici (Jabba et ses rouages se règlent tout seuls).")
+    compose, env = args.get("compose"), args.get("env")
+    if not isinstance(compose, str) or not compose.strip() or len(compose) > MAX_COMPOSE or "\0" in compose:
+        raise ActionError("Fichier compose refusé (vide ou trop long).")
+    if env is not None and (not isinstance(env, str) or len(env) > MAX_ENV or "\0" in env):
+        raise ActionError(".env refusé (trop long).")
+    risks = compose_risks(compose)
+    if risks:
+        raise ActionError("Refusé, pour la sécurité du serveur : " + " ; ".join(dict.fromkeys(risks)) + ".")
+    command = ["sh", "-c", script("tool_config_save"), folder, compose, env or "", "1" if env is not None else "0"]
+    return command, 300
+
+
+def _tool_config_restore(args):
+    folder = str(args.get("folder") or "")
+    if not EDITABLE_FOLDER.fullmatch(folder):
+        raise ActionError("Cet outil ne se modifie pas d'ici.")
+    return ["sh", "-c", script("tool_config_restore"), folder], 300
+
+
 # ---------------------------------------------------------------- Nextcloud (occ)
 # Les sous-commandes d'administration dont l'appli se sert, et aucune autre.
 OCC_COMMANDS = frozenset(
@@ -415,6 +471,8 @@ ACTIONS = {
     "tool": _tool,
     "tool_logs": _tool_logs,
     "tool_config": _tool_config,
+    "tool_config_save": _tool_config_save,
+    "tool_config_restore": _tool_config_restore,
     "domain_access": _domain_access,
     "install_optional_tool": _install_optional,
     "remove_optional_tool": _remove_optional,

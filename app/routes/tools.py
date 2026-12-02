@@ -9,6 +9,8 @@ Sommaire :
   POST /api/tools/{pid}/upgrade   update_tool
   GET  /api/tools/{pid}/logs?lines=…     tool_logs_text (les journaux de ses conteneurs)
   GET  /api/tools/{pid}/config          tool_config_text (super admin : compose et .env, secrets cachés)
+  PUT  /api/tools/{pid}/config          tool_config_save (super admin, mot de passe récent : {compose, env})
+  POST /api/tools/{pid}/config/restore  tool_config_restore (super admin : la configuration d'avant)
   GET  /api/tools-usage                 usage_per_tool (mémoire et processeur de chaque outil)
   GET  /api/tools-versions              tool_versions (mise à jour disponible ?)
   POST /api/tools-versions/check     check_tool_versions
@@ -136,4 +138,19 @@ def tool_logs_text(pid: str, request: Request, lines: int = 200):
 @router.get("/api/tools/{pid}/config")
 def tool_config_text(pid: str, request: Request):
     guard.require_super_admin(request)
-    return {"text": tool_logs.config_text(pid)}
+    return tool_logs.config_parts(pid)
+
+
+@router.put("/api/tools/{pid}/config")
+async def tool_config_save(pid: str, request: Request):
+    guard.require_super_admin(request, strong=True)  # le mot de passe, redemandé après 10 min
+    body = await request.json()
+    compose, env = body.get("compose"), body.get("env")
+    result = await asyncio.to_thread(tool_logs.save_config, pid, compose, env, request.state.name)
+    return {"result": result}
+
+
+@router.post("/api/tools/{pid}/config/restore")
+def tool_config_restore(pid: str, request: Request):
+    guard.require_super_admin(request, strong=True)
+    return {"result": tool_logs.restore_config(pid, request.state.name)}

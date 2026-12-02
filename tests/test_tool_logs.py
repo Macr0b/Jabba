@@ -38,3 +38,86 @@ def test_config_hides_secrets(tmp_path):
 def test_dockge_removed_from_its_own_folder():
     commande, _ = actions.build("remove_leftover_tool", {"tool": "dockge"})
     assert commande[-2:] == ["/opt/dockge", "5001"]  # jamais /opt/stacks, où vivent les autres outils
+
+
+def test_risky_compose_refused():
+    from host.actions_tools import compose_risks
+
+    safe = "services:\n  a:\n    image: x\n    volumes:\n      - /srv/data/films:/films\n      - /etc/localtime:/etc/localtime:ro\n      - ./donnees:/data\n"
+    assert compose_risks(safe) == []
+    for risky in (
+        "    privileged: true\n",
+        "      - /var/run/docker.sock:/var/run/docker.sock\n",
+        "      - /:/hote\n",
+        "      - /etc:/etc\n",
+        "      - /root/.ssh:/cles\n",
+        "    pid: host\n",
+        "    cap_add:\n      - SYS_ADMIN\n",
+        "        source: /home\n",
+    ):
+        assert compose_risks(safe + risky), risky
+
+
+def test_save_action_refuses_jabba_itself_and_danger():
+    ok = "services:\n  a:\n    image: x\n"
+    commande, _ = actions.build("tool_config_save", {"folder": "/opt/stacks/immich", "compose": ok, "env": "A=1"})
+    assert commande[-4:] == ["/opt/stacks/immich", ok, "A=1", "1"]
+    for folder in (
+        "/opt/stacks/jabba-app",
+        "/opt/stacks/adresses",
+        "/opt/stacks/adresse-immich",
+        "/opt/stacks/acces-domaine",
+        "/opt/dockge",
+        "/etc",
+    ):
+        with pytest.raises(ActionError):
+            actions.build("tool_config_save", {"folder": folder, "compose": ok})
+    with pytest.raises(ActionError, match="sécurité"):
+        actions.build("tool_config_save", {"folder": "/opt/stacks/immich", "compose": ok + "    privileged: true\n"})
+    with pytest.raises(ActionError):
+        actions.build("tool_config_save", {"folder": "/opt/stacks/immich", "compose": "  "})
+
+
+def _run_save(tmp_path, compose, env, docker):
+    import os
+
+    tool = tmp_path / "outil"
+    tool.mkdir(exist_ok=True)
+    if not (tool / "compose.yaml").exists():
+        (tool / "compose.yaml").write_text("services:\n  a:\n    image: ancien\n")
+        (tool / ".env").write_text("TZ=Europe/Paris\nDB_PASSWORD=secret\n")
+    fake = tmp_path / "bin"
+    fake.mkdir(exist_ok=True)
+    (fake / "docker").write_text("#!/bin/sh\n" + docker)
+    (fake / "docker").chmod(0o755)
+    (fake / "sleep").write_text("#!/bin/sh\n")
+    (fake / "sleep").chmod(0o755)
+    commande, _ = actions.build("tool_config_save", {"folder": "/opt/stacks/outil", "compose": compose, "env": env})
+    commande[-4] = str(tool)
+    result = subprocess.run(
+        commande, capture_output=True, text=True, env={**os.environ, "PATH": f"{fake}:{os.environ['PATH']}"}
+    )
+    return result, tool
+
+
+def test_save_keeps_secrets_validates_and_rolls_back(tmp_path):
+    new = "services:\n  a:\n    image: nouveau\n"
+    result, tool = _run_save(tmp_path, new, "TZ=Europe/Paris\nDB_PASSWORD=••••••\nNOUVEAU=1", "exit 0\n")
+    assert result.returncode == 0 and "OK" in result.stdout
+    assert "nouveau" in (tool / "compose.yaml").read_text()
+    assert (tool / ".env").read_text() == "TZ=Europe/Paris\nDB_PASSWORD=secret\nNOUVEAU=1\n"  # le secret gardé
+    assert len(list((tool / ".jabba-copies").iterdir())) == 2  # copie d'avant : compose et .env
+    # Fichier refusé par « docker compose config » : rien ne change.
+    result, tool = _run_save(
+        tmp_path,
+        "pas: [du yaml",
+        None,
+        'case "$*" in *" config "*) echo "yaml invalide"; exit 1 ;; esac\nexit 0\n',
+    )
+    assert (
+        result.returncode == 2 and "yaml invalide" in result.stdout and "nouveau" in (tool / "compose.yaml").read_text()
+    )
+    # L'outil redémarre en boucle : l'ancienne configuration est remise.
+    looping = 'case "$*" in *restarting*) echo abc123 ;; esac\nexit 0\n'
+    result, tool = _run_save(tmp_path, "services:\n  a:\n    image: casse\n", None, looping)
+    assert result.returncode == 3 and "nouveau" in (tool / "compose.yaml").read_text()
