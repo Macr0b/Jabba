@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="/static/css/files_table.css" />
     <link rel="stylesheet" href="/static/css/dialogs.css" />
     <link rel="stylesheet" href="/static/css/small_screens.css" />
+    <link rel="stylesheet" href="/static/css/history_bar.css" />
     <link rel="stylesheet" href="/static/css/accessibility.css" />
     <link rel="stylesheet" href="/static/css/card_order.css" />
     <link rel="stylesheet" href="/static/css/my_codes.css" />
@@ -68,7 +69,10 @@
         <a href="#/aide" data-page="aide" class="help-link">Aide</a>
         <div class="who" id="who"></div>
       </nav>
-      <main id="content" tabindex="-1"></main>
+      <div class="main-column">
+        <nav class="history-bar" id="history-bar" aria-label="Retour et avant" hidden></nav>
+        <main id="content" tabindex="-1"></main>
+      </div>
       <nav class="tabs" aria-label="Navigation">
         <a href="#/accueil" data-page="accueil">Accueil</a>
         <a href="#/outils" data-page="outils">Établi</a>

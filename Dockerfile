@@ -1,14 +1,15 @@
 # Debian 13 : ffmpeg 7 (lecture d'un fichier déjà ouvert, pour le bac à sable) et setpriv (util-linux).
-# Papiers : poppler (texte et pages des PDF) et tesseract (lecture des scans, en français et en anglais).
+# Papiers : poppler (texte et pages des PDF), qpdf (tourner des pages) et tesseract (lecture des scans,
+# en français et en anglais).
 FROM python:3.12-slim-trixie
 RUN apt-get update && apt-get install -y --no-install-recommends util-linux ffmpeg i965-va-driver intel-media-va-driver mesa-va-drivers \
-    poppler-utils tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng \
+    poppler-utils qpdf tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng \
     && (command -v setpriv || apt-get install -y --no-install-recommends setpriv) \
     && rm -rf /var/lib/apt/lists/*
 # Le bac à sable est obligatoire : sans setpriv ou sans lecture par descripteur, la construction échoue
 # (et l'appli déjà installée continue de tourner).
 RUN command -v setpriv && ffmpeg -hide_banner -protocols | grep -qw fd \
-    && command -v pdftotext && tesseract --list-langs 2>&1 | grep -qx fra
+    && command -v pdftotext && command -v qpdf && tesseract --list-langs 2>&1 | grep -qx fra
 WORKDIR /app
 COPY app/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

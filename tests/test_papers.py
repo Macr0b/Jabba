@@ -440,3 +440,36 @@ def test_merge_and_split(shelf):
     parts = [papers.document(part["id"]) for part in papers_pdf.split(merged["id"], "1-2, 3")]
     assert [part["pages"] for part in parts] == [2, 1] and "Annexe" in parts[1]["text"]
     assert parts[0]["title"] == "Contrat complet (p. 1-2)"
+
+
+def test_rotate_pages(shelf):
+    if not shutil.which("qpdf"):
+        pytest.skip("qpdf absent")
+    import subprocess
+
+    from services import papers_pdf
+
+    tmp_path, _ = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    first, second = _text_pdfs(tmp_path, "Page droite.", "Page couchee.")
+    joined = tmp_path / "deux.pdf"
+    subprocess.run(["pdfunite", first, second, str(joined)], check=True)
+    document = papers.add_file(str(joined), "deux.pdf")
+    papers.update(document["id"], {"title": "Corrigé à la main"})
+    papers.add_entity("rules", {"name": "R", "when": {"contains": "page"}, "then": {"title": "Par la règle"}})
+    before = papers.document(document["id"])["sha256"]
+    turned = papers_pdf.rotate(document["id"], 90, "2")
+    info = subprocess.run(
+        ["pdfinfo", "-l", "2", papers.real_path(document["id"])], capture_output=True, text=True
+    ).stdout
+    rotations = [line.split("rot:")[1].strip() for line in info.splitlines() if "rot:" in line]
+    assert rotations == ["0", "90"]
+    assert turned["sha256"] != before and turned["title"] == "Corrigé à la main"  # relu, rien de défait
+    with pytest.raises(ValueError):
+        papers_pdf.rotate(document["id"], 45)
+    photo = tmp_path / "photo.jpg"
+    Image.new("RGB", (300, 100), "white").save(photo)
+    image = papers.add_file(str(photo), "photo.jpg")
+    papers_pdf.rotate(image["id"], 270)
+    with Image.open(papers.real_path(image["id"])) as turned_photo:
+        assert turned_photo.size == (100, 300)

@@ -35,9 +35,9 @@ function docHtml(doc, data) {
     error: t`Lecture impossible : ${doc.error}`,
     ready: doc.ocr ? t`${doc.pages} page(s), texte reconnu sur l'image` : t`${doc.pages} page(s)`,
   }[doc.status];
-  return t`<p><a class="link" href="#/papiers">← Papiers</a></p>
+  return t`<a hidden data-parent href="#/papiers">Papiers</a>
     <div class="paper-detail">
-      <a class="paper-thumb big" href="${file}" target="_blank" rel="noopener">${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb" alt="${escapeHtml(t("Ouvrir le document"))}" onerror="this.remove()">` : ""}</a>
+      <a class="paper-thumb big" href="${file}" target="_blank" rel="noopener">${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb?v=${escapeHtml((doc.sha256 || "").slice(0, 12))}" alt="${escapeHtml(t("Ouvrir le document"))}" onerror="this.remove()">` : ""}</a>
       <div>
         <h1>${escapeHtml(doc.title)}</h1>
         <p class="subtitle">n° ${doc.asn} · ${escapeHtml(status)}${doc.inbox ? ` · <span class="badge p-warn">${escapeHtml(t("À vérifier"))}</span>` : ""}</p>

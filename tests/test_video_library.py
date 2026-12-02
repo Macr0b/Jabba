@@ -1,5 +1,7 @@
 """Vidéothèque : noms de fichiers reconnus, dossiers relus, fiches de Wikipédia, reprise de lecture."""
 
+import pathlib
+
 import pytest
 
 from services import disk_browser, files_source, video_library, video_names, wikipedia_info
@@ -301,3 +303,11 @@ def test_wikidata_genres_duration_and_saga(monkeypatch):
         "duration": 178,
         "saga": "Le Seigneur des anneaux",
     }
+
+
+def test_cards_do_not_look_like_buttons():
+    """Une carte voisine (« Du même réalisateur »…) est un lien : elle ne porte aucun attribut que la fiche
+    branche à une action (data-watched, data-play, data-list), sinon la toucher envoie « Vu » à une vidéo « 0 »."""
+    cards = (pathlib.Path(__file__).parent.parent / "app/static/js/components/video_cards.js").read_text()
+    for attribute in ("data-watched=", "data-play=", "data-list="):
+        assert attribute not in cards

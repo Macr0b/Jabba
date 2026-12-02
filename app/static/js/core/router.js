@@ -8,6 +8,7 @@ import { state } from "./state.js";
 import { errorHtml } from "./tasks.js";
 import { lastFailure, showUnreachable } from "../pages/help.js";
 import { t } from "./i18n.js";
+import { afterRoute, beforeRoute } from "./history_nav.js";
 
 // ------------------------------------------------------------ navigation
 state.me = null;
@@ -59,11 +60,13 @@ export async function router() {
       taches: t("Tâches"),
       papiers: t("Papiers"),
     }[page] || page[0].toUpperCase() + page.slice(1));
+  beforeRoute();
   try {
     await pages[page](new URLSearchParams(query || ""));
   } catch (error) {
     if (navigation === latestNavigation) showError(error);
   }
+  if (navigation === latestNavigation) afterRoute(page, query || "");
   if (navigation === latestNavigation) latestFinished = navigation;
   else if (latestFinished === latestNavigation) router();
 }

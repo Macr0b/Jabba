@@ -55,6 +55,13 @@
   font-size: 13px;
   color: var(--texte-3);
 }
+.main-column {
+  flex: 1;
+  min-width: 0;
+  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+}
 main {
   flex: 1;
   min-width: 0;

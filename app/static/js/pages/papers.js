@@ -83,7 +83,7 @@ function cardHtml(doc, data) {
   const order = selected.indexOf(doc.id) + 1;
   const pick = selection.selecting ? ` data-pick="${escapeHtml(doc.id)}" aria-pressed="${order > 0}"` : "";
   return `<a class="paper-card${order ? " picked" : ""}" href="#/papiers?doc=${encodeURIComponent(doc.id)}"${pick}>${order ? `<span class="pick-order">${order}</span>` : ""}
-      <span class="paper-thumb">${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>
+      <span class="paper-thumb">${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb?v=${escapeHtml((doc.sha256 || "").slice(0, 12))}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>
       <strong>${escapeHtml(doc.title)}</strong>${status}
       <span class="note">${escapeHtml(facts.filter(Boolean).join(" · "))} · n° ${doc.asn}</span>
       <span class="stock-chips">${chipsHtml(data, doc.tags)}</span></a>`;

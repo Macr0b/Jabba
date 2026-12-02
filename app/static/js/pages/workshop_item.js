@@ -135,7 +135,7 @@ function itemHtml(item, data, prices = {}) {
       ? t` <span class="badge p-warn">Garantie jusqu'au ${formatDay(item.warranty_until)}</span>`
       : t` <span class="badge">Garantie jusqu'au ${formatDay(item.warranty_until)}</span>`
     : "";
-  return t`<p><a class="link" href="#/atelier?vue=stock">← Tout le stock</a></p>
+  return t`<a hidden data-parent href="#/atelier?vue=stock">Tout le stock</a>
     <div class="header"><div><h1>${escapeHtml(item.name)}</h1><p class="subtitle">${headerNote(item)}${warranty}</p></div>
       <div class="actions"><button class="btn" type="button" id="print-label">Étiquette QR</button>
         <button class="btn" type="button" id="duplicate-item">Dupliquer</button>

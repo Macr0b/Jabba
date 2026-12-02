@@ -20,6 +20,7 @@ Sommaire :
   GET    /api/papers/import-paperless                     import_progress
   POST   /api/papers/merge                                merge_papers ({ids, title} : un nouveau document)
   POST   /api/papers/{id}/split                           split_paper ({ranges : « 1-2, 3 »})
+  POST   /api/papers/{id}/rotate                          rotate_paper ({angle : 90/180/270, pages : « 2, 4-5 » ou vide})
   POST   /api/papers/lists/{kind}                         add_entry (expéditeurs, types, étiquettes, champs, règles, vues)
   PATCH  /api/papers/lists/{kind}/{id}                    edit_entry
   DELETE /api/papers/lists/{kind}/{id}                    remove_entry
@@ -231,6 +232,13 @@ async def merge_papers(request: Request):
     return await asyncio.to_thread(
         _run, papers_pdf.merge, body.get("ids"), str(body.get("title") or ""), request.state.name
     )
+
+
+@router.post("/api/papers/{document_id}/rotate")
+async def rotate_paper(document_id: str, request: Request):
+    _ready(request)
+    body = await _body(request)
+    return await asyncio.to_thread(_run, papers_pdf.rotate, document_id, body.get("angle"), body.get("pages") or "")
 
 
 @router.post("/api/papers/{document_id}/split")

@@ -35,7 +35,7 @@ export function posterHtml(key, name, big = false) {
 /** Ce qui sert à trier et filtrer une carte, côté navigateur. */
 function dataAttributes(video) {
   return `data-name="${escapeHtml(searchText(video))}" data-title="${escapeHtml(plain(video.name))}" data-year="${video.year || 0}"
-    data-added="${Math.round(video.added || 0)}" data-length="${video.length || 0}" data-watched="${video.watched ? 1 : 0}"
+    data-added="${Math.round(video.added || 0)}" data-length="${video.length || 0}" data-seen="${video.watched ? 1 : 0}"
     data-genres="${escapeHtml((video.genres || []).join("|"))}"`;
 }
 

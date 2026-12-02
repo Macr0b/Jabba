@@ -130,7 +130,7 @@ function bindPage(videos, refresh, showName = "") {
 export async function showMovie(id) {
   const movie = await api("/api/videos/movie/" + encodeURIComponent(id));
   const facts = [movie.year, movie.length && minutes(movie.length)].filter(Boolean).join(" · ");
-  content.innerHTML = t`<p><a class="link" href="#/videotheque">← Vidéothèque</a></p>
+  content.innerHTML = t`<a hidden data-parent href="#/videotheque">Vidéothèque</a>
     <div class="video-detail">${posterHtml(movie.poster, movie.name, true)}
       <div><h1>${escapeHtml(movie.name)}</h1><p class="subtitle">${escapeHtml(facts)}${movie.watched ? t` · <span class="badge">Vu</span>` : ""}</p>
         <div class="stock-chips">${genresHtml(movie.genres)}</div>
@@ -163,7 +163,7 @@ export async function showShow(name) {
         `<section class="card pad"><h2>${t`Saison ${season.number}`}</h2><ul class="workshop-list">${season.episodes.map(episodeHtml).join("")}</ul></section>`,
     )
     .join("");
-  content.innerHTML = t`<p><a class="link" href="#/videotheque">← Vidéothèque</a></p>
+  content.innerHTML = t`<a hidden data-parent href="#/videotheque">Vidéothèque</a>
     <div class="video-detail">${posterHtml(show.poster, show.name, true)}
       <div><h1>${escapeHtml(show.name)}</h1>
         <div class="stock-chips">${genresHtml(show.genres)}</div>

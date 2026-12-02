@@ -18,6 +18,7 @@ Sommaire :
   add_file(real_path, name, who, known) : range un fichier et le met dans la file de lecture (ValueError si déjà là)
   update(id, fields) / delete(id)    : modifier (le marque vérifié) / mettre à la corbeille
   reprocess(id)                      : relire son texte
+  replace_file(id, path)             : son fichier remplacé (tourné), puis relu
   real_path(id) / thumbnail_path(id) / archive_path(id)
   add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes
   watch()                            : relève le dossier « À classer », relance ce qui attend
@@ -243,7 +244,8 @@ def _process(document_id):
         document["correspondent"] = document["correspondent"] or guess["correspondent"]
         document["type"] = document["type"] or guess["type"]
         document["tags"] = list(dict.fromkeys(document["tags"] + guess["tags"]))
-        document.update(papers_rules.apply(state["rules"], document, found["text"], state))  # le dernier mot
+        if not document.get("ruled"):  # les règles : à l'arrivée seulement (relire ne défait pas tes corrections)
+            document.update(papers_rules.apply(state["rules"], document, found["text"], state), ruled=True)
         _write(state)
 
 
@@ -390,6 +392,18 @@ def delete(document_id):
             os.remove(os.path.join(folder, f"{document_id}.{extension}"))
         except OSError:
             pass
+
+
+def replace_file(document_id, path):
+    """Le fichier d'un document remplacé (tourné) par `path` : son empreinte suit, puis il est relu."""
+    with open(path, "rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    shutil.move(path, real_path(document_id))
+    with _lock:
+        state = _read()
+        workshop._find(state["documents"], document_id, "document")["sha256"] = digest
+        _write(state)
+    reprocess(document_id)
 
 
 def reprocess(document_id):

@@ -70,7 +70,7 @@ function pageHtml(page, index) {
 }
 
 function scannerHtml() {
-  return t`<p><a class="link" href="#/papiers">← Papiers</a></p>
+  return t`<a hidden data-parent href="#/papiers">Papiers</a>
     <div class="header"><div><h1>Numériser</h1><p class="subtitle">Pose la feuille sur un fond plus sombre, bien éclairée, puis prends-la en photo. Ajuste les coins si besoin.</p></div></div>
     <div class="actions scan-take">
       <label class="btn btn-primary">📷 Prendre une page<input type="file" accept="image/*" capture="environment" id="scan-camera" hidden></label>

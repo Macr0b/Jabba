@@ -96,7 +96,7 @@ function applyView() {
       const visible =
         (!words || card.dataset.name.includes(words)) &&
         (!view.genre || card.dataset.genres.split("|").includes(view.genre)) &&
-        (view.seen === "all" || (view.seen === "seen") === (card.dataset.watched === "1"));
+        (view.seen === "all" || (view.seen === "seen") === (card.dataset.seen === "1"));
       card.hidden = !visible;
       shown += visible ? 1 : 0;
       grid.appendChild(card); // dans l'ordre choisi
@@ -113,7 +113,7 @@ function applyView() {
 /** « Au hasard » : un film pas encore vu parmi ceux qui sont affichés (sinon parmi tous). */
 function randomPick() {
   const visible = [...content.querySelectorAll("#all-movies .video-card:not([hidden])")];
-  const unseen = visible.filter((card) => card.dataset.watched !== "1");
+  const unseen = visible.filter((card) => card.dataset.seen !== "1");
   const pool = unseen.length ? unseen : visible;
   if (!pool.length) return toast(t("Aucun film à tirer au sort."), true);
   location.hash = pool[Math.floor(Math.random() * pool.length)].getAttribute("href");

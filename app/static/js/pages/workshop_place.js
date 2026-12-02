@@ -27,7 +27,7 @@ function placeHtml(data) {
         <span>${quantityText(item)}</span></li>`;
     })
     .join("");
-  return t`<p><a class="link" href="#/atelier?vue=stock">← Tout le stock</a></p>
+  return t`<a hidden data-parent href="#/atelier?vue=stock">Tout le stock</a>
     <div class="header"><div><h1>${escapeHtml(data.place.name)}</h1>${data.place.depth > 1 ? `<p class="subtitle">${escapeHtml(data.place.path)}</p>` : ""}</div>
       <div class="actions"><button class="btn" type="button" id="print-label">Étiquette QR</button>
         <button class="btn" type="button" id="print-all"${data.items.length ? "" : " disabled"}>Étiquettes de ce qu'il contient</button></div></div>

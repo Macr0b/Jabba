@@ -208,7 +208,7 @@ async function showMachine(machineId) {
     api("/api/workshop/stock"),
   ]);
   const details = [machine.model, machine.location].filter(Boolean).map(escapeHtml).join(" · ");
-  content.innerHTML = t`<p><a class="link" href="#/atelier?vue=machines">← Toutes les machines</a></p>
+  content.innerHTML = t`<a hidden data-parent href="#/atelier?vue=machines">Toutes les machines</a>
     <div class="header"><div><h1>${escapeHtml(machine.name)}</h1>${details ? `<p class="subtitle">${details}</p>` : ""}</div>
       <div class="actions">
         ${machine.folder ? t`<a class="btn" href="#/fichiers?chemin=${encodeURIComponent(machine.folder)}">Manuels et photos</a>` : ""}

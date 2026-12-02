@@ -1,0 +1,64 @@
+/* La barre retour / avant en haut des écrans intérieurs (static/js/core/history_nav.js), collée en haut. */
+.history-bar {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 44px 10px;
+  background: color-mix(in srgb, var(--fond) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--bord);
+}
+.history-bar[hidden] {
+  display: none;
+}
+.history-bar:not([hidden]) + main {
+  padding-top: 20px;
+}
+.history-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+.history-back span:first-child {
+  font-size: 28px;
+  line-height: 1;
+}
+.history-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history-forward {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 28px;
+  cursor: pointer;
+}
+body.fullscreen .history-bar,
+body.guest-mode .history-bar {
+  display: none;
+}
+body.guest-mode .main-column {
+  margin: 0 auto;
+}
+@media (max-width: 760px) {
+  .history-bar {
+    padding: calc(env(safe-area-inset-top) + 6px) 12px 6px;
+  }
+  .history-bar:not([hidden]) + main {
+    padding-top: 12px;
+  }
+}

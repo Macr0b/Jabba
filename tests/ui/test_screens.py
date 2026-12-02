@@ -297,7 +297,7 @@ def test_workshop_log(page):
     page.locator("#reminder-form").get_by_role("button", name="Ajouter le rappel").click()
     page.get_by_role("button", name="Fait aujourd'hui").click()
     expect(page.locator(".workshop-entry").first).to_contain_text("Vider le bac à déchets")
-    page.get_by_role("link", name="← Toutes les machines").click()
+    page.locator("#history-bar .history-back").click()
     expect(page.locator(".workshop-machine", has_text=machine)).to_contain_text("Speedy 360")
     go_to(page, "outils")  # l'étoile la met dans les Favoris, comme les autres outils
     page.get_by_role("button", name="Ajouter Mémoire d'atelier aux favoris").click()
@@ -388,7 +388,9 @@ def test_workshop_stock_and_loans(page):
     page.locator(".subtitle").get_by_role("link", name="Bac " + suffix).click()  # la page de l'emplacement
     expect(page.locator("h1")).to_have_text("Bac " + suffix)
     expect(page.locator(".setting-row")).to_contain_text("Fraise 6 mm " + suffix)
-    page.get_by_role("link", name="← Tout le stock").click()
+    page.locator("#history-bar .history-back").click()  # retour à la fiche de la fraise
+    expect(page.locator("h1")).to_contain_text("Fraise 6 mm " + suffix)
+    page.locator("#history-bar .history-back").click()
     page.locator(".workshop-tabs").get_by_role("link", name="Inventaire").click()
     expect(page.locator(".inventory-big").first).not_to_have_text("0")
     expect(page.get_by_role("link", name="Exporter (CSV)")).to_have_attribute("href", "/api/workshop/stock/export.csv")
@@ -518,6 +520,31 @@ def test_papers_first_steps(page):
     expect(page.get_by_role("heading", name="Où ranger tes papiers ?")).to_be_visible()
     expect(page.get_by_role("button", name="Utiliser « Mes dossiers › Papiers »")).to_be_visible()
     page.get_by_role("button", name="Réglages").click()  # pas encore de dossier : rien ne casse
+
+
+def test_back_forward_and_scroll(page):
+    """Comme une appli : un nouvel écran s'ouvre en haut ; « ‹ Établi » ramène à l'endroit où on était ;
+    après un retour, « › » repart en avant."""
+    go_to(page, "outils")
+    page.locator("#content h1").first.wait_for()
+    expect(page.locator("#history-bar")).to_be_hidden()  # un onglet : point de départ
+    page.evaluate("window.scrollTo(0, 300)")
+    left = page.evaluate("window.scrollY")
+    page.evaluate("location.hash = '#/aide?sujet=inconnu'")
+    bar = page.locator("#history-bar")
+    expect(bar.get_by_role("link", name="Retour : Établi")).to_be_visible()
+    assert page.evaluate("window.scrollY") == 0
+    bar.get_by_role("link", name="Retour : Établi").click()
+    expect(page).to_have_url(page.root + "/#/outils")
+    page.wait_for_timeout(1000)
+    assert abs(page.evaluate("window.scrollY") - left) < 5
+    page.evaluate("location.hash = '#/aide?sujet=un'")
+    expect(bar).to_be_visible()
+    page.evaluate("location.hash = '#/aide?sujet=deux'")
+    expect(bar.locator(".history-back")).to_be_visible()
+    page.go_back()
+    bar.locator(".history-forward").click()
+    expect(page).to_have_url(page.root + "/#/aide?sujet=deux")
 
 
 def test_papers_fields_and_rules(page):

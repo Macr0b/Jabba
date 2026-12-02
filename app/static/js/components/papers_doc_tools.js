@@ -1,10 +1,10 @@
 // Papiers, fiche d'un document : ses champs à toi (montant, échéance…), « Partager » (la feuille de partage
-// du téléphone, comme Adobe Scan ; sinon le téléchargement) et « Découper » (des morceaux de pages qui
-// deviennent des documents). Serveur : services/papers.py, services/papers_pdf.py.
+// du téléphone, comme Adobe Scan ; sinon le téléchargement), « Tourner » (toutes les pages ou certaines)
+// et « Découper » (des morceaux de pages qui deviennent des documents). Serveur : services/papers.py, services/papers_pdf.py.
 //
 // Sommaire :
 //   partagé : docFieldsHtml(doc, data), readDocFields(form), docToolsHtml(doc), bindDocTools(doc)
-//   interne : INPUT_TYPES, share, split
+//   interne : INPUT_TYPES, rotateHtml, share, split, rotate
 import { toast } from "./dialogs.js";
 import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
@@ -30,6 +30,18 @@ export function readDocFields(form) {
   return fields;
 }
 
+function rotateHtml(doc) {
+  const several = doc.name.toLowerCase().endsWith(".pdf") && doc.pages > 1;
+  const pages = several
+    ? t`<input name="pages" placeholder="toutes, ou 2, 4-5" aria-label="Pages à tourner (vide : toutes)">`
+    : "";
+  return t`<details class="paper-split"><summary>Tourner</summary>
+      <form class="inline-form" id="paper-rotate">${pages}
+        <button class="btn" type="submit" value="270" aria-label="Tourner d'un quart de tour à gauche">↺</button>
+        <button class="btn" type="submit" value="90" aria-label="Tourner d'un quart de tour à droite">↻</button>
+        <button class="btn" type="submit" value="180" aria-label="Retourner (demi-tour)">180°</button></form></details>`;
+}
+
 export function docToolsHtml(doc) {
   const split =
     doc.name.toLowerCase().endsWith(".pdf") && doc.pages > 1
@@ -38,7 +50,7 @@ export function docToolsHtml(doc) {
             <button class="btn" type="submit">Découper</button></form>
           <p class="note">Chaque morceau devient un document ; celui-ci reste, à supprimer si tu veux.</p></details>`
       : "";
-  return `<button class="btn" type="button" id="paper-share">${escapeHtml(t("Partager"))}</button>${split}`;
+  return `<button class="btn" type="button" id="paper-share">${escapeHtml(t("Partager"))}</button>${rotateHtml(doc)}${split}`;
 }
 
 async function share(doc) {
@@ -71,8 +83,26 @@ async function split(doc, form) {
   }
 }
 
+async function rotate(doc, form, angle) {
+  try {
+    await api(`/api/papers/${encodeURIComponent(doc.id)}/rotate`, {
+      method: "POST",
+      json: { angle: Number(angle), pages: form.elements.pages ? form.elements.pages.value : "" },
+    });
+    toast(t("Tourné : relecture en cours"));
+    setTimeout(() => window.dispatchEvent(new Event("hashchange")), 1500);
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
 export function bindDocTools(doc) {
   $("#paper-share").onclick = () => share(doc);
+  const turn = $("#paper-rotate");
+  turn.onsubmit = (event) => {
+    event.preventDefault();
+    rotate(doc, turn, event.submitter.value);
+  };
   const form = $("#paper-split");
   if (form)
     form.onsubmit = (event) => {
