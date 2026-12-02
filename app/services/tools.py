@@ -5,7 +5,7 @@ Sommaire :
   list_tools : les outils installés, avec leur état
   find_tool : un outil par son identifiant
   find_icon : l'icône d'un outil (site de l'outil, sinon icône de secours)
-  interne : _in_app, _projects, _state, _is_custom, _tool
+  interne : _in_app, _projects, _asleep, _state, _is_custom, _tool
 """
 
 import json
@@ -105,8 +105,23 @@ def _projects(output):
     return projects
 
 
+def _asleep(projects):
+    """Marque les adresses à part (« adresse-<outil> ») arrêtées parce que leur outil l'est, ou n'est plus là.
+
+    L'ancienne pile « adresses » du guide les regroupe : désactiver ou désinstaller un outil arrête son
+    adresse, et la pile semblait alors à moitié en panne (alerte « Adresses en panne » à tort)."""
+    for project in projects.values():
+        for container in project["containers"]:
+            tool = container["name"].removeprefix("adresse-")
+            if tool != container["name"] and container["state"] != "running":
+                owner = projects.get(tool)
+                container["asleep"] = owner is None or _state(owner["containers"]) != "active"
+    return projects
+
+
 def _state(containers):
     """active, partial, stopped, ou down (un conteneur qui redémarre en boucle)."""
+    containers = [container for container in containers if not container.get("asleep")] or containers
     if any("restarting" in container["state"] for container in containers):
         return "down"
     states = {container["state"] for container in containers}
@@ -167,7 +182,7 @@ def list_tools():
         raise ServiceError(500, "Docker ne répond pas : " + error_output[:200])
     return [
         _tool(pid, project)
-        for pid, project in sorted(_projects(output).items())
+        for pid, project in sorted(_asleep(_projects(output)).items())
         if not pid.startswith("adresse-")  # l'adresse à part d'un outil : fait partie de l'outil
     ]
 

@@ -8,7 +8,8 @@ Sommaire :
   heartbeat.watch : signal de vie au service extérieur qui prévient si le serveur se tait (toutes les 5 minutes)
   heat_watch.watch : processeur trop chaud pendant 10 minutes, puis refroidi (chaque minute)
   disk_health.watch_disk_health : santé SMART des disques (une fois par jour)
-  disk_maintenance.watch_fragmentation : fragmentation des disques à plateaux (une fois par mois)
+  disk_maintenance.watch_fragmentation : fragmentation des disques à plateaux (une fois par mois, créneaux des gros travaux)
+  heavy_hours_jellyfin.watch : tâches lourdes de Jellyfin calées sur les créneaux des gros travaux (chaque heure)
   antivirus.watch_deposits : nouveaux dépôts des invités analysés (chaque minute)
   antivirus_disks.watch : analyse des disques (en cours, du mois, nouveaux fichiers chaque heure)
   antivirus.install_by_default : antivirus installé de base, une fois, si la mémoire suffit
@@ -59,6 +60,7 @@ from services import (
     guest_network,
     heartbeat,
     heat_watch,
+    heavy_hours_jellyfin,
     mass_deletion,
     measurements,
     nextcloud_accounts,
@@ -267,6 +269,7 @@ SCHEDULE = {
     240: [
         watch_system_updates,
         tool_addresses.watch,
+        heavy_hours_jellyfin.watch,
         domain_access.watch_protection,
         nextcloud_settings.keep_deleted_files,
         server_screen.watch,

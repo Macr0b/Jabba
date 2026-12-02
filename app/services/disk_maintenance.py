@@ -14,7 +14,7 @@ Sommaire
 - level(score)                        : low, medium, high (faible, moyenne, forte).
 - measure_all() / defragment(path)    : mesure et défragmentation (longues : lancées à part).
 - summary()                           : pour la carte Santé des disques.
-- watch_fragmentation()               : une mesure par mois, par la surveillance.
+- watch_fragmentation()               : une mesure par mois, par la surveillance, pendant les créneaux des gros travaux.
   start_measure : lance la mesure de tous les disques en tâche de fond
   start_defragment : lance la défragmentation d'un disque en tâche de fond
   interne : _read, _write, _partitions, _has_ssd, _start
@@ -28,7 +28,7 @@ import time
 
 import config
 from host import actions, commands
-from services import activity_log, json_files, notifications
+from services import activity_log, heavy_hours, json_files, notifications
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "fragmentation.json")
@@ -199,6 +199,6 @@ def summary():
 
 
 def watch_fragmentation():
-    if config.DEMO or time.time() - (_read().get("read") or 0) < MEASURE_EVERY_SECONDS:
+    if config.DEMO or time.time() - (_read().get("read") or 0) < MEASURE_EVERY_SECONDS or not heavy_hours.is_now():
         return
     start_measure()

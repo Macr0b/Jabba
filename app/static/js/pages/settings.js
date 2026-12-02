@@ -11,6 +11,7 @@ import { addressCardHtml, bindAddresses } from "../components/address_card.js";
 import { bindDomain, domainCardHtml } from "../components/domain_card.js";
 import { toast } from "../components/dialogs.js";
 import { heartbeatCard } from "../components/heartbeat_card.js";
+import { heavyHoursCard } from "../components/heavy_hours_card.js";
 import { myCodesCard } from "../components/my_codes.js";
 import { publicModeCard } from "../components/public_mode_card.js";
 import { restartPolicyCard } from "../components/restart_policy_card.js";
@@ -87,6 +88,7 @@ function sectionsHtml(entry) {
     </div>
     <div data-tab="serveur">
       <div class="grid g2">
+        ${card("gros-travaux", t("Créneaux des gros travaux"))}
         ${card("redem", t("Redémarrage après une mise à jour"))}
         ${card("public", t("Serveur ouvert au public"))}
         ${superAdmin ? card("demenagement", t("Déménager vers un nouvel ordinateur")) : ""}
@@ -109,6 +111,7 @@ function loadCards() {
     [myCodesCard, "mes-codes", t("Mes codes")],
     [alertsCard, "alertes", t("Alertes")],
     [heartbeatCard, "surveillance", t("Si le serveur ne répond plus")],
+    [heavyHoursCard, "gros-travaux", t("Créneaux des gros travaux")],
     [restartPolicyCard, "redem", t("Redémarrage après une mise à jour")],
     [publicModeCard, "public", t("Serveur ouvert au public")],
     [serverMoveCard, "demenagement", t("Déménager vers un nouvel ordinateur")],

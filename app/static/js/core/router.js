@@ -2,6 +2,7 @@
 //
 // Sommaire :
 //   partagé : showError, router
+//   interne : TITLES
 import { content } from "./dom.js";
 import { pages } from "./pages.js";
 import { state } from "./state.js";
@@ -16,6 +17,33 @@ export function showError(entry) {
   if (entry && entry.unreachable) return showUnreachable(entry.unreachable);
   content.innerHTML = t`<div class="header"><div><h1>Oups</h1></div></div>${errorHtml(entry)}`;
 }
+
+// Titre de l'onglet du navigateur, repris par la barre « ‹ écran d'avant » (history_nav.js).
+const TITLES = () => ({
+  outils: t("Établi"),
+  ouvrir: t("Outil"),
+  nuage: t("Comptes Nextcloud"),
+  atelier: t("Mémoire d'atelier"),
+  videotheque: t("Vidéothèque"),
+  courses: t("Courses"),
+  taches: t("Tâches"),
+  veille: t("Veille des pages"),
+  papiers: t("Papiers"),
+  accueil: t("Accueil"),
+  aide: t("Aide"),
+  corbeille: t("Corbeille"),
+  disques: t("Disques"),
+  favoris: t("Favoris"),
+  fichiers: t("Fichiers"),
+  invite: t("Invité"),
+  invites: t("Invités"),
+  journal: t("Journal"),
+  plus: t("Plus"),
+  reglages: t("Réglages"),
+  sauvegardes: t("Sauvegardes"),
+  systeme: t("Système"),
+  utilisateurs: t("Utilisateurs"),
+});
 
 // Chaque navigation a un numéro. Un écran lent qui finit après qu'on soit passé à un autre
 // a pu écrire par-dessus : on réaffiche alors l'écran demandé en dernier.
@@ -48,19 +76,7 @@ export async function router() {
     if (active) element.setAttribute("aria-current", "page");
     else element.removeAttribute("aria-current");
   });
-  document.title =
-    t("Jabba · ") +
-    ({
-      outils: t("Établi"),
-      ouvrir: t("Outil"),
-      nuage: t("Comptes Nextcloud"),
-      atelier: t("Mémoire d'atelier"),
-      videotheque: t("Vidéothèque"),
-      courses: t("Courses"),
-      taches: t("Tâches"),
-      veille: t("Veille des pages"),
-      papiers: t("Papiers"),
-    }[page] || page[0].toUpperCase() + page.slice(1));
+  document.title = t("Jabba · ") + (TITLES()[page] || page[0].toUpperCase() + page.slice(1));
   beforeRoute();
   try {
     await pages[page](new URLSearchParams(query || ""));

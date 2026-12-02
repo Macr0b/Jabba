@@ -258,3 +258,28 @@ def test_script_keeps_the_container_of_another_stack(tmp_path):
     )
     assert output.returncode == 0 and output.stdout.strip() == "DEJA"
     assert (tmp_path / "appels").read_text().strip() == "start adresse-immich"  # rien d'écrit, rien de recréé
+
+
+def test_old_stack_not_down_when_a_tool_sleeps(monkeypatch):
+    """Ancienne pile « adresses » : l'adresse d'un outil désactivé ou désinstallé est arrêtée avec lui.
+    La pile reste « active » (pas d'alerte « Adresses en panne ») ; elle tombe si l'outil, lui, tourne."""
+    import json
+
+    def line(name, project, state):
+        labels = f"com.docker.compose.project={project},com.docker.compose.project.working_dir=/opt/stacks/{project}"
+        return json.dumps({"Names": name, "State": state, "Status": "", "Labels": labels})
+
+    lines = [
+        line("adresse-jellyfin", "adresses", "running"),
+        line("adresse-paperless", "adresses", "exited"),  # outil désinstallé
+        line("adresse-immich", "adresses", "exited"),  # outil désactivé
+        line("jellyfin", "jellyfin", "running"),
+        line("immich", "immich", "exited"),
+    ]
+    monkeypatch.setattr(tools.config, "DEMO", False)
+    monkeypatch.setattr(tools.commands, "run_action", lambda *a, **k: (0, "\n".join(lines), ""))
+    states = {tool["id"]: tool["state"] for tool in tools.list_tools()}
+    assert states["adresses"] == "active"
+    lines[-1] = line("immich", "immich", "running")  # l'outil tourne, son adresse non : vraie panne
+    states = {tool["id"]: tool["state"] for tool in tools.list_tools()}
+    assert states["adresses"] == "partial"

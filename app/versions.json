@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.20.2",
+    "date": "2026-12-02",
+    "changes": [
+      "Créneaux des gros travaux (Réglages › Serveur) : dis quand le serveur doit faire ses tâches gourmandes (tes heures creuses, par exemple), en une ou plusieurs plages, même à cheval sur minuit. L'analyse antivirus complète du mois, la mesure de fragmentation des disques et les tâches lourdes de Jellyfin (aperçus de la barre de lecture, images des chapitres, volume audio…) attendent ces heures-là, et Jellyfin s'arrête à la fin du créneau. Si l'heure de la sauvegarde tombe en dehors, elle part au début du plus long créneau. Sans créneau choisi : la nuit, de 2 h à 6 h, comme avant.",
+      "Corrigé : l'alerte « Adresses en panne » partait à tort quand l'adresse d'un outil désactivé ou désinstallé était arrêtée avec lui (ancienne pile « adresses » de la méthode). Elle ne part plus que si l'outil tourne et que son adresse est tombée.",
+      "Corrigé : la barre « ‹ » affichait « Systeme », « Reglages »… sans accent : chaque écran a maintenant son vrai nom."
+    ]
+  },
+  {
     "version": "0.20.1",
     "date": "2026-12-02",
     "changes": [

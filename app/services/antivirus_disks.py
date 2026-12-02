@@ -2,7 +2,8 @@
 
 - Nouveaux fichiers du disque de données : chaque heure, les fichiers arrivés ou déplacés depuis
   le dernier passage (envois depuis Fichiers ou Nextcloud, copies…) sont analysés.
-- Disques cochés : analyse complète chaque mois, la nuit (entre 2 h et 6 h), un disque à la fois,
+- Disques cochés : analyse complète chaque mois, pendant les créneaux des gros travaux (services/heavy_hours.py ;
+  la nuit de 2 h à 6 h sans choix), un disque à la fois,
   en tâche de fond sur le serveur, en priorité basse et sur un demi-cœur au plus (l'antivirus est
   limité au démarrage de Jabba). Le disque de données est coché de base. Chaque mois suffit : les
   nouveaux fichiers sont déjà vus chaque heure ; l'analyse complète revoit les anciens avec les
@@ -28,11 +29,10 @@ import time
 
 import config
 from host import commands
-from services import antivirus, files_source
+from services import antivirus, files_source, heavy_hours
 
 DATA_DISK = "/srv/data"
 MONTH = 30 * 24 * 3600
-NIGHT_HOURS = range(2, 6)
 NEW_FILES_EVERY = 3600
 RUNNING = {"new_items": False, "limited": False}
 
@@ -125,7 +125,7 @@ def _follow(state, now):
 
 
 def _monthly_due(state, now):
-    if time.localtime(now).tm_hour not in NIGHT_HOURS or _running(state):
+    if not heavy_hours.is_now(now) or _running(state):
         return None
     for path, value in _settings(state).items():
         last = (value.get("scan") or {}).get("start") or 0

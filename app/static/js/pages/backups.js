@@ -92,7 +92,7 @@ pages.sauvegardes = async () => {
   }
   const result = data.last_success;
   content.innerHTML = t`
-    <div class="header"><div><h1>Sauvegardes</h1><p class="subtitle">${data.active ? t`Chaque nuit à ${escapeHtml(data.hour)}, vers ${escapeHtml(data.disk)}` : t("En pause")}</p></div>
+    <div class="header"><div><h1>Sauvegardes</h1><p class="subtitle">${data.active ? t`Chaque nuit à ${escapeHtml(data.starts || data.hour)}, vers ${escapeHtml(data.disk)}` : t("En pause")}</p></div>
       <div class="actions"><button class="btn btn-primary" id="backup-start"${data.in_progress || !data.plugged ? " disabled" : ""}>${data.in_progress ? t("Sauvegarde en cours…") : t("Sauvegarder maintenant")}</button></div></div>
     ${data.plugged ? "" : t`<div class="banner"><span>Le disque ${escapeHtml(data.disk)} n'est pas branché. ${data.active ? t("La sauvegarde partira toute seule dès qu'il reviendra.") : ""}</span></div>`}
     <div class="grid g2">
@@ -106,7 +106,7 @@ pages.sauvegardes = async () => {
           <dt>Nouveautés copiées</dt><dd>${formatBytes(result.added)}${result.new_items != null ? t` <span class="note">(${result.new_items} nouveaux, ${result.modified_items} modifiés)</span>` : ""}</dd>`
               : ""
           }
-          <dt>Prochaine</dt><dd>${data.next ? (data.next * 1000 - Date.now() < 86400000 ? (+data.hour.slice(0, 2) < 12 ? t("Cette nuit") : t("Aujourd'hui")) : escapeHtml(formatWhen(new Date(data.next * 1000).toISOString()))) + ` à ${escapeHtml(data.hour)}` : t("En pause")}</dd>
+          <dt>Prochaine</dt><dd>${data.next ? (data.next * 1000 - Date.now() < 86400000 ? (+(data.starts || data.hour).slice(0, 2) < 12 ? t("Cette nuit") : t("Aujourd'hui")) : escapeHtml(formatWhen(new Date(data.next * 1000).toISOString()))) + ` à ${escapeHtml(data.starts || data.hour)}` : t("En pause")}</dd>
         </dl>
       </section>
       <section class="card pad"><h2>Réglages</h2>${what}
@@ -115,7 +115,7 @@ pages.sauvegardes = async () => {
             ? t`
         <label class="setting-row"><span><strong>Sauvegarde chaque nuit</strong></span>
           <button class="switch" role="switch" aria-checked="${data.active}" id="backup-enabled" aria-label="Sauvegarde chaque nuit"><span></span></button></label>
-        <label class="setting-row"><span><strong>Heure</strong><br><span class="note">Une sauvegarde manquée (serveur éteint, disque absent) part dès que possible.</span></span>
+        <label class="setting-row"><span><strong>Heure</strong><br><span class="note">Une sauvegarde manquée (serveur éteint, disque absent) part dès que possible.${data.starts && data.starts !== data.hour ? t` Cette heure tombe hors des <a href="#/reglages?r=serveur">créneaux des gros travaux</a> : elle part à ${escapeHtml(data.starts)}.` : ""}</span></span>
           <input type="time" id="backup-time" value="${escapeHtml(data.hour)}" style="width:auto"></label>
         ${data.sources
           .map(

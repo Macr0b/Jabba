@@ -28,6 +28,7 @@ Sommaire :
   read_state        : le résultat de la dernière sauvegarde
   result            : le dernier résultat, en clair
   is_due            : faut-il lancer la sauvegarde de cette nuit ? (manquée : dès que possible)
+  start_hour        : l'heure de départ (la choisie, ou le début du plus long créneau des gros travaux)
   next_run          : l'heure du prochain passage (aujourd'hui ou demain)
   restic_command    : en démo seulement : restic lancé dans le conteneur (sur le serveur, c'est l'action « restic »)
   run_restic        : une lecture ou une restauration restic : par la liste fermée sur le serveur, ou dans le conteneur en démo
@@ -54,7 +55,7 @@ from datetime import datetime
 
 import config
 from host import actions, commands
-from services import activity_log, app_update, files_source, json_files, notifications
+from services import activity_log, app_update, files_source, heavy_hours, json_files, notifications
 from services.service_error import ServiceError
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
@@ -192,7 +193,7 @@ def is_due(settings, now=None):
     if not settings["active"] or not settings["path"]:
         return False
     now = now or datetime.now()
-    hour, minute = (int(share) for share in settings["hour"].split(":"))
+    hour, minute = (int(share) for share in start_hour(settings).split(":"))
     scheduled = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
     if now < scheduled:
         scheduled = scheduled.fromtimestamp(scheduled.timestamp() - 86400)
@@ -202,8 +203,13 @@ def is_due(settings, now=None):
     return now.timestamp() - (settings.get("launched") or 0) >= 3600
 
 
+def start_hour(settings):
+    """L'heure choisie, si elle tombe dans un créneau des gros travaux ; sinon le début du plus long."""
+    return heavy_hours.fit(settings["hour"])
+
+
 def next_run(settings):
-    hour, minute = (int(share) for share in settings["hour"].split(":"))
+    hour, minute = (int(share) for share in start_hour(settings).split(":"))
     now = datetime.now()
     process = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
     if process <= now:

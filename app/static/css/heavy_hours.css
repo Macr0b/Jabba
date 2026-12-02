@@ -1,0 +1,44 @@
+/* Carte « Créneaux des gros travaux » (Réglages › Serveur) : frise de 24 h, plages, ce qui attend. */
+.heavy-bar {
+  position: relative;
+  height: 14px;
+  margin: 12px 0 4px;
+  border-radius: 7px;
+  background: var(--bord-doux);
+  overflow: hidden;
+}
+.heavy-bar span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--accent);
+}
+.heavy-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+.heavy-rows {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.heavy-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.heavy-row input[type="time"] {
+  width: auto;
+}
+.heavy-followers {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--texte-2);
+}
+.heavy-followers li {
+  margin: 4px 0;
+}
+#heavy-save[hidden] {
+  display: none;
+}
