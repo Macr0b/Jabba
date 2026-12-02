@@ -2,7 +2,7 @@
 
 import pytest
 
-from services import shopping, workshop, workshop_loans, workshop_stock
+from services import price_watch, shopping, workshop, workshop_loans, workshop_stock
 
 
 @pytest.fixture
@@ -11,6 +11,7 @@ def courses(tmp_path, monkeypatch):
     monkeypatch.setattr(workshop, "STATE_FILE", str(tmp_path / "atelier.json"))
     monkeypatch.setattr(workshop_stock, "STATE_FILE", str(tmp_path / "atelier-stock.json"))
     monkeypatch.setattr(workshop_loans, "STATE_FILE", str(tmp_path / "atelier-prets.json"))
+    monkeypatch.setattr(price_watch, "STATE_FILE", str(tmp_path / "veille-prix.json"))
     shopping.set_enabled(True)
 
 

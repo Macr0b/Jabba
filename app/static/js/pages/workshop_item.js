@@ -10,6 +10,7 @@
 //             maintenanceHtml, headerNote, itemHtml, bindRows, bindItem
 import { attachmentsHtml, bindAttachments } from "../components/item_attachments.js";
 import { confirmAction, toast } from "../components/dialogs.js";
+import { priceHtml, sinceText, sparklineHtml } from "../components/price_watch.js";
 import { treeOptions } from "../components/stock_tree_panel.js";
 import { printLabel } from "../components/workshop_tabs.js";
 import { api } from "../core/api.js";
@@ -25,12 +26,14 @@ function supplierRowHtml(supplier = {}) {
       <label class="field"><span>Lien</span><input data-key="url" type="url" maxlength="1000" value="${escapeHtml(supplier.url || "")}" placeholder="https://…"></label>
       <label class="field"><span>Prix</span><input data-key="price" maxlength="80" value="${escapeHtml(supplier.price || "")}" placeholder="12,90 € les 2"></label>
       <label class="field"><span>Référence</span><input data-key="ref" maxlength="80" value="${escapeHtml(supplier.ref || "")}"></label>
+      <label class="field"><span>Prix voulu (alerte)</span><input data-key="target" maxlength="80" value="${escapeHtml(supplier.target || "")}" placeholder="10 €"></label>
       <button class="btn btn-small" type="button" data-remove-supplier aria-label="${escapeHtml(t("Retirer ce fournisseur"))}">×</button>
     </div>`;
 }
 
-/** Où racheter : chaque fournisseur, son lien (s'il y en a un), son prix et sa référence. */
-function supplierLinksHtml(suppliers) {
+/** Où racheter : chaque fournisseur, son lien (s'il y en a un), son prix et sa référence ; pour un lien,
+ * ce que la veille des prix y a lu (prix, variation, stock, courbe). `prices` : la veille, par lien. */
+function supplierLinksHtml(suppliers, prices = {}) {
   if (!suppliers.length) return "";
   const rows = suppliers
     .map((supplier) => {
@@ -42,10 +45,18 @@ function supplierLinksHtml(suppliers) {
         .filter(Boolean)
         .map(escapeHtml)
         .join(" · ");
-      return `<li>${link}${details ? ` <span class="note">${details}</span>` : ""}</li>`;
+      const seen = prices[supplier.url];
+      const watch = seen
+        ? `<br><span class="price-watch">${priceHtml(seen)} ${sparklineHtml(seen.history)} <span class="note">${escapeHtml(sinceText(seen.checked))}</span></span>`
+        : "";
+      return `<li>${link}${details ? ` <span class="note">${details}</span>` : ""}${watch}</li>`;
     })
     .join("");
-  return t`<section class="card pad"><h2>Où racheter</h2><ul class="supplier-links">${rows}</ul></section>`;
+  const check = suppliers.some((supplier) => supplier.url)
+    ? t`<button class="btn btn-small" type="button" id="check-prices">Vérifier les prix maintenant</button>`
+    : "";
+  return t`<section class="card pad"><div class="supplier-head"><h2>Où racheter</h2>${check}</div><ul class="supplier-links">${rows}</ul>
+    ${check ? t`<p class="note">Jabba relit chaque lien une fois par jour : une alerte arrive si le prix baisse de 5 % ou plus, s'il atteint ton prix voulu, ou si l'article revient en stock.</p>` : ""}</section>`;
 }
 
 const isHttpLink = (text) => /^https?:\/\/\S+$/i.test(text || "");
@@ -111,7 +122,7 @@ function headerNote(item) {
   return parts.filter(Boolean).join(" — ") + (tags ? " " + tags : "");
 }
 
-function itemHtml(item, data) {
+function itemHtml(item, data, prices = {}) {
   const machines = data.machines
     .map(
       (machine) =>
@@ -137,7 +148,7 @@ function itemHtml(item, data) {
       <button class="btn" type="button" data-step="1" aria-label="Un de plus">+</button>
     </section>
     ${maintenanceHtml(item)}
-    ${supplierLinksHtml(item.suppliers)}
+    ${supplierLinksHtml(item.suppliers, prices)}
     ${attachmentsHtml(item)}
     <form class="card pad workshop-form" id="edit-item">
       <label class="field"><span>Nom</span><input name="name" required maxlength="80" value="${escapeHtml(item.name)}"></label>
@@ -204,6 +215,19 @@ function bindItem(item, data) {
   const base = "/api/workshop/stock/items/" + encodeURIComponent(item.id);
   const refresh = () => showItem(item.id).catch(showError);
   bindRows();
+  const check = $("#check-prices");
+  if (check)
+    check.onclick = async () => {
+      check.disabled = true;
+      check.textContent = t("Lecture des pages…");
+      try {
+        await api(`/api/workshop/prices/${encodeURIComponent(item.id)}/check`, { method: "POST" });
+        refresh();
+      } catch (error) {
+        toast(error.message, true);
+        check.disabled = false;
+      }
+    };
   content.querySelectorAll("[data-step]").forEach((button) => {
     button.onclick = async () => {
       try {
@@ -282,10 +306,12 @@ function bindItem(item, data) {
 }
 
 export async function showItem(itemId) {
-  const [item, data] = await Promise.all([
+  const [item, data, watched] = await Promise.all([
     api("/api/workshop/stock/items/" + encodeURIComponent(itemId)),
     api("/api/workshop/stock"),
+    api("/api/workshop/prices").catch(() => []),
   ]);
-  content.innerHTML = itemHtml(item, data);
+  const prices = Object.fromEntries(watched.filter((link) => link.item === item.id).map((link) => [link.url, link]));
+  content.innerHTML = itemHtml(item, data, prices);
   bindItem(item, data);
 }

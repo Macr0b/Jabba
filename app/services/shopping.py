@@ -3,7 +3,8 @@
 Inspirée d'AnyList (taper vite avec des suggestions, plusieurs articles d'un coup, toucher pour barrer,
 retrouver les articles habituels et récents) et de Grocy (ce qui passe sous son seuil dans le stock
 arrive tout seul sur la liste ; ce qu'on achète retourne dans le stock).
-La liste est rangée par magasin : le fournisseur d'un article du stock, ou celui qu'on choisit.
+La liste est rangée par magasin : pour un article du stock, son fournisseur le moins cher en stock
+(d'après la veille des prix, services/price_watch.py), sinon le premier ; ou celui qu'on choisit.
 
 Deux sortes de lignes :
   - celles qu'on ajoute (« Lait », « Colle à bois ») : barrées en magasin, puis « Vider le caddie » ;
@@ -23,7 +24,7 @@ Sommaire :
   set_favorite(name, on)                : un article habituel
   stock_bought(item_id, quantity)       : acheté : la quantité va dans le stock
   stock_skip(item_id)                   : pas cette fois (revient quand la quantité change)
-  interne : _read, _write, _names, _remember, _stock_lines, _suggested
+  interne : _read, _write, _names, _remember, _best_supplier, _stock_lines, _suggested
 """
 
 import os
@@ -31,7 +32,7 @@ import re
 import threading
 import time
 
-from services import json_files, workshop, workshop_stock
+from services import json_files, price_watch, workshop, workshop_stock
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "courses.json")
@@ -80,16 +81,24 @@ def _suggested(item):
     return int(want) if want == int(want) else round(want, 3)
 
 
+def _best_supplier(suppliers, prices):
+    """Le fournisseur où acheter : le moins cher parmi ceux en stock d'après la veille des prix, sinon le premier."""
+    seen = [(supplier, prices.get(supplier.get("url"), {})) for supplier in suppliers]
+    priced = [pair for pair in seen if pair[1].get("price") and pair[1].get("in_stock") is not False]
+    return min(priced, key=lambda pair: pair[1]["price"]) if priced else seen[0]
+
+
 def _stock_lines(state):
     """Les articles du stock sous leur seuil (si la Mémoire d'atelier est là), sauf « pas cette fois »."""
     if not workshop.is_enabled():
         return []
     lines = []
+    prices = price_watch.views()
     for item in workshop_stock.overview()["items"]:
         skipped = state["skipped"].get(item["id"])
         if not item["low"] or (skipped is not None and skipped == item["quantity"]):
             continue
-        supplier = (item.get("suppliers") or [{}])[0]
+        supplier, seen = _best_supplier(item.get("suppliers") or [{}], prices)
         lines.append(
             {
                 "id": item["id"],
@@ -100,7 +109,10 @@ def _stock_lines(state):
                 "store": supplier.get("name", NO_STORE),
                 "url": supplier.get("url", ""),
                 "price": supplier.get("price", ""),
-                "reference": supplier.get("reference", ""),
+                "seen_price": seen.get("price"),
+                "currency": seen.get("currency", ""),
+                "in_stock": seen.get("in_stock"),
+                "reference": supplier.get("ref", ""),
             }
         )
     return lines

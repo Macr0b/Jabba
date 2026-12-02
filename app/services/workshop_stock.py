@@ -194,6 +194,8 @@ def _suppliers(value):
             "url": _url(entry.get("url")),
             "price": workshop._text(entry.get("price"), "location"),
             "ref": workshop._text(entry.get("ref"), "location"),
+            # Prix voulu : la veille des prix alerte quand il est atteint (services/price_watch.py).
+            "target": workshop._text(entry.get("target"), "location"),
         }
         if supplier["name"] or supplier["url"]:
             result.append(supplier)

@@ -17,6 +17,7 @@ Sommaire :
                              articles sous leur seuil, garanties qui finissent, entretiens d'outils,
                              prêts qui traînent
   video_library.watch : vidéothèque relue chaque heure, fiches cherchées sur Wikipédia
+  price_watch.watch : prix et stock des liens fournisseurs, chaque lien une fois par jour (quelques-uns à la fois)
   server_screen.watch : l'écran du serveur s'éteint après 1 minute (au démarrage, puis chaque jour)
   dns_update.watch : l'entrée DNS du domaine suit l'adresse de la box (chaque heure, chez Cloudflare ou OVH)
   mass_deletion.watch_mass_deletion : beaucoup de fichiers supprimés d'un coup
@@ -59,6 +60,7 @@ from services import (
     nextcloud_settings,
     notifications,
     power,
+    price_watch,
     public_mode,
     restart_policy,
     server_screen,
@@ -242,6 +244,7 @@ SCHEDULE = {
         workshop_stock.watch_warranty,
         workshop_stock.watch_maintenance,
         workshop_loans.watch_loans,
+        price_watch.watch,
         video_library.watch,
         dns_update.watch,
         disk_maintenance.watch_fragmentation,

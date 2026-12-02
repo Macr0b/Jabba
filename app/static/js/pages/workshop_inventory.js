@@ -1,12 +1,13 @@
 // Mémoire d'atelier, onglet Inventaire : les chiffres du stock (nombre d'articles et valeur d'achat
 // par grande catégorie et par emplacement), ce qui demande de l'attention (à racheter, garanties,
-// entretiens en retard), et le stock en tableur : exporter, importer.
+// entretiens en retard), la veille des prix des fournisseurs, et le stock en tableur : exporter, importer.
 // Données sur le serveur (services/workshop_inventory.py).
 //
 // Sommaire :
 //   partagé : showInventory()
-//   interne : euros, groupTableHtml, attentionHtml, inventoryHtml, bindInventory
+//   interne : euros, groupTableHtml, attentionHtml, pricesHtml, inventoryHtml, bindInventory
 import { toast } from "../components/dialogs.js";
+import { priceHtml, sinceText, sparklineHtml } from "../components/price_watch.js";
 import { workshopTabsHtml } from "../components/workshop_tabs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -45,7 +46,23 @@ function attentionHtml(data) {
       ${rows.length ? `<ul class="supplier-links">${rows.join("")}</ul>` : t`<p class="note">Rien : rien à racheter, aucune garantie qui finit, aucun entretien en retard.</p>`}</section>`;
 }
 
-function inventoryHtml(data) {
+/** Veille des prix : chaque lien fournisseur du stock, ce que Jabba y a lu, et quand. */
+function pricesHtml(prices) {
+  if (!prices.length) return "";
+  const rows = prices
+    .map(
+      (link) =>
+        `<li><a class="link" href="#/atelier?article=${encodeURIComponent(link.item)}"><strong>${escapeHtml(link.name)}</strong></a>
+          <span class="note">${escapeHtml(t`chez ${link.supplier}`)} · ${escapeHtml(sinceText(link.checked))}</span><br>
+          <span class="price-watch">${priceHtml(link)} ${sparklineHtml(link.history)}</span></li>`,
+    )
+    .join("");
+  return t`<section class="card pad"><h2>Veille des prix</h2>
+      <p class="note">Chaque lien fournisseur est relu une fois par jour. Alerte si le prix baisse de 5 % ou plus, s'il atteint le prix voulu, ou au retour en stock.</p>
+      <ul class="supplier-links">${rows}</ul></section>`;
+}
+
+function inventoryHtml(data, prices = []) {
   return t`<div class="header"><div><h1>Mémoire d'atelier</h1><p class="subtitle">L'inventaire : ce que tu as, ce que ça vaut, ce qui demande de l'attention.</p></div></div>
     ${workshopTabsHtml("inventory", data.low.length)}
     <div class="inventory-totals">
@@ -53,6 +70,7 @@ function inventoryHtml(data) {
       <section class="card pad"><p class="note">Valeur d'achat</p><p class="inventory-big">${euros(data.value)}</p></section>
     </div>
     ${attentionHtml(data)}
+    ${pricesHtml(prices)}
     ${groupTableHtml(t("Par grande catégorie"), data.by_category, t("Sans catégorie"))}
     ${groupTableHtml(t("Par emplacement"), data.by_place, t("Sans emplacement"))}
     <section class="card pad"><h2>Tableur</h2>
@@ -80,7 +98,10 @@ function bindInventory() {
 }
 
 export async function showInventory() {
-  const data = await api("/api/workshop/stock/stats");
-  content.innerHTML = inventoryHtml(data);
+  const [data, prices] = await Promise.all([
+    api("/api/workshop/stock/stats"),
+    api("/api/workshop/prices").catch(() => []),
+  ]);
+  content.innerHTML = inventoryHtml(data, prices);
   bindInventory();
 }

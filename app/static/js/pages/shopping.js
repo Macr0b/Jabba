@@ -11,6 +11,7 @@
 //   interne : REFRESH_EVERY, lineHtml, stockLineHtml, groupsHtml, quickHtml, cartHtml, pageHtml, bind, bindLines,
 //             typing, keepFresh
 import { toast } from "../components/dialogs.js";
+import { money } from "../components/price_watch.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -37,7 +38,12 @@ function stockLineHtml(line) {
     line.url
       ? `<a class="link" href="${escapeHtml(line.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("Commander ↗"))}</a>`
       : "",
-    line.price ? escapeHtml(line.price) : "",
+    line.seen_price
+      ? `<strong>${escapeHtml(money(line.seen_price, line.currency))}</strong>`
+      : line.price
+        ? escapeHtml(line.price)
+        : "",
+    line.in_stock === false ? `<span class="badge p-red">${escapeHtml(t("Rupture"))}</span>` : "",
     line.reference ? escapeHtml(t`réf. ${line.reference}`) : "",
   ].filter(Boolean);
   return `<li class="shop-line from-stock">

@@ -14,13 +14,15 @@ Sommaire :
   DELETE /api/workshop/reminders/{rappel}                 remove_reminder
   GET    /api/workshop/tools                              tools_board (Mes outils : état, prêté ou pas)
   POST   /api/workshop/tools/{machine|item}/{id}/condition set_tool_condition {condition}
+  GET    /api/workshop/prices                             price_list (veille des prix : chaque lien fournisseur)
+  POST   /api/workshop/prices/{article}/check             price_check_now (relire ses liens maintenant)
   interne : _ready, _run
 """
 
 from fastapi import APIRouter, HTTPException, Request
 
 from security import tool_access
-from services import activity_log, workshop, workshop_tools
+from services import activity_log, price_watch, workshop, workshop_tools
 
 router = APIRouter()
 
@@ -125,3 +127,15 @@ async def set_tool_condition(kind: str, tool_id: str, request: Request):
     body = await request.json()
     _run(workshop_tools.set_condition, kind, tool_id, body.get("condition"))
     return workshop_tools.board()
+
+
+@router.get("/api/workshop/prices")
+def price_list(request: Request):
+    _ready(request)
+    return price_watch.summary()
+
+
+@router.post("/api/workshop/prices/{item_id}/check")
+def price_check_now(item_id: str, request: Request):
+    _ready(request)  # route « def » : la lecture des pages se fait hors de la boucle du serveur
+    return _run(price_watch.check_item, item_id)
