@@ -8,6 +8,8 @@ Sommaire :
   GET  /api/workbench/{outil}/credentials tool_login (super admin qui vient de redonner son mot de passe ; le compte créé par Jabba, ou noté par toi)
   PUT  /api/workbench/{outil}/credentials save_tool_login (super admin ; noter l'identifiant et le mot de passe)
   DELETE /api/workbench/{outil}/credentials forget_tool_login (super admin)
+  GET  /api/workbench/access               access_overview (super admin) : les règles, les statuts et les comptes à cocher
+  PUT  /api/workbench/{outil}/access       save_access (super admin) : {everyone, ranks, accounts}
   GET  /api/arrangement/{ecran}           cards_order (admin) : l'ordre et les cartes masquées (« Ranger »)
   PUT  /api/arrangement/{ecran}           save_cards_order (admin)
 """
@@ -17,7 +19,7 @@ import asyncio
 from fastapi import APIRouter, HTTPException, Request
 
 from host import actions
-from security import guard
+from security import accounts, guard, tool_access
 from services import activity_log, card_order, optional_tools, tool_credentials, tool_usage, tools
 
 router = APIRouter()
@@ -29,7 +31,7 @@ async def optional_catalog(request: Request):
     installed = {tool["id"] for tool in await asyncio.to_thread(tools.list_tools)}
     usage = await asyncio.to_thread(tool_usage.read_usage)
     return {
-        "tools": optional_tools.catalog(installed),
+        "tools": tool_access.visible(request, optional_tools.catalog(installed)),
         "memory": await asyncio.to_thread(optional_tools.memory_budget, usage),
     }
 
@@ -118,3 +120,27 @@ async def save_cards_order(screen: str, request: Request):
         return card_order.save(screen, body.get("order"), body.get("hidden_items"))
     except ValueError as error:
         raise HTTPException(400, str(error))
+
+
+@router.get("/api/workbench/access")
+def access_overview(request: Request):
+    guard.require_super_admin(request)
+    people = [
+        {"username": account["username"], "name": account.get("name") or account["username"], "rank": account["rank"]}
+        for account in accounts.list_accounts()["accounts"]
+    ]
+    ranks = [{"id": rank, "name": name} for rank, name in tool_access.RANKS.items()]
+    return {"rules": tool_access.rules(), "ranks": ranks, "accounts": people, "server": guard.hostname()}
+
+
+@router.put("/api/workbench/{tool}/access")
+async def save_access(tool: str, request: Request):
+    guard.require_super_admin(request)
+    body = await request.json()
+    try:
+        rule = tool_access.set_rule(
+            tool, body.get("everyone") is True, body.get("ranks"), body.get("accounts"), request.state.name
+        )
+    except (ValueError, TypeError) as error:
+        raise HTTPException(400, str(error))
+    return {"rule": rule}

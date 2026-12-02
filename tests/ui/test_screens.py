@@ -408,8 +408,14 @@ def test_workbench_card_menus(page):
     menu = jellyfin.get_by_role("menu")
     expect(menu).to_be_visible()
     expect(menu.get_by_role("menuitem")).to_have_text(
-        ["Identifiants", "Installer sur cet appareil", "Redémarrer", "Mettre à jour", "Aide", "Informations"]
+        ["Identifiants", "Installer sur cet appareil", "Redémarrer", "Mettre à jour", "Accès", "Aide", "Informations"]
     )  # installé hors de Jabba : pas de « Désinstaller »
+    menu.get_by_role("menuitem", name="Accès").click()
+    expect(jellyfin.locator(".tool-panel")).to_contain_text("Qui peut ouvrir Jellyfin")
+    expect(jellyfin.locator(".access-choice")).to_be_hidden()  # tous les comptes, par défaut
+    jellyfin.get_by_label("Seulement…").check()
+    expect(jellyfin.get_by_label("Super admins")).to_be_visible()
+    jellyfin.locator('[data-menu="jellyfin"]').click()
     menu.get_by_role("menuitem", name="Aide").click()
     expect(menu).to_be_hidden()
     expect(jellyfin.locator(".tool-panel")).to_contain_text("films et séries")
@@ -471,6 +477,7 @@ def test_ad_blocker_device_by_device(page):
             "Installer sur cet appareil",
             "Redémarrer",
             "Mettre à jour",
+            "Accès",
             "Aide",
             "Informations",
             "Désinstaller",

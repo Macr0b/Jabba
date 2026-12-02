@@ -5,19 +5,22 @@
 //   partagé : toolMenuHtml, bindToolMenus, runToolAction
 //   interne : uninstall, removeLeftover
 // AdGuard Home a en plus « Appareils » : le bloqueur de pubs, appareil par appareil (adblock_devices.js).
-// Les outils dont Jabba a créé le compte ont « Identifiants » (tool_login.js).
+// Les outils dont Jabba a créé le compte ont « Identifiants » (tool_login.js) ; pour le super admin,
+// « Accès » dit quels statuts et quels comptes peuvent ouvrir l'outil (tool_access.js).
 // Ceux qui ont une page ont « Installer sur cet appareil » (install_as_app.js) ; Nextcloud a
 // « Connecter un ordinateur ou un téléphone » (connect_device.js), son dossier synchronisé façon Dropbox.
 import { renderAdblockDevices } from "./adblock_devices.js";
 import { renderConnectDevice } from "./connect_device.js";
 import { bindMenus, menuHtml } from "./card_menu.js";
 import { renderInstallAsApp } from "./install_as_app.js";
+import { renderToolAccess } from "./tool_access.js";
 import { renderToolLogin } from "./tool_login.js";
 import { confirmAction, toast } from "./dialogs.js";
 import { canUninstall, helpHtml, infoHtml, uninstallUrl } from "./tool_help.js";
 import { api } from "../core/api.js";
 import { escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
+import { state } from "../core/state.js";
 import { followTask } from "../core/tasks.js";
 
 export function toolMenuHtml(item) {
@@ -32,6 +35,9 @@ export function toolMenuHtml(item) {
   if (item.editable && item.state && item.state !== "stopped" && !item.system)
     entries.push({ action: "restart", text: t("Redémarrer") });
   if (item.editable && item.state) entries.push({ action: "upgrade", text: t("Mettre à jour") });
+  // Qui y a accès : super admin, pour un outil installé (ou un outil de l'appli ajouté).
+  if (state.admin?.rank === "super" && (item.state || (item.built_in && item.installed)))
+    entries.push({ action: "access", text: t("Accès") });
   entries.push({ action: "help", text: t("Aide") }, { action: "info", text: t("Informations") });
   if (item.installable !== false && canUninstall(item.id) && item.installed !== false)
     entries.push({ action: "uninstall", text: t("Désinstaller"), danger: true });
@@ -126,6 +132,11 @@ export function bindToolMenus(scope, items, versions, reload) {
       panel.dataset.contenu = action;
       panel.hidden = false;
       return renderConnectDevice(panel, item);
+    }
+    if (action === "access") {
+      panel.dataset.contenu = action;
+      panel.hidden = false;
+      return renderToolAccess(panel, item);
     }
     if (action === "credentials") {
       panel.dataset.contenu = action;

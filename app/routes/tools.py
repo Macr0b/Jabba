@@ -22,15 +22,15 @@ from fastapi.responses import Response
 
 import config
 from host import actions
-from security import guard
+from security import guard, tool_access
 from services import background_tasks, home_data, tool_updates, tool_usage, tools
 
 router = APIRouter()
 
 
 @router.get("/api/tools")
-def list_tools():
-    return tools.list_tools()
+def list_tools(request: Request):
+    return tool_access.visible(request, tools.list_tools())  # sans les outils fermés à ce compte
 
 
 @router.get("/api/icon/{pid}")
@@ -110,8 +110,9 @@ async def check_tool_versions(request: Request):
 
 
 @router.get("/api/tools-favorites")
-def favorite_tools():
-    return {"tools": home_data.read()["favorite_tools"]}
+def favorite_tools(request: Request):
+    favorites = [{"id": tool} for tool in home_data.read()["favorite_tools"]]
+    return {"tools": [item["id"] for item in tool_access.visible(request, favorites)]}
 
 
 @router.post("/api/tools-favorites")

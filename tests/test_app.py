@@ -268,7 +268,45 @@ def test_video_library_api(client, tmp_path, monkeypatch):
     assert client.get(f"/api/videos/movie/{movie['id']}", headers=H).json()["position"] == 600
     assert client.post(f"/api/videos/{movie['id']}/progress", json={"position": "x"}, headers=H).status_code == 400
     assert client.get("/api/videos/poster?key=inconnue", headers=H).status_code == 404
+    lists = {"list": "later", "key": movie["id"], "on": True}
+    assert client.post("/api/videos/list", json=lists, headers=H).status_code == 200
+    assert [video["id"] for video in client.get("/api/videos", headers=H).json()["later"]] == [movie["id"]]
+    assert client.get(f"/api/videos/movie/{movie['id']}", headers=H).json()["later"] is True
+    assert client.post("/api/videos/list", json={**lists, "list": "autre"}, headers=H).status_code == 400
     assert (
         client.put("/api/videos/folders", json={"folders": [{"path": "/etc", "kind": "movies"}]}, headers=H).status_code
         == 400
     )
+
+
+def test_tool_access_by_rank_and_account(client, tmp_path, monkeypatch):
+    """« Accès » : un outil fermé aux admins disparaît de leur Établi et ses données leur sont refusées."""
+    from security import tool_access
+
+    monkeypatch.setattr(tool_access, "DATA_DIR", str(tmp_path))
+    log_in_as(client, "serveur-demo", "demo-mot-de-passe")
+    client.post("/api/workbench/atelier/install", json={}, headers=H)
+    if not accounts.find("lecteur"):
+        accounts.create("lecteur", "Lecteur", "admin", None, "test", "super", set())
+        accounts.change_own_password("lecteur", "Un-mot-de-passe-solide-44")
+    closed = {"everyone": False, "ranks": ["super"], "accounts": []}
+    assert client.put("/api/workbench/atelier/access", json=closed, headers=H).status_code == 200
+    assert client.put("/api/workbench/atelier/access", json={**closed, "ranks": ["roi"]}, headers=H).status_code == 400
+    assert client.put("/api/workbench/atelier/access", json={**closed, "accounts": ["x"]}, headers=H).status_code == 400
+    assert client.get("/api/workbench/access", headers=H).json()["rules"]["atelier"]["ranks"] == ["super"]
+    assert client.get("/api/workshop", headers=H).status_code == 200  # le compte du serveur garde l'accès
+
+    log_in_as(client, "lecteur", "Un-mot-de-passe-solide-44")
+    assert client.get("/api/workshop", headers=H).status_code == 403
+    catalog = client.get("/api/workbench/catalog", headers=H).json()["tools"]
+    assert "atelier" not in [tool["id"] for tool in catalog]
+    assert client.get("/api/workbench/access", headers=H).status_code == 403  # réglage : super admin
+    assert client.put("/api/workbench/atelier/access", json={"everyone": True}, headers=H).status_code == 403
+
+    log_in_as(client, "serveur-demo", "demo-mot-de-passe")
+    opened = {**closed, "accounts": ["lecteur"]}
+    assert client.put("/api/workbench/atelier/access", json=opened, headers=H).status_code == 200
+    log_in_as(client, "lecteur", "Un-mot-de-passe-solide-44")
+    assert client.get("/api/workshop", headers=H).status_code == 200
+    log_in_as(client, "serveur-demo", "demo-mot-de-passe")
+    assert client.put("/api/workbench/atelier/access", json={"everyone": True}, headers=H).json() == {"rule": None}

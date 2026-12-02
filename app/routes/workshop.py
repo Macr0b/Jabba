@@ -17,14 +17,14 @@ Sommaire :
 
 from fastapi import APIRouter, HTTPException, Request
 
-from security import guard
+from security import tool_access
 from services import activity_log, workshop
 
 router = APIRouter()
 
 
 def _ready(request):
-    guard.require_admin(request)
+    tool_access.require(request, "atelier")
     if not workshop.is_enabled():
         raise HTTPException(404, "La mémoire d'atelier n'est pas activée (Établi).")
 

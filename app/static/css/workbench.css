@@ -387,3 +387,17 @@ body.fullscreen main {
 .tool-star[aria-pressed="true"] svg {
   fill: currentColor;
 }
+.check-line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+}
+.access-choice {
+  border: 0;
+  margin: 4px 0 8px 24px;
+  padding: 0;
+}
+.access-choice[hidden] {
+  display: none;
+}
