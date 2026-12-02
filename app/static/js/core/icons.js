@@ -21,6 +21,7 @@ const TOOLS = {
   atelier: "tool",
   videotheque: "movie",
   courses: "shopping-cart",
+  taches: "checklist",
   antivirus: "virus",
   adresses: "link",
   "jabba-app": "device-desktop",

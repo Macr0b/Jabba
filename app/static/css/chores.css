@@ -1,0 +1,59 @@
+/* Écran Tâches (pages/chores.js) : une ligne par tâche, sa jauge du vert au rouge, « Fait » bien gros. */
+.chore-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--bord-doux);
+}
+.chore:last-child {
+  border-bottom: 0;
+}
+.chore[hidden],
+.chore-edit[hidden] {
+  display: none;
+}
+.chore.paused {
+  opacity: 0.6;
+}
+.chore-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  flex: 1 1 260px;
+}
+.chore-main .note {
+  flex-basis: 100%;
+}
+/* La jauge : vide après « Fait », pleine le jour prévu. */
+.chore-gauge {
+  position: relative;
+  flex-basis: 100%;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--bord-doux);
+  overflow: hidden;
+}
+.chore-gauge::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill);
+  border-radius: inherit;
+  background: currentColor;
+}
+.chore-done {
+  min-width: 88px;
+  min-height: 44px;
+}
+.chore-edit {
+  flex-basis: 100%;
+}

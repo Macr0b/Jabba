@@ -67,6 +67,12 @@ const HELP = {
     ),
     "",
   ],
+  taches: [
+    t(
+      "Ce qui revient à la maison et à l'atelier (ménage, arrosage, entretien), rangé par pièce. Une jauge par tâche se remplit du vert au rouge jusqu'au jour prévu ; « Fait » d'un toucher la vide et note qui l'a fait. Une tâche revient N jours après la dernière fois, ou à date fixe ; elle peut être pour quelqu'un, pour un compte, ou à tour de rôle. Pause pour les tâches de saison, et une alerte chaque matin pour ce qui est à faire.",
+    ),
+    "",
+  ],
   courses: [
     t(
       "La liste de courses de la maison, partagée entre les comptes et rangée par magasin. Tape plusieurs articles d'un coup (« lait, œufs, pain »), touche une ligne pour la barrer, retrouve tes habituels et tes récents d'un toucher. Ce qui passe sous son seuil dans le stock de la Mémoire d'atelier arrive tout seul, avec le lien et le prix du fournisseur ; « Acheté » remet la quantité dans le stock.",
@@ -93,6 +99,7 @@ const UNINSTALL = {
   paperless: "/api/workbench/paperless/remove",
   atelier: "/api/workbench/atelier/remove",
   courses: "/api/workbench/courses/remove",
+  taches: "/api/workbench/taches/remove",
   videotheque: "/api/workbench/videotheque/remove",
 };
 

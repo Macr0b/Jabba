@@ -329,3 +329,22 @@ def test_shopping_api(client, tmp_path, monkeypatch):
     assert data["recent"] == ["pain"] and data["favorites"] == ["Café"]
     assert client.post("/api/shopping/items", json={"name": ""}, headers=H).status_code == 400
     assert client.delete("/api/shopping/items/inconnu", headers=H).status_code == 404
+
+
+def test_chores_api(client, tmp_path, monkeypatch):
+    from services import chores
+
+    monkeypatch.setattr(chores, "STATE_FILE", str(tmp_path / "taches.json"))
+    log_in_as(client, "serveur-demo", "demo-mot-de-passe")
+    assert client.get("/api/chores", headers=H).status_code == 404  # pas activées
+    client.post("/api/workbench/taches/install", json={}, headers=H)
+    task = client.post("/api/chores", json={"name": "Arroser", "every_days": 3}, headers=H).json()
+    done = client.post(f"/api/chores/{task['id']}/done", headers=H).json()
+    assert done["history"][-1]["by"] == "serveur-demo"
+    data = client.get("/api/chores", headers=H).json()
+    assert data["me"] == "serveur-demo" and "serveur-demo" in data["people"]
+    assert data["tasks"][0]["last"]["name"] == "serveur-demo"
+    assert client.post(f"/api/chores/{task['id']}/undo", headers=H).status_code == 200
+    assert client.patch(f"/api/chores/{task['id']}", json={"every_days": 0}, headers=H).status_code == 400
+    assert client.delete(f"/api/chores/{task['id']}", headers=H).status_code == 200
+    assert client.post("/api/chores/starter", headers=H).status_code == 200

@@ -17,6 +17,7 @@ Sommaire :
                              articles sous leur seuil, garanties qui finissent, entretiens d'outils,
                              prêts qui traînent
   video_library.watch : vidéothèque relue chaque heure, fiches cherchées sur Wikipédia
+  chores.watch : l'alerte du matin des Tâches (une fois par jour, après 8 h)
   price_watch.watch : prix et stock des liens fournisseurs, chaque lien une fois par jour (quelques-uns à la fois)
   server_screen.watch : l'écran du serveur s'éteint après 1 minute (au démarrage, puis chaque jour)
   dns_update.watch : l'entrée DNS du domaine suit l'adresse de la box (chaque heure, chez Cloudflare ou OVH)
@@ -45,6 +46,7 @@ from services import (
     auto_disks,
     background_tasks,
     backups,
+    chores,
     disk_browser,
     disk_health,
     disk_maintenance,
@@ -245,6 +247,7 @@ SCHEDULE = {
         workshop_stock.watch_maintenance,
         workshop_loans.watch_loans,
         price_watch.watch,
+        chores.watch,
         video_library.watch,
         dns_update.watch,
         disk_maintenance.watch_fragmentation,

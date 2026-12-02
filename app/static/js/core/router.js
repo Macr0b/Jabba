@@ -34,7 +34,7 @@ export async function router() {
   document.querySelectorAll("[data-page]").forEach((element) => {
     const active =
       element.dataset.page === page ||
-      (element.dataset.page === "outils" && ["ouvrir", "atelier", "videotheque", "courses"].includes(page)) ||
+      (element.dataset.page === "outils" && ["ouvrir", "atelier", "videotheque", "courses", "taches"].includes(page)) ||
       (element.dataset.page === "comptes" && ["nuage", "utilisateurs"].includes(page)) ||
       (element.dataset.page === "plus" &&
         ["disques", "systeme", "reglages", "journal", "corbeille", "utilisateurs", "invites", "sauvegardes"].includes(
@@ -55,6 +55,7 @@ export async function router() {
       atelier: t("Mémoire d'atelier"),
       videotheque: t("Vidéothèque"),
       courses: t("Courses"),
+      taches: t("Tâches"),
     }[page] || page[0].toUpperCase() + page.slice(1));
   try {
     await pages[page](new URLSearchParams(query || ""));

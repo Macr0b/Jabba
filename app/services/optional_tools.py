@@ -5,7 +5,7 @@ est installé, ce que chaque outil prendrait en mémoire, et on lance l'installa
 Retirer un outil arrête ses conteneurs mais garde ses données.
 
 Sommaire :
-  BUILT_IN               : les outils qui font partie de l'appli (mémoire d'atelier, courses, vidéothèque), sans conteneur
+  BUILT_IN               : les outils qui font partie de l'appli (mémoire d'atelier, courses, tâches, vidéothèque), sans conteneur
   memory_budget(usage)   : mémoire du serveur (totale, utilisée, prise par les outils, libre)
   catalog(installed)     : les outils en option, installés ou non, avec la mémoire qu'ils prendraient
   install(name, who)     : installation en tâche longue ; le compte de l'outil (AdGuard, Paperless,
@@ -18,6 +18,7 @@ from host import actions, actions_tools
 from host import catalog as host_catalog
 from services import (
     background_tasks,
+    chores,
     measurements,
     shopping,
     tool_addresses,
@@ -43,6 +44,13 @@ BUILT_IN = {
         "page": "#/courses",
         "active": shopping.is_enabled,
         "enable": shopping.set_enabled,
+    },
+    "taches": {
+        "name": "Tâches",
+        "role": "Ce qui revient à la maison et à l'atelier : qui, tous les combien, ce qui est en retard",
+        "page": "#/taches",
+        "active": chores.is_enabled,
+        "enable": chores.set_enabled,
     },
     "videotheque": {
         "name": "Vidéothèque",

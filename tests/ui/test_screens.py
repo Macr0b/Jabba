@@ -463,6 +463,37 @@ def test_shopping_list(page):
         expect(page.get_by_role("button", name=f"Retirer {name}")).to_have_count(0)
 
 
+def test_chores(page):
+    """Tâches : en ajouter une, « Fait » vide la jauge et note qui ; annuler ; « À moi » filtre."""
+    import uuid
+
+    name = "Arroser " + uuid.uuid4().hex[:5]  # la démo garde ses données d'un essai à l'autre
+    go_to(page, "outils")
+    page.locator('[data-enable="taches"], [data-card="taches"]').first.wait_for()
+    if page.locator('[data-enable="taches"]').count():
+        page.locator('[data-enable="taches"]').click()
+    page.locator('[data-card="taches"]').get_by_role("link", name="Ouvrir").click()
+    page.get_by_role("button", name="Ajouter une tâche").click()
+    form = page.locator("#chore-new form")
+    form.locator("input[name=name]").fill(name)
+    form.locator("input[name=zone]").fill("Extérieur")
+    form.locator("input[name=every_days]").fill("4")
+    form.get_by_role("button", name="Ajouter").click()
+    row = page.locator(".chore", has_text=name)
+    expect(row.locator(".badge")).to_have_text("Aujourd'hui")
+    row.get_by_role("button", name="Fait").click()
+    expect(row.locator(".badge")).to_have_text("Dans 4 j")
+    expect(row).to_contain_text("Fait par serveur-demo")
+    row.get_by_role("button", name=f"Annuler le dernier « fait » de {name}").click()
+    expect(row.locator(".badge")).to_have_text("Aujourd'hui")
+    page.locator(".stock-chips").get_by_role("button", name="À moi").click()  # « quelqu'un » : c'est à moi aussi
+    expect(row).to_be_visible()
+    row.get_by_role("button", name=f"Modifier {name}").click()
+    row.get_by_role("button", name="Supprimer").click()
+    page.locator("dialog[open]").get_by_role("button", name="Supprimer").click()
+    expect(page.locator(".chore", has_text=name)).to_have_count(0)
+
+
 def test_workbench_card_menus(page):
     """« ••• » sur chaque carte : Aide et Informations s'ouvrent dans la carte ; Désinstaller seulement pour ce que Jabba a installé."""
     go_to(page, "outils")

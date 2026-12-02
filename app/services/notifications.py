@@ -44,6 +44,7 @@ TYPES = {
     "backups": ("Sauvegardes", "Sauvegarde échouée, incomplète, ou en attente du disque."),
     "accounts": ("Comptes", "Demande de mot de passe oublié, compte ajouté ou retiré, rang changé."),
     "workshop": ("Entretien des machines", "Quand un rappel d'entretien de la mémoire d'atelier arrive à échéance."),
+    "chores": ("Tâches de la maison", "Chaque matin, ce qui est à faire aujourd'hui (outil Tâches)."),
     "temperature": (
         "Température",
         "Quand le processeur reste au-dessus de 85 °C pendant 10 minutes, puis quand il refroidit.",
