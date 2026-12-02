@@ -11,6 +11,7 @@
 import { confirmAction, toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
 import { bindPaperLists, paperListsHtml } from "../components/papers_lists.js";
+import { bindPaperMail, paperMailHtml } from "../components/papers_mail.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatDay } from "../core/format.js";
@@ -81,7 +82,7 @@ function cardHtml(doc, data) {
 function pageHtml(data) {
   const header = t`<div class="header" id="papers-page"><div><h1>Papiers</h1><p class="subtitle">Dépose un PDF ou une photo : Jabba le lit, le date, le range, et tu le retrouves par n'importe quel mot.</p></div>
       <div class="actions">${data.paperless && data.ready ? t`<button class="btn" type="button" id="papers-import">Reprendre tout Paperless</button>` : ""}
-        <button class="btn" type="button" id="papers-lists">Expéditeurs, types, étiquettes</button>
+        <button class="btn" type="button" id="papers-lists">Réglages</button>
         ${data.ready ? t`<a class="btn" href="#/papiers?numeriser">📷 Numériser</a>` : ""}
         <label class="btn btn-primary">Déposer des papiers<input type="file" id="papers-files" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,application/pdf,image/*" hidden></label></div></div>`;
   if (!data.ready) return header + setupHtml();
@@ -89,7 +90,7 @@ function pageHtml(data) {
   const empty = data.counts.all
     ? t`<p class="note">Aucun document ne correspond.</p>`
     : t`<p class="note">Pas encore de papier. Glisse des fichiers ici, ou pose-les dans « ${escapeHtml(data.root)}/À classer ».</p>`;
-  return `${header}${importHtml(data.import)}<div id="papers-lists-panel" hidden>${paperListsHtml(data)}</div>
+  return `${header}${importHtml(data.import)}<div id="papers-lists-panel" hidden>${paperListsHtml(data)}${paperMailHtml(data.mail || [], data.tags)}</div>
     <div class="papers-drop" id="papers-drop">${filtersHtml(data)}
       <div class="papers-grid">${cards || empty}</div>
       <p class="note">${escapeHtml(t`Rangés dans ${data.root} · ${data.counts.all} documents`)}</p></div>`;
@@ -150,6 +151,7 @@ function bind(data) {
     if (panel) panel.hidden = !panel.hidden;
   };
   bindPaperLists(data, refresh);
+  bindPaperMail(refresh);
   const reprise = $("#papers-import");
   if (reprise)
     reprise.onclick = async () => {

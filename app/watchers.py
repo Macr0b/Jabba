@@ -17,6 +17,7 @@ Sommaire :
                              articles sous leur seuil, garanties qui finissent, entretiens d'outils,
                              prêts qui traînent
   video_library.watch : vidéothèque relue chaque heure, fiches cherchées sur Wikipédia
+  papers_mail.watch : la relève des courriels de Papiers (toutes les 10 minutes)
   papers.watch : les papiers posés dans « À classer » entrent (chaque minute)
   chores.watch : l'alerte du matin des Tâches (une fois par jour, après 8 h)
   price_watch.watch : prix et stock des liens fournisseurs, chaque lien une fois par jour (quelques-uns à la fois)
@@ -63,6 +64,7 @@ from services import (
     nextcloud_settings,
     notifications,
     papers,
+    papers_mail,
     power,
     price_watch,
     public_mode,
@@ -250,6 +252,7 @@ SCHEDULE = {
         workshop_stock.watch_maintenance,
         workshop_loans.watch_loans,
         price_watch.watch,
+        papers_mail.watch,
         chores.watch,
         video_library.watch,
         dns_update.watch,

@@ -517,7 +517,7 @@ def test_papers_first_steps(page):
     page.locator('[data-card="papiers"]').get_by_role("link", name="Ouvrir").click()
     expect(page.get_by_role("heading", name="Où ranger tes papiers ?")).to_be_visible()
     expect(page.get_by_role("button", name="Utiliser « Mes dossiers › Papiers »")).to_be_visible()
-    page.get_by_role("button", name="Expéditeurs, types, étiquettes").click()  # pas encore de dossier : rien ne casse
+    page.get_by_role("button", name="Réglages").click()  # pas encore de dossier : rien ne casse
 
 
 def test_scanner_finds_the_sheet(page, tmp_path):

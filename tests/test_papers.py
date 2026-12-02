@@ -291,3 +291,75 @@ def test_learns_from_checked_documents(shelf, monkeypatch):
     (tmp_path / "autre.pdf").write_bytes(b"%PDF autre")
     unknown = papers.document(papers.add_file(str(tmp_path / "autre.pdf"), "autre.pdf")["id"])
     assert (unknown["correspondent"], unknown["type"], unknown["tags"]) == (None, None, [])
+
+
+class FakeImap:
+    """Une boîte : un courriel non lu avec une facture en PDF, et un autre sans pièce jointe."""
+
+    def __init__(self, messages):
+        self.messages, self.flags, self.copied = messages, {}, []
+
+    def select(self, folder):
+        self.folder = folder
+
+    def search(self, charset, *criteria):
+        self.criteria = criteria
+        return "OK", [b" ".join(str(n).encode() for n in self.messages)]
+
+    def fetch(self, number, what):
+        return "OK", [(b"", self.messages[int(number)])]
+
+    def store(self, number, op, flag):
+        self.flags[int(number)] = flag
+
+    def copy(self, number, folder):
+        self.copied.append((int(number), folder))
+
+    def expunge(self):
+        pass
+
+    def logout(self):
+        pass
+
+
+def _mail(subject, attachment=None):
+    from email.message import EmailMessage
+
+    message = EmailMessage()
+    message["From"], message["Subject"] = "EDF <factures@edf.fr>", subject
+    message.set_content("Bonjour, voici votre facture.")
+    if attachment:
+        message.add_attachment(attachment, maintype="application", subtype="pdf", filename="facture-mars.pdf")
+    return message.as_bytes()
+
+
+def test_mail_attachments_come_in(shelf, monkeypatch):
+    from services import papers_mail
+
+    tmp_path, _ = shelf
+    monkeypatch.setattr(papers_mail, "STATE_FILE", str(tmp_path / "courriels.json"))
+    monkeypatch.setattr(papers, "_queue", lambda document_id: None)
+    papers.set_root("Mes dossiers/Papiers")
+    tag = papers.add_entity("tags", {"name": "Énergie"})
+    account = papers_mail.save_account(
+        {
+            "server": "imap.exemple.fr",
+            "user": "moi@exemple.fr",
+            "password": "app-pass",
+            "sender": "edf.fr",
+            "tag": tag["id"],
+        }
+    )
+    assert "password" not in account and "password" not in papers_mail.accounts()[0]
+    box = FakeImap({1: _mail("Votre facture de mars", b"%PDF-1.4 facture"), 2: _mail("Lettre d'info")})
+    monkeypatch.setattr(papers_mail, "_connect", lambda account: box)
+    assert papers_mail.check_account(account["id"]) == 1
+    assert box.criteria == ("UNSEEN", "FROM", '"edf.fr"') and box.flags == {1: r"\Seen", 2: r"\Seen"}
+    [doc] = papers.overview()["documents"]
+    assert doc["title"] == "Votre facture de mars" and doc["tags"] == [tag["id"]] and doc["inbox"]
+    papers_mail.save_account({"after": "move", "move_to": "Archives"}, account["id"])  # mot de passe gardé
+    box = FakeImap({3: _mail("Facture d'avril", b"%PDF-1.4 avril")})
+    monkeypatch.setattr(papers_mail, "_connect", lambda account: box)
+    assert papers_mail.check_account(account["id"]) == 1 and box.copied == [(3, '"Archives"')]
+    with pytest.raises(ValueError):
+        papers_mail.save_account({"server": "pas un serveur", "user": "x", "password": "y"})

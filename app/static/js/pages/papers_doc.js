@@ -49,7 +49,7 @@ function docHtml(doc, data) {
           <label class="field"><span>Date du document</span><input name="date" type="date" value="${escapeHtml(doc.date)}"></label>
           <label class="field"><span>Expéditeur</span><select name="correspondent">${optionsHtml(data.correspondents, doc.correspondent)}</select></label>
           <label class="field"><span>Type</span><select name="type">${optionsHtml(data.types, doc.type)}</select></label>
-          <fieldset class="large"><legend>Étiquettes</legend>${tags || `<span class="note">${t("Aucune : ajoute-en dans « Expéditeurs, types, étiquettes ».")}</span>`}</fieldset>
+          <fieldset class="large"><legend>Étiquettes</legend>${tags || `<span class="note">${t("Aucune : ajoute-en dans « Réglages ».")}</span>`}</fieldset>
           <label class="field large"><span>Note</span><textarea name="note" rows="2" maxlength="1000">${escapeHtml(doc.note)}</textarea></label>
           <div class="actions"><button class="btn btn-primary" type="submit">${doc.inbox ? t("Enregistrer et marquer vérifié") : t("Enregistrer")}</button></div>
         </form>

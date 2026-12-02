@@ -10,6 +10,11 @@ Sommaire :
   POST   /api/papers/{id}/reprocess                       reprocess (relire le texte)
   GET    /api/papers/{id}/file                            original (à ouvrir dans le navigateur)
   GET    /api/papers/{id}/thumb                           thumb (aperçu de la première page)
+  GET    /api/papers/mail                                 mail_accounts (les boîtes relevées, sans mot de passe)
+  POST   /api/papers/mail                                 add_mail ({server, user, password, folder, sender, subject, after, move_to, tag})
+  PATCH  /api/papers/mail/{id}                            edit_mail
+  DELETE /api/papers/mail/{id}                            remove_mail
+  POST   /api/papers/mail/{id}/check                      check_mail (relever tout de suite)
   POST   /api/papers/scan                                 scan_pages ({pages: [{image, corners, rotate, filter}], title})
   POST   /api/papers/import-paperless                     import_paperless (reprendre tout Paperless)
   GET    /api/papers/import-paperless                     import_progress
@@ -29,7 +34,7 @@ from fastapi.responses import FileResponse
 from starlette.datastructures import UploadFile
 
 from security import tool_access
-from services import activity_log, papers, papers_import, papers_scan, safe_files, tool_credentials
+from services import activity_log, papers, papers_import, papers_mail, papers_scan, safe_files, tool_credentials
 
 router = APIRouter()
 TYPES = {".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".tif": "image/tiff", ".tiff": "image/tiff"}  # fmt: skip
@@ -65,7 +70,12 @@ def paper_list(
     filters = {"correspondent": correspondent, "type": type, "tag": tag, "inbox": inbox}
     data = papers.overview(q, {key: value for key, value in filters.items() if value})
     # Paperless installé (Jabba a ses identifiants) : le bouton « Reprendre tout Paperless » apparaît.
-    return {**data, "paperless": tool_credentials.read("paperless") is not None, "import": papers_import.progress()}
+    return {
+        **data,
+        "paperless": tool_credentials.read("paperless") is not None,
+        "import": papers_import.progress(),
+        "mail": papers_mail.accounts(),
+    }
 
 
 @router.put("/api/papers/root")
@@ -101,6 +111,37 @@ async def upload(request: Request):
             request.state.name,
         )
     return {"added": added, "refused": refused}
+
+
+@router.get("/api/papers/mail")
+def mail_accounts(request: Request):
+    _ready(request)
+    return papers_mail.accounts()
+
+
+@router.post("/api/papers/mail")
+async def add_mail(request: Request):
+    _ready(request)
+    return _run(papers_mail.save_account, await _body(request))
+
+
+@router.patch("/api/papers/mail/{account_id}")
+async def edit_mail(account_id: str, request: Request):
+    _ready(request)
+    return _run(papers_mail.save_account, await _body(request), account_id)
+
+
+@router.delete("/api/papers/mail/{account_id}")
+def remove_mail(account_id: str, request: Request):
+    _ready(request)
+    _run(papers_mail.delete_account, account_id)
+    return {"ok": True}
+
+
+@router.post("/api/papers/mail/{account_id}/check")
+def check_mail(account_id: str, request: Request):
+    _ready(request)  # route « def » : la connexion se fait hors de la boucle du serveur
+    return {"imported": _run(papers_mail.check_account, account_id)}
 
 
 @router.post("/api/papers/scan")

@@ -124,8 +124,9 @@ def _store(state, source, name):
     return target
 
 
-def add_file(source, name, who=None, known=None):
-    """`known` : ce qu'on sait déjà (import depuis Paperless : titre, date, texte…), sans relecture."""
+def add_file(source, name, who=None, known=None, read=False):
+    """`known` : ce qu'on sait déjà (import depuis Paperless : titre, date, texte…), sans relecture ;
+    avec `read`, seulement le titre et les étiquettes (courriel), et le document est lu comme les autres."""
     extension = os.path.splitext(name)[1].lower()
     if extension not in papers_ocr.KINDS:
         raise ValueError(f"« {name} » : PDF, JPEG, PNG ou TIFF seulement.")
@@ -148,7 +149,9 @@ def add_file(source, name, who=None, known=None):
             "sha256": digest, "pages": 0, "ocr": False, "status": "pending", "error": "", "added": time.time(),
             "by": who,
         }  # fmt: skip
-        if known:
+        if known and read:
+            document.update({key: known[key] for key in ("title", "tags") if known.get(key)})
+        elif known:
             document.update(
                 {
                     key: known[key]
