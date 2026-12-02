@@ -150,6 +150,7 @@ def add_machine(fields, who=None):
         "name": _text(fields.get("name"), "name", required=True),
         "model": _text(fields.get("model"), "model"),
         "location": _text(fields.get("location"), "location"),
+        "pole": _text(fields.get("pole"), "location"),  # une grande catégorie du stock (Laser, CNC, Bois…)
         "settings": _text(fields.get("settings"), "settings"),
         "folder": _text(fields.get("folder"), "folder"),
         "created": _today(),
@@ -168,7 +169,7 @@ def update_machine(machine_id, fields):
     with _lock:
         state = _read()
         item = _find(state["machines"], machine_id, "machine")
-        for field in ("name", "model", "location", "settings", "folder"):
+        for field in ("name", "model", "location", "pole", "settings", "folder"):
             if field in fields:
                 item[field] = _text(fields[field], field, required=field == "name")
         _write(state)

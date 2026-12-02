@@ -81,7 +81,7 @@ const HELP = {
   ],
   atelier: [
     t(
-      "Le carnet de chaque machine (journal des interventions et des pannes, réglages, rappels d'entretien, dossier des manuels), le stock rangé par grandes catégories (Laser, CNC, Cuisine…) et par emplacements (pièce, meuble, bac), avec numéro d'inventaire, fournisseurs, garantie, photos et documents, et une alerte quand il faut racheter, les prêts, et une étiquette à QR code par machine, article ou emplacement.",
+      "Le carnet de chaque machine (journal des interventions et des pannes, réglages, rappels d'entretien, dossier des manuels), Mes outils (chaque outil, son état, prêté ou pas), le stock rangé par pôles et ateliers (Laser, CNC, Impression 3D, Couture, Bois, Métal…) et par emplacements (pièce, meuble, bac), avec numéro d'inventaire, fournisseurs, garantie, photos et documents, et une alerte quand il faut racheter, les prêts, et une étiquette à QR code par machine, article ou emplacement.",
     ),
     "",
   ],

@@ -92,12 +92,21 @@ function stockHtml(data) {
       "categories",
       data,
       openPanel === "categories",
-      t`<p class="note">Aucune catégorie. Commence avec de grandes catégories (Laser, CNC, Outils manuels, Cuisine), à renommer ensuite comme tu veux, ou crée les tiennes.</p>
-      <p><button class="btn" type="button" id="starter-categories">Commencer avec Laser, CNC, Outils manuels, Cuisine</button></p>`,
+      t`<p class="note">Aucune catégorie. Commence avec les pôles d'un fablab (Laser, CNC, Impression 3D, Couture, Électronique) et ses ateliers (Bois, Métal, Outils manuels), à renommer ensuite comme tu veux, ou crée les tiennes.</p>`,
+      data.starter_missing.length
+        ? `<p>${
+            data.categories.length
+              ? `<span class="note">${escapeHtml(t`Pôles d'un fablab pas encore là : ${data.starter_missing.join(", ")}.`)}</span><br>`
+              : ""
+          }<button class="btn" type="button" id="starter-categories">${escapeHtml(
+            data.categories.length ? t("Ajouter ces pôles") : t("Commencer avec les pôles d'un fablab"),
+          )}</button></p>`
+        : "",
     )}
     ${treePanelHtml("places", data, openPanel === "places", t`<p class="note">Aucun emplacement : commence par une pièce (Atelier, Garage), puis ses meubles et ses bacs.</p>`)}
     <form class="card pad workshop-form" id="item-form" hidden>
       <label class="field"><span>Nom</span><input name="name" required maxlength="80" placeholder="Fraise 6 mm 2 dents"></label>
+      <label class="checkbox"><input type="checkbox" name="tool"> C'est un outil (il se prête, il s'abîme)</label>
       <label class="field"><span>Catégorie</span><select name="category"><option value="">(aucune)</option>${treeOptions(data.categories, "")}</select></label>
       <label class="field"><span>Emplacement</span><select name="place"><option value="">(aucun)</option>${treeOptions(data.locations, "")}</select></label>
       <label class="field"><span>Précision</span><input name="location" maxlength="80" placeholder="tiroir du haut"></label>
@@ -144,7 +153,7 @@ function bindPanels(data, send) {
   bindTreePanel("places", data, send);
   const starter = $("#starter-categories");
   if (starter)
-    starter.onclick = () => send("/api/workshop/stock/categories/starter", { method: "POST" }, t("Catégories créées"));
+    starter.onclick = () => send("/api/workshop/stock/categories/starter", { method: "POST" }, t("Pôles ajoutés"));
   content.querySelectorAll("[data-panel]").forEach((button) => {
     button.onclick = () => {
       const kind = button.dataset.panel;
@@ -185,7 +194,10 @@ function bindStock(data) {
     event.preventDefault();
     send(
       "/api/workshop/stock/items",
-      { method: "POST", json: Object.fromEntries(new FormData(form)) },
+      {
+        method: "POST",
+        json: { ...Object.fromEntries(new FormData(form)), tool: form.elements.namedItem("tool").checked },
+      },
       t("Article ajouté"),
     );
   };

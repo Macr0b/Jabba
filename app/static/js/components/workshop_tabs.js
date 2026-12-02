@@ -1,4 +1,4 @@
-// Mémoire d'atelier : les onglets (Machines, Stock, Prêts, Inventaire) et les étiquettes à QR code à imprimer.
+// Mémoire d'atelier : les onglets (Mes outils, Machines, Stock, Prêts, Inventaire) et les étiquettes à QR code à imprimer.
 //
 // Sommaire :
 //   partagé : workshopTabsHtml(active), printLabel(kind, id, title, subtitle), printLabels(labels)
@@ -7,13 +7,14 @@ import { t } from "../core/i18n.js";
 import { toast } from "./dialogs.js";
 
 const TABS = [
-  ["machines", "#/atelier", t("Machines")],
+  ["tools", "#/atelier", t("Mes outils")],
+  ["machines", "#/atelier?vue=machines", t("Machines")],
   ["stock", "#/atelier?vue=stock", t("Stock")],
   ["loans", "#/atelier?vue=prets", t("Prêts")],
   ["inventory", "#/atelier?vue=inventaire", t("Inventaire")],
 ];
 
-/** L'en-tête commun : titre et onglets ; `active` : machines, stock, loans ou inventory. `badge` : à racheter. */
+/** L'en-tête commun : titre et onglets ; `active` : tools, machines, stock, loans ou inventory. `badge` : à racheter. */
 export function workshopTabsHtml(active, badge = 0) {
   const links = TABS.map(
     ([key, href, label]) =>

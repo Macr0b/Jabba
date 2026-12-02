@@ -13,14 +13,26 @@ Sommaire :
   update(state, id, fields, kind)      : nom ; couleur pour une grande catégorie
   move(state, id, direction, kind)     : monter (up) ou descendre (down) parmi ses sœurs
   delete(state, id, kind)              : elle et tout ce qu'elle contient ; les articles restent, détachés
-  add_starter(state)                   : les grandes catégories de départ, si le stock n'en a aucune
+  missing_starter(state)               : les grandes catégories de départ pas encore là
+  add_starter(state)                   : ajoute celles qui manquent (pôles d'un fablab, ateliers, cuisine)
   interne : _depth, _siblings, _color
 """
 
 from services import workshop
 
 COLORS = ("green", "blue", "orange", "purple", "red", "yellow", "grey")
-STARTER = (("Laser", "orange"), ("CNC", "blue"), ("Outils manuels", "green"), ("Cuisine", "purple"))
+# Les pôles d'un fablab (machines) puis ses ateliers (matières), plus la cuisine : à renommer ou retirer.
+STARTER = (
+    ("Laser", "orange"),
+    ("CNC", "blue"),
+    ("Impression 3D", "purple"),
+    ("Couture", "red"),
+    ("Électronique", "yellow"),
+    ("Bois", "green"),
+    ("Métal", "grey"),
+    ("Outils manuels", "green"),
+    ("Cuisine", "purple"),
+)
 MAX_DEPTH = 3
 # Pour chaque arbre : le champ de l'article qui y pointe, le nom dans les messages, la couleur ou non.
 KINDS = {
@@ -153,7 +165,15 @@ def delete(state, category_id, kind="categories"):
             entry[what["field"]] = None
 
 
+def missing_starter(state):
+    """Les grandes catégories de départ que le stock n'a pas encore (même nom, majuscules à part)."""
+    have = {c["name"].lower() for c in state.get("categories", []) if not c.get("parent")}
+    return [(name, color) for name, color in STARTER if name.lower() not in have]
+
+
 def add_starter(state):
-    if any(not c.get("parent") for c in state.setdefault("categories", [])):
-        raise ValueError("Tu as déjà des grandes catégories.")
-    return [add(state, {"name": name, "color": color}) for name, color in STARTER]
+    missing = missing_starter(state)
+    if not missing:
+        raise ValueError("Tu as déjà tous les pôles de départ.")
+    state.setdefault("categories", [])
+    return [add(state, {"name": name, "color": color}) for name, color in missing]

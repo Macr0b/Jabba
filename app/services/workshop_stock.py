@@ -9,6 +9,8 @@ factures) dans Fichiers.
 Alertes : sous le seuil (une fois ; elle repart si le stock remonte puis redescend), et un mois
 avant la fin de la garantie.
 Catégories et emplacements, sur trois niveaux chacun : services/workshop_categories.py.
+Un article coché « C'est un outil » a aussi un état (CONDITIONS) : il apparaît dans Mes outils
+(services/workshop_tools.py).
 
 Sommaire :
   overview()                           : catégories et emplacements (en arbre), articles, combien à racheter
@@ -25,7 +27,7 @@ Sommaire :
   maintenance_done(id, task_id)        : entretien d'un outil fait, le prochain se recale
   watch_maintenance(today)             : une alerte par entretien d'outil arrivé à échéance
   interne : _read, _write, _assign_assets, _asset, _number, _optional_date, _suppliers, _url, _ids,
-            _tags, _custom_fields, _maintenance, _list_fields,
+            _tags, _custom_fields, _maintenance, _list_fields, _tool_fields,
             _low, _warranty_soon, _view, _places, _machine_names, _fields, _locked
 """
 
@@ -198,6 +200,10 @@ def _suppliers(value):
     return result
 
 
+# L'état d'un outil (machine ou article) : comme les « status labels » de Snipe-IT.
+CONDITIONS = {"ok": "Prêt à servir", "repair": "À réparer", "maintenance": "En entretien", "out": "Hors service"}
+
+
 def _ids(state, kind):
     return {entry["id"] for entry in state[kind]}
 
@@ -250,6 +256,8 @@ def overview():
         "items": items,
         "low": sum(1 for item in items if item["low"]),
         "units": UNITS,
+        "conditions": CONDITIONS,
+        "starter_missing": [name for name, _ in workshop_categories.missing_starter(state)],
         "machines": [{"id": key, "name": value} for key, value in sorted(names.items(), key=lambda pair: pair[1])],
     }
 
@@ -336,7 +344,8 @@ def set_attachments_root(path):
 
 
 def add_starter_categories():
-    """Laser, CNC, Outils manuels, Cuisine : à renommer, recolorer ou retirer ensuite."""
+    """Les pôles d'un fablab (Laser, CNC, Impression 3D, Couture…) et ses ateliers (Bois, Métal…) qui
+    manquent : à renommer, recolorer ou retirer ensuite."""
     return _locked(workshop_categories.add_starter)
 
 
@@ -378,7 +387,7 @@ def _fields(fields, state, current=None):
     for field, limit_field in (("location", "location"), ("note", "text")):
         if current is None or field in fields:
             result[field] = workshop._text(fields.get(field), limit_field)
-    return result | _list_fields(fields, current)
+    return result | _list_fields(fields, current) | _tool_fields(fields, current)
 
 
 def _list_fields(fields, current):
@@ -398,6 +407,19 @@ def _list_fields(fields, current):
         result["custom_fields"] = _custom_fields(fields.get("custom_fields") or [])
     if current is None or "maintenance" in fields:
         result["maintenance"] = _maintenance(fields.get("maintenance") or [], (current or {}).get("maintenance", []))
+    return result
+
+
+def _tool_fields(fields, current):
+    """« C'est un outil » (il se prête, il s'abîme) et son état : Mes outils (services/workshop_tools.py)."""
+    result = {}
+    if current is None or "tool" in fields:
+        result["tool"] = fields.get("tool") is True
+    if current is None or "condition" in fields:
+        condition = fields.get("condition") or "ok"
+        if condition not in CONDITIONS:
+            raise ValueError("État inconnu.")
+        result["condition"] = condition
     return result
 
 

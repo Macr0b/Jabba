@@ -80,6 +80,10 @@
   background: var(--bord-doux);
   color: var(--texte-3);
 }
+.p-blue {
+  background: light-dark(#e8eefc, #1b2540);
+  color: light-dark(#2f55c4, #8fb0ff);
+}
 
 .banner {
   display: flex;

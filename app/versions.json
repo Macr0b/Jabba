@@ -3,6 +3,9 @@
     "version": "0.20.1",
     "date": "2026-12-02",
     "changes": [
+      "Mémoire d'atelier : nouvel onglet « Mes outils », l'écran d'arrivée. Chaque outil (tes machines, et les articles du stock cochés « C'est un outil ») avec son état bien visible : Prêt à servir, Prêté (à qui, depuis quand), À réparer, En entretien (choisi, ou un entretien arrivé à échéance), Hors service. En haut, un gros compteur par état qui filtre la liste ; sur chaque ligne, « Prêter », « Rendu » et l'état, d'un geste.",
+      "Les outils sont rangés par pôle, comme dans un fablab : la grande catégorie de l'article, ou le pôle choisi pour la machine. Les grandes catégories de départ deviennent les pôles d'un fablab (Laser, CNC, Impression 3D, Couture, Électronique) et ses ateliers (Bois, Métal, Outils manuels), plus Cuisine ; si tu en as déjà, un bouton ajoute seulement celles qui manquent.",
+      "Catégories et emplacements : à l'ajout, tu choisis d'abord le niveau (grande catégorie, catégorie, sous-catégorie ; pièce, meuble, bac), et « Dans » ne propose que le niveau au-dessus. Le « + » sur une ligne ajoute directement dedans.",
       "Jellyfin se désinstalle depuis l'Établi (menu •••), même s'il avait été installé à la main : ses réglages restent dans son dossier et tes films ne bougent pas. Le réinstaller depuis « Ajouter un outil » retrouve tout."
     ]
   },

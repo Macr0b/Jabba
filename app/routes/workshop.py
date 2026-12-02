@@ -12,13 +12,15 @@ Sommaire :
   POST   /api/workshop/machines/{id}/reminders            add_reminder
   POST   /api/workshop/reminders/{rappel}/done            reminder_done
   DELETE /api/workshop/reminders/{rappel}                 remove_reminder
+  GET    /api/workshop/tools                              tools_board (Mes outils : état, prêté ou pas)
+  POST   /api/workshop/tools/{machine|item}/{id}/condition set_tool_condition {condition}
   interne : _ready, _run
 """
 
 from fastapi import APIRouter, HTTPException, Request
 
 from security import tool_access
-from services import activity_log, workshop
+from services import activity_log, workshop, workshop_tools
 
 router = APIRouter()
 
@@ -109,3 +111,17 @@ def remove_reminder(reminder_id: str, request: Request):
     _ready(request)
     _run(workshop.delete_reminder, reminder_id)
     return {"ok": True}
+
+
+@router.get("/api/workshop/tools")
+def tools_board(request: Request):
+    _ready(request)
+    return workshop_tools.board()
+
+
+@router.post("/api/workshop/tools/{kind}/{tool_id}/condition")
+async def set_tool_condition(kind: str, tool_id: str, request: Request):
+    _ready(request)
+    body = await request.json()
+    _run(workshop_tools.set_condition, kind, tool_id, body.get("condition"))
+    return workshop_tools.board()

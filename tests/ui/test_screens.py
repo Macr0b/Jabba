@@ -271,6 +271,8 @@ def test_workshop_log(page):
         page.locator('[data-enable="atelier"]').click()  # « Ajouter », dans « Ajouter un outil »
     expect(card).to_be_visible()
     card.get_by_role("link", name="Ouvrir").click()
+    expect(page.locator(".workshop-tabs [aria-current=page]")).to_have_text("Mes outils")  # l'arrivée
+    page.locator(".workshop-tabs").get_by_role("link", name="Machines").click()
     page.get_by_role("button", name="Ajouter une machine").click()
     page.locator("#machine-form input[name=name]").fill(machine)
     page.locator("#machine-form input[name=model]").fill("Speedy 360")
@@ -301,7 +303,7 @@ def test_workshop_log(page):
     page.get_by_role("button", name="Ajouter Mémoire d'atelier aux favoris").click()
     go_to(page, "favoris")
     page.locator('.tool-tile[data-card="atelier"]').click()
-    expect(page.locator(".workshop-machine", has_text=machine)).to_be_visible()
+    expect(page.locator(".tool-row", has_text=machine)).to_contain_text("Machine")  # Mes outils, avec son état
     go_to(page, "outils")
     page.get_by_role("button", name="Retirer Mémoire d'atelier des favoris").click()
     # désinstallée par le menu « ••• », elle garde tout ; rallumée, elle le retrouve
@@ -311,7 +313,7 @@ def test_workshop_log(page):
     expect(page.locator('[data-enable="atelier"]')).to_have_text("Ajouter")
     page.locator('[data-enable="atelier"]').click()
     page.locator('[data-card="atelier"]').get_by_role("link", name="Ouvrir").click()
-    expect(page.locator(".workshop-machine", has_text=machine)).to_be_visible()
+    expect(page.locator(".tool-row", has_text=machine)).to_be_visible()
 
 
 def test_workshop_stock_and_loans(page):
@@ -329,6 +331,13 @@ def test_workshop_stock_and_loans(page):
     page.locator("#categories-form input[name=name]").fill("Fraises " + suffix)
     page.locator("#categories-form").get_by_role("button", name="Ajouter").click()
     expect(page.locator("#categories-panel")).to_contain_text("Fraises " + suffix)  # le panneau reste ouvert
+    expect(page.locator("#categories-form [data-parent-field]")).to_be_hidden()  # grande catégorie : pas de « Dans »
+    page.get_by_role("button", name="Ajouter dans Fraises " + suffix).click()  # « + » : le niveau du dessous, dedans
+    expect(page.locator("#categories-form select[name=level]")).to_have_value("2")
+    expect(page.locator("#categories-form select[name=parent] option:checked")).to_have_text("Fraises " + suffix)
+    page.locator("#categories-form input[name=name]").fill("Carbure " + suffix)
+    page.locator("#categories-form").get_by_role("button", name="Ajouter").click()
+    expect(page.locator("#categories-panel")).to_contain_text("Carbure " + suffix)
     page.get_by_role("button", name="Emplacements").click()
     expect(page.locator("#categories-panel")).to_be_hidden()  # un seul panneau ouvert à la fois
     page.locator("#places-form input[name=name]").fill("Bac " + suffix)
@@ -338,6 +347,7 @@ def test_workshop_stock_and_loans(page):
     form = page.locator("#item-form")
     form.locator("select[name=place]").select_option(label="Bac " + suffix)
     form.locator("input[name=name]").fill("Fraise 6 mm " + suffix)
+    form.get_by_label("C'est un outil").check()
     form.locator("select[name=category]").select_option(label="Fraises " + suffix)
     form.locator("input[name=quantity]").fill("3")
     form.locator("input[name=threshold]").fill("2")
@@ -391,6 +401,22 @@ def test_workshop_stock_and_loans(page):
     expect(loan).to_contain_text("Prêté à Paul")
     loan.get_by_role("button", name="Rendu").click()
     expect(page.locator("details", has_text="Rendus")).to_be_visible()
+    page.locator(".workshop-tabs").get_by_role("link", name="Mes outils").click()  # prêter d'un geste, depuis l'outil
+    tool = page.locator(".tool-row", has_text="Fraise 6 mm " + suffix)
+    expect(tool.locator(".badge")).to_have_text("Prêt à servir")
+    tool.get_by_role("button", name="Prêter").click()
+    tool.locator("input[name=who]").fill("Léa")
+    tool.locator("form").get_by_role("button", name="Prêter").click()
+    expect(tool.locator(".badge")).to_have_text("Prêté")
+    expect(tool).to_contain_text("Prêté à Léa")
+    page.locator(".tool-counter", has_text="Prêté").click()  # le compteur filtre la liste
+    expect(page.locator(".tool-row:visible .badge")).not_to_contain_text(["Prêt à servir"])
+    tool.get_by_role("button", name="Rendu").click()
+    expect(tool).to_be_hidden()  # rendu : il quitte la liste « Prêté »
+    page.locator(".tool-counter", has_text="Tous").click()
+    expect(tool.locator(".badge")).to_have_text("Prêt à servir")
+    tool.get_by_label("État de Fraise 6 mm " + suffix).select_option(label="À réparer")
+    expect(tool.locator(".badge")).to_have_text("À réparer")
 
 
 def test_video_library_first_steps(page):

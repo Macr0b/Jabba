@@ -141,6 +141,13 @@ function itemHtml(item, data) {
     ${attachmentsHtml(item)}
     <form class="card pad workshop-form" id="edit-item">
       <label class="field"><span>Nom</span><input name="name" required maxlength="80" value="${escapeHtml(item.name)}"></label>
+      <label class="checkbox large"><input type="checkbox" name="tool"${item.tool ? " checked" : ""}> C'est un outil (il se prête, il s'abîme) : il apparaît dans Mes outils</label>
+      <label class="field"><span>État</span><select name="condition">${Object.entries(data.conditions)
+        .map(
+          ([value, label]) =>
+            `<option value="${value}"${value === (item.condition || "ok") ? " selected" : ""}>${escapeHtml(t(label))}</option>`,
+        )
+        .join("")}</select></label>
       <label class="field"><span>Catégorie</span><select name="category"><option value="">(aucune)</option>${treeOptions(data.categories, item.category)}</select></label>
       <label class="field"><span>Emplacement</span><select name="place"><option value="">(aucun)</option>${treeOptions(data.locations, item.place)}</select></label>
       <label class="field"><span>Précision</span><input name="location" maxlength="80" value="${escapeHtml(item.location)}" placeholder="tiroir du haut"></label>
@@ -212,6 +219,7 @@ function bindItem(item, data) {
     const form = event.target;
     const fields = Object.fromEntries(new FormData(form));
     fields.machines = [...form.querySelectorAll("[name=machines]:checked")].map((box) => box.value);
+    fields.tool = form.querySelector("[name=tool]").checked;
     const rows = (selector) =>
       [...form.querySelectorAll(selector)].map((row) => ({
         id: row.dataset.id,

@@ -373,3 +373,78 @@ a.stock-chip {
     padding-bottom: 8px;
   }
 }
+/* Mes outils : un compteur par statut, cliquable (filtre la liste). */
+.tool-counters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+}
+.tool-counter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+/* « Tous » : neutre ; les autres prennent la couleur de leur statut (p-ok, p-blue, p-red…). */
+.tool-counter:not([class*=" p-"]) {
+  background: var(--carte);
+  color: var(--texte);
+}
+.tool-row .actions {
+  flex-wrap: nowrap;
+}
+.tool-counter strong {
+  font-size: 28px;
+  line-height: 1;
+}
+.tool-counter[aria-pressed="true"] {
+  border-color: currentColor;
+}
+.tool-row .badge {
+  margin-right: 8px;
+}
+.tool-row[hidden],
+.tool-lend[hidden] {
+  display: none;
+}
+.tool-lend {
+  flex-basis: 100%;
+}
+.tool-group[hidden] {
+  display: none;
+}
+.tool-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tool-group h2::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cat);
+}
+.tree-panel [data-parent-field][hidden] {
+  display: none;
+}
+/* Sur téléphone : le nom d'abord, les boutons dessous, en entier. */
+@media (max-width: 700px) {
+  .tool-row {
+    flex-wrap: wrap;
+  }
+  .tool-row .actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .tool-row .actions select {
+    flex: 1;
+  }
+}

@@ -46,9 +46,12 @@ def test_categories_three_levels_colors_and_order(alerts):
     assert workshop_stock.item(vis["id"])["category"] is None
 
 
-def test_starter_categories_once(alerts):
+def test_starter_categories_fablab_poles_only_missing_ones(alerts):
+    workshop_stock.add_category({"name": "laser", "color": "red"})  # déjà là (majuscules à part) : pas en double
     names = [c["name"] for c in workshop_stock.add_starter_categories()]
-    assert names == ["Laser", "CNC", "Outils manuels", "Cuisine"]
+    assert names[:4] == ["CNC", "Impression 3D", "Couture", "Électronique"] and "Laser" not in names
+    assert {"Bois", "Métal", "Outils manuels", "Cuisine"} <= set(names)
+    assert workshop_stock.overview()["starter_missing"] == []
     with pytest.raises(ValueError):
         workshop_stock.add_starter_categories()
 
@@ -272,3 +275,53 @@ def test_stats_export_import_and_duplicate(alerts):
     again = workshop_inventory.duplicate(lame["id"])
     assert (copy["name"], again["name"]) == ("Lame 48 dents (copie)", "Lame 48 dents (copie 2)")
     assert copy["asset"] == "000-004" and copy["place"] == lame["place"] and copy["folder"] == ""
+
+
+def test_my_tools_board_status_and_loans(alerts):
+    """Mes outils : machines et articles « outil », un statut net chacun, prêté ou pas ; la visserie n'y est pas."""
+    from services import workshop_tools
+
+    laser = workshop.add_machine({"name": "Laser", "location": "Fablab"})
+    perceuse = workshop_stock.add_item({"name": "Perceuse", "tool": True})
+    scie = workshop_stock.add_item({"name": "Scie sauteuse", "tool": True})
+    workshop_stock.add_item({"name": "Vis M4", "quantity": 200})
+    board = workshop_tools.board("2026-12-02")
+    assert [tool["name"] for tool in board["tools"]] == ["Laser", "Perceuse", "Scie sauteuse"]
+    assert board["counts"]["ready"] == 3
+
+    loan = workshop_loans.add_loan({"item": perceuse["id"], "who": "Paul", "date": "2026-11-12"})
+    workshop_tools.set_condition("item", scie["id"], "repair")
+    workshop_tools.set_condition("machine", laser["id"], "out")
+    board = workshop_tools.board("2026-12-02")
+    by_name = {tool["name"]: tool for tool in board["tools"]}
+    assert by_name["Perceuse"]["status"] == "loaned" and "Paul" in by_name["Perceuse"]["detail"]
+    assert by_name["Scie sauteuse"]["status"] == "repair" and by_name["Laser"]["status"] == "out"
+    assert board["counts"] == {"ready": 0, "loaned": 1, "repair": 1, "maintenance": 0, "out": 1}
+    with pytest.raises(ValueError):
+        workshop_tools.set_condition("item", scie["id"], "cassé")
+
+    workshop_loans.returned(loan["id"])
+    workshop_tools.set_condition("machine", laser["id"], "ok")
+    workshop.add_reminder(laser["id"], {"title": "Nettoyer la lentille", "every_days": 7, "last": "2026-11-01"})
+    by_name = {tool["name"]: tool for tool in workshop_tools.board("2026-12-02")["tools"]}
+    assert by_name["Perceuse"]["status"] == "ready"
+    assert by_name["Laser"]["status"] == "maintenance" and "lentille" in by_name["Laser"]["detail"]
+
+
+def test_my_tools_grouped_by_fablab_pole(alerts):
+    """Mes outils : rangés par pôle (la grande catégorie de l'article, ou le pôle choisi pour la machine)."""
+    from services import workshop_tools
+
+    laser = workshop_stock.add_category({"name": "Laser", "color": "orange"})
+    lentilles = workshop_stock.add_category({"name": "Lentilles", "parent": laser["id"]})
+    bois = workshop_stock.add_category({"name": "Bois", "color": "green"})
+    machine = workshop.add_machine({"name": "Trotec", "pole": laser["id"]})
+    workshop_stock.add_item({"name": "Nettoyeur de lentille", "tool": True, "category": lentilles["id"]})
+    workshop_stock.add_item({"name": "Rabot", "tool": True, "category": bois["id"]})
+    workshop_stock.add_item({"name": "Mètre", "tool": True})
+    board = workshop_tools.board("2026-12-02")
+    assert [pole["name"] for pole in board["poles"]] == ["Laser", "Bois"]
+    poles = {tool["name"]: tool["pole"] for tool in board["tools"]}
+    assert poles == {"Trotec": laser["id"], "Nettoyeur de lentille": laser["id"], "Rabot": bois["id"], "Mètre": None}
+    workshop.update_machine(machine["id"], {"pole": bois["id"]})
+    assert {t["name"]: t["pole"] for t in workshop_tools.board("2026-12-02")["tools"]}["Trotec"] == bois["id"]

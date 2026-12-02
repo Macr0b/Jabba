@@ -1,12 +1,12 @@
-// Écran Mémoire d'atelier : les machines, puis le carnet d'une machine (réglages, rappels, journal,
+// Écran Mémoire d'atelier : Mes outils à l'arrivée (pages/workshop_tools.js), les machines, puis le carnet d'une machine (réglages, rappels, journal,
 // consommables, étiquette). Onglets Stock et Prêts : pages/workshop_stock.js, pages/workshop_loans.js ;
 // fiche d'un article : pages/workshop_item.js ; page d'un emplacement : pages/workshop_place.js ;
 // onglet Inventaire : pages/workshop_inventory.js.
 // Outil de l'appli, à activer dans l'Établi. Les données vivent sur le serveur (services/workshop*.py).
 //
 // Sommaire :
-//   partagé : pages.atelier (écran : machines ; ?machine=…, ?vue=stock, ?article=…, ?lieu=…, ?vue=prets, ?vue=inventaire)
-//   interne : listHtml, machineCardHtml, bindList, showMachine, remindersHtml, consumablesHtml, journalHtml,
+//   partagé : pages.atelier (écran : Mes outils ; ?vue=machines, ?machine=…, ?vue=stock, ?article=…, ?lieu=…, ?vue=prets, ?vue=inventaire)
+//   interne : poleOptions, listHtml, machineCardHtml, bindList, showMachine, remindersHtml, consumablesHtml, journalHtml,
 //             entryHtml, entryFieldsHtml, entryEditHtml, bindMachine, today
 import { confirmAction, toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
@@ -23,6 +23,7 @@ import { showInventory } from "./workshop_inventory.js";
 import { showItem } from "./workshop_item.js";
 import { showPlace } from "./workshop_place.js";
 import { showStock } from "./workshop_stock.js";
+import { showTools } from "./workshop_tools.js";
 
 const TYPE_LABELS = {
   intervention: t("Intervention"),
@@ -50,8 +51,9 @@ pages.atelier = async (params) => {
   if (params.get("vue") === "stock") return showStock();
   if (params.get("vue") === "prets") return showLoans();
   if (params.get("vue") === "inventaire") return showInventory();
+  if (params.get("vue") !== "machines") return showTools(); // l'arrivée : Mes outils
   const [data, stock] = await Promise.all([api("/api/workshop"), api("/api/workshop/stock")]);
-  content.innerHTML = listHtml(data.machines, stock.low);
+  content.innerHTML = listHtml(data.machines, stock.low, stock.categories);
   bindList();
 };
 
@@ -68,13 +70,25 @@ function machineCardHtml(machine) {
     </a>`;
 }
 
-function listHtml(machines, low) {
+/** Les pôles (grandes catégories du stock : Laser, CNC, Bois…) pour ranger une machine. */
+function poleOptions(categories, selected) {
+  return categories
+    .filter((entry) => entry.depth === 1)
+    .map(
+      (entry) =>
+        `<option value="${escapeHtml(entry.id)}"${entry.id === selected ? " selected" : ""}>${escapeHtml(entry.name)}</option>`,
+    )
+    .join("");
+}
+
+function listHtml(machines, low, categories) {
   return t`<div class="header"><div><h1>Mémoire d'atelier</h1><p class="subtitle">Le carnet de chaque machine : interventions, pannes, réglages et rappels d'entretien.</p></div>
       <div class="actions"><button class="btn btn-primary" type="button" id="new-machine">Ajouter une machine</button></div></div>
     ${workshopTabsHtml("machines", low)}
     <form class="card pad workshop-form" id="machine-form" hidden>
       <label class="field"><span>Nom</span><input name="name" required maxlength="80" placeholder="Laser Trotec"></label>
       <label class="field"><span>Modèle</span><input name="model" maxlength="120" placeholder="Speedy 360"></label>
+      <label class="field"><span>Pôle</span><select name="pole"><option value="">(aucun)</option>${poleOptions(categories, "")}</select></label>
       <label class="field"><span>Emplacement</span><input name="location" maxlength="80" placeholder="Fablab, atelier bois…"></label>
       <div class="actions"><button class="btn btn-primary" type="submit">Ajouter</button><button class="btn" type="button" id="cancel-machine">Annuler</button></div>
     </form>
@@ -188,17 +202,19 @@ function journalHtml(machine) {
 }
 
 async function showMachine(machineId) {
-  const [machine, consumables] = await Promise.all([
+  const [machine, consumables, stock] = await Promise.all([
     api("/api/workshop/machines/" + encodeURIComponent(machineId)),
     api(`/api/workshop/machines/${encodeURIComponent(machineId)}/consumables`),
+    api("/api/workshop/stock"),
   ]);
   const details = [machine.model, machine.location].filter(Boolean).map(escapeHtml).join(" · ");
-  content.innerHTML = t`<p><a class="link" href="#/atelier">← Toutes les machines</a></p>
+  content.innerHTML = t`<p><a class="link" href="#/atelier?vue=machines">← Toutes les machines</a></p>
     <div class="header"><div><h1>${escapeHtml(machine.name)}</h1>${details ? `<p class="subtitle">${details}</p>` : ""}</div>
       <div class="actions">
         ${machine.folder ? t`<a class="btn" href="#/fichiers?chemin=${encodeURIComponent(machine.folder)}">Manuels et photos</a>` : ""}
         <button class="btn" type="button" id="print-label">Étiquette QR</button>
         <button class="btn" type="button" id="choose-folder">${machine.folder ? t("Changer de dossier") : t("Choisir le dossier des manuels")}</button>
+        <label class="btn">Pôle <select id="machine-pole" aria-label="Pôle"><option value="">(aucun)</option>${poleOptions(stock.categories, machine.pole)}</select></label>
         <button class="btn" type="button" id="remove-machine">Retirer la machine</button>
       </div></div>
     ${remindersHtml(machine.reminders)}
@@ -233,6 +249,8 @@ function bindMachine(machine) {
   };
   $("#save-settings").onclick = () =>
     send(base, { method: "PATCH", json: { settings: $("#settings").value } }, t("Réglages enregistrés"));
+  $("#machine-pole").onchange = (event) =>
+    send(base, { method: "PATCH", json: { pole: event.target.value } }, t("Pôle enregistré"));
   $("#print-label").onclick = () => printLabel("machine", machine.id, machine.name, machine.location);
   $("#choose-folder").onclick = async () => {
     const folder = await pickFolder({
@@ -252,7 +270,7 @@ function bindMachine(machine) {
     if (!ok) return;
     try {
       await api(base, { method: "DELETE" });
-      location.hash = "#/atelier";
+      location.hash = "#/atelier?vue=machines";
     } catch (error) {
       toast(error.message, true);
     }
