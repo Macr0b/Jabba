@@ -1,11 +1,13 @@
 // Mémoire d'atelier : la fiche d'un article du stock. Quantité (− +), où racheter, numéro
-// d'inventaire, emplacement, identification (marque, modèle, série), achat et garantie, machines,
-// fournisseurs, photos et documents, étiquette QR.
+// d'inventaire, emplacement, étiquettes, champs libres, entretiens qui reviennent, identification
+// (marque, modèle, série), achat et garantie, machines, fournisseurs, photos et documents,
+// étiquette QR, dupliquer.
 // Données sur le serveur (services/workshop_stock.py).
 //
 // Sommaire :
 //   partagé : showItem(id)
-//   interne : supplierRowHtml, supplierLinksHtml, headerNote, itemHtml, bindItem
+//   interne : isHttpLink, supplierRowHtml, supplierLinksHtml, customRowHtml, customFieldsHtml, taskRowHtml,
+//             maintenanceHtml, headerNote, itemHtml, bindRows, bindItem
 import { attachmentsHtml, bindAttachments } from "../components/item_attachments.js";
 import { confirmAction, toast } from "../components/dialogs.js";
 import { treeOptions } from "../components/stock_tree_panel.js";
@@ -46,6 +48,55 @@ function supplierLinksHtml(suppliers) {
   return t`<section class="card pad"><h2>Où racheter</h2><ul class="supplier-links">${rows}</ul></section>`;
 }
 
+const isHttpLink = (text) => /^https?:\/\/\S+$/i.test(text || "");
+
+function customRowHtml(field = {}) {
+  return t`<div class="custom-row" data-custom>
+      <label class="field"><span>Nom</span><input data-key="label" maxlength="80" value="${escapeHtml(field.label || "")}" placeholder="Diamètre"></label>
+      <label class="field"><span>Valeur</span><input data-key="value" maxlength="1000" value="${escapeHtml(field.value || "")}" placeholder="6 mm, ou un lien https://…"></label>
+      <button class="btn btn-small" type="button" data-remove-row aria-label="${escapeHtml(t("Retirer ce champ"))}">×</button>
+    </div>`;
+}
+
+/** Les champs libres en lecture : une valeur en https:// devient un lien. */
+function customFieldsHtml(fields) {
+  if (!fields.length) return "";
+  const rows = fields
+    .map((field) => {
+      const value = isHttpLink(field.value)
+        ? `<a class="link" href="${escapeHtml(field.value)}" target="_blank" rel="noopener noreferrer">${escapeHtml(field.value)} ↗</a>`
+        : escapeHtml(field.value);
+      return `<div><dt>${escapeHtml(field.label)}</dt><dd>${value}</dd></div>`;
+    })
+    .join("");
+  return `<dl class="custom-fields">${rows}</dl>`;
+}
+
+function taskRowHtml(task = {}) {
+  return t`<div class="task-row" data-task data-id="${escapeHtml(task.id || "")}">
+      <label class="field"><span>Entretien</span><input data-key="title" maxlength="200" value="${escapeHtml(task.title || "")}" placeholder="Changer les charbons"></label>
+      <label class="field"><span>Tous les (jours)</span><input data-key="every_days" type="number" min="1" max="3650" value="${task.every_days || 180}"></label>
+      <label class="field"><span>Prochain</span><input data-key="next" type="date" value="${escapeHtml(task.next || "")}"></label>
+      <button class="btn btn-small" type="button" data-remove-row aria-label="${escapeHtml(t("Retirer cet entretien"))}">×</button>
+    </div>`;
+}
+
+/** Les entretiens à venir, avec « Fait » : le prochain se recale tout seul. */
+function maintenanceHtml(item) {
+  const tasks = item.maintenance || [];
+  if (!tasks.length) return "";
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = tasks
+    .map(
+      (task) => `<li class="setting-row"><span><strong>${escapeHtml(task.title)}</strong>
+        ${task.next <= today ? t`<span class="badge p-warn">À faire</span>` : ""}
+        <br><span class="note">${t`Le ${formatDay(task.next)}, puis tous les ${task.every_days} jours`}</span></span>
+        <button class="btn btn-small" type="button" data-done="${escapeHtml(task.id)}">${t("Fait")}</button></li>`,
+    )
+    .join("");
+  return t`<section class="card pad"><h2>Entretien</h2><ul class="workshop-list">${rows}</ul></section>`;
+}
+
 /** Sous le titre : numéro, emplacement (lien vers sa page), marque et modèle. */
 function headerNote(item) {
   const place = item.place
@@ -56,7 +107,8 @@ function headerNote(item) {
     [place, escapeHtml(item.location)].filter(Boolean).join(" · "),
     escapeHtml([item.brand, item.model].filter(Boolean).join(" ")),
   ];
-  return parts.filter(Boolean).join(" — ");
+  const tags = (item.tags || []).map((tag) => `<span class="badge">${escapeHtml(tag)}</span>`).join(" ");
+  return parts.filter(Boolean).join(" — ") + (tags ? " " + tags : "");
 }
 
 function itemHtml(item, data) {
@@ -75,13 +127,16 @@ function itemHtml(item, data) {
   return t`<p><a class="link" href="#/atelier?vue=stock">← Tout le stock</a></p>
     <div class="header"><div><h1>${escapeHtml(item.name)}</h1><p class="subtitle">${headerNote(item)}${warranty}</p></div>
       <div class="actions"><button class="btn" type="button" id="print-label">Étiquette QR</button>
+        <button class="btn" type="button" id="duplicate-item">Dupliquer</button>
         <button class="btn" type="button" id="remove-item">Retirer l'article</button></div></div>
+    ${customFieldsHtml(item.custom_fields || [])}
     <section class="card pad stock-big">
       <button class="btn" type="button" data-step="-1" aria-label="Un de moins">−</button>
       <span><strong class="stock-count">${quantityText(item)}</strong>${item.low ? t` <span class="badge p-warn">À racheter</span>` : ""}
         ${item.threshold !== null ? t`<br><span class="note">Alerte à partir de ${item.threshold}</span>` : ""}</span>
       <button class="btn" type="button" data-step="1" aria-label="Un de plus">+</button>
     </section>
+    ${maintenanceHtml(item)}
     ${supplierLinksHtml(item.suppliers)}
     ${attachmentsHtml(item)}
     <form class="card pad workshop-form" id="edit-item">
@@ -94,6 +149,13 @@ function itemHtml(item, data) {
       <label class="field"><span>Alerte à partir de</span><input name="threshold" inputmode="decimal" value="${item.threshold ?? ""}" placeholder="vide : pas d'alerte"></label>
       <datalist id="stock-units">${units}</datalist>
       <label class="field large"><span>Note</span><textarea name="note" rows="2" maxlength="5000">${escapeHtml(item.note)}</textarea></label>
+      <label class="field large"><span>Étiquettes (séparées par des virgules)</span><input name="tags" list="stock-tags" maxlength="900" value="${escapeHtml((item.tags || []).join(", "))}" placeholder="À réparer, Valeur élevée"></label>
+      <datalist id="stock-tags">${data.tags.map((tag) => `<option value="${escapeHtml(tag)}">`).join("")}</datalist>
+      <fieldset class="large"><legend>Champs libres</legend><div id="custom-fields">${(item.custom_fields || []).map(customRowHtml).join("")}</div>
+        <button class="btn btn-small" type="button" id="add-custom">Ajouter un champ</button></fieldset>
+      <fieldset class="large"><legend>Entretiens qui reviennent</legend><div id="tasks">${(item.maintenance || []).map(taskRowHtml).join("")}</div>
+        <button class="btn btn-small" type="button" id="add-task">Ajouter un entretien</button>
+        <p class="note">Une alerte arrive le jour prévu ; « Fait » recale le suivant.</p></fieldset>
       <fieldset class="large identity-fields"><legend>Identification et achat</legend>
         <label class="field"><span>Marque</span><input name="brand" maxlength="80" value="${escapeHtml(item.brand || "")}" placeholder="Makita"></label>
         <label class="field"><span>Modèle</span><input name="model" maxlength="120" value="${escapeHtml(item.model || "")}" placeholder="DHP482"></label>
@@ -111,19 +173,30 @@ function itemHtml(item, data) {
     </form>`;
 }
 
+/** Lignes à ajouter et retirer (fournisseurs, champs libres, entretiens). */
+function bindRows() {
+  const bindRemove = () =>
+    content.querySelectorAll("[data-remove-supplier], [data-remove-row]").forEach((button) => {
+      button.onclick = () => button.parentElement.remove();
+    });
+  bindRemove();
+  [
+    ["#add-supplier", "#suppliers", supplierRowHtml],
+    ["#add-custom", "#custom-fields", customRowHtml],
+    ["#add-task", "#tasks", taskRowHtml],
+  ].forEach(([button, box, html]) => {
+    $(button).onclick = () => {
+      $(box).insertAdjacentHTML("beforeend", html());
+      bindRemove();
+      $(box).lastElementChild.querySelector("input").focus();
+    };
+  });
+}
+
 function bindItem(item, data) {
   const base = "/api/workshop/stock/items/" + encodeURIComponent(item.id);
   const refresh = () => showItem(item.id).catch(showError);
-  const bindRemoveSupplier = () =>
-    content.querySelectorAll("[data-remove-supplier]").forEach((button) => {
-      button.onclick = () => button.closest("[data-supplier]").remove();
-    });
-  bindRemoveSupplier();
-  $("#add-supplier").onclick = () => {
-    $("#suppliers").insertAdjacentHTML("beforeend", supplierRowHtml());
-    bindRemoveSupplier();
-    $("#suppliers [data-supplier]:last-child input").focus();
-  };
+  bindRows();
   content.querySelectorAll("[data-step]").forEach((button) => {
     button.onclick = async () => {
       try {
@@ -139,9 +212,14 @@ function bindItem(item, data) {
     const form = event.target;
     const fields = Object.fromEntries(new FormData(form));
     fields.machines = [...form.querySelectorAll("[name=machines]:checked")].map((box) => box.value);
-    fields.suppliers = [...form.querySelectorAll("[data-supplier]")].map((row) =>
-      Object.fromEntries([...row.querySelectorAll("[data-key]")].map((input) => [input.dataset.key, input.value])),
-    );
+    const rows = (selector) =>
+      [...form.querySelectorAll(selector)].map((row) => ({
+        id: row.dataset.id,
+        ...Object.fromEntries([...row.querySelectorAll("[data-key]")].map((input) => [input.dataset.key, input.value])),
+      }));
+    fields.suppliers = rows("[data-supplier]");
+    fields.custom_fields = rows("[data-custom]");
+    fields.maintenance = rows("[data-task]");
     try {
       await api(base, { method: "PATCH", json: fields });
       toast(t("Enregistré"));
@@ -151,6 +229,26 @@ function bindItem(item, data) {
     }
   };
   bindAttachments(item, data.attachments_root, refresh);
+  content.querySelectorAll("[data-done]").forEach((button) => {
+    button.onclick = async () => {
+      try {
+        await api(`${base}/maintenance/${encodeURIComponent(button.dataset.done)}/done`, { method: "POST" });
+        toast(t("Noté : le prochain est recalé"));
+        refresh();
+      } catch (error) {
+        toast(error.message, true);
+      }
+    };
+  });
+  $("#duplicate-item").onclick = async () => {
+    try {
+      const copy = await api(base + "/duplicate", { method: "POST" });
+      toast(t`Copie créée : ${copy.name}`);
+      location.hash = `#/atelier?article=${encodeURIComponent(copy.id)}`;
+    } catch (error) {
+      toast(error.message, true);
+    }
+  };
   $("#print-label").onclick = () =>
     printLabel(
       "item",

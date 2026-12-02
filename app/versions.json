@@ -5,7 +5,10 @@
     "changes": [
       "Stock de l'atelier, ce que Homebox faisait de mieux : des emplacements rangés sur trois niveaux (Atelier › Étagère du fond › Bac 3), chacun avec sa page « ce qu'il y a dedans » et son étiquette QR à coller sur le bac.",
       "Chaque article reçoit un numéro d'inventaire (000-001), imprimé sur son étiquette ; tape #000-001 dans la recherche pour le retrouver. Les articles déjà là reçoivent le leur tout seuls.",
-      "Fiche d'un article : marque, modèle, numéro de série, date, prix et magasin d'achat, fin de garantie (une alerte arrive un mois avant), et ses photos et documents, rangés dans tes fichiers dans un dossier à son nom."
+      "Fiche d'un article : marque, modèle, numéro de série, date, prix et magasin d'achat, fin de garantie (une alerte arrive un mois avant), et ses photos et documents, rangés dans tes fichiers dans un dossier à son nom.",
+      "Étiquettes transversales (« À réparer », « Valeur élevée »), champs libres (une adresse https:// devient un lien), et entretiens qui reviennent pour les outils (charbons, lames, batteries) : une alerte le jour prévu, « Fait » recale le suivant.",
+      "Nouvel onglet Inventaire : nombre d'articles et valeur d'achat par grande catégorie et par emplacement, ce qui demande de l'attention, export en tableur (CSV pour Excel ou Numbers) et import pour remplir le stock d'un coup.",
+      "Dupliquer un article ; imprimer d'un coup les étiquettes des articles affichés ou de tout ce que contient un emplacement."
     ]
   },
   {

@@ -18,6 +18,11 @@ Sommaire :
   PATCH  /api/workshop/stock/items/{id}              edit_item
   DELETE /api/workshop/stock/items/{id}              remove_item
   POST   /api/workshop/stock/items/{id}/adjust       adjust_item ({"delta": 1} ou -1)
+  POST   /api/workshop/stock/items/{id}/duplicate    duplicate_item
+  POST   /api/workshop/stock/items/{id}/maintenance/{task}/done  maintenance_done
+  GET    /api/workshop/stock/stats                   stock_stats (chiffres)
+  GET    /api/workshop/stock/export.csv              export_stock (tableur)
+  POST   /api/workshop/stock/import                  import_stock ({"text": contenu du CSV})
   GET    /api/workshop/machines/{id}/consumables     machine_consumables
   GET    /api/workshop/loans                         loan_list
   POST   /api/workshop/loans                         add_loan
@@ -32,7 +37,7 @@ import io
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from routes.workshop import _ready, _run
-from services import workshop, workshop_loans, workshop_stock
+from services import workshop, workshop_inventory, workshop_loans, workshop_stock
 
 router = APIRouter()
 
@@ -148,6 +153,44 @@ def remove_item(item_id: str, request: Request):
 async def adjust_item(item_id: str, request: Request):
     _ready(request)
     return _run(workshop_stock.adjust, item_id, (await _body(request)).get("delta"))
+
+
+@router.post("/api/workshop/stock/items/{item_id}/duplicate")
+def duplicate_item(item_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_inventory.duplicate, item_id, request.state.name)
+
+
+@router.post("/api/workshop/stock/items/{item_id}/maintenance/{task_id}/done")
+def maintenance_done(item_id: str, task_id: str, request: Request):
+    _ready(request)
+    return _run(workshop_stock.maintenance_done, item_id, task_id)
+
+
+@router.get("/api/workshop/stock/stats")
+def stock_stats(request: Request):
+    _ready(request)
+    return workshop_inventory.stats()
+
+
+@router.get("/api/workshop/stock/export.csv")
+def export_stock(request: Request):
+    _ready(request)
+    name = f"stock-atelier-{workshop._today()}.csv"
+    return Response(
+        workshop_inventory.export_csv(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"},
+    )
+
+
+@router.post("/api/workshop/stock/import")
+async def import_stock(request: Request):
+    _ready(request)
+    text = (await _body(request)).get("text")
+    if not isinstance(text, str) or len(text) > 5_000_000:
+        raise HTTPException(400, "Fichier illisible ou trop gros (5 Mo au plus).")
+    return _run(workshop_inventory.import_csv, text, request.state.name)
 
 
 @router.get("/api/workshop/machines/{machine_id}/consumables")

@@ -1,10 +1,11 @@
 // Écran Mémoire d'atelier : les machines, puis le carnet d'une machine (réglages, rappels, journal,
 // consommables, étiquette). Onglets Stock et Prêts : pages/workshop_stock.js, pages/workshop_loans.js ;
-// fiche d'un article : pages/workshop_item.js ; page d'un emplacement : pages/workshop_place.js.
+// fiche d'un article : pages/workshop_item.js ; page d'un emplacement : pages/workshop_place.js ;
+// onglet Inventaire : pages/workshop_inventory.js.
 // Outil de l'appli, à activer dans l'Établi. Les données vivent sur le serveur (services/workshop*.py).
 //
 // Sommaire :
-//   partagé : pages.atelier (écran : machines ; ?machine=…, ?vue=stock, ?article=…, ?lieu=…, ?vue=prets)
+//   partagé : pages.atelier (écran : machines ; ?machine=…, ?vue=stock, ?article=…, ?lieu=…, ?vue=prets, ?vue=inventaire)
 //   interne : listHtml, machineCardHtml, bindList, showMachine, remindersHtml, consumablesHtml, journalHtml,
 //             entryHtml, entryFieldsHtml, entryEditHtml, bindMachine, today
 import { confirmAction, toast } from "../components/dialogs.js";
@@ -18,6 +19,7 @@ import { pages } from "../core/pages.js";
 import { showError } from "../core/router.js";
 import { loadingHtml } from "../core/tasks.js";
 import { showLoans } from "./workshop_loans.js";
+import { showInventory } from "./workshop_inventory.js";
 import { showItem } from "./workshop_item.js";
 import { showPlace } from "./workshop_place.js";
 import { showStock } from "./workshop_stock.js";
@@ -47,6 +49,7 @@ pages.atelier = async (params) => {
   if (params.get("lieu")) return showPlace(params.get("lieu"));
   if (params.get("vue") === "stock") return showStock();
   if (params.get("vue") === "prets") return showLoans();
+  if (params.get("vue") === "inventaire") return showInventory();
   const [data, stock] = await Promise.all([api("/api/workshop"), api("/api/workshop/stock")]);
   content.innerHTML = listHtml(data.machines, stock.low);
   bindList();

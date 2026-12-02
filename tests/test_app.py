@@ -230,3 +230,11 @@ def test_workshop_stock_loans_and_labels_through_the_api(client, tmp_path, monke
     assert [entry["asset"] for entry in inside["items"]] == ["000-001"]
     assert client.get(f"/api/workshop/qr.svg?place={place['id']}", headers=H).status_code == 200
     assert client.put("/api/workshop/stock/attachments-root", json={"path": "/Atelier"}, headers=H).status_code == 200
+    assert client.get("/api/workshop/stock/stats", headers=H).json()["count"] == 1
+    csv_file = client.get("/api/workshop/stock/export.csv", headers=H)
+    assert csv_file.headers["content-type"].startswith("text/csv") and "Lentille 2 pouces" in csv_file.text
+    copy = client.post(f"/api/workshop/stock/items/{item['id']}/duplicate", headers=H).json()
+    assert copy["name"] == "Lentille 2 pouces (copie)"
+    imported = client.post("/api/workshop/stock/import", json={"text": "Nom;Quantité\nMiroir;2"}, headers=H).json()
+    assert imported == {"added": 1, "skipped": []}
+    assert client.post("/api/workshop/stock/import", json={"text": 3}, headers=H).status_code == 400

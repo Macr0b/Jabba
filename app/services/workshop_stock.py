@@ -2,7 +2,8 @@
 
 Un article : nom, numéro d'inventaire (000-001, donné tout seul), catégorie, emplacement (et une
 précision : « tiroir du haut »), quantité et unité, seuil d'alerte, note, machines qui l'utilisent,
-fournisseurs (nom, lien, prix, référence ; plusieurs possibles), marque, modèle, numéro de série,
+fournisseurs (nom, lien, prix, référence ; plusieurs possibles), étiquettes, champs libres,
+entretiens qui reviennent, marque, modèle, numéro de série,
 achat (date, prix, magasin), fin de garantie, et le dossier de ses pièces jointes (photos, notices,
 factures) dans Fichiers.
 Alertes : sous le seuil (une fois ; elle repart si le stock remonte puis redescend), et un mois
@@ -21,7 +22,10 @@ Sommaire :
   adjust(id, delta)                    : + ou − sur la quantité
   watch_stock()                        : une alerte par article passé sous son seuil
   watch_warranty(today)                : une alerte un mois avant la fin d'une garantie
+  maintenance_done(id, task_id)        : entretien d'un outil fait, le prochain se recale
+  watch_maintenance(today)             : une alerte par entretien d'outil arrivé à échéance
   interne : _read, _write, _assign_assets, _asset, _number, _optional_date, _suppliers, _url, _ids,
+            _tags, _custom_fields, _maintenance, _list_fields,
             _low, _warranty_soon, _view, _places, _machine_names, _fields, _locked
 """
 
@@ -34,6 +38,7 @@ from services import json_files, notifications, workshop, workshop_categories
 STATE_FILE = os.path.join(workshop.DATA_DIR, "atelier-stock.json")
 UNITS = ("pièces", "m", "cm", "mm", "kg", "g", "L", "mL", "m²", "boîtes", "rouleaux", "paquets", "plaques")
 MAX_SUPPLIERS = 10
+MAX_TAGS = 20
 WARRANTY_NOTICE_DAYS = 30
 _lock = threading.RLock()  # _read peut écrire (numéros manquants) pendant une modification
 
@@ -93,6 +98,74 @@ def _optional_date(value, field):
         return datetime.date.fromisoformat(text).isoformat()
     except ValueError:
         raise ValueError(f"« {field} » : date attendue (AAAA-MM-JJ).")
+
+
+def _tags(value):
+    """Étiquettes transversales (« À réparer », « Valeur élevée ») : 20 au plus, sans doublon."""
+    if isinstance(value, str):
+        value = value.split(",")
+    if not isinstance(value, list):
+        raise ValueError("Étiquettes : une liste est attendue.")
+    tags = []
+    for tag in value:
+        text = " ".join(str(tag).split())[:40]
+        if text and text.lower() not in (t.lower() for t in tags):
+            tags.append(text)
+    if len(tags) > MAX_TAGS:
+        raise ValueError(f"{MAX_TAGS} étiquettes au plus.")
+    return tags
+
+
+def _custom_fields(value):
+    """Champs libres : un nom et une valeur (un lien https:// s'affiche cliquable) ; 20 au plus."""
+    if not isinstance(value, list):
+        raise ValueError("Champs libres : une liste est attendue.")
+    result = []
+    for entry in value:
+        if not isinstance(entry, dict):
+            raise ValueError("Champ libre illisible.")
+        label = workshop._text(entry.get("label"), "name")
+        text = workshop._text(entry.get("value"), "folder")
+        if label or text:
+            result.append({"label": label, "value": text})
+    if len(result) > MAX_TAGS:
+        raise ValueError(f"{MAX_TAGS} champs libres au plus.")
+    return result
+
+
+def _maintenance(value, previous):
+    """Entretiens qui reviennent (batterie, lame, graissage) : quoi, tous les combien de jours, prochain.
+
+    Un entretien déjà là garde son id et son état d'alerte tant que sa date ne change pas.
+    """
+    if not isinstance(value, list) or len(value) > MAX_TAGS:
+        raise ValueError(f"Entretiens : {MAX_TAGS} au plus.")
+    known = {entry["id"]: entry for entry in previous}
+    result = []
+    for entry in value:
+        if not isinstance(entry, dict):
+            raise ValueError("Entretien illisible.")
+        title = workshop._text(entry.get("title"), "title")
+        if not title:
+            continue
+        try:
+            every = int(entry.get("every_days") or 0)
+        except (TypeError, ValueError):
+            every = 0
+        if not 1 <= every <= 3650:
+            raise ValueError("Entretien : tous les 1 à 3650 jours.")
+        next_date = _optional_date(entry.get("next"), "Prochain entretien") or workshop._today()
+        old = known.get(entry.get("id"), {})
+        result.append(
+            {
+                "id": old.get("id") or workshop._new_id(),
+                "title": title,
+                "every_days": every,
+                "next": next_date,
+                "alerted": old.get("alerted", False) and old.get("next") == next_date,
+            }
+        )
+    return result
 
 
 def _url(value):
@@ -172,6 +245,7 @@ def overview():
         "categories": workshop_categories.tree(state["categories"]),
         "locations": list(places.values()),
         "attachments_root": state.get("attachments_root", ""),
+        "tags": sorted({tag for entry in state["items"] for tag in entry.get("tags", [])}, key=str.lower),
         "colors": workshop_categories.COLORS,
         "items": items,
         "low": sum(1 for item in items if item["low"]),
@@ -304,6 +378,12 @@ def _fields(fields, state, current=None):
     for field, limit_field in (("location", "location"), ("note", "text")):
         if current is None or field in fields:
             result[field] = workshop._text(fields.get(field), limit_field)
+    return result | _list_fields(fields, current)
+
+
+def _list_fields(fields, current):
+    """Les champs en liste : machines, fournisseurs, étiquettes, champs libres, entretiens."""
+    result = {}
     if current is None or "machines" in fields:
         machines = fields.get("machines") or []
         known = _machine_names()
@@ -312,6 +392,12 @@ def _fields(fields, state, current=None):
         result["machines"] = list(dict.fromkeys(machines))
     if current is None or "suppliers" in fields:
         result["suppliers"] = _suppliers(fields.get("suppliers") or [])
+    if current is None or "tags" in fields:
+        result["tags"] = _tags(fields.get("tags") or [])
+    if current is None or "custom_fields" in fields:
+        result["custom_fields"] = _custom_fields(fields.get("custom_fields") or [])
+    if current is None or "maintenance" in fields:
+        result["maintenance"] = _maintenance(fields.get("maintenance") or [], (current or {}).get("maintenance", []))
     return result
 
 
@@ -412,3 +498,42 @@ def watch_warranty(today=None):
             family="workshop",
         )
     return sent
+
+
+def maintenance_done(item_id, maintenance_id, today=None):
+    """Entretien fait : le prochain est dans « tous les combien de jours », à partir d'aujourd'hui."""
+    today = today or workshop._today()
+    with _lock:
+        state = _read()
+        entry = workshop._find(state["items"], item_id, "article")
+        task = workshop._find(entry.get("maintenance", []), maintenance_id, "entretien")
+        task["next"] = (datetime.date.fromisoformat(today) + datetime.timedelta(days=task["every_days"])).isoformat()
+        task["alerted"] = False
+        _write(state)
+    return entry
+
+
+def watch_maintenance(today=None):
+    """Une alerte par entretien d'outil arrivé à échéance."""
+    if not workshop.is_enabled():
+        return []
+    today = today or workshop._today()
+    sent = []
+    with _lock:
+        state = _read()
+        for entry in state["items"]:
+            for task in entry.get("maintenance", []):
+                if task["next"] <= today and not task.get("alerted"):
+                    task["alerted"] = True
+                    sent.append((entry, task))
+        if sent:
+            _write(state)
+    for entry, task in sent:
+        notifications.send(
+            "workshop",
+            f"Entretien : {entry['name']}",
+            f"{task['title']} (prévu le {task['next']}).",
+            f"/#/atelier?article={entry['id']}",
+            family="workshop",
+        )
+    return [task for _, task in sent]

@@ -1,7 +1,7 @@
-// Mémoire d'atelier : les onglets (Machines, Stock, Prêts) et l'étiquette à QR code à imprimer.
+// Mémoire d'atelier : les onglets (Machines, Stock, Prêts, Inventaire) et les étiquettes à QR code à imprimer.
 //
 // Sommaire :
-//   partagé : workshopTabsHtml(active), printLabel(kind, id, title, subtitle)
+//   partagé : workshopTabsHtml(active), printLabel(kind, id, title, subtitle), printLabels(labels)
 import { escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { toast } from "./dialogs.js";
@@ -10,9 +10,10 @@ const TABS = [
   ["machines", "#/atelier", t("Machines")],
   ["stock", "#/atelier?vue=stock", t("Stock")],
   ["loans", "#/atelier?vue=prets", t("Prêts")],
+  ["inventory", "#/atelier?vue=inventaire", t("Inventaire")],
 ];
 
-/** L'en-tête commun : titre et onglets ; `active` : machines, stock ou loans. `badge` : à racheter. */
+/** L'en-tête commun : titre et onglets ; `active` : machines, stock, loans ou inventory. `badge` : à racheter. */
 export function workshopTabsHtml(active, badge = 0) {
   const links = TABS.map(
     ([key, href, label]) =>
@@ -23,17 +24,29 @@ export function workshopTabsHtml(active, badge = 0) {
   return `<nav class="subtabs workshop-tabs" aria-label="${escapeHtml(t("Mémoire d'atelier"))}">${links}</nav>`;
 }
 
-/** Ouvre une étiquette à imprimer : le QR code mène à la fiche (machine ou article) dans Jabba. */
+/** Une étiquette à imprimer : le QR code mène à la fiche (machine, article ou emplacement) dans Jabba. */
 export function printLabel(kind, id, title, subtitle = "") {
+  printLabels([{ kind, id, title, subtitle }]);
+}
+
+/** Une planche d'étiquettes (toutes celles d'un bac, ou les articles affichés), imprimée d'un coup. */
+export function printLabels(labels) {
+  if (!labels.length) return toast(t("Aucune étiquette à imprimer."), true);
   const printWindow = window.open("", "_blank");
   if (!printWindow) return toast(t("Autorise les fenêtres pour imprimer."), true);
-  const source = `${location.origin}/api/workshop/qr.svg?${kind}=${encodeURIComponent(id)}`;
+  const cards = labels
+    .map(
+      (label) =>
+        `<div style="display:inline-block;vertical-align:top;width:200px;margin:6px;border:1px dashed #999;padding:12px;break-inside:avoid"><img src="${location.origin}/api/workshop/qr.svg?${label.kind}=${encodeURIComponent(label.id)}" width="150" height="150"><p style="font-size:16px;margin:6px 0 0"><b>${escapeHtml(label.title)}</b></p>${label.subtitle ? `<p style="font-size:12px;margin:2px 0 0">${escapeHtml(label.subtitle)}</p>` : ""}</div>`,
+    )
+    .join("");
   printWindow.document.write(
-    `<title>${escapeHtml(title)}</title><body style="font-family:-apple-system,sans-serif;text-align:center;padding:24px"><div style="display:inline-block;border:1px dashed #999;padding:16px 20px"><img src="${source}" width="180" height="180"><p style="font-size:20px;margin:8px 0 0"><b>${escapeHtml(title)}</b></p>${subtitle ? `<p style="margin:4px 0 0">${escapeHtml(subtitle)}</p>` : ""}</div></body>`,
+    `<title>${escapeHtml(labels.length === 1 ? labels[0].title : t("Étiquettes"))}</title><body style="font-family:-apple-system,sans-serif;text-align:center;padding:12px">${cards}</body>`,
   );
   printWindow.document.close();
-  // Impression dès que le QR code est affiché (lancée d'ici : aucun script dans la page imprimée).
-  const qrImage = printWindow.document.querySelector("img");
-  if (qrImage.complete) printWindow.print();
-  else qrImage.onload = () => printWindow.print();
+  // Impression quand tous les QR codes sont affichés (lancée d'ici : aucun script dans la page imprimée).
+  const images = [...printWindow.document.querySelectorAll("img")];
+  Promise.all(
+    images.map((image) => (image.complete ? null : new Promise((done) => (image.onload = image.onerror = done)))),
+  ).then(() => printWindow.print());
 }

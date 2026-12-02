@@ -302,3 +302,74 @@
 a.stock-chip {
   text-decoration: none;
 }
+/* Champs libres, entretiens, inventaire. */
+.custom-row,
+.task-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 8px;
+}
+.task-row {
+  grid-template-columns: 2fr 1fr 1fr auto;
+}
+.custom-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px 16px;
+  margin: 0 0 16px;
+}
+.custom-fields dt {
+  font-size: 13px;
+  color: var(--texte-3);
+}
+.custom-fields dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.inventory-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.inventory-totals .note {
+  margin: 0;
+}
+.inventory-big {
+  font-size: 28px;
+  font-weight: 600;
+  margin: 4px 0 0;
+}
+.inventory-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.inventory-table th,
+.inventory-table td {
+  text-align: left;
+  padding: 8px 6px;
+  border-top: 1px solid var(--bord-doux);
+}
+.inventory-table td {
+  text-align: right;
+  white-space: nowrap;
+}
+.inventory-table thead th {
+  border-top: 0;
+  font-size: 13px;
+  color: var(--texte-3);
+  font-weight: 500;
+}
+.inventory-table thead th:not(:first-child) {
+  text-align: right;
+}
+@media (max-width: 700px) {
+  .custom-row,
+  .task-row {
+    grid-template-columns: 1fr;
+    border-bottom: 1px solid var(--bord-doux);
+    padding-bottom: 8px;
+  }
+}

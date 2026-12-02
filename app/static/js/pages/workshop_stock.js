@@ -8,7 +8,7 @@
 //   interne : rowHtml, groupsHtml, chipsHtml, stockHtml, bindPanels, bindStock, filterRows, openPanel
 import { toast } from "../components/dialogs.js";
 import { bindTreePanel, treeOptions, treePanelHtml } from "../components/stock_tree_panel.js";
-import { workshopTabsHtml } from "../components/workshop_tabs.js";
+import { printLabels, workshopTabsHtml } from "../components/workshop_tabs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -20,13 +20,23 @@ export const quantityText = (item) => `${String(item.quantity).replace(".", ",")
 
 // ---------------------------------------------------------------- la liste
 function rowHtml(item) {
-  const search = [item.name, "#" + item.asset, item.place_path, item.location, item.note, item.brand, item.model]
+  const search = [
+    item.name,
+    "#" + item.asset,
+    item.place_path,
+    item.location,
+    item.note,
+    item.brand,
+    item.model,
+    ...(item.tags || []),
+  ]
     .join(" ")
     .toLowerCase();
   const where = [item.place_path, item.location].filter(Boolean).join(" · ");
-  return `<li class="stock-row" data-search="${escapeHtml(search)}" data-low="${item.low}">
+  const tags = (item.tags || []).map((tag) => ` <span class="badge">${escapeHtml(tag)}</span>`).join("");
+  return `<li class="stock-row" data-search="${escapeHtml(search)}" data-low="${item.low}" data-item="${escapeHtml(item.id)}">
       <span><a class="link" href="#/atelier?article=${encodeURIComponent(item.id)}"><strong>${escapeHtml(item.name)}</strong></a>
-        ${item.low ? t`<span class="badge p-warn">À racheter</span>` : ""}
+        ${item.low ? t`<span class="badge p-warn">À racheter</span>` : ""}${tags}
         <br><span class="note">#${escapeHtml(item.asset)}${where ? " · " + escapeHtml(where) : ""}</span></span>
       <span class="stock-quantity">
         <button class="btn btn-small" type="button" data-adjust="${escapeHtml(item.id)}" data-delta="-1" aria-label="${escapeHtml(t`Un de moins : ${item.name}`)}">−</button>
@@ -100,6 +110,7 @@ function stockHtml(data) {
     ${
       data.items.length
         ? `${chipsHtml(data.categories)}<div class="stock-tools"><input type="search" id="stock-search" placeholder="${escapeHtml(t("Chercher un article"))}" aria-label="${escapeHtml(t("Chercher un article"))}">
+           <button class="btn btn-small" type="button" id="print-shown">${t("Étiquettes des articles affichés")}</button>
            <label class="checkbox"><input type="checkbox" id="only-low"${data.low ? "" : " disabled"}> ${t`À racheter seulement (${data.low})`}</label></div>
            <div id="stock-groups">${groupsHtml(data)}</div>
            <p class="note" id="stock-none" hidden>${t("Aucun article ne correspond.")}</p>`
@@ -194,6 +205,21 @@ function bindStock(data) {
   });
   const search = $("#stock-search");
   if (search) search.oninput = filterRows;
+  const printShown = $("#print-shown");
+  if (printShown)
+    printShown.onclick = () => {
+      const shown = [...content.querySelectorAll(".stock-row:not([hidden])")].map((row) =>
+        data.items.find((item) => item.id === row.dataset.item),
+      );
+      printLabels(
+        shown.map((item) => ({
+          kind: "item",
+          id: item.id,
+          title: item.name,
+          subtitle: ["#" + item.asset, item.place_path, item.location].filter(Boolean).join(" · "),
+        })),
+      );
+    };
   const onlyLow = $("#only-low");
   if (onlyLow) onlyLow.onchange = filterRows;
 }

@@ -204,3 +204,71 @@ def test_attachments_root(alerts):
     assert workshop_stock.overview()["attachments_root"] == "/Documents/Atelier"
     with pytest.raises(ValueError):
         workshop_stock.set_attachments_root("")
+
+
+def test_tags_custom_fields_and_tool_maintenance(alerts):
+    from services import workshop_inventory  # noqa: F401  (chargé avec le stock)
+
+    saw = workshop_stock.add_item(
+        {
+            "name": "Scie plongeante",
+            "tags": "À réparer, valeur élevée, à réparer",
+            "custom_fields": [
+                {"label": "Lame", "value": "48 dents"},
+                {"label": "Notice", "value": "https://exemple.fr/n.pdf"},
+                {"label": "", "value": ""},
+            ],
+            "maintenance": [{"title": "Changer les charbons", "every_days": "180", "next": "2026-12-10"}],
+        }
+    )
+    assert saw["tags"] == ["À réparer", "valeur élevée"] and len(saw["custom_fields"]) == 2
+    task = saw["maintenance"][0]
+    assert workshop_stock.watch_maintenance(today="2026-12-09") == []
+    assert [t["title"] for t in workshop_stock.watch_maintenance(today="2026-12-10")] == ["Changer les charbons"]
+    assert workshop_stock.watch_maintenance(today="2026-12-11") == []  # une seule fois
+    # Modifier la fiche sans toucher à l'entretien : il garde son id et son état.
+    same = workshop_stock.update_item(saw["id"], {"maintenance": [task | {"alerted": True}]})["maintenance"][0]
+    assert same["id"] == task["id"] and same["alerted"] is True
+    done = workshop_stock.maintenance_done(saw["id"], task["id"], today="2026-12-12")["maintenance"][0]
+    assert done["next"] == "2027-06-10" and done["alerted"] is False
+    with pytest.raises(ValueError):
+        workshop_stock.update_item(saw["id"], {"maintenance": [{"title": "X", "every_days": 0}]})
+
+
+def test_stats_export_import_and_duplicate(alerts):
+    from services import workshop_inventory
+
+    workshop_stock.add_starter_categories()
+    cnc = next(c for c in workshop_stock.overview()["categories"] if c["name"] == "CNC")
+    workshop_stock.add_item(
+        {
+            "name": "Fraise 6 mm",
+            "category": cnc["id"],
+            "purchase_price": "25,80 €",
+            "quantity": 1,
+            "threshold": 2,
+            "tags": ["Usure"],
+        }
+    )
+    workshop_stock.add_item({"name": "Perceuse", "purchase_price": "1 299,90 €"})
+    data = workshop_inventory.stats()
+    assert data["count"] == 2 and data["value"] == 1325.7 and [i["name"] for i in data["low"]] == ["Fraise 6 mm"]
+    assert data["by_category"][0] == {"name": "CNC", "count": 1, "value": 25.8}
+    text = workshop_inventory.export_csv()
+    assert text.startswith("﻿Numéro;Nom;Catégorie") and "Fraise 6 mm;CNC;" in text and "Usure" in text
+    # Réimporter : les noms déjà là sont passés ; une nouvelle ligne crée ses catégorie et emplacement.
+    text += "\n;Lame 48 dents;Outils manuels › Scies;Atelier › Mur;;3;pièces;1;;;;;;;;;\n"
+    result = workshop_inventory.import_csv(text)
+    assert result["added"] == 1 and sorted(result["skipped"]) == ["Fraise 6 mm", "Perceuse"]
+    lame = next(i for i in workshop_stock.overview()["items"] if i["name"] == "Lame 48 dents")
+    assert lame["asset"] == "000-003" and lame["place_path"] == "Atelier › Mur" and lame["quantity"] == 3
+    assert (
+        next(c for c in workshop_stock.overview()["categories"] if c["id"] == lame["category"])["path"]
+        == "Outils manuels › Scies"
+    )
+    with pytest.raises(ValueError):
+        workshop_inventory.import_csv("Truc;Machin\n1;2")
+    copy = workshop_inventory.duplicate(lame["id"])
+    again = workshop_inventory.duplicate(lame["id"])
+    assert (copy["name"], again["name"]) == ("Lame 48 dents (copie)", "Lame 48 dents (copie 2)")
+    assert copy["asset"] == "000-004" and copy["place"] == lame["place"] and copy["folder"] == ""
