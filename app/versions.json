@@ -1,15 +1,23 @@
 [
   {
+    "version": "0.20.4",
+    "date": "2026-12-03",
+    "changes": [
+      "Corrigé : sur téléphone, toucher un champ (par exemple le mot de passe redemandé pendant une mise à jour) zoomait la page, qui restait zoomée ensuite. Tous les champs de saisie sont maintenant assez grands pour que le téléphone ne zoome plus.",
+      "Notes de version : plus de noms d'applis du commerce ni de titres de films, remplacés par des mots génériques."
+    ]
+  },
+  {
     "version": "0.20.3",
     "date": "2026-12-03",
     "changes": [
-      "Vidéothèque façon Netflix : une seule ligne « Tout · Films · Séries · Genres ▾ · Au hasard » au lieu du mur de pastilles ; « Genres ▾ » ouvre la liste avec le nombre de titres ; l'accueil montre une rangée par genre (les plus fournis), dont le titre ouvre le genre entier.",
-      "Vidéothèque : la bonne fiche Wikipédia. La page doit porter le titre du film (« Noah » ne prend plus la page de « Noah Beck ») ; les fiches douteuses déjà trouvées sont revérifiées une fois. « Pas la bonne fiche ? Corriger » sur chaque film et série : tu cherches, tu vois les pages avec leur image, tu choisis ; ce choix n'est plus jamais remplacé.",
+      "Vidéothèque façon plateforme de streaming : une seule ligne « Tout · Films · Séries · Genres ▾ · Au hasard » au lieu du mur de pastilles ; « Genres ▾ » ouvre la liste avec le nombre de titres ; l'accueil montre une rangée par genre (les plus fournis), dont le titre ouvre le genre entier.",
+      "Vidéothèque : la bonne fiche Wikipédia. La page doit porter le titre du film (un film ne prend plus la page d'une personne qui porte le même nom) ; les fiches douteuses déjà trouvées sont revérifiées une fois. « Pas la bonne fiche ? Corriger » sur chaque film et série : tu cherches, tu vois les pages avec leur image, tu choisis ; ce choix n'est plus jamais remplacé.",
       "Lecteur : le son reste calé sur l'image (trous bouchés, départ propre après un saut), pour les fichiers dont le son a des trous ou des dates en désordre.",
-      "Papiers : une loupe, comme Adobe Scan, quand on tire un coin de la page ; les pages se rangent en les glissant par la poignée ⠿ ; la recherche montre le passage où sont les mots, surlignés (comme Paperless).",
+      "Papiers : une loupe, comme dans les applis de numérisation, quand on tire un coin de la page ; les pages se rangent en les glissant par la poignée ⠿ ; la recherche montre le passage où sont les mots, surlignés (comme Paperless).",
       "Numériser : chaque page montre le résultat tel qu'il sera dans le PDF, calculé par le serveur (plus une imitation) ; « Recadrer » ouvre les coins avec la loupe, « Valider les coins » recalcule. Nouveau filtre « Couleur nette » par défaut (ombre retirée, papier blanc, couleurs gardées) et un noir et blanc refait : plus d'ombre ni de texte baveux. Pendant la capture, la dernière page prise s'affiche en vignette avec le nombre de pages.",
       "Inviter quelqu'un (Admins de Jabba) : un message prêt à copier ou à envoyer, avec un lien Tailscale qui partage seulement ce serveur avec la personne (elle garde son compte Tailscale gratuit et ne voit pas tes autres appareils) et un lien Jabba où elle crée elle-même son compte et son mot de passe. Un lien par personne, valable 7 jours, une seule fois ; les invitations en attente s'annulent d'un geste.",
-      "Papiers et Vidéothèque s'installent comme des applis à part sur le téléphone (Établi › ••• › Installer sur cet appareil) : leur nom, leur icône, et Papiers s'ouvre direct sur la numérisation, comme Adobe Scan."
+      "Papiers et Vidéothèque s'installent comme des applis à part sur le téléphone (Établi › ••• › Installer sur cet appareil) : leur nom, leur icône, et Papiers s'ouvre direct sur la numérisation, comme une appli de scanner."
     ]
   },
   {
@@ -33,8 +41,8 @@
       "Sécurité : la configuration d'un outil (et « Un outil à toi ») est maintenant vérifiée telle que Docker la comprendra, variables du .env et chemins relatifs compris : une autre écriture ne peut plus contourner les garde-fous. La veille des pages et des prix se connecte à l'adresse vérifiée, sans redemander le nom : un site ne peut pas changer d'adresse entre-temps pour viser la maison. Un outil ne peut plus monter que son propre dossier (jamais les secrets de Jabba ni les autres outils), et les volumes nommés, secrets, fichiers de variables, constructions d'image et dossiers d'autres conteneurs sont vérifiés aussi.",
       "Navigation comme une appli : en haut de chaque écran intérieur (une fiche de film, un document, une machine…), « ‹ » avec le nom de l'écran d'avant y ramène, et « › » repart en avant après un retour. Un nouvel écran s'ouvre en haut (plus besoin de remonter), et en revenant on retrouve l'endroit où on était. Corrigé : toucher un film de « Du même réalisateur » ou « Dans le même genre » affichait « Introuvable : vidéo ».",
       "Nouvel outil Papiers (à ajouter dans l'Établi), comme Paperless-ngx sans ses 1 Go de mémoire : dépose un PDF ou une photo (ou pose-le dans « À classer », depuis le scanner, Nextcloud ou Fichiers) ; Jabba lit son texte (même un scan), devine sa date, son expéditeur, son type et ses étiquettes par leurs mots à reconnaître, lui donne un numéro d'archive et le range par année. Il arrive « À vérifier » ; on le retrouve par n'importe quel mot. Les fichiers restent des fichiers ordinaires ; supprimé, un document part dans la corbeille.",
-      "Papiers fait maintenant tout ce que faisait Paperless : « 📷 Numériser » (comme Adobe Scan) photographie une feuille au téléphone, trouve ses coins, la redresse et la rend nette, page après page, en un seul PDF ; chaque document scanné a aussi sa version « PDF cherchable » (texte sélectionnable) ; Jabba apprend de tes corrections pour mieux deviner expéditeur, type et étiquettes ; les pièces jointes d'une boîte courriel (IMAP) entrent toutes seules ; des règles (« quand le texte contient… alors titre, expéditeur, étiquettes… ») ; des champs à toi (montant, échéance, n° de contrat…), une date pouvant prévenir N jours avant ; des vues enregistrées ; « Partager » (la feuille de partage du téléphone) ; fusionner plusieurs documents en un, en découper un en morceaux de pages, ou tourner ses pages (toutes ou certaines). Et encore : « Tout exporter » (un .zip avec chaque original, un tableau pour Excel ou Numbers et toutes les infos en JSON), modifier plusieurs documents d'un coup (étiquette, expéditeur, type, vérifié, corbeille), ranger les fichiers selon un modèle (par exemple « {annee}/{expediteur}/{titre} » ; le fichier suit tes corrections), et une page intercalaire à imprimer pour scanner une pile d'un coup : Jabba en fait un document par morceau.",
-      "Papiers, encore plus comme Adobe Scan : « Scanner (capture automatique) » ouvre la caméra dans Jabba, trouve la feuille et la prend toute seule dès qu'elle ne bouge plus, puis attend la suivante ; le mode « Carte » met le recto et le verso d'une carte d'identité ou de visite sur une même page ; « Télécharger en… » donne un PDF léger (pour un courriel) ou les pages en images JPEG. « Ranger dans… » (à la fin d'un scan, sur la fiche, pour plusieurs documents ou par une règle) choisit un dossier à toi, comme Admin › Comptabilité, et en crée un nouveau sur le moment ; « Copier vers… » en met une copie dans n'importe quel dossier de Fichiers.",
+      "Papiers fait maintenant tout ce que faisait Paperless : « 📷 Numériser » (comme une appli de scanner) photographie une feuille au téléphone, trouve ses coins, la redresse et la rend nette, page après page, en un seul PDF ; chaque document scanné a aussi sa version « PDF cherchable » (texte sélectionnable) ; Jabba apprend de tes corrections pour mieux deviner expéditeur, type et étiquettes ; les pièces jointes d'une boîte courriel (IMAP) entrent toutes seules ; des règles (« quand le texte contient… alors titre, expéditeur, étiquettes… ») ; des champs à toi (montant, échéance, n° de contrat…), une date pouvant prévenir N jours avant ; des vues enregistrées ; « Partager » (la feuille de partage du téléphone) ; fusionner plusieurs documents en un, en découper un en morceaux de pages, ou tourner ses pages (toutes ou certaines). Et encore : « Tout exporter » (un .zip avec chaque original, un tableau pour tableur et toutes les infos en JSON), modifier plusieurs documents d'un coup (étiquette, expéditeur, type, vérifié, corbeille), ranger les fichiers selon un modèle (par exemple « {annee}/{expediteur}/{titre} » ; le fichier suit tes corrections), et une page intercalaire à imprimer pour scanner une pile d'un coup : Jabba en fait un document par morceau.",
+      "Papiers, encore plus comme une appli de scanner : « Scanner (capture automatique) » ouvre la caméra dans Jabba, trouve la feuille et la prend toute seule dès qu'elle ne bouge plus, puis attend la suivante ; le mode « Carte » met le recto et le verso d'une carte d'identité ou de visite sur une même page ; « Télécharger en… » donne un PDF léger (pour un courriel) ou les pages en images JPEG. « Ranger dans… » (à la fin d'un scan, sur la fiche, pour plusieurs documents ou par une règle) choisit un dossier à toi, comme Admin › Comptabilité, et en crée un nouveau sur le moment ; « Copier vers… » en met une copie dans n'importe quel dossier de Fichiers.",
       "Nouvel outil Veille des pages (à ajouter dans l'Établi), comme Visualping et changedetection.io sans conteneur : colle l'adresse d'une page (une annonce, les nouveautés d'un logiciel, la notice d'une machine) ; Jabba la relit à ton rythme (de 5 minutes à 1 jour) et te prévient quand elle change, en montrant les lignes ajoutées en vert et retirées en rouge. Tu peux ne surveiller qu'un morceau de la page, ignorer des lignes (date du jour, compteur de visites) et n'être prévenu que si certains mots apparaissent. Ou « Si le site répond », comme Uptime Kuma : une barre de mesures vertes ou rouges, le temps de réponse, la disponibilité sur 24 h, une alerte quand le site tombe et quand il revient. Seulement des pages publiques : jamais la box ni le réseau de la maison. Chaque version de la page est gardée (« Toute la page à ce moment-là ») ; la liste s'exporte et s'importe (un export, ou une adresse par ligne, comme la liste de changedetection.io).",
       "Mémoire d'atelier, comme Homebox : un article peut être « assuré », avoir une garantie à vie et ses détails, et « sortir du stock » (vendu, donné, jeté ou perdu : quand, à qui, pour combien). Il quitte alors le stock, les alertes et la valeur, mais reste retrouvable dans « Sortis du stock ».",
       "Dockge n'est plus nécessaire : dans le menu ••• de chaque outil de l'Établi, « Journaux » montre les dernières lignes de ses conteneurs (recherche, « Plus de lignes », suivi en direct) et « Configuration » (super admin) son fichier compose et son .env, mots de passe et clés cachés. « Modifier » les change avec garde-fous : ton mot de passe redemandé, une copie avant, une vérification du fichier (refusé, rien ne change), et si l'outil ne repart pas, l'ancienne configuration est remise toute seule ; « Revenir à la version d'avant » d'un clic. Refusé d'office : ce qui donnerait la main sur tout le serveur (privileged, la prise de Docker, les dossiers système), et Jabba lui-même. Dockge n'est plus installé sur un nouveau serveur ; déjà là, sa carte le dit et « Désinstaller » le retire (tes outils dans /opt/stacks ne bougent pas).",
@@ -62,7 +70,7 @@
       "Chaque article reçoit un numéro d'inventaire (000-001), imprimé sur son étiquette ; tape #000-001 dans la recherche pour le retrouver. Les articles déjà là reçoivent le leur tout seuls.",
       "Fiche d'un article : marque, modèle, numéro de série, date, prix et magasin d'achat, fin de garantie (une alerte arrive un mois avant), et ses photos et documents, rangés dans tes fichiers dans un dossier à son nom.",
       "Étiquettes transversales (« À réparer », « Valeur élevée »), champs libres (une adresse https:// devient un lien), et entretiens qui reviennent pour les outils (charbons, lames, batteries) : une alerte le jour prévu, « Fait » recale le suivant.",
-      "Nouvel onglet Inventaire : nombre d'articles et valeur d'achat par grande catégorie et par emplacement, ce qui demande de l'attention, export en tableur (CSV pour Excel ou Numbers) et import pour remplir le stock d'un coup.",
+      "Nouvel onglet Inventaire : nombre d'articles et valeur d'achat par grande catégorie et par emplacement, ce qui demande de l'attention, export en tableur (CSV) et import pour remplir le stock d'un coup.",
       "Dupliquer un article ; imprimer d'un coup les étiquettes des articles affichés ou de tout ce que contient un emplacement.",
       "L'écran branché sur le serveur s'éteint de nouveau après 1 minute : Jabba remet le délai en place à chaque démarrage, et seuls les messages graves du système le rallument."
     ]
@@ -121,7 +129,7 @@
       "Système → « Si le serveur ne répond plus » (super admin) : Jabba envoie un signal de vie toutes les 5 minutes à healthchecks.io (gratuit), qui te prévient par mail ou par son appli quand le serveur se tait (éteint, figé, sans courant ou sans Internet). On colle une fois l'adresse de signal ; elle est essayée avant d'être gardée, et jamais réaffichée.",
       "Accès depuis Internet : une étape de plus dans la liste, « Nextcloud freine les essais de mots de passe ». Chaque heure, Jabba vérifie que Nextcloud voit la vraie adresse de chaque visiteur (Caddy parmi ses relais de confiance, remis s'il manque) et que sa protection n'est pas coupée ; sinon, une alerte.",
       "Établi : les outils en pause passent après ceux qui tournent (chacun garde l'ordre rangé), et les titres de section ne touchent plus la carte qui les suit (styles Atelier et Salle des machines).",
-      "Nextcloud comme Dropbox : menu … de Nextcloud → « Connecter un ordinateur ou un téléphone ». Jabba reconnaît l'appareil, donne le bon téléchargement (version « standard » sur Mac : le dossier synchronisé dans les deux sens, à l'endroit choisi) et l'adresse à coller : celle du domaine si l'accès depuis Internet marche (la même pour tes proches), sinon celle de Tailscale. La connexion se valide dans le navigateur.",
+      "Nextcloud comme un cloud de fichiers : menu … de Nextcloud → « Connecter un ordinateur ou un téléphone ». Jabba reconnaît l'appareil, donne le bon téléchargement (version « standard » sur ordinateur : le dossier synchronisé dans les deux sens, à l'endroit choisi) et l'adresse à coller : celle du domaine si l'accès depuis Internet marche (la même pour tes proches), sinon celle de Tailscale. La connexion se valide dans le navigateur.",
       "Corbeille de Nextcloud : un fichier supprimé (depuis un ordinateur synchronisé, ou ailleurs) y reste au moins 30 jours, 60 au plus. Réglé à l'installation et vérifié chaque heure ; une durée choisie à la main dans Nextcloud n'est jamais écrasée.",
       "Mes codes : « Fiche à imprimer ». Les codes à garder, chacun avec à quoi il sert et une ligne vide à remplir à la main, plus l'adresse de Jabba et le compte Tailscale ; à ranger dans une enveloppe, loin du serveur. Jabba n'y écrit jamais un code.",
       "Revue du code, sans rien changer à l'écran : les scripts lancés sur le serveur sont sortis du Python dans des fichiers à part, relus par shellcheck à chaque essai (comme le script d'installation) ; plus aucune fonction Python de plus de 50 lignes ; la feuille de style principale est séparée en neuf feuilles, une par usage."
@@ -147,7 +155,7 @@
       "Adresses des outils, comme sur un serveur neuf : chaque outil qui a un compte reçoit son adresse à part pendant son activation, sans rien demander. La clé Tailscale se donne une fois, au script d'installation (qui s'en sert aussi pour que le serveur n'expire plus), et Jabba la garde jusqu'à son expiration. La carte « Adresses des outils » ne s'affiche plus que s'il manque une adresse. Un outil qui avait déjà une adresse d'une ancienne installation (Dockge) la garde, au lieu de buter sur un conflit de nom.",
       "Système → Mes codes (super admin) : tous les codes autour du serveur, à quoi ils servent et où ils sont rangés, en trois groupes : à garder dans ton trousseau, gardés par Jabba, à supprimer de ton trousseau. Jabba n'y affiche jamais un code.",
       "ntfy retiré de l'Établi : les alertes arrivent par les notifications de Jabba (Système → Alertes), sans autre appli.",
-      "Après une mise à jour, chaque fenêtre de Jabba restée ouverte (Mac, iPhone…) se recharge toute seule, une fois, au lieu de garder l'ancienne interface (où, par exemple, le menu Identifiants ne montrait pas encore le formulaire)."
+      "Après une mise à jour, chaque fenêtre de Jabba restée ouverte (ordinateur, téléphone…) se recharge toute seule, une fois, au lieu de garder l'ancienne interface (où, par exemple, le menu Identifiants ne montrait pas encore le formulaire)."
     ]
   },
   {
@@ -176,7 +184,7 @@
     "changes": [
       "Établi : plus aucun mot de passe à taper pour activer un outil. Pour AdGuard Home, Paperless et Time Machine, Jabba crée le compte avec un mot de passe tiré au sort ; menu … → Identifiants pour le voir et le copier.",
       "Les outils de l'Établi s'ouvrent dans Jabba, avec la barre de retour, quand ils l'acceptent ; Jabba le vérifie lui-même. Ceux qui l'interdisent (Vaultwarden, Paperless…) s'ouvrent à part.",
-      "Menu … → Installer sur cet appareil : les clics à faire dans ton navigateur pour faire de l'outil une appli à part (Dock du Mac, écran d'accueil de l'iPhone).",
+      "Menu … → Installer sur cet appareil : les clics à faire dans ton navigateur pour faire de l'outil une appli à part (barre des applis de l'ordinateur, écran d'accueil du téléphone).",
       "Mémoire d'atelier : chaque note du journal se corrige sur place (bouton Modifier).",
       "Paperless : le dossier où déposer les papiers est maintenant Téléchargements › Paperless-a-classer, visible dans Fichiers et dans Nextcloud.",
       "AdGuard Home : sa description dit qu'il filtre les appareils que tu choisis."
@@ -198,7 +206,7 @@
     "date": "2026-11-17",
     "changes": [
       "Établi : nouvel outil « Accès par le domaine ». On saisit son propre domaine : Nextcloud devient joignable de partout en HTTPS à l'adresse « cloud. » + domaine (Caddy, certificat Let's Encrypt obtenu et renouvelé tout seul, par le seul port 443). Jabba reste réservé à Tailscale. Une liste de vérification guide les étapes (adresse de la box, zone DNS, redirection du port) et se coche toute seule. Les liens de dépôt créés depuis Jabba portent l'adresse publique.",
-      "Établi : nouveaux outils, dans la grille avec les autres, qu'on allume d'un geste avec leur interrupteur (le serveur les installe avec des fichiers fixés d'avance) — Vaultwarden (mots de passe, applis Bitwarden), Immich (photos et vidéos de l'iPhone, rangées sur le disque de données), Time Machine (sauvegarde des Mac par le réseau), AdGuard Home (publicités et traqueurs bloqués pour toute la maison), Paperless (papiers numérisés, lus et rangés, dossier A-classer dans Fichiers), Homebox (inventaire avec étiquettes à QR code), ntfy (les alertes de Jabba et les rappels d'entretien sur le téléphone, sujet indiqué dans Système → Alertes), changedetection.io (prévient quand une page web change). L'éteindre garde ses données.",
+      "Établi : nouveaux outils, dans la grille avec les autres, qu'on allume d'un geste avec leur interrupteur (le serveur les installe avec des fichiers fixés d'avance) — Vaultwarden (mots de passe, applis Bitwarden), Immich (photos et vidéos du téléphone, rangées sur le disque de données), Time Machine (sauvegarde des ordinateurs par le réseau), AdGuard Home (publicités et traqueurs bloqués pour toute la maison), Paperless (papiers numérisés, lus et rangés, dossier A-classer dans Fichiers), Homebox (inventaire avec étiquettes à QR code), ntfy (les alertes de Jabba et les rappels d'entretien sur le téléphone, sujet indiqué dans Système → Alertes), changedetection.io (prévient quand une page web change). L'éteindre garde ses données.",
       "Établi : la mémoire du serveur (utilisée, prise par les outils, libre), et avant chaque activation ce qu'il en resterait ; l'activation est bloquée s'il en resterait trop peu.",
       "Mémoire d'atelier (outil de l'appli, qu'on allume dans l'Établi) : pour chaque machine, son journal (interventions, pannes, entretiens, réglages, pièces changées), ses réglages, ses rappels d'entretien avec alerte à l'échéance, et le dossier de ses manuels et photos.",
       "Établi : « Réservations Fab-manager » ajouté aux projets (calendrier des machines du fablab et écran des réservations en direct).",
@@ -244,11 +252,11 @@
     "changes": [
       "Apparence (Système) : clair, sombre, ou comme l'appareil. Le choix vaut pour chaque appareil et s'applique dès l'ouverture, sans flash.",
       "Santé des disques : le temps affiché est le total de fonctionnement depuis la fabrication du disque (et non depuis le dernier démarrage), désormais écrit clairement.",
-      "Fichiers, comme dans le Finder : « Déplacer vers… » ouvre un sélecteur de dossier (plus besoin de taper un chemin) ; on peut glisser un élément, ou toute la sélection, sur un dossier de la liste ou du fil d'Ariane pour l'y déplacer.",
-      "Envoi de dossiers entiers : bouton « Envoyer un dossier », ou glisser un dossier depuis le Finder ; les sous-dossiers sont recréés à l'identique.",
+      "Fichiers, comme dans l'explorateur de l'ordinateur : « Déplacer vers… » ouvre un sélecteur de dossier (plus besoin de taper un chemin) ; on peut glisser un élément, ou toute la sélection, sur un dossier de la liste ou du fil d'Ariane pour l'y déplacer.",
+      "Envoi de dossiers entiers : bouton « Envoyer un dossier », ou glisser un dossier depuis l'ordinateur ; les sous-dossiers sont recréés à l'identique.",
       "Établi : la mémoire et le processeur utilisés par chaque outil, pour voir qui ralentit le serveur.",
       "Sécurité, première étape du « moindre privilège » (recommandation ANSSI) : un petit service à part, jabba-hote, sans réseau, est désormais le seul à agir sur le serveur pour les disques (lecture, espace, santé, éjection, ajout automatique, lecture seule ou écriture, oubli : le service modifie lui-même /etc/fstab ligne par ligne au lieu de recevoir le fichier entier) les outils (liste, consommation, versions, démarrer, arrêter, redémarrer, mettre à jour) Nextcloud (seules les commandes d'administration dont l'appli se sert, les mots de passe passant par l'entrée standard) et le système (état, redémarrage, règle de redémarrage, batterie, mise à jour de l'appli : la clé qui vérifie la signature d'une nouvelle version est lue par ce service lui-même), et uniquement par une liste fermée d'actions aux paramètres vérifiés. Le redémarrage d'un outil demande maintenant d'être administrateur. Le réseau invités (pare-feu : le service écrit lui-même les règles à partir des ports), les sauvegardes (le service écrit lui-même le script de sauvegarde, et une restauration va toujours à côté, dans Restaurations) et le compte du serveur suivent le même chemin : le mot de passe du serveur est vérifié par le service, l'empreinte de /etc/shadow n'en sort plus, et seul un compte de personne (jamais root) peut être vérifié ou changé. Toutes les commandes passent désormais par cette liste ; à la dernière étape, l'appli web perdra tous ses droits.",
-      "Le Terminal est retiré de l'appli : un shell complet donnait tous les pouvoirs à quiconque prendrait la main sur l'interface web. Pour un terminal, passe par SSH depuis le Mac.",
+      "Le Terminal est retiré de l'appli : un shell complet donnait tous les pouvoirs à quiconque prendrait la main sur l'interface web. Pour un terminal, passe par SSH depuis ton ordinateur.",
       "L'éjection d'un disque ne passe plus par un texte de shell : un nom de disque contenant une apostrophe ne peut plus rien casser.",
       "Entretien des disques (carte Santé des disques) : le TRIM hebdomadaire du SSD est vérifié et s'active d'un clic ; la fragmentation des disques à plateaux en ext4 est mesurée une fois par mois, avec une alerte et un bouton « Défragmenter » seulement si elle devient gênante. Un SSD n'est jamais défragmenté (ça l'userait pour rien), et exFAT/NTFS ne sont pas touchés.",
       "Traductions : les 856 textes de l'interface sont rassemblés dans un seul fichier (static/locales/fr.json). Pour ajouter une langue, il suffit d'en faire une copie traduite ; le choix de la langue apparaîtra alors dans Système → Apparence.",
@@ -275,15 +283,15 @@
       "Retrait de l'alerte « Si le serveur se tait » (service extérieur), peu utile ici.",
       "À appliquer : relancer le script d'installation, ou choisir dans Système (Jabba remet alors le minuteur de 4 h à jour).",
       "Mots de passe plus sûrs, selon la règle du NIST (2025) : 15 caractères minimum, aucune obligation de majuscule ou de symbole (une phrase de quelques mots convient), refus des mots de passe courants, des suites de touches (azerty, 123456…), des répétitions, de ceux construits sur ton nom, et de ceux déjà apparus dans une fuite de données (seul le début de leur empreinte est envoyé pour la vérification, jamais le mot de passe). Les mots de passe actuels continuent de marcher.",
-      "Double vérification, au choix de chaque admin (Système, carte « Double vérification ») : Face ID, Touch ID ou clé USB (clé d'accès), ou appli d'authentification (Mots de passe d'Apple, Google Authenticator…), avec 10 codes de secours à usage unique. Un super admin peut la retirer à quelqu'un qui a perdu son téléphone.",
+      "Double vérification, au choix de chaque admin (Système, carte « Double vérification ») : visage, empreinte ou clé USB (clé d'accès), ou appli d'authentification (celle des mots de passe du téléphone, ou une autre), avec 10 codes de secours à usage unique. Un super admin peut la retirer à quelqu'un qui a perdu son téléphone.",
       "Correction : les fenêtres de dialogue affichent de nouveau leur texte d'explication et le bon libellé de bouton.",
-      "Fichiers, comme dans le Finder : sélection de plusieurs éléments (case à cocher, ⌘/Ctrl + clic, Maj + clic, appui long sur iPhone) avec une barre Télécharger · Déplacer · Corbeille ; clic droit ; raccourcis clavier (flèches, Entrée, Espace, ⌘A, Suppr, F2, /, Échap).",
+      "Fichiers, comme dans l'explorateur de l'ordinateur : sélection de plusieurs éléments (case à cocher, ⌘/Ctrl + clic, Maj + clic, appui long sur téléphone) avec une barre Télécharger · Déplacer · Corbeille ; clic droit ; raccourcis clavier (flèches, Entrée, Espace, ⌘A, Suppr, F2, /, Échap).",
       "Fichiers : tri par nom, date ou taille, et vue en grille de vignettes ; le choix est mémorisé pour chaque dossier.",
       "Fichiers : plusieurs éléments ou un dossier se téléchargent en un seul .zip.",
       "Fichiers : plus de confirmation avant de mettre à la corbeille, de déplacer ou de renommer : le message propose « Annuler » pendant 10 secondes.",
       "Envois : une barre d'avancement par fichier ; un fichier en erreur garde son bouton « Réessayer » sans renvoyer les autres.",
-      "Accessibilité (WCAG 2.2 niveau AA) : textes gris plus contrastés, outils arrêtés lisibles, liens soulignés dans les phrases, toutes les zones cliquables d'au moins 24 px, champ des fenêtres nommé pour les lecteurs d'écran, focus jamais caché sous la barre d'onglets. Chaque écran est désormais vérifié automatiquement (axe), en clair et en sombre, sur ordinateur et sur iPhone.",
-      "Santé des disques (écran Disques) : lecture SMART chaque jour, sans réveiller un disque endormi ; alerte sur l'iPhone au premier signe de fatigue (secteurs abîmés, panne annoncée, usure, chaleur). S'active d'un clic (installe smartmontools).",
+      "Accessibilité (WCAG 2.2 niveau AA) : textes gris plus contrastés, outils arrêtés lisibles, liens soulignés dans les phrases, toutes les zones cliquables d'au moins 24 px, champ des fenêtres nommé pour les lecteurs d'écran, focus jamais caché sous la barre d'onglets. Chaque écran est désormais vérifié automatiquement (axe), en clair et en sombre, sur ordinateur et sur téléphone.",
+      "Santé des disques (écran Disques) : lecture SMART chaque jour, sans réveiller un disque endormi ; alerte sur le téléphone au premier signe de fatigue (secteurs abîmés, panne annoncée, usure, chaleur). S'active d'un clic (installe smartmontools).",
       "Alerte « suppression massive » : 200 éléments mis à la corbeille en moins d'une heure (rançongiciel, synchronisation qui déraille, fausse manœuvre).",
       "Établi : la version de chaque outil, et « Une version plus récente est disponible » quand Nextcloud, Jellyfin ou Dockge peuvent être mis à jour (vérifié chaque jour, avec une alerte).",
       "Aide : plan de reprise (tout réinstaller depuis la sauvegarde) et connexion sans son téléphone.",
@@ -310,8 +318,8 @@
       "Charte d'inscription : affichée sur le formulaire « S'inscrire » de Nextcloud, modifiable dans Jabba, avec un modèle (accès technique de l'admin, engagement de ne pas regarder, Cryptomator pour chiffrer soi-même, sauvegardes, suppression sur demande).",
       "Chien de garde : si le système se fige, la puce de surveillance redémarre la machine. Erreur grave du système : redémarrage après 10 secondes. Un disque de données absent ne bloque jamais le démarrage.",
       "Alerte « Si le serveur se tait » (Système) : un signal toutes les 5 minutes vers un service de surveillance extérieur (Healthchecks.io, par exemple), qui t'alerte quand le serveur ne répond plus.",
-      "Terminal sur iPhone : boutons Coller et Copier, et plus de suggestions du clavier (contacts, corrections).",
-      "Tests de l'interface lancés par GitHub avant chaque version : connexion, Fichiers, lecteur, Système, terminal, Sauvegardes, Établi, sur ordinateur et sur iPhone."
+      "Terminal sur téléphone : boutons Coller et Copier, et plus de suggestions du clavier (contacts, corrections).",
+      "Tests de l'interface lancés par GitHub avant chaque version : connexion, Fichiers, lecteur, Système, terminal, Sauvegardes, Établi, sur ordinateur et sur téléphone."
     ]
   },
   {
@@ -331,7 +339,7 @@
     "version": "0.10.0",
     "date": "2026-11-10",
     "changes": [
-      "Comptes Nextcloud (façon Dropbox) : chacun peut demander un compte, un super admin le valide dans Jabba (alerte à chaque demande).",
+      "Comptes Nextcloud (façon cloud de fichiers) : chacun peut demander un compte, un super admin le valide dans Jabba (alerte à chaque demande).",
       "Chaque compte a 5 Go par défaut. Les admins changent l'espace sans dépasser le plafond fixé par le super admin ; chaque changement est noté au Journal.",
       "Dossiers communs pour tous les membres ou pour un groupe : lecture seule, dépôt (ajouter et modifier sans supprimer) ou accès complet.",
       "Rangs (en option, réglés par le compte du serveur) : des rangs nommés librement, du plus bas au plus haut (par exemple Adhérent, Employé, Gérant). On choisit le rang en validant une inscription ; un dossier commun donné à un rang est vu par ce rang et ceux au-dessus, pas par ceux en dessous.",
@@ -352,8 +360,8 @@
     "version": "0.8.2",
     "date": "2026-11-09",
     "changes": [
-      "Lecteur vidéo : comme YouTube, deux touches rapides à droite de l'image avancent de 10 s, à gauche reculent de 10 s ; chaque touche de plus ajoute 10 s. Une touche au centre : pause.",
-      "Lecteur vidéo : plein écran avec les commandes de Jabba, y compris sur iPhone (plus de lecteur « direct » du système, barre juste). Les commandes se cachent après 3 s et reviennent d'une touche."
+      "Lecteur vidéo : comme les lecteurs vidéo en ligne, deux touches rapides à droite de l'image avancent de 10 s, à gauche reculent de 10 s ; chaque touche de plus ajoute 10 s. Une touche au centre : pause.",
+      "Lecteur vidéo : plein écran avec les commandes de Jabba, y compris sur téléphone (plus de lecteur « direct » du système, barre juste). Les commandes se cachent après 3 s et reviennent d'une touche."
     ]
   },
   {
@@ -363,7 +371,7 @@
       "Lecteur vidéo : le même lecteur pour toutes les vidéos (MP4 compris), avec boutons −10 s et +10 s. Au clavier : ← → pour 10 s, espace pour pause, M pour couper le son, F pour le plein écran.",
       "Lecteur vidéo : saut dans le film plus rapide, et la lecture ne s'arrête plus entre deux morceaux.",
       "Lecteur vidéo : sous-titres et temps affiché bien calés après un saut.",
-      "Lecteur vidéo : bouton pour couper le son et réglage du volume (sur ordinateur ; sur iPhone, les boutons du téléphone).",
+      "Lecteur vidéo : bouton pour couper le son et réglage du volume (sur ordinateur ; sur téléphone, ses boutons de volume).",
       "Système : consommation électrique du serveur, mesurée quand il est sur batterie, avec la plus basse (au repos)."
     ]
   },
@@ -381,7 +389,7 @@
     "version": "0.7.0",
     "date": "2026-11-09",
     "changes": [
-      "Terminal du serveur dans l'appli (Système → Terminal), avec le compte du serveur : pour les super admins, mot de passe redemandé, alerte « Terminal ouvert » sur le téléphone. Chaque commande tapée est notée au Journal au nom de la personne. Un super admin peut retirer le terminal à un autre (Utilisateurs). Touches Échap, Tab, Ctrl+C et flèches sur iPhone.",
+      "Terminal du serveur dans l'appli (Système → Terminal), avec le compte du serveur : pour les super admins, mot de passe redemandé, alerte « Terminal ouvert » sur le téléphone. Chaque commande tapée est notée au Journal au nom de la personne. Un super admin peut retirer le terminal à un autre (Utilisateurs). Touches Échap, Tab, Ctrl+C et flèches sur téléphone.",
       "Fichiers : une rangée en haut pour choisir où naviguer — Mes fichiers, chaque espace et chaque disque branché (R2-D2…).",
       "Mises à jour : si une installation échoue, Système l'affiche avec le détail et un bouton Réessayer, et une alerte part sur le téléphone, au lieu d'une attente sans fin.",
       "Mises à jour : avant chaque installation, l'appli remet elle-même les bons droits sur ses fichiers (cause de l'échec rencontré).",
@@ -394,7 +402,7 @@
     "changes": [
       "Serveur injoignable : au lieu d'une page blanche, Jabba le dit, propose les pistes dans l'ordre et se recharge toute seule dès que le serveur répond.",
       "Aide : une page de pistes et solutions aux soucis courants, accessible même quand le serveur ne répond pas.",
-      "Fichiers : boutons Précédent et Suivant, Dossier parent et retour au début ; raccourcis ⌘[ ⌘] et ⌘↑ comme dans le Finder.",
+      "Fichiers : boutons Précédent et Suivant, Dossier parent et retour au début ; raccourcis ⌘[ ⌘] et ⌘↑ comme dans l'explorateur de l'ordinateur.",
       "Disques : quand un disque est branché, Nextcloud relit son contenu tout seul et reprend son réglage lecture seule.",
       "Connexion : la touche Entrée valide le formulaire, au lieu d'ouvrir « Mot de passe oublié »."
     ]
@@ -420,7 +428,7 @@
     "version": "0.5.1",
     "date": "2026-11-04",
     "changes": [
-      "Alertes : correctif, les alertes arrivent sur le Mac et l'iPhone.",
+      "Alertes : correctif, les alertes arrivent sur l'ordinateur et le téléphone.",
       "Historique des versions dans l'écran Système."
     ]
   },
@@ -433,7 +441,7 @@
       "Corbeille : ce qu'on supprime y reste 30 jours, avec Restaurer.",
       "Disques : un disque USB branché est ajouté tout seul, en lecture seule, à Nextcloud et à Jellyfin.",
       "Disques : « Oublier ce disque », et signalement des disques illisibles (APFS).",
-      "Alertes sur l'iPhone et le Mac, avec un interrupteur par type.",
+      "Alertes sur le téléphone et l'ordinateur, avec un interrupteur par type.",
       "Courant : arrêt propre sous 15 % de batterie, alerte à la coupure et au retour.",
       "Journal de ce qui se passe sur le serveur.",
       "Mise à jour de l'appli en un clic, une fois reliée à GitHub."

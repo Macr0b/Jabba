@@ -141,3 +141,11 @@ def test_style_sheets_one_responsibility_each():
         assert texte.startswith("/*"), f"{nom} : pas de phrase d'en-tête"
         assert texte.count("\n") <= 450, f"{nom} : plus de 450 lignes, à séparer"
         assert f'href="/static/css/{nom}"' in page, f"{nom} n'est pas chargée"
+
+
+def test_touch_screens_never_zoom_on_a_field():
+    """Sur iPhone, un champ en moins de 16 px fait zoomer la page quand on le touche (et elle reste
+    zoomée après une mise à jour) : sur écran tactile, toute saisie est en 16 px au moins."""
+    base = open(os.path.join(APP, "static", "css", "base.css")).read()
+    rule = base[base.index("@media (pointer: coarse)") :]
+    assert "select" in rule and "textarea" in rule and "font-size: max(16px, 1em) !important" in rule
