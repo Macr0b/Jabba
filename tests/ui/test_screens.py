@@ -680,10 +680,14 @@ def test_scanner_finds_the_sheet(page, tmp_path):
     go_to(page, "papiers?numeriser")
     page.locator("#scan-photos").set_input_files(str(photo))
     expect(page.locator(".scan-page")).to_have_count(1)
+    expect(page.locator(".scan-result:not(.loading) img")).to_be_visible()  # le résultat, calculé par le serveur
+    page.get_by_role("button", name="Recadrer").click()
     points = page.locator(".scan-page polygon").get_attribute("points").split()
     found = [tuple(float(v) / 1000 for v in point.split(",")) for point in points]
     for (x, y), (ex, ey) in zip(found, quad):
         assert abs(x - ex / 1600) < 0.03 and abs(y - ey / 2100) < 0.03, (found, quad)
+    page.get_by_role("button", name="Valider les coins").click()
+    expect(page.locator(".scan-result:not(.loading) img")).to_be_visible()
     expect(page.get_by_role("button", name="Terminer (1 page)")).to_be_visible()
     page.get_by_role("button", name="Retirer la page 1").click()
     expect(page.locator(".scan-page")).to_have_count(0)

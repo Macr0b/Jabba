@@ -8,8 +8,9 @@ Sommaire :
   MAX_PAGES, FILTERS, MODES
   check(pages)          : vérifie la demande (ValueError sinon) ; renvoie les pages nettoyées
   build_pdf(pages, mode) : les octets du PDF (mode « card » : recto et verso sur une page)
+  preview(page)          : la page telle qu'elle sera dans le PDF, en JPEG léger
   scan(pages, who, title, folder, mode) : construit le PDF et le dépose dans Papiers ; renvoie le document
-  interne : _limit
+  interne : _limit, _assemble
 """
 
 import base64
@@ -26,7 +27,7 @@ from services import papers, sandbox
 
 MAX_PAGES = 30
 MAX_IMAGE = 12 * 1024**2  # une photo de téléphone, déjà réduite par l'écran
-FILTERS = ("color", "gray", "document")
+FILTERS = ("auto", "document", "gray", "color")
 MODES = ("pages", "card")  # card : recto et verso d'une carte sur une même page (scan_seul.py)
 MEMORY = 2 * 1024**3
 
@@ -58,31 +59,44 @@ def check(pages):
             )
         )
         rotate = page.get("rotate", 0)
-        if rotate not in (0, 90, 180, 270) or page.get("filter", "document") not in FILTERS:
+        if rotate not in (0, 90, 180, 270) or page.get("filter", "auto") not in FILTERS:
             raise ValueError("Rotation ou filtre inconnu.")
         clean.append(
             {
                 "image": base64.b64encode(image).decode(),
                 "corners": corners if valid else None,
                 "rotate": rotate,
-                "filter": page.get("filter", "document"),
+                "filter": page.get("filter", "auto"),
             }
         )
     return clean
 
 
-def build_pdf(pages, mode="pages"):
+def _assemble(request, timeout):
     with open(os.path.join(config.APP_DIR, "scan_seul.py")) as file:
         code = file.read()
-    done = sandbox.run(
+    return sandbox.run(
         [sys.executable, "-I", "-c", code],
-        input=json.dumps({"pages": pages, "mode": mode}).encode(),
+        input=json.dumps(request).encode(),
         capture_output=True,
-        timeout=300,
+        timeout=timeout,
         preexec_fn=_limit,
     )
+
+
+def build_pdf(pages, mode="pages"):
+    done = _assemble({"pages": pages, "mode": mode}, 300)
     if done.returncode != 0 or not done.stdout.startswith(b"%PDF"):
         raise ValueError("Assemblage impossible : " + done.stderr.decode(errors="replace").strip()[-200:])
+    return done.stdout
+
+
+def preview(page):
+    """La page telle qu'elle sera dans le PDF (redressée, tournée, filtrée), en JPEG léger : on voit le
+    résultat avant de terminer, comme dans Adobe Scan."""
+    done = _assemble({"pages": check([page]), "preview": True}, 60)
+    if done.returncode != 0 or not done.stdout.startswith(b"\xff\xd8"):
+        raise ValueError("Aperçu impossible : " + done.stderr.decode(errors="replace").strip()[-200:])
     return done.stdout
 
 

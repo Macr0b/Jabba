@@ -7,7 +7,7 @@
 //
 // Sommaire :
 //   partagé : cameraAvailable(), openCamera(onPage) → une promesse résolue à la fermeture
-//   interne : CHECK_EVERY, STEADY_CHECKS, STILL, NEXT_PAGE_PAUSE, NEW_SHEET, cameraHtml, moved, changedSheet, grab, outline
+//   interne : CHECK_EVERY, STEADY_CHECKS, STILL, NEXT_PAGE_PAUSE, NEW_SHEET, cameraHtml, moved, changedSheet, grab, outline, showInTray
 import { findSheet } from "./doc_corners.js";
 import { escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -24,7 +24,8 @@ function cameraHtml() {
   return `<div class="scan-camera" role="dialog" aria-modal="true" aria-label="${escapeHtml(t("Appareil photo"))}">
       <div class="scan-view"><video playsinline muted autoplay></video><svg viewBox="0 0 1000 1000"><polygon points=""/></svg></div>
       <p class="scan-hint" aria-live="polite">${escapeHtml(t("Cadre la feuille sur un fond plus sombre…"))}</p>
-      <div class="actions"><button class="btn" type="button" data-close>${escapeHtml(t("Terminé"))}</button>
+      <div class="actions"><button class="scan-tray" type="button" data-close hidden aria-label="${escapeHtml(t("Voir les pages prises"))}"><img alt=""><span class="scan-count"></span></button>
+        <button class="btn" type="button" data-close>${escapeHtml(t("Terminé"))}</button>
         <button class="btn btn-primary scan-shutter" type="button" data-shoot>${escapeHtml(t("Prendre"))}</button>
         <button class="btn" type="button" data-auto aria-pressed="true">${escapeHtml(t("Auto"))}</button></div></div>`;
 }
@@ -55,6 +56,19 @@ function outline(box, video, corners) {
   box.classList.toggle("found", Boolean(corners));
 }
 
+/** Comme Adobe Scan : la dernière page prise en vignette, avec le nombre de pages ; la toucher termine. */
+function showInTray(box, blob, taken) {
+  const tray = box.querySelector(".scan-tray");
+  const image = tray.querySelector("img");
+  if (image.src) URL.revokeObjectURL(image.src);
+  image.src = URL.createObjectURL(blob);
+  tray.querySelector(".scan-count").textContent = String(taken);
+  tray.hidden = false;
+  tray.classList.remove("pop");
+  void tray.offsetWidth; // relance la petite animation à chaque page
+  tray.classList.add("pop");
+}
+
 /** Ouvre la caméra ; `onPage(file)` reçoit chaque page prise (un fichier JPEG, comme une photo). */
 export async function openCamera(onPage) {
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -82,6 +96,7 @@ export async function openCamera(onPage) {
           setTimeout(() => box.classList.remove("flash"), 200);
           if (navigator.vibrate) navigator.vibrate(30);
           hint.textContent = t`Page ${taken} prise — pose la suivante`;
+          showInTray(box, blob, taken);
           pausedUntil = Date.now() + NEXT_PAGE_PAUSE;
           steady = 0;
           await onPage(new File([blob], `page-${taken}.jpg`, { type: "image/jpeg" }));
@@ -112,11 +127,14 @@ export async function openCamera(onPage) {
       auto = !auto;
       event.currentTarget.setAttribute("aria-pressed", String(auto));
     };
-    box.querySelector("[data-close]").onclick = () => {
+    const close = () => {
       clearInterval(timer);
       stream.getTracks().forEach((track) => track.stop());
+      const image = box.querySelector(".scan-tray img");
+      if (image.src) URL.revokeObjectURL(image.src);
       box.remove();
       resolve(taken);
     };
+    box.querySelectorAll("[data-close]").forEach((button) => (button.onclick = close));
   });
 }

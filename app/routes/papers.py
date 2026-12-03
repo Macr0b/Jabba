@@ -19,6 +19,7 @@ Sommaire :
   PATCH  /api/papers/mail/{id}                            edit_mail
   DELETE /api/papers/mail/{id}                            remove_mail
   POST   /api/papers/mail/{id}/check                      check_mail (relever tout de suite)
+  POST   /api/papers/scan/preview                         scan_preview ({page}) : la page redressée et filtrée, en JPEG
   POST   /api/papers/scan                                 scan_pages ({pages: [{image, corners, rotate, filter}], title})
   POST   /api/papers/bulk                                 bulk_edit ({ids, action, value} : plusieurs documents d'un coup)
   GET    /api/papers/folders                              folder_tree (les dossiers des papiers, les derniers choisis)
@@ -185,6 +186,14 @@ def remove_mail(account_id: str, request: Request):
 def check_mail(account_id: str, request: Request):
     _ready(request)  # route « def » : la connexion se fait hors de la boucle du serveur
     return {"imported": _run(papers_mail.check_account, account_id)}
+
+
+@router.post("/api/papers/scan/preview")
+async def scan_preview(request: Request):
+    _ready(request)
+    body = await _body(request)
+    image = await asyncio.to_thread(_run, papers_scan.preview, body.get("page") or {})
+    return Response(image, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @router.post("/api/papers/scan")

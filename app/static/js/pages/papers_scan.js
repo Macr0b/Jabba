@@ -1,23 +1,24 @@
 // Papiers : numériser avec le téléphone, comme Adobe Scan. La caméra dans Jabba avec capture automatique
 // (components/scan_camera.js), ou chaque page en photo (l'appareil photo du téléphone), Jabba repère les bords de la feuille (components/doc_corners.js) — 4 poignées à
-// ajuster au doigt —, on tourne, on choisit le filtre (Document : fond blanc, texte noir ; Gris ;
-// Couleur), on range les pages, puis « Terminer » : le serveur redresse et assemble un PDF, qui entre
+// ajuster au doigt avec une loupe (« Recadrer ») —, on tourne, on choisit le filtre (Couleur nette, Noir et
+// blanc, Gris, Original), et chaque page montre le résultat calculé par le serveur (components/scan_preview.js)
+// avant de terminer ; on range les pages, puis « Terminer » : le serveur redresse et assemble un PDF, qui entre
 // dans Papiers et y est lu et rendu cherchable (services/papers_scan.py).
 //
 // Sommaire :
 //   partagé : showScanner()
-//   interne : MAX_SIDE, PREVIEW, pages, folder, mode, loadPhoto, pageHtml, scannerHtml, render, LOUPE, moveLoupe, bindHandles, bindPage, bindGrip, finish
+//   interne : MAX_SIDE, pages, folder, mode, loadPhoto, cornersHtml, resultHtml, pageHtml, redrawPage, refreshPreview, scannerHtml, render, LOUPE, moveLoupe, bindHandles, bindPage, bindGrip, finish
 import { toast } from "../components/dialogs.js";
 import { detectCorners } from "../components/doc_corners.js";
 import { pickPaperFolder } from "../components/papers_folder_picker.js";
 import { cameraAvailable, openCamera } from "../components/scan_camera.js";
+import { FILTERS, isCurrent, loadPreview } from "../components/scan_preview.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
 const MAX_SIDE = 2600; // assez pour lire un texte fin, sans envoyer 12 Mo par page
-const PREVIEW = { document: "grayscale(1) contrast(1.8) brightness(1.15)", gray: "grayscale(1)", color: "none" };
-let pages = []; // {image (JPEG base64), url, corners, rotate, filter, ratio}
+let pages = []; // {image (JPEG base64), url, corners, rotate, filter, ratio, editing, preview}
 let folder = ""; // « Ranger dans… » choisi avant de terminer ("" : rangement automatique)
 let mode = "pages"; // "card" : recto et verso d'une carte sur une même page
 
@@ -39,7 +40,8 @@ function loadPhoto(file) {
         url: jpeg,
         corners: detectCorners(canvas),
         rotate: 0,
-        filter: "document",
+        filter: "auto",
+        editing: false, // false : on voit le résultat ; true : les 4 coins, avec la loupe
         ratio: canvas.width / canvas.height,
       });
     };
@@ -48,7 +50,8 @@ function loadPhoto(file) {
   });
 }
 
-function pageHtml(page, index) {
+/** Le recadrage : la photo, le contour et les 4 poignées (avec la loupe). */
+function cornersHtml(page, index) {
   const points = page.corners.map(([x, y]) => `${x * 1000},${y * 1000}`).join(" ");
   const handles = page.corners
     .map(
@@ -56,12 +59,28 @@ function pageHtml(page, index) {
         `<circle class="scan-handle" data-corner="${corner}" cx="${x * 1000}" cy="${y * 1000}" r="34"><title>${escapeHtml(t("Glisser pour ajuster le coin"))}</title></circle>`,
     )
     .join("");
-  const filters = { document: t("Document"), gray: t("Gris"), color: t("Couleur") };
+  return `<div class="scan-frame" style="aspect-ratio:${page.ratio}">
+      <img src="${page.url}" alt="${escapeHtml(t`Page ${index + 1}`)}">
+      <svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><polygon points="${points}"/>${handles}</svg></div>`;
+}
+
+/** Le résultat : la page telle qu'elle sera dans le PDF (aperçu du serveur), ou la photo en attendant. */
+function resultHtml(page, index) {
+  const label = escapeHtml(t`Page ${index + 1}`);
+  return isCurrent(page)
+    ? `<div class="scan-result"><img src="${page.preview}" alt="${label}"></div>`
+    : `<div class="scan-result loading"><img src="${page.url}" alt="${label}"><span>${escapeHtml(t("Aperçu…"))}</span></div>`;
+}
+
+function pageHtml(page, index) {
+  const filters = FILTERS();
+  const edit = page.editing
+    ? `<button class="btn btn-small btn-primary" type="button" data-edit>${escapeHtml(t("Valider les coins"))}</button>`
+    : `<button class="btn btn-small" type="button" data-edit>${escapeHtml(t("Recadrer"))}</button>`;
   return `<li class="scan-page card pad" data-page="${index}">
-      <div class="scan-frame" style="aspect-ratio:${page.ratio}">
-        <img src="${page.url}" alt="${escapeHtml(t`Page ${index + 1}`)}" style="filter:${PREVIEW[page.filter]}">
-        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><polygon points="${points}"/>${handles}</svg></div>
+      ${page.editing ? cornersHtml(page, index) : resultHtml(page, index)}
       <div class="actions"><button class="btn btn-small scan-grip" type="button" data-grip aria-label="${escapeHtml(t`Déplacer la page ${index + 1}`)}" title="${escapeHtml(t("Glisser pour changer l'ordre"))}">⠿</button><strong>${escapeHtml(t`Page ${index + 1}`)}</strong>
+        ${edit}
         <select data-filter aria-label="${escapeHtml(t("Filtre"))}">${Object.entries(filters)
           .map(
             ([value, label]) =>
@@ -71,6 +90,26 @@ function pageHtml(page, index) {
         <button class="btn btn-small" type="button" data-rotate aria-label="${escapeHtml(t("Tourner"))}">↻ ${page.rotate ? page.rotate + "°" : ""}</button>
         <button class="btn btn-small" type="button" data-up aria-label="${escapeHtml(t("Plus tôt"))}"${index ? "" : " disabled"}>←</button>
         <button class="btn btn-small" type="button" data-remove aria-label="${escapeHtml(t`Retirer la page ${index + 1}`)}">×</button></div></li>`;
+}
+
+/** Redessine une seule page (pas tout l'écran : le titre tapé et le défilement restent). */
+function redrawPage(index) {
+  const item = content.querySelector(`.scan-page[data-page="${index}"]`);
+  if (!item) return;
+  item.outerHTML = pageHtml(pages[index], index);
+  bindPage(content.querySelector(`.scan-page[data-page="${index}"]`));
+}
+
+/** Demande l'aperçu d'une page, puis la redessine. */
+function refreshPreview(page) {
+  loadPreview(page).then(
+    (url) => {
+      const index = pages.indexOf(page);
+      if (!url) return;
+      if (index >= 0 && !page.editing) redrawPage(index);
+    },
+    (error) => toast(error.message, true),
+  );
 }
 
 function scannerHtml() {
@@ -107,7 +146,6 @@ function moveLoupe(loupe, page, box, x, y) {
     backgroundImage: `url("${page.url}")`,
     backgroundSize: `${box.width * zoom}px ${box.height * zoom}px`,
     backgroundPosition: `${size / 2 - x * box.width * zoom}px ${size / 2 - y * box.height * zoom}px`,
-    filter: PREVIEW[page.filter],
   });
 }
 
@@ -122,7 +160,7 @@ function bindHandles(item, page) {
       const loupe = document.createElement("div");
       loupe.className = "scan-loupe";
       loupe.setAttribute("aria-hidden", "true");
-      loupe.innerHTML = "<div></div>"; // l'image (avec le filtre) ; la croix reste nette par-dessus
+      loupe.innerHTML = "<div></div>"; // l'image ; la croix par-dessus
       document.body.appendChild(loupe);
       moveLoupe(loupe, page, svg.getBoundingClientRect(), ...page.corners[corner]);
       handle.onpointermove = (move) => {
@@ -148,14 +186,19 @@ function bindHandles(item, page) {
 function bindPage(item) {
   const index = Number(item.dataset.page);
   const page = pages[index];
-  bindHandles(item, page);
+  if (page.editing) bindHandles(item, page);
+  else if (!isCurrent(page)) refreshPreview(page); // aperçu à jour : rien à redemander
+  item.querySelector("[data-edit]").onclick = () => {
+    page.editing = !page.editing; // « Valider les coins » : retour au résultat, recalculé
+    redrawPage(index);
+  };
   item.querySelector("[data-filter]").onchange = (event) => {
     page.filter = event.target.value;
-    item.querySelector("img").style.filter = PREVIEW[page.filter];
+    redrawPage(index);
   };
   item.querySelector("[data-rotate]").onclick = () => {
     page.rotate = (page.rotate + 90) % 360;
-    render();
+    redrawPage(index);
   };
   item.querySelector("[data-up]").onclick = () => {
     [pages[index - 1], pages[index]] = [pages[index], pages[index - 1]];

@@ -209,7 +209,37 @@ def test_scan_request_is_checked():
     with pytest.raises(ValueError):
         papers_scan.check([{"image": "QUJD", "rotate": 45}])
     clean = papers_scan.check([{"image": "QUJD", "corners": [[0, 0], [1, 0], [9, 9], [0, 1]]}])
-    assert clean[0]["corners"] is None and clean[0]["filter"] == "document"  # coins absurdes : la photo entière
+    assert clean[0]["corners"] is None and clean[0]["filter"] == "auto"  # coins absurdes : la photo entière
+
+
+def test_scan_preview_is_the_final_page_with_the_shadow_gone(tmp_path):
+    """L'aperçu sort du même traitement que le PDF : redressé, et l'ombre du téléphone retirée (le papier
+    est blanc partout, le texte reste net), en couleur nette comme en noir et blanc."""
+    import base64
+    import io
+
+    from PIL import Image, ImageDraw
+
+    from services import papers_scan
+
+    sheet = Image.new("RGB", (800, 1100), (236, 232, 224))
+    draw = ImageDraw.Draw(sheet)
+    for line in range(20):
+        draw.rectangle((60, 60 + line * 50, 600, 76 + line * 50), fill=(35, 35, 40))
+    shade = Image.linear_gradient("L").resize(sheet.size).point(lambda v: 255 - v * 6 // 10)
+    sheet = Image.composite(sheet, Image.new("RGB", sheet.size, "black"), shade)  # ombre de haut en bas
+    photo = Image.new("RGB", (1000, 1300), (70, 60, 50))
+    photo.paste(sheet, (100, 100))
+    buffer = io.BytesIO()
+    photo.save(buffer, "JPEG", quality=90)
+    corners = [[0.1, 100 / 1300], [0.9, 100 / 1300], [0.9, 1200 / 1300], [0.1, 1200 / 1300]]
+    for kind in ("document", "auto"):
+        page = {"image": base64.b64encode(buffer.getvalue()).decode(), "corners": corners, "filter": kind}
+        result = Image.open(io.BytesIO(papers_scan.preview(page))).convert("L")
+        assert result.height > result.width  # redressée : la feuille, pas la photo
+        top, bottom = result.getpixel((result.width - 20, 20)), result.getpixel((result.width - 20, result.height - 20))
+        assert top > 240 and bottom > 240, (kind, top, bottom)  # papier blanc, même dans l'ombre
+        assert result.getpixel((result.width // 3, int(68 / 1100 * result.height))) < 90  # le texte reste noir
 
 
 def test_learns_from_checked_documents(shelf, monkeypatch):

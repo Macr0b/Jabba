@@ -3,15 +3,17 @@
 Lancé sans aucun droit par services/papers_scan.py (bac à sable) : ce programme ne voit que ce qu'on lui
 passe, n'ouvre aucun fichier et n'écrit que sur sa sortie.
 Entrée : {"pages": [{"image": base64, "corners": [[x, y] ×4 en fraction (haut-gauche, haut-droite,
-bas-droite, bas-gauche)], "rotate": 0|90|180|270, "filter": "color"|"gray"|"document"}]}.
-Pour chaque page : redressée selon ses 4 coins (perspective), tournée, puis le filtre (« document » :
-fond blanc, texte noir, comme une photocopie) ; le tout en PDF A4 à 200 points par pouce.
+bas-droite, bas-gauche)], "rotate": 0|90|180|270, "filter": "auto"|"document"|"gray"|"color"}]}
+(avec "preview": true : l'aperçu de la première page en JPEG, au lieu du PDF).
+Pour chaque page : redressée selon ses 4 coins (perspective), tournée, puis le filtre : « auto » (couleur
+nette : ombre retirée, papier blanc, couleurs gardées), « document » (noir et blanc net), « gray »,
+« color » (la photo telle quelle) ; le tout en PDF A4 à 200 points par pouce.
 Mode « card » (carte d'identité, carte de visite) : les photos vont par deux, recto en haut et verso en
 dessous, sur une même page A4, à la taille réelle d'une carte (85,6 mm de large), comme une photocopie.
 
 Sommaire :
   main : lit la demande, écrit le PDF
-  interne : _coefficients, _page, _document_filter, _cards
+  interne : _coefficients, _page, _background, _flatten, _levels, _document_filter, _auto_filter, _cards
 """
 
 import base64
@@ -23,6 +25,7 @@ from PIL import Image, ImageFilter, ImageMath, ImageOps
 
 DPI = 200
 MAX_SIDE = 2600
+PREVIEW_SIDE = 1100
 
 
 def _coefficients(target, source):
@@ -44,15 +47,48 @@ def _coefficients(target, source):
     return [matrix[i][size] / matrix[i][i] for i in range(size)]
 
 
-def _document_filter(image):
-    """Fond blanc, texte noir : on retire l'ombre (fond estimé par un grand flou), puis on accentue."""
-    gray = ImageOps.grayscale(image)
-    background = gray.filter(ImageFilter.GaussianBlur(radius=max(gray.size) // 40 or 1))
-    flat = ImageMath.lambda_eval(
-        lambda args: args["convert"](args["min"](args["a"] * 255 / (args["b"] + 1), 255), "L"), a=gray, b=background
+def _background(gray):
+    """La feuille sans son encre : sur une image réduite, chaque point prend le plus clair de ses voisins
+    (le texte disparaît), puis un flou ; c'est l'ombre et le dégradé de lumière à retirer."""
+    small = gray.resize((max(1, gray.width // 8), max(1, gray.height // 8)), Image.BILINEAR)
+    small = small.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(4))
+    return small.resize(gray.size, Image.BILINEAR)
+
+
+def _flatten(channel, background):
+    """Le canal divisé par le fond : le papier devient blanc partout, même dans l'ombre du téléphone."""
+    return ImageMath.lambda_eval(
+        lambda args: args["convert"](args["min"](args["a"] * 255 / (args["b"] + 1), 255), "L"), a=channel, b=background
     )
-    # Le papier (proche de 255 après division) devient blanc pur ; l'encre est foncée davantage.
-    return flat.point(lambda value: 255 if value > 215 else int(value * value / 255))
+
+
+def _levels(image, white=232):
+    """Le papier (au-dessus de `white`) en blanc pur ; l'encre étirée jusqu'au noir, sans écraser les gris
+    (les lettres gardent des bords doux : pas l'effet « photocopie baveuse »)."""
+    histogram = ImageOps.grayscale(image).histogram()
+    total, seen, black = sum(histogram), 0, 0
+    for value, count in enumerate(histogram):  # le point noir : les 1 % les plus foncés
+        seen += count
+        if seen >= total * 0.01:
+            black = min(value, white - 60)
+            break
+    scale = 255 / (white - black)
+    curve = [0 if v <= black else 255 if v >= white else round(((v - black) * scale / 255) ** 1.15 * 255) for v in range(256)]
+    return image.point(curve * len(image.getbands()))
+
+
+def _document_filter(image):
+    """Noir et blanc net : ombre retirée, papier blanc, texte noir aux bords doux (comme Adobe Scan)."""
+    gray = ImageOps.grayscale(image)
+    return _levels(_flatten(gray, _background(gray)))
+
+
+def _auto_filter(image):
+    """Couleur nette (« Auto » d'Adobe Scan) : même retrait de l'ombre, mais les couleurs restent
+    (tampons, logos, surligneur)."""
+    background = _background(ImageOps.grayscale(image))
+    flat = Image.merge("RGB", [_flatten(channel, background) for channel in image.split()])
+    return _levels(flat, white=238)
 
 
 def _page(page):
@@ -67,9 +103,11 @@ def _page(page):
     target = [(0, 0), (out_w, 0), (out_w, out_h), (0, out_h)]
     image = image.transform((out_w, out_h), Image.PERSPECTIVE, _coefficients(target, corners), Image.BICUBIC)
     image = image.rotate(-int(page.get("rotate") or 0) % 360, expand=True)
-    kind = page.get("filter") or "document"
+    kind = page.get("filter") or "auto"
     if kind == "document":
         return _document_filter(image)
+    if kind == "auto":
+        return _auto_filter(image)
     return ImageOps.grayscale(image) if kind == "gray" else image
 
 
@@ -95,6 +133,11 @@ def _cards(images):
 
 def main():
     request = json.loads(sys.stdin.buffer.read())
+    if request.get("preview"):  # aperçu d'une page, tel qu'il sera dans le PDF, en JPEG léger
+        page = _page(request["pages"][0])
+        page.thumbnail((PREVIEW_SIDE, PREVIEW_SIDE))
+        page.convert("RGB").save(sys.stdout.buffer, "JPEG", quality=82)
+        return
     pages = [_page(page) for page in request["pages"][:50]]
     if request.get("mode") == "card":
         pages = _cards(pages)

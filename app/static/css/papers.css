@@ -347,3 +347,63 @@
   outline: 3px dashed var(--accent);
   outline-offset: 2px;
 }
+/* Caméra : la dernière page prise en vignette, avec le nombre de pages (Adobe Scan). */
+.scan-tray {
+  position: relative;
+  width: 52px;
+  height: 66px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+}
+.scan-tray img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scan-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 20px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #000;
+  font-size: 12px;
+  font-weight: 700;
+}
+.scan-tray.pop {
+  animation: scan-pop 0.35s ease-out;
+}
+@keyframes scan-pop {
+  from {
+    transform: scale(1.35);
+  }
+}
+/* Numériser : le résultat (aperçu du serveur), ou la photo en attendant. */
+.scan-result {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--bord-doux);
+  border-radius: 10px;
+  overflow: hidden;
+  min-height: 160px;
+}
+.scan-result img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.scan-result.loading img {
+  opacity: 0.35;
+  filter: blur(2px);
+}
+.scan-result.loading span {
+  position: absolute;
+  font-weight: 600;
+}
