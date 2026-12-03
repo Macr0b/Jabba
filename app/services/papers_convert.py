@@ -1,4 +1,4 @@
-"""Papiers : télécharger un document autrement que tel quel, comme les choix d'export d'Adobe Scan.
+"""Papiers : télécharger un document autrement que tel quel, comme les choix d'export des applis de scanner.
 
   - « light » : un PDF léger, pour un courriel (chaque page en image JPEG à 110 points par pouce) ;
   - « jpeg »  : les pages en images JPEG (une seule : le .jpg ; plusieurs : un .zip, page-1.jpg…).

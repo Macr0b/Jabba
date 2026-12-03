@@ -52,7 +52,7 @@ def index_page(static_dir):
     return HTMLResponse(_PAGES[static_dir], headers={"Cache-Control": "no-cache"})
 
 
-# Comme l'appli Adobe Scan : une icône sur le téléphone qui ouvre l'outil directement (Papiers : sur la
+# Comme une appli de scanner : une icône sur le téléphone qui ouvre l'outil directement (Papiers : sur la
 # numérisation). Même Jabba, même connexion ; seuls le nom, l'icône et l'écran d'ouverture changent.
 APPS = {
     "papiers": {"name": "Papiers", "start": "#/papiers?numeriser", "color": "#0B1514"},

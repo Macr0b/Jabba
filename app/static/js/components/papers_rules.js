@@ -50,7 +50,7 @@ function ruleFormHtml(rule, data) {
     )
     .join("");
   return t`<form class="workshop-form" data-rule-form="${rule?.id || ""}">
-      <label class="field large"><span>Nom de la règle</span><input name="name" required value="${escapeHtml(rule?.name || "")}" placeholder="Factures EDF"></label>
+      <label class="field large"><span>Nom de la règle</span><input name="name" required value="${escapeHtml(rule?.name || "")}" placeholder="Factures d'électricité"></label>
       <label class="field"><span>Quand un document est</span><select name="source">${Object.entries(SOURCE_NAMES)
         .map(
           ([value, label]) =>

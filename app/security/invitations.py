@@ -1,6 +1,6 @@
 """Liens d'invitation : un lien à copier et envoyer, et la personne crée elle-même son compte Jabba.
 
-Comme une invitation Notion ou Plex : un lien par personne, valable 7 jours, qui ne sert qu'une fois.
+Comme les invitations des services en ligne : un lien par personne, valable 7 jours, qui ne sert qu'une fois.
 Plus de mot de passe provisoire à transmettre : la personne choisit le sien (règles habituelles).
 Le lien porte un code tiré au hasard (256 bits) ; Jabba n'en garde que l'empreinte : même avec ses
 fichiers, on ne peut pas refaire un lien. Le rang est choisi par celui qui invite (admin ; super admin

@@ -308,7 +308,7 @@ async function openPlayer(entry, info, directPlay) {
       seekTo(direction);
     }, 350);
   };
-  // Comme YouTube : deux touches rapides à gauche ou à droite de l'image = −10 s / +10 s,
+  // Comme les lecteurs vidéo en ligne : deux touches rapides à gauche ou à droite de l'image = −10 s / +10 s,
   // puis chaque touche suivante du même côté ajoute 10 s. Une seule touche = pause / lecture.
   const indicator = { "-1": $("#skip-left"), 1: $("#skip-right") };
   let tap = { t: 0, side: 0, streak: 0, timer: null, hidden: null };

@@ -76,7 +76,7 @@ async function showSearchResults(query) {
   );
 }
 
-// Historique de navigation dans Fichiers : Précédent / Suivant, comme dans le Finder.
+// Historique de navigation dans Fichiers : Précédent / Suivant, comme dans l'explorateur de fichiers.
 const filesHistory = { stack: [], pos: -1, skip: null };
 function rememberFolder(path) {
   const history = filesHistory;
@@ -199,7 +199,7 @@ function saveViewPreferences(path, preferences) {
   }
 }
 
-// Les dossiers restent toujours en haut, comme dans le Finder.
+// Les dossiers restent toujours en haut, comme dans l'explorateur de fichiers.
 function sortEntries(list, key, direction) {
   const value = (entry) =>
     key === "size" ? entry.size || 0 : key === "modified" ? Date.parse(entry.modified) || 0 : entry.name;
@@ -272,7 +272,7 @@ pages.fichiers = async (params) => {
   content.innerHTML = t`
     <div class="header">
       <div><h1>${escapeHtml(title)}${data.writable ? "" : t('<span class="read-only">Lecture seule</span>')}</h1>
-        <p class="subtitle">${data.source === "disk" ? t("Disque du serveur (Nextcloud désactivé)") : t("Ton Nextcloud · synchronisé avec l'iPhone et le Finder")}</p></div>
+        <p class="subtitle">${data.source === "disk" ? t("Disque du serveur (Nextcloud désactivé)") : t("Ton Nextcloud · synchronisé avec ton téléphone et ton ordinateur")}</p></div>
       <div class="actions">
         ${path !== "/" ? `<button class="btn" id="star" aria-pressed="${data.favorite}">${data.favorite ? t("★ Favori") : t("☆ Favori")}</button>` : ""}
         <a class="btn" href="#/corbeille">Corbeille</a>
@@ -392,10 +392,10 @@ pages.fichiers = async (params) => {
     });
     const dropZone = $("#drop-zone");
     const area = $(".table");
-    const fromFinder = (event) => event.dataTransfer.types.includes("Files");
+    const fromComputer = (event) => event.dataTransfer.types.includes("Files");
     ["dragenter", "dragover"].forEach((value) =>
       area.addEventListener(value, (event) => {
-        if (!fromFinder(event)) return; // un glisser depuis la liste vise un dossier, pas cette zone
+        if (!fromComputer(event)) return; // un glisser depuis la liste vise un dossier, pas cette zone
         event.preventDefault();
         dropZone.classList.add("hover");
       }),
@@ -406,13 +406,13 @@ pages.fichiers = async (params) => {
       }),
     );
     area.addEventListener("drop", async (event) => {
-      if (event.jabbaPris || !fromFinder(event)) return; // déjà pris par un dossier de la liste
+      if (event.jabbaPris || !fromComputer(event)) return; // déjà pris par un dossier de la liste
       event.preventDefault();
       send(await droppedItems(event.dataTransfer));
     });
   }
 
-  // Glisser sur un dossier de la liste, ou sur le fil d'Ariane : envoi depuis le Finder, ou déplacement.
+  // Glisser sur un dossier de la liste, ou sur le fil d'Ariane : envoi depuis l'ordinateur, ou déplacement.
   content.querySelectorAll(".item[data-folder]").forEach((row) => enableDrop(row, row.dataset.folder, reload));
   if (data.writable)
     content

@@ -1,6 +1,6 @@
 // Écran Vidéothèque : les films et les séries en affiches (fiches de Wikipédia et Wikidata), comme une
 // appli de streaming : continuer à regarder, mes favoris, à regarder plus tard, ajoutés récemment,
-// une rangée par genre et « Genres ▾ » (comme Netflix), films ou séries, tri (titre, année, ajout, durée), vus / pas vus, recherche (titre, réalisateur, acteur),
+// une rangée par genre et « Genres ▾ » (comme les plateformes de streaming), films ou séries, tri (titre, année, ajout, durée), vus / pas vus, recherche (titre, réalisateur, acteur),
 // et « Au hasard ». Fiches d'un film et d'une série : pages/video_detail.js.
 // Outil de l'appli, à activer dans l'Établi ; la lecture passe par le lecteur de Jabba.
 // Données sur le serveur (services/video_library.py).
@@ -22,7 +22,7 @@ import { showMovie, showShow } from "./video_detail.js";
 
 // Ce que l'accueil montre (gardé pendant la visite) : recherche, films ou séries, genre, tri, vus / pas vus.
 const view = { words: "", kind: "", genre: "", sort: "title", seen: "all" };
-// Comme Netflix : une rangée par genre sur l'accueil (les plus fournis d'abord), pas un mur de pastilles.
+// Comme les plateformes de streaming : une rangée par genre sur l'accueil (les plus fournis d'abord), pas un mur de pastilles.
 const GENRE_ROWS = 8;
 const GENRE_ROW_MIN = 4;
 const mixedCard = (video) => ("episodes" in video ? showCardHtml(video) : cardHtml(video));
@@ -40,7 +40,7 @@ function foldersHtml(folders) {
         ${rows ? t`<button class="btn" type="button" id="clear-folders">Tout retirer</button>` : ""}</div></section>`;
 }
 
-/** Recherche ; une seule ligne « Tout · Films · Séries · Genres ▾ » (Netflix) ; tri, vus / pas vus, au hasard. */
+/** Recherche ; une seule ligne « Tout · Films · Séries · Genres ▾ » (comme les plateformes de streaming) ; tri, vus / pas vus, au hasard. */
 function toolsHtml(data) {
   const kind = (value, label) =>
     `<button class="video-kind" type="button" data-kind="${value}" aria-pressed="${view.kind === value}">${escapeHtml(label)}</button>`;
@@ -97,7 +97,7 @@ function genreRowsHtml(data) {
     .join("");
 }
 
-/** La feuille des genres (comme « Catégories » de Netflix) : tous, avec leur nombre de titres. */
+/** La feuille des genres (comme la liste des catégories des plateformes de streaming) : tous, avec leur nombre de titres. */
 async function chooseGenre(data) {
   const choices = [
     { text: t("Tous les genres"), genre: "" },

@@ -4,32 +4,18 @@
 // Sommaire :
 //   partagé : pages.favoris (écran)
 //   interne : tileHtml
-import { applyArrangement, bindOrdering, loadArrangement } from "../components/card_order.js";
+import { applyArrangement, bindOrdering } from "../components/card_order.js";
 import { openLink } from "../components/tool_card.js";
-import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { pages } from "../core/pages.js";
 import { loadingHtml } from "../core/tasks.js";
 import { toolIcon } from "./home.js";
+import { favoriteTools } from "../components/favorite_tools.js";
 
 pages.favoris = async () => {
   content.innerHTML = t`<div class="header"><div><h1>Favoris</h1></div></div>${loadingHtml()}`;
-  const [containers, favorites, arrangement, catalog] = await Promise.all([
-    api("/api/tools"),
-    api("/api/tools-favorites"),
-    loadArrangement("favorites"),
-    api("/api/workbench/catalog").catch(() => ({ tools: [] })),
-  ]);
-  // Les outils de l'appli ajoutés (Mémoire d'atelier, Vidéothèque) s'ouvrent dans Jabba, toujours en marche.
-  const builtIn = catalog.tools
-    .filter((tool) => tool.built_in && tool.installed)
-    .map((tool) => ({ ...tool, state: "active" }));
-  const tools = [...containers, ...builtIn];
-  tools.forEach((item) => {
-    if (!item.link && item.port_https) item.link = `https://${location.hostname}:${item.port_https}`;
-  });
-  const chosen = favorites.tools.map((id) => tools.find((item) => item.id === id)).filter(Boolean);
+  const { chosen, arrangement } = await favoriteTools();
   content.innerHTML = t`
     <div class="header"><div><div class="title-with-action"><h1>Favoris</h1>${chosen.length > 1 ? t`<button class="btn btn-small" type="button" id="arrange-favorites" aria-pressed="false">Ranger</button>` : ""}</div><p class="subtitle">Les outils que tu utilises le plus, à un clic. Ajoute-les avec l'étoile de leur carte dans l'Établi.</p></div></div>
     ${

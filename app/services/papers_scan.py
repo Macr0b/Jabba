@@ -1,4 +1,4 @@
-"""Papiers : numériser avec le téléphone (comme Adobe Scan). Les photos des pages arrivent avec leurs
+"""Papiers : numériser avec le téléphone (comme une appli de scanner). Les photos des pages arrivent avec leurs
 4 coins (repérés sur le téléphone, ajustables au doigt), leur rotation et leur filtre ; le serveur les
 redresse et les assemble en un PDF (scan_seul.py, dans le bac à sable : sous « nobody », sans droits,
 ne voit que ce qu'on lui passe), qui entre dans Papiers comme un document déposé : lu, deviné, rangé,
@@ -93,7 +93,7 @@ def build_pdf(pages, mode="pages"):
 
 def preview(page):
     """La page telle qu'elle sera dans le PDF (redressée, tournée, filtrée), en JPEG léger : on voit le
-    résultat avant de terminer, comme dans Adobe Scan."""
+    résultat avant de terminer, comme dans une appli de scanner."""
     done = _assemble({"pages": check([page]), "preview": True}, 60)
     if done.returncode != 0 or not done.stdout.startswith(b"\xff\xd8"):
         raise ValueError("Aperçu impossible : " + done.stderr.decode(errors="replace").strip()[-200:])

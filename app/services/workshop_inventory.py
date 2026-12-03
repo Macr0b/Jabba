@@ -3,7 +3,7 @@
 Sommaire :
   stats(today)               : nombre d'articles et valeur d'achat, par grande catégorie et par emplacement ;
                                à racheter, garanties qui finissent, entretiens en retard
-  export_csv()               : tout le stock en CSV (point-virgule, pour Excel et Numbers en français)
+  export_csv()               : tout le stock en CSV (point-virgule, pour les tableurs en français)
   import_csv(text, who)      : ajoute les lignes d'un CSV (mêmes colonnes que l'export) ; catégories et emplacements
                                créés au besoin ; un nom déjà pris est passé
   duplicate(id, who)         : une copie de l'article (« … (copie) »), avec un nouveau numéro, sans dossier
@@ -94,7 +94,7 @@ def export_csv():
     for item in data["items"]:
         values = {**item, "category_path": paths.get(item.get("category"), ""), "tags": ", ".join(item.get("tags", []))}
         writer.writerow(["" if values.get(key) is None else str(values.get(key, "")) for key, _ in COLUMNS])
-    return "﻿" + buffer.getvalue()  # BOM : Excel lit les accents
+    return "﻿" + buffer.getvalue()  # BOM : les tableurs lisent les accents
 
 
 def _path_id(state, kind, path):

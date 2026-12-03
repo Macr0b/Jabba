@@ -1,6 +1,6 @@
 """Heures de travail : les heures où le serveur fait ses tâches gourmandes (tes heures creuses…).
 
-Comme la charge programmée d'une voiture électrique (appli Tesla, « heures creuses ») : on dit une fois
+Comme la charge programmée d'une voiture électrique (« heures creuses ») : on dit une fois
 quand l'électricité est la moins chère, et ce qui consomme attend ces heures-là. Plusieurs plages possibles
 (« 12:00 → 14:00 » et « 22:30 → 06:30 », par exemple) ; une plage peut passer minuit.
 Sans plage choisie : la nuit, de 2 h à 6 h (ce que Jabba faisait avant).

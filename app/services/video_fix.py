@@ -1,6 +1,6 @@
-"""« Corriger la fiche » d'un film ou d'une série : quand Wikipédia a donné la mauvaise page (« Noah »
-avait pris celle de « Noah Beck »), on cherche avec ses mots, on voit les pages avec leur image, on
-choisit. Comme « Identifier » dans Plex ou Jellyfin. La fiche choisie n'est plus jamais remplacée
+"""« Corriger la fiche » d'un film ou d'une série : quand Wikipédia a donné la mauvaise page (un film
+avait pris celle d'une personne du même nom), on cherche avec ses mots, on voit les pages avec leur image, on
+choisit. Comme « Identifier » dans Jellyfin. La fiche choisie n'est plus jamais remplacée
 toute seule ; « Aucune de ces fiches » la retire (une image du film sert alors d'affiche).
 
 Sommaire :

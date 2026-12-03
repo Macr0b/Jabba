@@ -12,7 +12,7 @@ import { escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
 const KINDS = [
-  ["correspondents", t("Expéditeurs"), t("EDF, Banque, Mutuelle…")],
+  ["correspondents", t("Expéditeurs"), t("Électricité, Banque, Mutuelle…")],
   ["types", t("Types"), t("Facture, Contrat, Fiche de paie…")],
   ["tags", t("Étiquettes"), t("Maison, Voiture, Impôts…")],
 ];

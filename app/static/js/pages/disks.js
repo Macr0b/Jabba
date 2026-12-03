@@ -115,7 +115,7 @@ pages.disques = async () => {
         !(await confirmAction({
           title: t`Autoriser l'écriture sur ${name} ?`,
           text: t(
-            "Tu pourras ajouter et modifier des fichiers depuis l'appli, Nextcloud et le Finder. Avant de débrancher le disque, il faudra cliquer sur « Éjecter ». Jellyfin, lui, reste en lecture seule.",
+            "Tu pourras ajouter et modifier des fichiers depuis l'appli, Nextcloud et ton ordinateur. Avant de débrancher le disque, il faudra cliquer sur « Éjecter ». Jellyfin, lui, reste en lecture seule.",
           ),
           confirmLabel: t("Autoriser"),
         }))

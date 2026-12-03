@@ -1,4 +1,4 @@
-"""Comptes Nextcloud, gérés depuis Jabba (façon Dropbox).
+"""Comptes Nextcloud, gérés depuis Jabba (façon cloud de fichiers).
 
 - Inscription libre (appli Nextcloud « Registration ») : le compte est créé
   désactivé et attend la validation d'un super admin dans Jabba.

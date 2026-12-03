@@ -1,5 +1,5 @@
 // Papiers : « Ranger dans… », le choix d'un dossier des papiers, comme le choix de dossier de l'iPhone et le
-// « Déplacer vers » d'Adobe Scan : les derniers dossiers en premier, l'arbre (Admin › Comptabilité ›
+// « Déplacer vers » des applis de scanner : les derniers dossiers en premier, l'arbre (Admin › Comptabilité ›
 // Énergie…), « Nouveau dossier ici » pour en créer un sur le moment, et « Rangement automatique » pour
 // laisser faire le modèle. Serveur : services/papers_folders.py.
 //

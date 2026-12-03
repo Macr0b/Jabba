@@ -263,7 +263,7 @@ NEXTCLOUD_CRON_REMOVE = "crontab -l 2>/dev/null | grep -v 'nextcloud php -f /var
 OPTIONAL_TOOLS = {
     "nextcloud": {
         "name": "Nextcloud",
-        "role": "Fichiers, photos, agenda : ton iCloud à toi, sur Mac, iPhone et navigateur",
+        "role": "Fichiers, photos, agenda : ton cloud à toi, sur ordinateur, téléphone et navigateur",
         "memory_gb": 1.0,
         "port_https": None,  # son adresse à part : nextcloud.tailxxxx.ts.net (services/tool_addresses.py)
         "port_local": 8081,

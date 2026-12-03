@@ -27,7 +27,7 @@ export function storageHtml(data) {
       <p class="note">Imprime la page intercalaire, glisse-la entre chaque document, puis scanne toute la pile en un seul PDF (dans « À classer » ou en le déposant) : Jabba en fait un document par morceau et met le gros scan à la corbeille.</p>
       <a class="btn" href="/api/papers/separator" target="_blank" rel="noopener">Page intercalaire à imprimer</a></section>
     <section class="card pad paper-list"><h2>Tout exporter</h2>
-      <p class="note">Un .zip avec chaque document original, un tableau (papiers.csv, pour Excel ou Numbers) et toutes les infos, texte lu compris (papiers.json) : ta sauvegarde, lisible partout, et de quoi partir ailleurs.</p>
+      <p class="note">Un .zip avec chaque document original, un tableau (papiers.csv, pour un tableur) et toutes les infos, texte lu compris (papiers.json) : ta sauvegarde, lisible partout, et de quoi partir ailleurs.</p>
       <a class="btn" href="/api/papers/export" download>Télécharger le .zip</a></section>`;
 }
 

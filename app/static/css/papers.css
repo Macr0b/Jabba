@@ -256,7 +256,7 @@
   min-width: 120px;
   min-height: 56px;
 }
-/* Fiche d'un document : les actions rares rangées sous « Plus… », comme le menu « … » d'Adobe Scan. */
+/* Fiche d'un document : les actions rares rangées sous « Plus… », comme le menu « … » des applis de scanner. */
 .paper-more {
   position: relative;
 }
@@ -282,7 +282,7 @@
     left: 0;
   }
 }
-/* Loupe d'Adobe Scan : pendant qu'on tire un coin, le point exact grossi, au-dessus du doigt. */
+/* Loupe des applis de scanner : pendant qu'on tire un coin, le point exact grossi, au-dessus du doigt. */
 .scan-loupe {
   position: fixed;
   z-index: 50;
@@ -347,7 +347,7 @@
   outline: 3px dashed var(--accent);
   outline-offset: 2px;
 }
-/* Caméra : la dernière page prise en vignette, avec le nombre de pages (Adobe Scan). */
+/* Caméra : la dernière page prise en vignette, avec le nombre de pages (comme les applis de scanner). */
 .scan-tray {
   position: relative;
   width: 52px;

@@ -9,7 +9,7 @@
 // « Accès » dit quels statuts et quels comptes peuvent ouvrir l'outil (tool_access.js). « Journaux » et
 // « Configuration » montrent ce que Dockge montrait (tool_logs.js).
 // Ceux qui ont une page ont « Installer sur cet appareil » (install_as_app.js) ; Nextcloud a
-// « Connecter un ordinateur ou un téléphone » (connect_device.js), son dossier synchronisé façon Dropbox.
+// « Connecter un ordinateur ou un téléphone » (connect_device.js), son dossier synchronisé façon cloud de fichiers.
 import { renderAdblockDevices } from "./adblock_devices.js";
 import { renderConnectDevice } from "./connect_device.js";
 import { bindMenus, menuHtml } from "./card_menu.js";

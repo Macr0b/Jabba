@@ -4,7 +4,7 @@ sauvegarde lisible partout.
 Un .zip avec :
   - documents/… : chaque fichier original, rangé comme dans le dossier des papiers (année/nom) ;
   - papiers.csv : une ligne par document (numéro, titre, date, expéditeur, type, étiquettes, tes champs,
-    note, vérifié, fichier) pour Excel ou Numbers ;
+    note, vérifié, fichier) pour un tableur ;
   - papiers.json : tout, y compris le texte lu de chaque document, les listes (expéditeurs, types,
     étiquettes, champs), les règles et les vues — de quoi tout reconstruire ailleurs.
 Mêmes limites que les autres téléchargements groupés (services/zip_download.py).

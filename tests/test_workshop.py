@@ -15,7 +15,7 @@ def workshop_data(tmp_path, monkeypatch):
 
 
 def test_enabling_in_the_workbench_keeps_the_data(workshop_data):
-    laser = workshop.add_machine({"name": "Laser Trotec", "model": "Speedy 360"})
+    laser = workshop.add_machine({"name": "Laser Laserix", "model": "Speedy 360"})
     assert optional_tools.remove("atelier") is None and not workshop.is_enabled()
     assert optional_tools.install("atelier") is None and workshop.is_enabled()
     assert workshop.machines()[0]["id"] == laser["id"]  # réactivé : tout est retrouvé

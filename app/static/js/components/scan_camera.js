@@ -1,4 +1,4 @@
-// Numériser : l'appareil photo dans Jabba, avec capture automatique, comme Adobe Scan. La caméra reste
+// Numériser : l'appareil photo dans Jabba, avec capture automatique, comme une appli de scanner. La caméra reste
 // ouverte ; Jabba cherche la feuille plusieurs fois par seconde (components/doc_corners.js) et dessine
 // son contour ; quand la feuille est trouvée et ne bouge plus pendant un instant, la page est prise
 // toute seule (un flash, un « clic » vibré), puis on attend une autre feuille (jamais deux fois la même). « Prendre » déclenche à
@@ -56,7 +56,7 @@ function outline(box, video, corners) {
   box.classList.toggle("found", Boolean(corners));
 }
 
-/** Comme Adobe Scan : la dernière page prise en vignette, avec le nombre de pages ; la toucher termine. */
+/** Comme une appli de scanner : la dernière page prise en vignette, avec le nombre de pages ; la toucher termine. */
 function showInTray(box, blob, taken) {
   const tray = box.querySelector(".scan-tray");
   const image = tray.querySelector("img");

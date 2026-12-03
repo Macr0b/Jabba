@@ -195,7 +195,7 @@
 .video-detail .stock-chips {
   margin: 4px 0 0;
 }
-/* « Tout · Films · Séries · Genres ▾ » : une seule ligne qui défile de côté (Netflix, Apple TV). */
+/* « Tout · Films · Séries · Genres ▾ » : une seule ligne qui défile de côté (comme les plateformes de streaming). */
 .video-kinds {
   display: flex;
   gap: 8px;

@@ -180,7 +180,7 @@ function itemHtml(item, data, prices = {}) {
         <button class="btn btn-small" type="button" id="add-task">Ajouter un entretien</button>
         <p class="note">Une alerte arrive le jour prévu ; « Fait » recale le suivant.</p></fieldset>
       <fieldset class="large identity-fields"><legend>Identification et achat</legend>
-        <label class="field"><span>Marque</span><input name="brand" maxlength="80" value="${escapeHtml(item.brand || "")}" placeholder="Makita"></label>
+        <label class="field"><span>Marque</span><input name="brand" maxlength="80" value="${escapeHtml(item.brand || "")}" placeholder="Marque"></label>
         <label class="field"><span>Modèle</span><input name="model" maxlength="120" value="${escapeHtml(item.model || "")}" placeholder="DHP482"></label>
         <label class="field"><span>Numéro de série</span><input name="serial" maxlength="120" value="${escapeHtml(item.serial || "")}"></label>
         <label class="field"><span>Acheté le</span><input name="purchase_date" type="date" value="${escapeHtml(item.purchase_date || "")}"></label>

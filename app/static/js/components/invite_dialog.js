@@ -1,6 +1,6 @@
 // « Inviter quelqu'un » (Admins de Jabba) : un message prêt à envoyer, avec le lien Tailscale (le
 // serveur partagé avec la personne) et le lien Jabba (elle crée son compte). « Copier » ou « Envoyer… »
-// (Messages, WhatsApp… : le partage du téléphone). Comme une invitation Notion ou Plex.
+// (les messageries : le partage du téléphone). Comme les invitations des services en ligne.
 //
 // Sommaire :
 //   partagé : inviteSomeone, invitationsHtml, bindInvitations

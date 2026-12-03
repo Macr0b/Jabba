@@ -1,5 +1,5 @@
 // Cibles de dépôt : un dossier (ligne, tuile, accès rapide, fil d'Ariane) accepte
-//   - des fichiers et des dossiers glissés depuis le Finder → envoi ;
+//   - des fichiers et des dossiers glissés depuis l'ordinateur → envoi ;
 //   - des éléments glissés depuis la liste de Jabba → déplacement.
 //
 // Sommaire :

@@ -10,9 +10,9 @@ from services import disk_browser, files_source, video_library, video_names, wik
 @pytest.mark.parametrize(
     "name, title, year",
     [
-        ("Inception (2010).mkv", "Inception", 2010),
-        ("Inception.2010.1080p.BluRay.x264-GROUPE.mkv", "Inception", 2010),
-        ("Le.Fabuleux.Destin.d'Amelie.Poulain.2001.MULTI.1080p.mkv", "Le Fabuleux Destin d'Amelie Poulain", 2001),
+        ("Ignition (2010).mkv", "Ignition", 2010),
+        ("Ignition.2010.1080p.BluRay.x264-GROUPE.mkv", "Ignition", 2010),
+        ("Le.Fabuleux.Destin.d'Amethyste.Poulain.2001.MULTI.1080p.mkv", "Le Fabuleux Destin d'Amethyste Poulain", 2001),
         ("Les Tontons flingueurs.avi", "Les Tontons flingueurs", None),
         ("1917 (2019).mp4", "1917", 2019),
         ("Blade Runner 2049 (2017) [4K HDR].mkv", "Blade Runner 2049", 2017),
@@ -23,13 +23,13 @@ def test_movie_names(name, title, year):
 
 
 def test_episode_names():
-    found = video_names.episode("Kaamelott S01E02 Les Tartes aux myrtilles.mkv", ["Kaamelott", "Livre 1"])
-    assert found == {"show": "Kaamelott", "season": 1, "episode": 2, "title": "Les Tartes aux myrtilles"}
+    found = video_names.episode("Karavane S01E02 Les Tartes aux myrtilles.mkv", ["Karavane", "Livre 1"])
+    assert found == {"show": "Karavane", "season": 1, "episode": 2, "title": "Les Tartes aux myrtilles"}
     # Sans dossier de série (ou un simple dossier « Saison 2 ») : la série vient du nom du fichier.
     found = video_names.episode("The.Office.US.s02e05.720p.WEB.mkv", ["Saison 2"])
     assert (found["show"], found["season"], found["episode"]) == ("The Office US", 2, 5)
     assert video_names.episode("Dark 1x03.mp4", [])["episode"] == 3
-    assert video_names.episode("Inception (2010).mkv", []) is None
+    assert video_names.episode("Ignition (2010).mkv", []) is None
     assert video_names.is_video("film.MKV") and not video_names.is_video("film-sample.mkv")
     assert not video_names.is_video("film.srt")
 
@@ -38,11 +38,11 @@ def test_episode_names():
 def library(tmp_path, monkeypatch):
     media = tmp_path / "srv" / "media"
     (media / "Films").mkdir(parents=True)
-    (media / "Séries" / "Kaamelott" / "Livre 1").mkdir(parents=True)
-    for name in ("Inception (2010).mkv", "Amélie (2001).mp4", ".cache.mkv", "notes.txt"):
+    (media / "Séries" / "Karavane" / "Livre 1").mkdir(parents=True)
+    for name in ("Ignition (2010).mkv", "Améthyste (2001).mp4", ".cache.mkv", "notes.txt"):
         (media / "Films" / name).write_bytes(b"x" * 10)
     for number in (1, 2, 3):
-        (media / "Séries" / "Kaamelott" / "Livre 1" / f"Kaamelott S01E0{number}.mkv").write_bytes(b"x")
+        (media / "Séries" / "Karavane" / "Livre 1" / f"Karavane S01E0{number}.mkv").write_bytes(b"x")
     monkeypatch.setattr(video_library, "STATE_FILE", str(tmp_path / "videotheque.json"))
     monkeypatch.setattr(video_library, "PROGRESS_FILE", str(tmp_path / "videotheque-progression.json"))
     monkeypatch.setattr(video_library, "POSTERS_DIR", str(tmp_path / "affiches"))
@@ -69,11 +69,11 @@ def test_folders_must_be_on_a_disk_or_server_folder(library):
 def test_scan_finds_movies_and_episodes_and_keeps_unplugged_ones(library, monkeypatch):
     assert video_library.scan() == 5
     data = video_library.overview("rob")
-    assert [m["name"] for m in data["movies"]] == ["Amélie", "Inception"]
+    assert [m["name"] for m in data["movies"]] == ["Améthyste", "Ignition"]
     show = data["shows"][0]
-    assert (show["name"], show["episodes"], show["unwatched"], show["poster"]) == ("Kaamelott", 3, 3, "")
-    assert data["movies"][1]["path"] == "/Films et séries/Films/Inception (2010).mkv"
-    (library / "Films" / "Amélie (2001).mp4").unlink()
+    assert (show["name"], show["episodes"], show["unwatched"], show["poster"]) == ("Karavane", 3, 3, "")
+    assert data["movies"][1]["path"] == "/Films et séries/Films/Ignition (2010).mkv"
+    (library / "Films" / "Améthyste (2001).mp4").unlink()
     assert video_library.scan() == 4  # partie pour de bon
     # Disque débranché : ses vidéos restent connues.
     monkeypatch.setattr(video_library, "_present", lambda folder: "Séries" not in folder["path"])
@@ -106,8 +106,8 @@ def test_wikipedia_info_once_per_title(library, monkeypatch):
         wikipedia_info,
         "details",
         lambda qid, kind: {
-            "directors": ["Christopher Nolan"],
-            "cast": ["Leonardo DiCaprio", "Marion Cotillard"],
+            "directors": ["Paul Durand"],
+            "cast": ["Léo Moreau", "Claire Fontaine"],
             "genres": [],
             "duration": None,
             "saga": "",
@@ -116,11 +116,11 @@ def test_wikipedia_info_once_per_title(library, monkeypatch):
     video_library.scan()
     assert video_library.enrich(limit=10) == 3  # deux films et une série (pas un appel par épisode)
     assert video_library.enrich(limit=10) == 0
-    assert sorted(asked) == [("Amélie", 2001, "movie"), ("Inception", 2010, "movie"), ("Kaamelott", None, "show")]
-    inception = next(m for m in video_library.overview("rob")["movies"] if m["title"] == "Inception")
-    assert inception["summary"] == "Un rêve dans un rêve." and inception["poster"]
-    assert inception["directors"] == ["Christopher Nolan"] and "Marion Cotillard" in inception["cast"]
-    path, kind = video_library.poster(inception["poster"])
+    assert sorted(asked) == [("Améthyste", 2001, "movie"), ("Ignition", 2010, "movie"), ("Karavane", None, "show")]
+    ignition = next(m for m in video_library.overview("rob")["movies"] if m["title"] == "Ignition")
+    assert ignition["summary"] == "Un rêve dans un rêve." and ignition["poster"]
+    assert ignition["directors"] == ["Paul Durand"] and "Claire Fontaine" in ignition["cast"]
+    path, kind = video_library.poster(ignition["poster"])
     assert kind == "image/jpeg" and open(path, "rb").read().startswith(b"\xff\xd8")
     with pytest.raises(KeyError):
         video_library.poster("movie|inconnu|")
@@ -129,20 +129,20 @@ def test_wikipedia_info_once_per_title(library, monkeypatch):
 def test_progress_continue_watching_and_next_episode(library):
     video_library.scan()
     data = video_library.overview("rob")
-    inception = next(m for m in data["movies"] if m["title"] == "Inception")
-    video_library.save_progress("rob", inception["id"], 1800, 8880)
-    assert video_library.overview("rob")["continue"][0]["id"] == inception["id"]
+    ignition = next(m for m in data["movies"] if m["title"] == "Ignition")
+    video_library.save_progress("rob", ignition["id"], 1800, 8880)
+    assert video_library.overview("rob")["continue"][0]["id"] == ignition["id"]
     assert video_library.overview("paul")["continue"] == []  # chacun son avancée
-    video_library.save_progress("rob", inception["id"], 8500, 8880)  # générique de fin : vu
-    movie = video_library.movie("rob", inception["id"])
+    video_library.save_progress("rob", ignition["id"], 8500, 8880)  # générique de fin : vu
+    movie = video_library.movie("rob", ignition["id"])
     assert movie["watched"] and movie["position"] == 0 and video_library.overview("rob")["continue"] == []
-    show = video_library.show("rob", "Kaamelott")
+    show = video_library.show("rob", "Karavane")
     first = show["seasons"][0]["episodes"][0]
     assert show["next"]["episode"] == 1
     video_library.set_watched("rob", first["id"], True)
-    assert video_library.show("rob", "Kaamelott")["next"]["episode"] == 2
+    assert video_library.show("rob", "Karavane")["next"]["episode"] == 2
     video_library.set_watched("rob", first["id"], False)
-    assert video_library.show("rob", "Kaamelott")["next"]["episode"] == 1
+    assert video_library.show("rob", "Karavane")["next"]["episode"] == 1
     with pytest.raises(KeyError):
         video_library.save_progress("rob", "inconnu", 1, 2)
     with pytest.raises(KeyError):
@@ -151,11 +151,11 @@ def test_progress_continue_watching_and_next_episode(library):
 
 def test_wikipedia_picks_the_film_of_the_right_year(monkeypatch):
     pages = [
-        {"key": "Inception", "title": "Inception", "description": "page d'homonymie"},
+        {"key": "Ignition", "title": "Ignition", "description": "page d'homonymie"},
         {
-            "key": "Inception_(film)",
-            "title": "Inception (film)",
-            "description": "film de Christopher Nolan sorti en 2010",
+            "key": "Ignition_(film)",
+            "title": "Ignition (film)",
+            "description": "film de Paul Durand sorti en 2010",
         },
     ]
     calls = []
@@ -165,16 +165,16 @@ def test_wikipedia_picks_the_film_of_the_right_year(monkeypatch):
         if "search" in url:
             return {"pages": pages}
         return {
-            "title": "Inception (film)",
+            "title": "Ignition (film)",
             "extract": "Résumé.",
             "description": "film de 2010",
             "originalimage": {"source": "https://upload.wikimedia.org/i.jpg"},
-            "content_urls": {"desktop": {"page": "https://fr.wikipedia.org/wiki/Inception_(film)"}},
+            "content_urls": {"desktop": {"page": "https://fr.wikipedia.org/wiki/Ignition_(film)"}},
         }
 
     monkeypatch.setattr(wikipedia_info, "_get", get)
-    found = wikipedia_info.find("Inception", 2010)
-    assert found["title"] == "Inception (film)" and found["year"] == 2010 and calls[-1].endswith("Inception_%28film%29")
+    found = wikipedia_info.find("Ignition", 2010)
+    assert found["title"] == "Ignition (film)" and found["year"] == 2010 and calls[-1].endswith("Ignition_%28film%29")
     assert wikipedia_info.download_image("https://exemple.fr/i.jpg", "/tmp/x") is False  # seulement Wikimedia
 
 
@@ -190,33 +190,33 @@ def test_wikidata_director_and_cast(monkeypatch):
         assert params["ids"] == "Q25191|Q38111|Q8927"
         return {
             "entities": {
-                "Q25191": {"labels": {"fr": {"value": "Christopher Nolan"}}},
-                "Q38111": {"labels": {"en": {"value": "Leonardo DiCaprio"}}},
+                "Q25191": {"labels": {"fr": {"value": "Paul Durand"}}},
+                "Q38111": {"labels": {"en": {"value": "Léo Moreau"}}},
                 "Q8927": {"labels": {}},
             }
         }
 
     monkeypatch.setattr(wikipedia_info, "_get", get)
-    assert wikipedia_info.people("Q25188") == {"directors": ["Christopher Nolan"], "cast": ["Leonardo DiCaprio"]}
+    assert wikipedia_info.people("Q25188") == {"directors": ["Paul Durand"], "cast": ["Léo Moreau"]}
     assert wikipedia_info.people("pas-un-id") == {"directors": [], "cast": []}
 
 
 def test_lists_per_account(library):
     video_library.scan()
-    inception = next(m for m in video_library.overview("rob")["movies"] if m["title"] == "Inception")
-    video_library.set_in_list("rob", "favorites", inception["id"], True)
-    video_library.set_in_list("rob", "favorites", "show:Kaamelott", True)
-    video_library.set_in_list("rob", "later", inception["id"], True)
+    ignition = next(m for m in video_library.overview("rob")["movies"] if m["title"] == "Ignition")
+    video_library.set_in_list("rob", "favorites", ignition["id"], True)
+    video_library.set_in_list("rob", "favorites", "show:Karavane", True)
+    video_library.set_in_list("rob", "later", ignition["id"], True)
     data = video_library.overview("rob")
-    assert [v["name"] for v in data["favorites"]] == ["Inception", "Kaamelott"]
-    assert [v["name"] for v in data["later"]] == ["Inception"]
-    movie = video_library.movie("rob", inception["id"])
-    assert movie["favorite"] and movie["later"] and video_library.show("rob", "Kaamelott")["favorite"]
+    assert [v["name"] for v in data["favorites"]] == ["Ignition", "Karavane"]
+    assert [v["name"] for v in data["later"]] == ["Ignition"]
+    movie = video_library.movie("rob", ignition["id"])
+    assert movie["favorite"] and movie["later"] and video_library.show("rob", "Karavane")["favorite"]
     assert video_library.overview("paul")["favorites"] == []  # chacun ses listes
-    video_library.set_in_list("rob", "later", inception["id"], False)
+    video_library.set_in_list("rob", "later", ignition["id"], False)
     assert video_library.overview("rob")["later"] == []
     with pytest.raises(ValueError):
-        video_library.set_in_list("rob", "poubelle", inception["id"], True)
+        video_library.set_in_list("rob", "poubelle", ignition["id"], True)
     with pytest.raises(KeyError):
         video_library.set_in_list("rob", "favorites", "show:Inconnue", True)
     with pytest.raises(KeyError):
@@ -225,19 +225,19 @@ def test_lists_per_account(library):
 
 def test_genres_and_related_films(library, monkeypatch):
     for name in (
-        "Interstellar (2014).mkv",
+        "Intersidéral (2014).mkv",
         "Tenet (2020).mkv",
         "Le Hobbit (2012).mkv",
-        "Le Seigneur des anneaux (2001).mkv",
+        "Le Château des Brumes (2001).mkv",
     ):
         (library / "Films" / name).write_bytes(b"x")
     facts = {
-        "Inception": ("Christopher Nolan", ["Science-fiction", "Action"], ""),
-        "Interstellar": ("Christopher Nolan", ["Science-fiction"], ""),
-        "Tenet": ("Christopher Nolan", ["Action"], ""),
+        "Ignition": ("Paul Durand", ["Science-fiction", "Action"], ""),
+        "Intersidéral": ("Paul Durand", ["Science-fiction"], ""),
+        "Tenet": ("Paul Durand", ["Action"], ""),
         "Le Hobbit": ("Peter Jackson", ["Fantasy"], "Terre du Milieu"),
-        "Le Seigneur des anneaux": ("Peter Jackson", ["Fantasy"], "Terre du Milieu"),
-        "Amélie": ("Jean-Pierre Jeunet", ["Comédie"], ""),
+        "Le Château des Brumes": ("Peter Jackson", ["Fantasy"], "Terre du Milieu"),
+        "Améthyste": ("Jean-Pierre Garnier", ["Comédie"], ""),
     }
     monkeypatch.setattr(
         wikipedia_info, "find", lambda t, y, k: {"title": t, "summary": "", "url": "", "image_url": "", "wikidata": t}
@@ -262,11 +262,11 @@ def test_genres_and_related_films(library, monkeypatch):
         "Action",
     )
     films = {m["title"]: m for m in data["movies"]}
-    assert films["Inception"]["length"] == 148 and films["Inception"]["genres"] == ["Science-fiction", "Action"]
-    related = video_library.movie("rob", films["Inception"]["id"])["related"]
-    assert [m["title"] for m in related["director"]] == ["Interstellar", "Tenet"] and related["saga"] == []
+    assert films["Ignition"]["length"] == 148 and films["Ignition"]["genres"] == ["Science-fiction", "Action"]
+    related = video_library.movie("rob", films["Ignition"]["id"])["related"]
+    assert [m["title"] for m in related["director"]] == ["Intersidéral", "Tenet"] and related["saga"] == []
     hobbit = video_library.movie("rob", films["Le Hobbit"]["id"])["related"]
-    assert [m["title"] for m in hobbit["saga"]] == ["Le Seigneur des anneaux"] and hobbit[
+    assert [m["title"] for m in hobbit["saga"]] == ["Le Château des Brumes"] and hobbit[
         "director"
     ] == []  # pas en double
 
@@ -291,7 +291,7 @@ def test_wikidata_genres_duration_and_saga(monkeypatch):
         return {
             "entities": {
                 "Q10": {"labels": {"fr": {"value": "film de fantasy"}}},
-                "Q20": {"labels": {"fr": {"value": "Le Seigneur des anneaux"}}},
+                "Q20": {"labels": {"fr": {"value": "Le Château des Brumes"}}},
             }
         }
 
@@ -301,7 +301,7 @@ def test_wikidata_genres_duration_and_saga(monkeypatch):
         "cast": [],
         "genres": ["Fantasy"],
         "duration": 178,
-        "saga": "Le Seigneur des anneaux",
+        "saga": "Le Château des Brumes",
     }
 
 

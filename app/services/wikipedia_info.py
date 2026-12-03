@@ -41,14 +41,14 @@ def _get(url, params=None):
 
 
 def _plain(text):
-    """« Le Seigneur des anneaux : la Communauté » → « le seigneur des anneaux la communaute »."""
+    """« Le Château des Brumes : la Rencontre » → « le chateau des brumes la rencontre »."""
     text = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode().lower()
     return " ".join(re.findall(r"[a-z0-9]+", text))
 
 
 def _same_title(page, title):
     """Le titre de la page est celui du film, avec au plus une précision entre parenthèses :
-    « Noah (film, 2014) » pour « Noah », mais pas « Noah Beck »."""
+    « Orion (film, 2014) » pour « Orion », mais pas « Orion Dupont » (une personne)."""
     name = _plain(re.sub(r"\s*\([^)]*\)\s*$", "", str(page.get("title") or "")))
     return bool(name) and name == _plain(title)
 

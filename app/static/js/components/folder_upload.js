@@ -1,4 +1,4 @@
-// Envoyer des dossiers entiers (glissés depuis le Finder, ou choisis avec « Envoyer un dossier »).
+// Envoyer des dossiers entiers (glissés depuis l'ordinateur, ou choisis avec « Envoyer un dossier »).
 //
 // Sommaire :
 //   partagé : droppedItems, pickedItems, uploadItems

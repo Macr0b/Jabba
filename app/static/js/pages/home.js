@@ -6,6 +6,7 @@
 import { applyArrangement, bindOrdering, loadArrangement } from "../components/card_order.js";
 import { toast } from "../components/dialogs.js";
 import { enableDrop } from "../components/drop_targets.js";
+import { favoriteStripHtml, loadFavoriteStrip } from "../components/favorite_tools.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatDuration, formatBytes, formatPercent } from "../core/format.js";
@@ -26,6 +27,7 @@ pages.accueil = async () => {
     </div>
     ${data.issues.length ? t`<a class="banner" href="#/outils"><span><strong>Arrêté ou en panne :</strong> ${escapeHtml(data.issues.join(", "))}</span><strong>Voir</strong></a>` : ""}
     ${data.restart_required ? t`<a class="banner" href="#/systeme"><span>Une mise à jour attend un <strong>redémarrage</strong> (${data.auto_restart === false ? t("redémarre quand tu es devant") : t("il se fera seul à 4 h")}).</span><strong>Voir</strong></a>` : ""}
+    ${favoriteStripHtml()}
     <div class="grid g4" id="home-measures">
       <div class="card pad measure" data-card="processeur"><div class="label">Processeur</div><div class="val">${data.cpu} %</div><div class="gauge"><span style="width:${data.cpu}%"></span></div></div>
       <div class="card pad measure" data-card="memoire"><div class="label">Mémoire</div><div class="val">${formatBytes(data.memory.used)}</div><div class="detail">sur ${formatBytes(data.memory.total)}</div></div>
@@ -49,6 +51,7 @@ pages.accueil = async () => {
     { grid: $("#home-measures"), screen: "home-measures" },
     { grid: $("#tiles"), screen: "home-tiles" },
   ]);
+  loadFavoriteStrip().catch(() => $("#home-favorites")?.remove());
   loadQuickAccess(tiles).catch((error) => {
     const element = $("#tiles");
     if (element) element.innerHTML = `<p class="note">${escapeHtml(error.message)}</p>`;

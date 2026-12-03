@@ -1,13 +1,13 @@
 // Numériser : l'aperçu d'une page telle qu'elle sera dans le PDF (redressée, tournée, filtrée), calculé
 // par le serveur avec le même traitement que le document final (scan_seul.py) — pas une imitation dans le
-// navigateur. Comme Adobe Scan : on voit le résultat avant de terminer.
+// navigateur. Comme dans les applis de scanner : on voit le résultat avant de terminer.
 //
 // Sommaire :
 //   partagé : FILTERS, isCurrent(page), loadPreview(page)
 //   interne : WAITING, running, inTurn, next, signature
 import { t } from "../core/i18n.js";
 
-// Comme Adobe Scan : « Couleur nette » d'abord (ombre retirée, papier blanc, couleurs gardées).
+// Comme les applis de scanner : « Couleur nette » d'abord (ombre retirée, papier blanc, couleurs gardées).
 export const FILTERS = () => ({
   auto: t("Couleur nette"),
   document: t("Noir et blanc"),

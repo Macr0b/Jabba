@@ -1,0 +1,44 @@
+/* Accueil : la rangée « Mes favoris », tout en haut — les outils de tous les jours, à un toucher,
+   comme le dock d'un téléphone ; elle défile de côté s'il y en a beaucoup. */
+.favorite-strip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.favorite-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 8px;
+  margin-bottom: 8px;
+}
+.favorite-tile {
+  flex: none;
+  width: 84px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 6px 10px;
+  border-radius: 16px;
+  background: var(--carte);
+  border: 1px solid var(--bord);
+  color: var(--texte);
+  text-decoration: none;
+  font-size: 13px;
+  text-align: center;
+}
+.favorite-tile span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.favorite-tile.off {
+  opacity: 0.5;
+}
+.favorite-tile:focus-visible,
+.favorite-tile:hover {
+  border-color: var(--accent);
+}

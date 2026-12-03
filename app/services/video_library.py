@@ -208,7 +208,7 @@ def _frame(item_path, target):
 
 
 def _doubtful(info, item):
-    """Fiche trouvée avant la recherche plus stricte (« Noah » avait pris la page de « Noah Beck ») et dont
+    """Fiche trouvée avant la recherche plus stricte (un film avait pris la page d'une personne du même nom) et dont
     le titre n'est pas celui de la vidéo : à revérifier, une fois. Une fiche choisie à la main ne l'est jamais."""
     if not info.get("found") or info.get("chosen") or info.get("checked") == MATCH_VERSION:
         return False

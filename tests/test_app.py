@@ -245,7 +245,7 @@ def test_video_library_api(client, tmp_path, monkeypatch):
 
     media = tmp_path / "media"
     (media / "Films").mkdir(parents=True)
-    (media / "Films" / "Inception (2010).mkv").write_bytes(b"x")
+    (media / "Films" / "Ignition (2010).mkv").write_bytes(b"x")
     monkeypatch.setattr(video_library, "STATE_FILE", str(tmp_path / "videotheque.json"))
     monkeypatch.setattr(video_library, "PROGRESS_FILE", str(tmp_path / "videotheque-progression.json"))
     monkeypatch.setattr(disk_browser, "roots", lambda: {"Films et séries": str(media)})
@@ -258,7 +258,7 @@ def test_video_library_api(client, tmp_path, monkeypatch):
     assert client.put("/api/videos/folders", json=body, headers=H).status_code == 200
     assert client.post("/api/videos/scan", headers=H).json() == {"videos": 1}
     movie = client.get("/api/videos", headers=H).json()["movies"][0]
-    assert movie["name"] == "Inception" and movie["year"] == 2010
+    assert movie["name"] == "Ignition" and movie["year"] == 2010
     assert (
         client.post(
             f"/api/videos/{movie['id']}/progress", json={"position": 600, "duration": 8880}, headers=H

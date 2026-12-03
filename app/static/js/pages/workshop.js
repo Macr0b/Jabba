@@ -86,7 +86,7 @@ function listHtml(machines, low, categories) {
       <div class="actions"><button class="btn btn-primary" type="button" id="new-machine">Ajouter une machine</button></div></div>
     ${workshopTabsHtml("machines", low)}
     <form class="card pad workshop-form" id="machine-form" hidden>
-      <label class="field"><span>Nom</span><input name="name" required maxlength="80" placeholder="Laser Trotec"></label>
+      <label class="field"><span>Nom</span><input name="name" required maxlength="80" placeholder="Découpe laser"></label>
       <label class="field"><span>Modèle</span><input name="model" maxlength="120" placeholder="Speedy 360"></label>
       <label class="field"><span>Pôle</span><select name="pole"><option value="">(aucun)</option>${poleOptions(categories, "")}</select></label>
       <label class="field"><span>Emplacement</span><input name="location" maxlength="80" placeholder="Fablab, atelier bois…"></label>

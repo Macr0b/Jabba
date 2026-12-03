@@ -1,4 +1,4 @@
-// « Corriger la fiche » d'un film ou d'une série (comme « Identifier » dans Plex ou Jellyfin) : on
+// « Corriger la fiche » d'un film ou d'une série (comme « Identifier » dans Jellyfin) : on
 // cherche avec ses mots, les pages Wikipédia arrivent avec leur image, on touche la bonne.
 // « Aucune de ces fiches » retire la fiche (une image du film sert d'affiche). Serveur : services/video_fix.py.
 //

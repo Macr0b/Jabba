@@ -1,5 +1,5 @@
-"""Vidéothèque : la bonne fiche (« Noah » n'est pas « Noah Beck »), « Corriger la fiche », genres
-comptés pour les rangées façon Netflix, et le son recalé dans le lecteur."""
+"""Vidéothèque : la bonne fiche (« Orion » n'est pas « Orion Dupont »), « Corriger la fiche », genres
+comptés pour les rangées par genre, et le son recalé dans le lecteur."""
 
 import pytest
 from test_video_library import library  # noqa: F401 — la même vidéothèque de test
@@ -8,12 +8,17 @@ from services import papers_snippet, video_fix, video_library, video_player, wik
 
 
 def test_a_page_named_like_someone_else_is_not_the_film():
-    tiktok = {"key": "Noah_Beck", "title": "Noah Beck", "description": "personnalité", "excerpt": "il tourne un film"}
-    film = {"key": "Noah_(film)", "title": "Noah (film)", "description": "film de Darren Aronofsky sorti en 2014"}
-    assert wikipedia_info._pick([tiktok, film], 2014, "movie", "fr", "Noah")["key"] == "Noah_(film)"
-    assert wikipedia_info._pick([tiktok], None, "movie", "fr", "Noah") is None  # mieux rien qu'une mauvaise fiche
-    amelie = {"key": "x", "title": "Le Fabuleux Destin d'Amélie Poulain", "description": "film français de 2001"}
-    assert wikipedia_info._pick([amelie], 2001, "movie", "fr", "Le fabuleux destin d'Amelie Poulain")  # accents, casse
+    person = {
+        "key": "Orion_Dupont",
+        "title": "Orion Dupont",
+        "description": "personnalité",
+        "excerpt": "il tourne un film",
+    }
+    film = {"key": "Orion_(film)", "title": "Orion (film)", "description": "film de Hugo Lefèvre sorti en 2014"}
+    assert wikipedia_info._pick([person, film], 2014, "movie", "fr", "Orion")["key"] == "Orion_(film)"
+    assert wikipedia_info._pick([person], None, "movie", "fr", "Orion") is None  # mieux rien qu'une mauvaise fiche
+    amethyste = {"key": "x", "title": "Le Merveilleux Été d'Améthyste", "description": "film français de 2001"}
+    assert wikipedia_info._pick([amethyste], 2001, "movie", "fr", "Le merveilleux ete d'Amethyste")  # accents, casse
 
 
 def _fake_wikipedia(monkeypatch, found):
@@ -32,32 +37,32 @@ def _page(title):
 
 def test_old_wrong_pages_are_checked_once_then_fixed_by_hand(library, monkeypatch):  # noqa: F811
     video_library.scan()
-    _fake_wikipedia(monkeypatch, {"Inception": _page("Inception Beck"), "Amélie": _page("Amélie (film)")})
+    _fake_wikipedia(monkeypatch, {"Ignition": _page("Ignition Beck"), "Améthyste": _page("Améthyste (film)")})
     video_library.enrich(limit=10)
     state = video_library._read()
-    key = next(i["info"] for i in state["items"].values() if i["title"] == "Inception")
+    key = next(i["info"] for i in state["items"].values() if i["title"] == "Ignition")
     old = {**state["info"][key]}
     old.pop("checked")  # une fiche d'avant la recherche stricte
     state["info"][key] = old
     video_library._write(state)
-    _fake_wikipedia(monkeypatch, {"Inception": _page("Inception (film)")})
+    _fake_wikipedia(monkeypatch, {"Ignition": _page("Ignition (film)")})
     assert video_library.enrich(limit=10) == 1  # seule la fiche douteuse est revérifiée
-    assert video_library._read()["info"][key]["title"] == "Inception (film)"
-    movie_id = next(i for i, item in video_library._read()["items"].items() if item["title"] == "Inception")
-    monkeypatch.setattr(wikipedia_info, "summary", lambda language, page: _page("Inception (choisi)"))
-    info = video_fix.choose({"movie": movie_id}, "fr", "Inception_(film)")
-    assert info["chosen"] and info["title"] == "Inception (choisi)"
-    _fake_wikipedia(monkeypatch, {"Inception": _page("Autre")})
+    assert video_library._read()["info"][key]["title"] == "Ignition (film)"
+    movie_id = next(i for i, item in video_library._read()["items"].items() if item["title"] == "Ignition")
+    monkeypatch.setattr(wikipedia_info, "summary", lambda language, page: _page("Ignition (choisi)"))
+    info = video_fix.choose({"movie": movie_id}, "fr", "Ignition_(film)")
+    assert info["chosen"] and info["title"] == "Ignition (choisi)"
+    _fake_wikipedia(monkeypatch, {"Ignition": _page("Autre")})
     video_library.enrich(limit=10)
-    assert video_library._read()["info"][key]["title"] == "Inception (choisi)"  # plus jamais remplacée seule
-    assert not video_fix.clear({"show": "Kaamelott"})["found"]
+    assert video_library._read()["info"][key]["title"] == "Ignition (choisi)"  # plus jamais remplacée seule
+    assert not video_fix.clear({"show": "Karavane"})["found"]
     with pytest.raises(KeyError):
         video_fix.choose({"movie": "inconnu"}, "fr", "x")
 
 
 def test_genre_counts_for_the_rows(library, monkeypatch):  # noqa: F811
     video_library.scan()
-    _fake_wikipedia(monkeypatch, {"Inception": _page("Inception"), "Amélie": _page("Amélie")})
+    _fake_wikipedia(monkeypatch, {"Ignition": _page("Ignition"), "Améthyste": _page("Améthyste")})
     video_library.enrich(limit=10)
     assert video_library.overview("rob")["genre_counts"] == {"Drame": 2}
 
@@ -74,9 +79,9 @@ def test_sound_is_kept_on_the_video_clock():
 
 
 def test_search_shows_where_the_words_are():
-    text = "Facture EDF.\fÉchéance : 12/04/2024, montant 45 €."
+    text = "Facture ELEC.\fÉchéance : 12/04/2024, montant 45 €."
     parts = papers_snippet.snippet(text, ["echeance"])
-    assert ["Échéance", True] in parts and "".join(p for p, _ in parts).startswith("Facture EDF. Échéance")
+    assert ["Échéance", True] in parts and "".join(p for p, _ in parts).startswith("Facture ELEC. Échéance")
     assert papers_snippet.snippet(text, ["absent"]) == []
     long = "mot " * 100 + "trouve " + "mot " * 100
     parts = papers_snippet.snippet(long, ["trouve"])

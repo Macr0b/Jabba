@@ -1,4 +1,4 @@
-"""Papiers : « Ranger dans… » (choisir le dossier d'un document, comme le « Déplacer vers » d'Adobe Scan et le
+"""Papiers : « Ranger dans… » (choisir le dossier d'un document, comme le « Déplacer vers » des applis de scanner et le
 choix de dossier de l'iPhone) et « Exporter vers… » (en mettre une copie dans n'importe quel dossier).
 
 Les dossiers sont ceux du dossier des papiers (Admin › Comptabilité › Énergie…), sauf « À classer ».

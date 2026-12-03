@@ -106,7 +106,7 @@ function formHtml(page, every) {
     .join("");
   return t`<form class="workshop-form watch-form" data-watch-form="${page?.id || ""}">
       <label class="field large"><span>Adresse de la page</span><input name="url" type="url" required inputmode="url" placeholder="https://…" value="${value("url")}"></label>
-      <label class="field"><span>Nom (facultatif)</span><input name="name" maxlength="80" placeholder="Annonce établi, notice Trotec…" value="${value("name")}"></label>
+      <label class="field"><span>Nom (facultatif)</span><input name="name" maxlength="80" placeholder="Annonce établi, notice d'une machine…" value="${value("name")}"></label>
       <label class="field"><span>Que surveiller</span><select name="mode">
         <option value="changes"${mode === "changes" ? " selected" : ""}>Ce qui change sur la page</option>
         <option value="online"${mode === "online" ? " selected" : ""}>Si le site répond</option></select></label>

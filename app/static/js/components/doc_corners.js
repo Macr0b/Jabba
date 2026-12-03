@@ -1,4 +1,4 @@
-// Numériser : trouver les 4 coins de la feuille sur une photo, comme le fait Adobe Scan.
+// Numériser : trouver les 4 coins de la feuille sur une photo, comme le font les applis de scanner.
 // La feuille est la grande zone claire : seuil d'Otsu (clair / sombre), puis la plus grande zone claire
 // d'un seul tenant, et ses 4 points extrêmes (haut-gauche, haut-droite, bas-droite, bas-gauche).
 // Sur une feuille posée sur un fond plus sombre, c'est juste ; sinon, un cadre un peu en retrait, à

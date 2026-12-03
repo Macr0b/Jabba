@@ -2,6 +2,11 @@
 * {
   box-sizing: border-box;
 }
+/* « hidden » cache toujours, même un élément mis en flex ou en grid par sa classe (sinon les zones
+   ±10 s du lecteur restaient visibles en halos sur la vidéo). */
+[hidden] {
+  display: none !important;
+}
 html,
 body {
   margin: 0;

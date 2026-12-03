@@ -1,4 +1,4 @@
-// Papiers : numériser avec le téléphone, comme Adobe Scan. La caméra dans Jabba avec capture automatique
+// Papiers : numériser avec le téléphone, comme une appli de scanner. La caméra dans Jabba avec capture automatique
 // (components/scan_camera.js), ou chaque page en photo (l'appareil photo du téléphone), Jabba repère les bords de la feuille (components/doc_corners.js) — 4 poignées à
 // ajuster au doigt avec une loupe (« Recadrer ») —, on tourne, on choisit le filtre (Couleur nette, Noir et
 // blanc, Gris, Original), et chaque page montre le résultat calculé par le serveur (components/scan_preview.js)
@@ -134,7 +134,7 @@ function scannerHtml() {
 
 const LOUPE = { size: 132, zoom: 3, lift: 96 }; // diamètre, grossissement, hauteur au-dessus du doigt
 
-/** La loupe d'Adobe Scan : pendant qu'on tire un coin, un rond grossi 3 fois, au-dessus du doigt (en
+/** La loupe des applis de scanner : pendant qu'on tire un coin, un rond grossi 3 fois, au-dessus du doigt (en
  * dessous près du haut de l'écran), avec une croix au point exact. Le doigt ne cache plus le coin. */
 function moveLoupe(loupe, page, box, x, y) {
   const { size, zoom, lift } = LOUPE;
@@ -211,7 +211,7 @@ function bindPage(item) {
   bindGrip(item, index);
 }
 
-/** Changer l'ordre des pages en les glissant par la poignée ⠿ (comme Adobe Scan) ; ← reste pour le clavier. */
+/** Changer l'ordre des pages en les glissant par la poignée ⠿ (comme dans les applis de scanner) ; ← reste pour le clavier. */
 function bindGrip(item, index) {
   const grip = item.querySelector("[data-grip]");
   grip.onpointerdown = (event) => {

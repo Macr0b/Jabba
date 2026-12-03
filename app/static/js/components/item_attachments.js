@@ -1,6 +1,6 @@
 // Fiche d'un article du stock : ses pièces jointes (photos, notices, factures), rangées dans Fichiers.
 // Le dossier de l'atelier se choisit une fois ; chaque article y a ensuite le sien, créé tout seul
-// (« 000-012 Perceuse Makita »). Les photos s'affichent en vignettes et s'ouvrent dans la visionneuse.
+// (« 000-012 Perceuse sans fil »). Les photos s'affichent en vignettes et s'ouvrent dans la visionneuse.
 //
 // Sommaire :
 //   partagé : attachmentsHtml(item), bindAttachments(item, root, refresh)

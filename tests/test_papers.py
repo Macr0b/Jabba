@@ -55,20 +55,22 @@ def test_root_and_inbox_folder(shelf):
 def test_scan_is_read_guessed_filed_and_found(shelf):
     tmp_path, mine = shelf
     papers.set_root("Mes dossiers/Papiers")
-    edf = papers.add_entity("correspondents", {"name": "EDF", "match": "edf, électricité de france"})
+    elec = papers.add_entity("correspondents", {"name": "ELEC", "match": "elec, électricité du coin"})
     facture = papers.add_entity("types", {"name": "Facture"})
     energie = papers.add_entity("tags", {"name": "Énergie", "match": "kwh", "color": "yellow"})
     papers.add_entity("tags", {"name": "Voiture"})
-    scan = _scan(tmp_path / "scan.pdf", ["EDF Facture", "Date : 12/03/2025", "Consommation 230 kWh", "Total 84,20 EUR"])
+    scan = _scan(
+        tmp_path / "scan.pdf", ["ELEC Facture", "Date : 12/03/2025", "Consommation 230 kWh", "Total 84,20 EUR"]
+    )
     document = papers.add_file(str(scan), "scan.pdf", "rob")
     assert not scan.exists() and document["asn"] == 1 and document["inbox"]
     found = papers.document(document["id"])
     assert found["status"] == "ready" and found["ocr"] and "Consommation" in found["text"]
-    assert found["date"] == "2025-03-12" and found["correspondent"] == edf["id"] and found["type"] == facture["id"]
+    assert found["date"] == "2025-03-12" and found["correspondent"] == elec["id"] and found["type"] == facture["id"]
     assert found["tags"] == [energie["id"]]
     assert os.path.isfile(papers.real_path(document["id"])) and "/Papiers/" in papers.real_path(document["id"])
     assert os.path.getsize(papers.thumbnail_path(document["id"])) > 1000
-    assert [d["id"] for d in papers.overview("consommation edf")["documents"]] == [document["id"]]
+    assert [d["id"] for d in papers.overview("consommation elec")["documents"]] == [document["id"]]
     assert papers.overview("impots")["documents"] == []
     assert papers.overview(filters={"tag": energie["id"]})["counts"] == {"all": 1, "inbox": 1}
     twin = tmp_path / "bis.pdf"
@@ -309,7 +311,7 @@ def _mail(subject, attachment=None):
     from email.message import EmailMessage
 
     message = EmailMessage()
-    message["From"], message["Subject"] = "EDF <factures@edf.fr>", subject
+    message["From"], message["Subject"] = "ELEC <factures@elec.example>", subject
     message.set_content("Bonjour, voici votre facture.")
     if attachment:
         message.add_attachment(attachment, maintype="application", subtype="pdf", filename="facture-mars.pdf")
@@ -329,7 +331,7 @@ def test_mail_attachments_come_in(shelf, monkeypatch):
             "server": "imap.exemple.fr",
             "user": "moi@exemple.fr",
             "password": "app-pass",
-            "sender": "edf.fr",
+            "sender": "elec.fr",
             "tag": tag["id"],
         }
     )
@@ -337,7 +339,7 @@ def test_mail_attachments_come_in(shelf, monkeypatch):
     box = FakeImap({1: _mail("Votre facture de mars", b"%PDF-1.4 facture"), 2: _mail("Lettre d'info")})
     monkeypatch.setattr(papers_mail, "_connect", lambda account: box)
     assert papers_mail.check_account(account["id"]) == 1
-    assert box.criteria == ("UNSEEN", "FROM", '"edf.fr"') and box.flags == {1: r"\Seen", 2: r"\Seen"}
+    assert box.criteria == ("UNSEEN", "FROM", '"elec.fr"') and box.flags == {1: r"\Seen", 2: r"\Seen"}
     [doc] = papers.overview()["documents"]
     assert doc["title"] == "Votre facture de mars" and doc["tags"] == [tag["id"]] and doc["inbox"]
     papers_mail.save_account({"after": "move", "move_to": "Archives"}, account["id"])  # mot de passe gardé
@@ -364,7 +366,7 @@ def test_rules_fields_and_views(shelf, monkeypatch):
 
     tmp_path, _ = shelf
     papers.set_root("Mes dossiers/Papiers")
-    edf = papers.add_entity("correspondents", {"name": "EDF"})
+    elec = papers.add_entity("correspondents", {"name": "ELEC"})
     facture = papers.add_entity("types", {"name": "Facture"})
     energie = papers.add_entity("tags", {"name": "Energie"})
     due = papers.add_entity("fields", {"name": "Echeance", "kind": "date", "remind_days": 10})
@@ -374,9 +376,9 @@ def test_rules_fields_and_views(shelf, monkeypatch):
     papers.add_entity(
         "rules",
         {
-            "name": "Factures EDF",
+            "name": "Factures ELEC",
             "when": {"source": "any", "contains": "client 1234"},
-            "then": {"title": "{expediteur} {type} {annee}", "correspondent": edf["id"], "type": facture["id"],
+            "then": {"title": "{expediteur} {type} {annee}", "correspondent": elec["id"], "type": facture["id"],
                      "tags": [energie["id"]], "fields": {amount["id"]: "84,20"}},
         },
     )  # fmt: skip
@@ -385,8 +387,8 @@ def test_rules_fields_and_views(shelf, monkeypatch):
     )
     (pdf,) = _text_pdfs(tmp_path, "Votre facture, numero client 1234, du 12 mars 2025, merci.")
     document = papers.document(papers.add_file(pdf, "f.pdf", "rob")["id"])
-    assert document["title"] == "EDF Facture 2025" and document["source"] == "upload"
-    assert document["correspondent"] == edf["id"] and document["tags"] == [energie["id"]]
+    assert document["title"] == "ELEC Facture 2025" and document["source"] == "upload"
+    assert document["correspondent"] == elec["id"] and document["tags"] == [energie["id"]]
     assert document["fields"] == {amount["id"]: "84,20"}
     with pytest.raises(ValueError, match="nombre"):
         papers.update(document["id"], {"fields": {amount["id"]: "beaucoup"}})
@@ -397,8 +399,8 @@ def test_rules_fields_and_views(shelf, monkeypatch):
     papers._remind()
     papers._remind()  # une seule alerte par échéance
     assert len(sent) == 1 and sent[0][1] == "Echeance le 10/12/2026"
-    view = papers.add_entity("views", {"name": "EDF", "q": "facture", "filters": {"tag": energie["id"], "pirate": 1}})
-    assert view["filters"] == {"tag": energie["id"]} and papers.overview()["views"][0]["name"] == "EDF"
+    view = papers.add_entity("views", {"name": "ELEC", "q": "facture", "filters": {"tag": energie["id"], "pirate": 1}})
+    assert view["filters"] == {"tag": energie["id"]} and papers.overview()["views"][0]["name"] == "ELEC"
     papers.delete_entity("fields", amount["id"])
     assert amount["id"] not in papers.document(document["id"])["fields"]
 
@@ -468,11 +470,11 @@ def test_export_everything(shelf):
 
     tmp_path, _ = shelf
     papers.set_root("Mes dossiers/Papiers")
-    edf = papers.add_entity("correspondents", {"name": "EDF"})
+    elec = papers.add_entity("correspondents", {"name": "ELEC"})
     amount = papers.add_entity("fields", {"name": "Montant", "kind": "money"})
-    first, second = _text_pdfs(tmp_path, "Facture EDF du 12 mars 2025, montant total.", "Contrat d'assurance.")
-    one = papers.add_file(first, "edf.pdf")
-    papers.update(one["id"], {"correspondent": edf["id"], "fields": {amount["id"]: "84,20"}})
+    first, second = _text_pdfs(tmp_path, "Facture ELEC du 12 mars 2025, montant total.", "Contrat d'assurance.")
+    one = papers.add_file(first, "elec.pdf")
+    papers.update(one["id"], {"correspondent": elec["id"], "fields": {amount["id"]: "84,20"}})
     papers.add_file(second, "contrat.pdf")
     output, name = papers_export.build()
     assert name.startswith("Papiers ") and name.endswith(".zip")
@@ -480,13 +482,13 @@ def test_export_everything(shelf):
         names = archive.namelist()
         table = archive.read("papiers.csv").decode("utf-8-sig").splitlines()
         data = json.loads(archive.read("papiers.json"))
-        stored = archive.read(next(n for n in names if n.endswith("edf.pdf")))
+        stored = archive.read(next(n for n in names if n.endswith("elec.pdf")))
     os.remove(output)
     assert len([n for n in names if n.startswith("documents/")]) == 2
     assert table[0].split(";")[:7] == ["Numéro", "Titre", "Date", "Expéditeur", "Type", "Étiquettes", "Montant"]
-    assert "EDF" in table[1] and "84,20" in table[1]
-    assert data["format"] == 1 and data["correspondents"][0]["name"] == "EDF"
-    assert "Facture EDF" in data["documents"][0]["text"] and stored.startswith(b"%PDF")
+    assert "ELEC" in table[1] and "84,20" in table[1]
+    assert data["format"] == 1 and data["correspondents"][0]["name"] == "ELEC"
+    assert "Facture ELEC" in data["documents"][0]["text"] and stored.startswith(b"%PDF")
 
 
 def test_bulk_edit(shelf):
@@ -497,16 +499,16 @@ def test_bulk_edit(shelf):
     tmp_path, _ = shelf
     papers.set_root("Mes dossiers/Papiers")
     tag = papers.add_entity("tags", {"name": "Maison"})
-    edf = papers.add_entity("correspondents", {"name": "EDF"})
+    elec = papers.add_entity("correspondents", {"name": "ELEC"})
     ids = [
         papers.add_file(path, f"{n}.pdf")["id"] for n, path in enumerate(_text_pdfs(tmp_path, "Un.", "Deux.", "Trois."))
     ]
     assert papers_bulk.apply(ids[:2], "add_tag", tag["id"]) == 2
     assert papers_bulk.apply(ids[:2], "add_tag", tag["id"]) == 2  # jamais en double
     assert [papers.document(i)["tags"] for i in ids] == [[tag["id"]], [tag["id"]], []]
-    papers_bulk.apply(ids, "correspondent", edf["id"])
+    papers_bulk.apply(ids, "correspondent", elec["id"])
     papers_bulk.apply(ids[:1], "correspondent", "")  # (aucun)
-    assert [papers.document(i)["correspondent"] for i in ids] == [None, edf["id"], edf["id"]]
+    assert [papers.document(i)["correspondent"] for i in ids] == [None, elec["id"], elec["id"]]
     papers_bulk.apply(ids, "checked")
     assert not any(papers.document(i)["inbox"] for i in ids)
     papers_bulk.apply(ids[:1], "remove_tag", tag["id"])
@@ -527,22 +529,22 @@ def test_storage_template(shelf):
 
     tmp_path, mine = shelf
     papers.set_root("Mes dossiers/Papiers")
-    edf = papers.add_entity("correspondents", {"name": "EDF/GDF"})
+    elec = papers.add_entity("correspondents", {"name": "ELEC/GAZ"})
     (pdf,) = _text_pdfs(tmp_path, "Facture du 12 mars 2023, consommation et montant total a payer.")
     document = papers.document(papers.add_file(pdf, "scan 01.pdf")["id"])
     assert document["path"] == "Mes dossiers/Papiers/2023/scan 01.pdf"  # l'année du document, pas d'aujourd'hui
-    papers.update(document["id"], {"title": "Facture: mars?", "correspondent": edf["id"]})
+    papers.update(document["id"], {"title": "Facture: mars?", "correspondent": elec["id"]})
     assert papers_paths.set_template("{annee}/{expediteur}/{titre}") == 1
     moved = papers.document(document["id"])
-    assert moved["path"] == "Mes dossiers/Papiers/2023/EDF-GDF/Facture- mars-.pdf"  # rien d'interdit dans un nom
-    assert (mine / "Papiers/2023/EDF-GDF/Facture- mars-.pdf").is_file()
+    assert moved["path"] == "Mes dossiers/Papiers/2023/ELEC-GAZ/Facture- mars-.pdf"  # rien d'interdit dans un nom
+    assert (mine / "Papiers/2023/ELEC-GAZ/Facture- mars-.pdf").is_file()
     assert not (mine / "Papiers/2023/scan 01.pdf").exists()
     papers.update(moved["id"], {"title": "Facture mars"})  # le fichier suit la correction
-    assert papers.document(moved["id"])["path"].endswith("/EDF-GDF/Facture mars.pdf")
-    assert not (mine / "Papiers/2023/EDF-GDF/Facture- mars-.pdf").exists()
+    assert papers.document(moved["id"])["path"].endswith("/ELEC-GAZ/Facture mars.pdf")
+    assert not (mine / "Papiers/2023/ELEC-GAZ/Facture- mars-.pdf").exists()
     assert papers_paths.set_template("") == 1  # vide : le modèle par défaut, et les dossiers vidés disparaissent
     assert papers.document(moved["id"])["path"] == "Mes dossiers/Papiers/2023/scan 01.pdf"
-    assert not (mine / "Papiers/2023/EDF-GDF").exists() and (mine / "Papiers/À classer").is_dir()
+    assert not (mine / "Papiers/2023/ELEC-GAZ").exists() and (mine / "Papiers/À classer").is_dir()
     for wrong in ("{annee}/../x/{titre}", "{annee}/{inconnu}/{titre}", "{titre}/{annee}", "x" * 300):
         with pytest.raises(ValueError):
             papers_paths.clean_template(wrong)
@@ -583,7 +585,7 @@ def test_pile_split_at_separator_pages(shelf):
         input=papers_separator.separator_pdf(), capture_output=True, check=True,
     ).stdout  # fmt: skip
     pages = []
-    for lines in (["EDF Facture", "Total 84 EUR"], None, ["Contrat MAIF", "Assurance habitation"]):
+    for lines in (["ELEC Facture", "Total 84 EUR"], None, ["Contrat MUTUA", "Assurance habitation"]):
         if lines is None:
             pages.append(Image.open(io.BytesIO(separator)).convert("L"))
         else:
@@ -595,7 +597,7 @@ def test_pile_split_at_separator_pages(shelf):
     documents = papers.overview()["documents"]
     assert sorted(d["title"] for d in documents) == ["pile (1 sur 2)", "pile (2 sur 2)"]
     texts = {d["title"]: papers.document(d["id"])["text"] for d in documents}
-    assert "EDF" in texts["pile (1 sur 2)"] and "MAIF" in texts["pile (2 sur 2)"] and "SÉPARATEUR" not in str(texts)
+    assert "ELEC" in texts["pile (1 sur 2)"] and "MUTUA" in texts["pile (2 sur 2)"] and "SÉPARATEUR" not in str(texts)
     assert all(d["source"] == "folder" and d["pages"] == 1 for d in documents)
 
 
@@ -614,8 +616,8 @@ def test_choose_folder_create_export(shelf):
 
     tmp_path, mine = shelf
     papers.set_root("Mes dossiers/Papiers")
-    (pdf,) = _text_pdfs(tmp_path, "Facture EDF du 12 mars 2025, consommation et montant total.")
-    document = papers.add_file(pdf, "edf.pdf")
+    (pdf,) = _text_pdfs(tmp_path, "Facture ELEC du 12 mars 2025, consommation et montant total.")
+    document = papers.add_file(pdf, "elec.pdf")
     papers.update(document["id"], {"title": "Facture mars"})
     assert papers_folders.create("Admin", "Comptabilité") == "Admin/Comptabilité"
     assert papers_folders.create("Admin/Comptabilité", "Énergie") == "Admin/Comptabilité/Énergie"
@@ -625,7 +627,7 @@ def test_choose_folder_create_export(shelf):
     assert papers_folders.choose([document["id"]], "Admin/Comptabilité/Énergie") == 1
     moved = papers.document(document["id"])
     assert moved["path"] == "Mes dossiers/Papiers/Admin/Comptabilité/Énergie/scan.pdf" or moved["path"].endswith(
-        "Admin/Comptabilité/Énergie/edf.pdf"
+        "Admin/Comptabilité/Énergie/elec.pdf"
     )
     tree = papers_folders.tree()
     assert (
@@ -640,12 +642,12 @@ def test_choose_folder_create_export(shelf):
     share.mkdir()
     assert papers_folders.export_to([document["id"]], "/Mes dossiers/Partage") == 1
     assert papers_folders.export_to([document["id"]], "Mes dossiers/Partage") == 1
-    assert sorted(p.name for p in share.iterdir()) == ["edf (2).pdf", "edf.pdf"]
+    assert sorted(p.name for p in share.iterdir()) == ["elec (2).pdf", "elec.pdf"]
     with pytest.raises(ValueError):
         papers_folders.export_to([document["id"]], "/Ailleurs/x")
-    rule = {"name": "EDF", "when": {"contains": "edf"}, "then": {"folder": "Admin/Comptabilité/Énergie"}}
+    rule = {"name": "ELEC", "when": {"contains": "elec"}, "then": {"folder": "Admin/Comptabilité/Énergie"}}
     papers.add_entity("rules", rule)
-    (other,) = _text_pdfs(tmp_path, "Autre facture EDF, avril 2025, consommation et montant.")
+    (other,) = _text_pdfs(tmp_path, "Autre facture ELEC, avril 2025, consommation et montant.")
     arrived = papers.document(papers.add_file(other, "avril.pdf")["id"])
     assert "/Admin/Comptabilité/Énergie/" in arrived["path"]  # la règle choisit le dossier
 

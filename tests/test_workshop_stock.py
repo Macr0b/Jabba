@@ -110,11 +110,11 @@ def test_no_alert_when_the_tool_is_off(alerts):
 
 
 def test_loans_reminder_and_return(alerts):
-    drill = workshop_stock.add_item({"name": "Perceuse Makita", "quantity": 1})
+    drill = workshop_stock.add_item({"name": "Perceuse Visso", "quantity": 1})
     loan = workshop_loans.add_loan(
         {"item": drill["id"], "who": "Paul", "date": "2026-11-01", "remind_days": "14"}, "rob"
     )
-    assert loan["thing"] == "Perceuse Makita"
+    assert loan["thing"] == "Perceuse Visso"
     other = workshop_loans.add_loan({"thing": "Serre-joints x4", "who": "Léa", "date": "2026-11-20"})
     with pytest.raises(ValueError):
         workshop_loans.add_loan({"thing": "", "who": "Paul"})
@@ -123,7 +123,7 @@ def test_loans_reminder_and_return(alerts):
     data = workshop_loans.loans(today="2026-11-30")
     assert [entry["id"] for entry in data["current"]] == [loan["id"], other["id"]]
     assert data["current"][0]["late"] and not data["current"][1]["late"]
-    assert [entry["thing"] for entry in workshop_loans.watch_loans(today="2026-11-30")] == ["Perceuse Makita"]
+    assert [entry["thing"] for entry in workshop_loans.watch_loans(today="2026-11-30")] == ["Perceuse Visso"]
     assert [entry["id"] for entry in workshop_loans.watch_loans(today="2026-12-30")] == [other["id"]] and len(
         alerts
     ) == 2
@@ -180,16 +180,16 @@ def test_purchase_warranty_alert_a_month_before(alerts):
     drill = workshop_stock.add_item(
         {
             "name": "Perceuse",
-            "brand": "Makita",
+            "brand": "Visso",
             "model": "DHP482",
             "serial": "SN123",
             "purchase_date": "2024-12-20",
             "purchase_price": "129 €",
-            "purchase_shop": "Leroy Merlin",
+            "purchase_shop": "Magasin de bricolage",
             "warranty_until": "2026-12-20",
         }
     )
-    assert drill["brand"] == "Makita" and drill["warranty_until"] == "2026-12-20"
+    assert drill["brand"] == "Visso" and drill["warranty_until"] == "2026-12-20"
     with pytest.raises(ValueError):
         workshop_stock.update_item(drill["id"], {"warranty_until": "20/12/2026"})
     assert workshop_stock.watch_warranty(today="2026-11-19") == []  # plus d'un mois avant
@@ -315,16 +315,16 @@ def test_my_tools_grouped_by_fablab_pole(alerts):
     laser = workshop_stock.add_category({"name": "Laser", "color": "orange"})
     lentilles = workshop_stock.add_category({"name": "Lentilles", "parent": laser["id"]})
     bois = workshop_stock.add_category({"name": "Bois", "color": "green"})
-    machine = workshop.add_machine({"name": "Trotec", "pole": laser["id"]})
+    machine = workshop.add_machine({"name": "Laserix", "pole": laser["id"]})
     workshop_stock.add_item({"name": "Nettoyeur de lentille", "tool": True, "category": lentilles["id"]})
     workshop_stock.add_item({"name": "Rabot", "tool": True, "category": bois["id"]})
     workshop_stock.add_item({"name": "Mètre", "tool": True})
     board = workshop_tools.board("2026-12-02")
     assert [pole["name"] for pole in board["poles"]] == ["Laser", "Bois"]
     poles = {tool["name"]: tool["pole"] for tool in board["tools"]}
-    assert poles == {"Trotec": laser["id"], "Nettoyeur de lentille": laser["id"], "Rabot": bois["id"], "Mètre": None}
+    assert poles == {"Laserix": laser["id"], "Nettoyeur de lentille": laser["id"], "Rabot": bois["id"], "Mètre": None}
     workshop.update_machine(machine["id"], {"pole": bois["id"]})
-    assert {t["name"]: t["pole"] for t in workshop_tools.board("2026-12-02")["tools"]}["Trotec"] == bois["id"]
+    assert {t["name"]: t["pole"] for t in workshop_tools.board("2026-12-02")["tools"]}["Laserix"] == bois["id"]
 
 
 def test_sold_insured_lifetime_warranty_like_homebox(alerts):

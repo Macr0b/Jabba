@@ -1,7 +1,7 @@
 """Reconnaître un film ou un épisode d'après le nom de son fichier et de ses dossiers.
 
-« Inception (2010).mkv », « Inception.2010.1080p.BluRay.x264.mkv » → film « Inception », 2010.
-« Kaamelott/Livre 1/Kaamelott S01E02 Les Tartes aux myrtilles.mkv » → série « Kaamelott »,
+« Horizon perdu (2010).mkv », « Horizon.perdu.2010.1080p.BluRay.x264.mkv » → film « Horizon perdu », 2010.
+« Château Fort/Saison 1/Château Fort S01E02 Les Tartes aux myrtilles.mkv » → série « Château Fort »,
 saison 1, épisode 2.
 
 Sommaire :

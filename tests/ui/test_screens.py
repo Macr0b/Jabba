@@ -1016,7 +1016,7 @@ def test_connect_a_device_to_nextcloud(page):
     card.get_by_role("menuitem", name="Connecter un ordinateur ou un téléphone").click()
     panel = card.locator(".tool-panel")
     expect(panel).to_contain_text("Sur cet appareil")
-    expect(panel).to_contain_text("Tout synchroniser")  # ordinateur de test : le dossier façon Dropbox
+    expect(panel).to_contain_text("Tout synchroniser")  # ordinateur de test : le dossier synchronisé
     adresse = panel.locator("[data-address]")
     expect(adresse).to_have_value(re.compile(r"^https://"))
     expect(panel).to_contain_text("qu'avec Tailscale allumé")  # démo : pas de domaine ouvert

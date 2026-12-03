@@ -1,4 +1,4 @@
-"""Assemble les pages photographiées en un PDF de document (comme Adobe Scan) : JSON sur l'entrée, PDF sur la sortie.
+"""Assemble les pages photographiées en un PDF de document (comme une appli de scanner) : JSON sur l'entrée, PDF sur la sortie.
 
 Lancé sans aucun droit par services/papers_scan.py (bac à sable) : ce programme ne voit que ce qu'on lui
 passe, n'ouvre aucun fichier et n'écrit que sur sa sortie.
@@ -80,13 +80,13 @@ def _levels(image, white=232):
 
 
 def _document_filter(image):
-    """Noir et blanc net : ombre retirée, papier blanc, texte noir aux bords doux (comme Adobe Scan)."""
+    """Noir et blanc net : ombre retirée, papier blanc, texte noir aux bords doux (comme les applis de scanner)."""
     gray = ImageOps.grayscale(image)
     return _levels(_flatten(gray, _background(gray)))
 
 
 def _auto_filter(image):
-    """Couleur nette (« Auto » d'Adobe Scan) : même retrait de l'ombre, mais les couleurs restent
+    """Couleur nette (le réglage « auto » des applis de scanner) : même retrait de l'ombre, mais les couleurs restent
     (tampons, logos, surligneur)."""
     background = _background(ImageOps.grayscale(image))
     flat = Image.merge("RGB", [_flatten(channel, background) for channel in image.split()])

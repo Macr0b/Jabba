@@ -1,4 +1,4 @@
-// « Connecter un appareil », dans le menu de Nextcloud : comme Dropbox, un dossier sur l'ordinateur qui se
+// « Connecter un appareil », dans le menu de Nextcloud : comme un cloud de fichiers, un dossier sur l'ordinateur qui se
 // synchronise avec le serveur, dans les deux sens (ajouts, changements et suppressions). Jabba reconnaît
 // l'appareil, donne le bon téléchargement et l'adresse à coller ; la connexion se valide dans le navigateur.
 //
@@ -92,7 +92,7 @@ export async function renderConnectDevice(panel, item) {
     android: t("Android"),
   };
   const others = Object.keys(STEPS).filter((other) => other !== kind);
-  panel.innerHTML = t`<p class="note">Comme Dropbox : un dossier sur l'ordinateur, synchronisé avec le serveur dans les deux sens. Sur le téléphone, tes fichiers à la demande.</p>
+  panel.innerHTML = t`<p class="note">Comme un cloud de fichiers : un dossier sur l'ordinateur, synchronisé avec le serveur dans les deux sens. Sur le téléphone, tes fichiers à la demande.</p>
     <h3>Sur cet appareil (${escapeHtml(names[kind])})</h3>
     ${stepsHtml(kind)}
     <label class="field"><span>Adresse du serveur</span><input type="text" readonly value="${escapeHtml(url)}" data-address></label>

@@ -46,7 +46,7 @@ pages.nuage = async () => {
   if (!cloud.state.ready) {
     content.innerHTML = t`<div class="header"><div><h1>Comptes Nextcloud</h1><p class="subtitle">Pas encore en route.</p></div></div>
       <section class="card pad"><h2>Mettre en route</h2>
-        <p class="note" style="margin:8px 0">Comme Dropbox : chacun peut demander un compte, et un super admin le valide ici. Chaque compte a <strong>5 Go</strong> par défaut, que les admins peuvent changer sans dépasser le plafond. Des <strong>dossiers communs</strong> peuvent être partagés avec tous les membres ou avec un groupe.</p>
+        <p class="note" style="margin:8px 0">Comme un cloud de fichiers : chacun peut demander un compte, et un super admin le valide ici. Chaque compte a <strong>5 Go</strong> par défaut, que les admins peuvent changer sans dépasser le plafond. Des <strong>dossiers communs</strong> peuvent être partagés avec tous les membres ou avec un groupe.</p>
         <p class="note" style="margin:8px 0 14px">Jabba installe deux applis officielles de Nextcloud (inscription, dossiers communs) et pose les réglages. Les comptes déjà créés ne changent pas.</p>
         ${superAdmin ? t('<div class="actions"><button class="btn btn-primary" id="cloud-route">Mettre en route</button></div>') : t('<p class="note">Seul un super admin peut le faire.</p>')}
       </section>`;

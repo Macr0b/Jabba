@@ -1,5 +1,5 @@
 // Papiers, fiche d'un document : ses champs à toi (montant, échéance…), « Partager » (la feuille de partage
-// du téléphone, comme Adobe Scan ; sinon le téléchargement), « Tourner » (toutes les pages ou certaines)
+// du téléphone, comme une appli de scanner ; sinon le téléchargement), « Tourner » (toutes les pages ou certaines)
 // et « Découper » (des morceaux de pages qui deviennent des documents). Serveur : services/papers.py, services/papers_pdf.py.
 //
 // Sommaire :
