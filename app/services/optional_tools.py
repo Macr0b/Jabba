@@ -14,6 +14,8 @@ Sommaire :
   remove_leftover(name, who) : retrait complet d'un outil que Jabba ne connaît plus (ntfy…)
 """
 
+import interface_files
+
 from host import actions, actions_tools
 from host import catalog as host_catalog
 from services import (
@@ -110,6 +112,8 @@ def catalog(installed_ids):
             "installed": tool["active"](),
             "built_in": True,
             "page": tool["page"],
+            # Une appli à part sur l'écran d'accueil (Papiers, Vidéothèque : interface_files.APPS).
+            "app": f"/appli/{tool_id}" if tool_id in interface_files.APPS else "",
         }
         for tool_id, tool in BUILT_IN.items()
     ]

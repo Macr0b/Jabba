@@ -187,14 +187,19 @@ def _check_login(login):
     return login or None
 
 
-def create(identifier_value, name, rank, tailscale, by_identifier, actor_role, forbidden):
+def create(identifier_value, name, rank, tailscale, by_identifier, actor_role, forbidden, password=None):
+    """Un compte ; `password` donné (invitation : la personne choisit le sien) : il est vérifié et gardé,
+    sinon un mot de passe provisoire est créé."""
     if rank not in ROLES:
         raise Refusal(400, "Rang inconnu.")
     if rank == "super" and actor_role != "super":
         raise Refusal(403, "Seul un super admin peut créer un super admin.")
     identifier = _check_identifier(identifier_value, forbidden)
     login = _check_login(tailscale)
-    password = temporary_password()
+    chosen = password is not None
+    if chosen:
+        check_password_strength(password, [identifier, name or ""])
+    password = password if chosen else temporary_password()
     salt = secrets.token_hex(16)
     with _lock:
         data = _read()
@@ -208,15 +213,15 @@ def create(identifier_value, name, rank, tailscale, by_identifier, actor_role, f
             "tailscale": login,
             "salt": salt,
             "fingerprint": _password_hash(password, salt),
-            "temporary": True,
-            "temporary_exp": time.time() + RESET_LIFETIME,
+            "temporary": not chosen,
+            "temporary_exp": None if chosen else time.time() + RESET_LIFETIME,
             "created": int(time.time()),
             "created_by": by_identifier,
             "last_login": None,
         }
         data["accounts"].append(account)
         _write(data)
-    if login:
+    if login and not chosen:
         _pending_resets[login] = {
             "username": identifier,
             "password": password,

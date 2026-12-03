@@ -32,7 +32,7 @@ export function toolMenuHtml(item) {
   if (item.credentials && item.state) entries.push({ action: "credentials", text: t("Identifiants") });
   if (item.id === "nextcloud" && item.state && item.link)
     entries.push({ action: "connect", text: t("Connecter un ordinateur ou un téléphone") });
-  if (item.link && item.state && !item.system && item.id !== "nextcloud")
+  if ((item.link && item.state && !item.system && item.id !== "nextcloud") || (item.app && item.installed))
     entries.push({ action: "install-app", text: t("Installer sur cet appareil") });
   if (item.editable && item.state && item.state !== "stopped" && !item.system)
     entries.push({ action: "restart", text: t("Redémarrer") });

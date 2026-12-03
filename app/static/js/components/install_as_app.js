@@ -29,6 +29,8 @@ function browserSteps() {
 }
 
 export function renderInstallAsApp(panel, item) {
+  // Papiers, Vidéothèque : leur propre page d'installation (nom et icône à eux, ouverture direct sur l'outil).
+  if (item.app) item = { ...item, link: item.app };
   panel.innerHTML = `<p class="note">${escapeHtml(t`${item.name} devient une appli à part, avec sa propre fenêtre et son icône. Ouvre-le dans le navigateur, puis :`)}</p>
     <p><strong>${escapeHtml(browserSteps())}</strong></p>
     <div class="actions"><a class="btn btn-primary" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">${escapeHtml(t`Ouvrir ${item.name} dans le navigateur`)}</a></div>`;

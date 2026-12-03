@@ -1,0 +1,24 @@
+/* Page d'arrivée d'un invité (/invitation, page à part) : une carte au centre, le formulaire du compte.
+   Tout est rangé sous .invitation-page : chargée aussi par l'appli, elle n'y change rien. */
+body.invitation-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.invitation-page .invitation {
+  width: min(440px, 100%);
+}
+.invitation-page .invitation form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.invitation-page .invitation label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.invitation-page .invitation input {
+  font: inherit;
+}

@@ -13,6 +13,8 @@ Sommaire :
   lifespan                : au démarrage : version, état des invités, puis la surveillance en fond
   service_error           : change une ServiceError des services en réponse {"detail": …} avec son code
   service_worker          : le service worker, jamais gardé en cache (les mises à jour arrivent tout de suite)
+  invitation_page         : la page d'arrivée d'un invité (/invitation), à part de l'appli
+  tool_app_manifest, tool_app_page : Papiers, Vidéothèque… installés comme des applis à part (/appli/<outil>)
   page                    : la page de l'appli pour toute adresse hors API
 """
 
@@ -22,7 +24,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
-from interface_files import InterfaceFiles, index_page
+from interface_files import APPS, InterfaceFiles, app_manifest, app_page, index_page
 
 import config
 import watchers
@@ -46,6 +48,7 @@ from routes import (
     guests_admin,
     heartbeat,
     heavy_hours,
+    invitations,
     my_codes,
     optional_tools,
     page_watch,
@@ -152,6 +155,7 @@ for module in (
     ad_blocker,
     server_move,
     heartbeat,
+    invitations,
 ):
     app.include_router(module.router)
 
@@ -167,6 +171,27 @@ def service_worker():
 
 
 app.mount("/static", InterfaceFiles(directory=config.STATIC_DIR), name="static")
+
+
+@app.get("/invitation")
+def invitation_page():
+    """La page d'arrivée d'un invité : à part de l'appli (il n'a pas encore de compte)."""
+    return FileResponse(os.path.join(config.STATIC_DIR, "invitation.html"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/appli/{name}/manifest.webmanifest")
+def tool_app_manifest(name: str):
+    if name not in APPS:
+        raise HTTPException(404)
+    return app_manifest(name)
+
+
+@app.get("/appli/{name}")
+def tool_app_page(name: str):
+    """Papiers, Vidéothèque… comme des applis à part sur l'écran d'accueil (interface_files.APPS)."""
+    if name not in APPS:
+        raise HTTPException(404)
+    return app_page(config.STATIC_DIR, name)
 
 
 @app.get("/")

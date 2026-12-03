@@ -63,3 +63,11 @@ dialog .actions {
 .menu-actions .btn {
   justify-content: flex-start;
 }
+/* « Inviter quelqu'un » : le message prêt à envoyer. */
+.invite-text {
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  margin: 8px 0;
+  resize: vertical;
+}

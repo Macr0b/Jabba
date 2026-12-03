@@ -39,7 +39,9 @@ async def guard(request: Request, call_next):
         request.state.name = "Alex"
     else:
         login = (request.headers.get("tailscale-user-login") or "").lower()
-        if not login or login not in allowed_logins():
+        path = request.url.path  # un invité qui vient créer son compte : sa page, ses styles, sa demande
+        newcomer = login and (path in NEWCOMER_PATHS or path.startswith("/static/"))
+        if not login or (login not in allowed_logins() and not newcomer):
             if login and request.url.path.startswith("/api/"):
                 record_refusal(login, request)
             return JSONResponse({"error": "Accès réservé à tes appareils Tailscale."}, status_code=403)
@@ -85,9 +87,9 @@ async def guard(request: Request, call_next):
 _LOGINS_CACHE = {"t": 0, "v": set()}
 
 
-def allowed_logins():
+def allowed_logins(fresh=False):
     """Qui peut ouvrir l'appli : les comptes Tailscale du .env, et ceux reliés à un compte admin."""
-    if time.time() - _LOGINS_CACHE["t"] > 5:
+    if fresh or time.time() - _LOGINS_CACHE["t"] > 5:
         _LOGINS_CACHE.update(t=time.time(), v=config.TAILSCALE_USERS | accounts.allowed_logins())
     return _LOGINS_CACHE["v"]
 
@@ -157,7 +159,11 @@ PUBLIC_PATHS = (
     "/api/account-forgotten",
     "/api/account-reset",
     "/api/icon/",
+    "/api/invitation",  # la page d'arrivée d'un invité (/api/invitations : require_admin_space dedans)
 )
+# Ce qu'ouvre quelqu'un qui n'a pas encore de compte, avec un lien d'invitation (routes/invitations.py) :
+# la page d'arrivée et sa demande, rien d'autre (le reste de l'interface est public : ni données ni code secret).
+NEWCOMER_PATHS = {"/invitation", "/api/invitation"}
 ALLOWED_WITH_TEMPORARY_PASSWORD = {"/api/my-account/password", "/api/admin/logout"}
 
 

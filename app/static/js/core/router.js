@@ -2,7 +2,7 @@
 //
 // Sommaire :
 //   partagé : showError, router
-//   interne : TITLES
+//   interne : TITLES, START
 import { content } from "./dom.js";
 import { pages } from "./pages.js";
 import { state } from "./state.js";
@@ -50,11 +50,14 @@ const TITLES = () => ({
 let latestNavigation = 0;
 let latestFinished = 0;
 
+// L'écran d'ouverture : l'accueil, ou l'outil d'une appli à part (/appli/papiers : interface_files.APPS).
+const START = document.querySelector('meta[name="jabba-start"]')?.content || "accueil";
+
 export async function router() {
   const navigation = ++latestNavigation;
-  const [path, query] = (
-    location.hash.slice(2) || (state.me && state.me.mode === "guest" ? "invite" : "accueil")
-  ).split("?");
+  const [path, query] = (location.hash.slice(2) || (state.me && state.me.mode === "guest" ? "invite" : START)).split(
+    "?",
+  );
   let page = pages[path] ? path : "accueil";
   if (state.me && state.me.mode === "guest" && page !== "aide") page = "invite";
   // Sans réponse du serveur : écran « serveur injoignable » (l'Aide reste ouverte).

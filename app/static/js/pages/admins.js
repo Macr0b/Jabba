@@ -4,6 +4,7 @@
 //   partagé : pages.utilisateurs (écran)
 //   interne : ROLE_NAMES, showTemporaryPassword
 import { confirmAction, dialogForm, dialogElement, chooseFromMenu, toast } from "../components/dialogs.js";
+import { bindInvitations, invitationsHtml, inviteSomeone } from "../components/invite_dialog.js";
 import { api, formBody } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { timeAgo } from "../core/format.js";
@@ -17,14 +18,17 @@ const ROLE_NAMES = { super: t("Super admin"), admin: t("Admin") };
 
 pages.utilisateurs = async () => {
   content.innerHTML = t`<div class="header"><div><h1>Admins de Jabba</h1></div></div>${loadingHtml(4)}`;
-  const data = await api("/api/accounts");
+  const [data, invites] = await Promise.all([
+    api("/api/accounts"),
+    api("/api/invitations").catch(() => ({ invitations: [] })),
+  ]);
   const superAdmin = data.me.rank === "super";
   const byLogin = Object.fromEntries(
     data.accounts.filter((item) => item.tailscale).map((item) => [item.tailscale, item]),
   );
   content.innerHTML = t`
     <div class="header"><div><h1>Admins de Jabba</h1><p class="subtitle">Les admins de l'appli, et qui se connecte. Tu es <strong>${escapeHtml(data.me.username)}</strong> · ${ROLE_NAMES[data.me.rank]}.</p></div>
-      <div class="actions"><a class="btn" href="#/nuage">Comptes Nextcloud</a><button class="btn btn-primary" id="add">Ajouter un admin</button></div></div>
+      <div class="actions"><a class="btn" href="#/nuage">Comptes Nextcloud</a><button class="btn" id="add">Ajouter un admin</button><button class="btn btn-primary" id="invite">Inviter quelqu'un</button></div></div>
     ${data.requests
       .map(
         (
@@ -50,6 +54,7 @@ pages.utilisateurs = async () => {
         )
         .join("")}
     </section>
+    ${invitationsHtml(invites.invitations)}
     <section class="card pad">
       <label class="setting-row"><span><strong>Espace ouvert à tous les admins</strong><br><span class="note">${data.settings.admin_space ? t("Tous les admins peuvent ajouter des comptes. Seul un super admin peut nommer ou retirer un super admin.") : t("Seul un super admin peut ouvrir cet espace.")}${superAdmin ? "" : t(" Réglé par le super admin.")}</span></span>
         <button class="switch" role="switch" aria-checked="${data.settings.admin_space}" id="space"${superAdmin ? "" : " disabled"}><span></span></button></label>
@@ -135,6 +140,8 @@ pages.utilisateurs = async () => {
       }
       reload();
     };
+  $("#invite").onclick = () => inviteSomeone(superAdmin, reload);
+  bindInvitations(content, reload);
   $("#add").onclick = async () => {
     const answers = await formBody({
       title: t("Ajouter un admin"),
