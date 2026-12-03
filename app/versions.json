@@ -4,6 +4,9 @@
     "date": "2026-12-03",
     "changes": [
       "Corrigé : sur téléphone, toucher un champ (par exemple le mot de passe redemandé pendant une mise à jour) zoomait la page, qui restait zoomée ensuite. Tous les champs de saisie sont maintenant assez grands pour que le téléphone ne zoome plus.",
+      "Papiers, « Ranger dans… » refait comme le choix de dossier d'un téléphone : on entre dans les dossiers (›), on remonte par le chemin ou « Dossier parent », « ＋ Nouveau dossier ici » crée dans celui où l'on est et y entre, et le bouton dit où l'on range (« Ranger dans Comptabilité »). « Rangement automatique » reste à un toucher.",
+      "« Installer sur cet appareil » depuis l'appli Jabba déjà installée : le téléphone rouvrait le lien dans Jabba (un éclair, et rien). Jabba donne maintenant l'adresse à copier et à coller dans le navigateur.",
+      "« Copier vers… » dans un dossier qui n'existe que dans Nextcloud : le message dit lequel choisir à la place.",
       "Accueil : « Mes favoris » tout en haut, les outils marqués d'une étoile dans l'Établi, à un toucher ; « Tout voir » ouvre l'écran Favoris.",
       "Corrigé : en regardant une vidéo, deux halos sombres restaient sur les côtés de l'image (les zones « ±10 s », censées n'apparaître qu'au double toucher).",
       "Notes de version, commentaires du code et données de test : plus de noms d'applis du commerce, de marques ni de titres de films, remplacés par des mots génériques ou inventés."

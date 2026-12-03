@@ -626,13 +626,17 @@ def test_papers_file_into_a_new_folder(page, tmp_path):
     page.locator(".paper-card", has_text="facture").first.click()
     page.locator("#paper-folder").click()
     dialog = page.locator("#dialog")
+    dialog.get_by_role("button", name="＋ Nouveau dossier ici").click()
     dialog.get_by_label("Nom du nouveau dossier").fill("Admin")
     dialog.get_by_role("button", name="Créer").click()
-    expect(dialog.locator(".chosen-path")).to_contain_text("Admin")
+    expect(dialog.locator(".chosen-path")).to_contain_text("Papiers › Admin")  # on entre dans le dossier créé
+    dialog.get_by_role("button", name="＋ Nouveau dossier ici").click()
     dialog.get_by_label("Nom du nouveau dossier").fill("Comptabilité")
     dialog.get_by_role("button", name="Créer").click()
     expect(dialog.locator(".chosen-path")).to_contain_text("Admin › Comptabilité")
-    dialog.get_by_role("button", name="Ranger ici").click()
+    dialog.locator(".folder-row", has_text="Dossier parent").click()  # on remonte, on redescend
+    dialog.locator("[data-open='Admin/Comptabilité'].folder-row").click()
+    dialog.get_by_role("button", name="Ranger dans Comptabilité").click()
     expect(page.locator("#paper-folder")).to_contain_text("Admin › Comptabilité")
     expect(page.locator("code")).to_contain_text("Papiers/Admin/Comptabilité/facture.jpg")
 

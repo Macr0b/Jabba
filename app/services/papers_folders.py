@@ -101,7 +101,9 @@ def export_to(ids, destination):
     except disk_browser.Refusal:
         target = None
     if not target or not os.path.isdir(target):
-        raise ValueError("Choisis un dossier sur un disque ou dans « Mes dossiers ».")
+        raise ValueError(
+            "Ce dossier n'est que dans Nextcloud : choisis-en un dans « Mes dossiers », « Téléchargements » ou sur un disque."
+        )
     sources = [papers.real_path(document_id) for document_id in ids]  # tous vérifiés avant de copier
     for source in sources:
         base, extension = os.path.splitext(os.path.basename(source))

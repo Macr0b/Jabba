@@ -4,7 +4,7 @@
 //
 // Sommaire :
 //   partagé : renderInstallAsApp
-//   interne : browserSteps
+//   interne : browserSteps, insideTheApp, fromTheApp
 import { escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
@@ -28,9 +28,30 @@ function browserSteps() {
   return t("Dans Safari : menu Fichier, puis « Ajouter au Dock », puis « Ajouter ».");
 }
 
+// Dans l'appli Jabba installée, le téléphone rouvre ici tout lien de Jabba (un éclair, et rien) : il faut
+// passer par le navigateur. On donne l'adresse à copier et les gestes à faire.
+const insideTheApp = () => matchMedia(t("(display-mode: standalone)")).matches || navigator.standalone === true;
+
+function fromTheApp(panel, item) {
+  const address = new URL(item.link, location.href).href;
+  panel.innerHTML = `<p class="note">${escapeHtml(t`Tu es dans l'appli Jabba : le téléphone ouvrirait ${item.name} ici. Copie l'adresse, ouvre le navigateur, colle-la, puis :`)}</p>
+    <p><strong>${escapeHtml(browserSteps())}</strong></p>
+    <p class="note"><code>${escapeHtml(address)}</code></p>
+    <div class="actions"><button class="btn btn-primary" type="button" data-copy-app>${escapeHtml(t("Copier l'adresse"))}</button></div>`;
+  panel.querySelector("[data-copy-app]").onclick = async (event) => {
+    try {
+      await navigator.clipboard.writeText(address);
+      event.target.textContent = t("Adresse copiée ✓");
+    } catch {
+      event.target.textContent = address;
+    }
+  };
+}
+
 export function renderInstallAsApp(panel, item) {
   // Papiers, Vidéothèque : leur propre page d'installation (nom et icône à eux, ouverture direct sur l'outil).
   if (item.app) item = { ...item, link: item.app };
+  if (insideTheApp()) return fromTheApp(panel, item);
   panel.innerHTML = `<p class="note">${escapeHtml(t`${item.name} devient une appli à part, avec sa propre fenêtre et son icône. Ouvre-le dans le navigateur, puis :`)}</p>
     <p><strong>${escapeHtml(browserSteps())}</strong></p>
     <div class="actions"><a class="btn btn-primary" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">${escapeHtml(t`Ouvrir ${item.name} dans le navigateur`)}</a></div>`;
