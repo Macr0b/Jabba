@@ -26,9 +26,9 @@ export const searchText = (video) => plain([video.name, ...(video.directors || [
 export const episodeCode = (video) =>
   `S${String(video.season).padStart(2, "0")}E${String(video.episode).padStart(2, "0")}${video.episode_title ? " · " + video.episode_title : ""}`;
 
-export function posterHtml(key, name, big = false) {
+export function posterHtml(key, name, big = false, version = 0) {
   return key
-    ? `<img class="video-poster${big ? " big" : ""}" src="/api/videos/poster?key=${encodeURIComponent(key)}" alt="" loading="lazy">`
+    ? `<img class="video-poster${big ? " big" : ""}" src="/api/videos/poster?key=${encodeURIComponent(key)}&v=${version}" alt="" loading="lazy">`
     : `<span class="video-poster empty${big ? " big" : ""}" aria-hidden="true">${escapeHtml((name || "?").slice(0, 1).toUpperCase())}</span>`;
 }
 
@@ -56,7 +56,7 @@ export function cardHtml(video) {
     : [video.year, video.length && minutes(video.length)].filter(Boolean).join(" · ");
   const done = video.duration ? Math.min(100, Math.round((100 * video.position) / video.duration)) : 0;
   return `<a class="video-card" href="${href}" ${dataAttributes(video)}>
-      ${posterHtml(video.poster, video.name)}
+      ${posterHtml(video.poster, video.name, false, video.poster_v)}
       ${done ? `<span class="video-progress" style="--done:${done}%"></span>` : ""}${badgesHtml(video)}
       <strong>${escapeHtml(video.name)}</strong><span class="note">${escapeHtml(String(subtitle))}</span></a>`;
 }
@@ -64,7 +64,7 @@ export function cardHtml(video) {
 export function showCardHtml(show) {
   const left = show.unwatched ? t`${show.unwatched} à voir` : t("Tout vu");
   return `<a class="video-card" href="#/videotheque?serie=${encodeURIComponent(show.name)}" ${dataAttributes({ ...show, watched: !show.unwatched })}>
-      ${posterHtml(show.poster, show.name)}${badgesHtml({ ...show, watched: !show.unwatched })}
+      ${posterHtml(show.poster, show.name, false, show.poster_v)}${badgesHtml({ ...show, watched: !show.unwatched })}
       <strong>${escapeHtml(show.name)}</strong><span class="note">${t`${show.episodes} épisodes`} · ${escapeHtml(left)}</span></a>`;
 }
 

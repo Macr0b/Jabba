@@ -282,3 +282,68 @@
     left: 0;
   }
 }
+/* Loupe d'Adobe Scan : pendant qu'on tire un coin, le point exact grossi, au-dessus du doigt. */
+.scan-loupe {
+  position: fixed;
+  z-index: 50;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid #fff;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+  background: #000;
+}
+.scan-loupe div {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+}
+.scan-loupe::before,
+.scan-loupe::after {
+  content: "";
+  position: absolute;
+  background: var(--accent);
+  z-index: 1;
+}
+.scan-loupe::before {
+  left: 50%;
+  top: 30%;
+  bottom: 30%;
+  width: 2px;
+  margin-left: -1px;
+}
+.scan-loupe::after {
+  top: 50%;
+  left: 30%;
+  right: 30%;
+  height: 2px;
+  margin-top: -1px;
+}
+/* Sous un résultat de recherche : le passage, mots trouvés surlignés. */
+.paper-snippet {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--texte-2);
+}
+.paper-snippet mark {
+  background: var(--accent-doux);
+  color: var(--texte);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.scan-grip {
+  cursor: grab;
+  touch-action: none;
+}
+.scan-page.dragging {
+  opacity: 0.55;
+}
+.scan-page.drop-target {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+}

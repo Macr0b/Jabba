@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.20.3",
+    "date": "2026-12-03",
+    "changes": [
+      "Vidéothèque façon Netflix : une seule ligne « Tout · Films · Séries · Genres ▾ · Au hasard » au lieu du mur de pastilles ; « Genres ▾ » ouvre la liste avec le nombre de titres ; l'accueil montre une rangée par genre (les plus fournis), dont le titre ouvre le genre entier.",
+      "Vidéothèque : la bonne fiche Wikipédia. La page doit porter le titre du film (« Noah » ne prend plus la page de « Noah Beck ») ; les fiches douteuses déjà trouvées sont revérifiées une fois. « Pas la bonne fiche ? Corriger » sur chaque film et série : tu cherches, tu vois les pages avec leur image, tu choisis ; ce choix n'est plus jamais remplacé.",
+      "Lecteur : le son reste calé sur l'image (trous bouchés, départ propre après un saut), pour les fichiers dont le son a des trous ou des dates en désordre.",
+      "Papiers : une loupe, comme Adobe Scan, quand on tire un coin de la page ; les pages se rangent en les glissant par la poignée ⠿ ; la recherche montre le passage où sont les mots, surlignés (comme Paperless)."
+    ]
+  },
+  {
     "version": "0.20.2",
     "date": "2026-12-02",
     "changes": [

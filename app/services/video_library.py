@@ -15,13 +15,14 @@ Sommaire :
   overview(user)                        : continuer à regarder, ajoutés récemment, films, séries
   movie(user, id) / show(user, name)    : un film (et ses voisins : saga, réalisateur, genre) ; une série,
                                           saison par saison, et l'épisode suivant
+  fill_info(key, item, found, chosen)   : range une fiche trouvée (aussi par « Corriger la fiche » : video_fix.py)
   poster(key)                           : (chemin, type) de l'affiche d'une fiche
   save_progress(user, id, position, duration) / set_watched(user, id, watched)
   set_in_list(user, list, key, on)      : un film (son id) ou une série (« show:Nom ») dans « favorites »
                                           (mes favoris) ou « later » (à regarder plus tard), par compte
   watch()                               : chaque heure, relit les dossiers où quelque chose a pu changer
                                           (disque écrit ou rebranché : disk_activity) et complète les fiches
-  interne : _moved, _real_or_none, _read, _write, _progress, _lists, _mark, _related, _real_folder, _present, _info_key, _frame, _entry, _with_progress, _done
+  interne : _genre_counts, _doubtful, MATCH_VERSION, _moved, _real_or_none, _read, _write, _progress, _lists, _mark, _related, _real_folder, _present, _info_key, _frame, _entry, _with_progress, _done
 """
 
 import hashlib
@@ -49,6 +50,7 @@ KINDS = ("movies", "shows")
 WATCHED_RATIO = 0.92  # au-delà, le film est vu (le générique de fin ne compte pas)
 RESCAN_EVERY = 3600
 LOOKUP_AGAIN_AFTER = 30 * 86400  # une fiche introuvable est recherchée de nouveau un mois plus tard
+MATCH_VERSION = 2  # recherche stricte du titre (fiches d'avant revérifiées une fois)
 _lock = threading.RLock()
 
 
@@ -205,6 +207,39 @@ def _frame(item_path, target):
     return False
 
 
+def _doubtful(info, item):
+    """Fiche trouvée avant la recherche plus stricte (« Noah » avait pris la page de « Noah Beck ») et dont
+    le titre n'est pas celui de la vidéo : à revérifier, une fois. Une fiche choisie à la main ne l'est jamais."""
+    if not info.get("found") or info.get("chosen") or info.get("checked") == MATCH_VERSION:
+        return False
+    title = item.get("show") or item["title"]
+    return not wikipedia_info._same_title({"title": info.get("title", "")}, title)
+
+
+def fill_info(key, item, found, chosen=False):
+    """Range une fiche trouvée (ou rien) pour cette clé : textes, Wikidata, affiche ; renvoie la fiche."""
+    kind = "show" if key.startswith("show|") else "movie"
+    info = {"found": bool(found), "looked": time.time(), "poster": "", "checked": MATCH_VERSION, "chosen": chosen}
+    poster_file = os.path.join(POSTERS_DIR, hashlib.sha1(key.encode()).hexdigest()[:16])
+    os.makedirs(POSTERS_DIR, exist_ok=True)
+    if found:
+        info.update({k: found.get(k, "") for k in ("title", "summary", "url", "wikidata")})
+        info.update(
+            wikipedia_info.details(found.get("wikidata", ""), kind)
+            or {"directors": [], "cast": [], "genres": [], "duration": None, "saga": ""}
+        )
+        info["year"] = (item.get("year") if not chosen else None) or found.get("year") or item.get("year")
+        if found["image_url"]:
+            info["poster"] = wikipedia_info.download_image(found["image_url"], poster_file) or ""
+    if not info["poster"] and _frame(item["path"], poster_file):
+        info["poster"] = "image/jpeg"
+    with _lock:
+        fresh = _read()
+        fresh["info"][key] = info
+        _write(fresh)
+    return info
+
+
 def enrich(limit=6):
     """Cherche les fiches qui manquent ; renvoie combien ont été cherchées."""
     state = _read()
@@ -212,34 +247,24 @@ def enrich(limit=6):
     for item_id, item in state["items"].items():
         key = item["info"]
         info = state["info"].get(key)
-        if info and info.get("found") and "genres" not in info:
-            pass  # fiche d'avant les genres, la durée et la saga : on la complète
+        if info and info.get("found") and ("genres" not in info or _doubtful(info, item)):
+            pass  # fiche d'avant les genres ou d'avant la recherche stricte : on la refait
         elif info and (info.get("found") or time.time() - info.get("looked", 0) < LOOKUP_AGAIN_AFTER):
             continue
         wanted.setdefault(key, (item_id, item))
     done = 0
-    os.makedirs(POSTERS_DIR, exist_ok=True)
     for key, (item_id, item) in list(wanted.items())[:limit]:
         kind = "show" if key.startswith("show|") else "movie"
         title = item.get("show") if kind == "show" else item["title"]
         found = wikipedia_info.find(title, item.get("year"), kind)
-        info = {"found": bool(found), "looked": time.time(), "poster": ""}
-        poster_file = os.path.join(POSTERS_DIR, hashlib.sha1(key.encode()).hexdigest()[:16])
-        if found:
-            info.update({k: found.get(k, "") for k in ("title", "summary", "url", "wikidata")})
-            info.update(
-                wikipedia_info.details(found.get("wikidata", ""), kind)
-                or {"directors": [], "cast": [], "genres": [], "duration": None, "saga": ""}
-            )
-            info["year"] = item.get("year") or found.get("year")
-            if found["image_url"]:
-                info["poster"] = wikipedia_info.download_image(found["image_url"], poster_file) or ""
-        if not info["poster"] and _frame(item["path"], poster_file):
-            info["poster"] = "image/jpeg"
-        with _lock:
-            fresh = _read()
-            fresh["info"][key] = info
-            _write(fresh)
+        before = state["info"].get(key) or {}
+        if not found and before.get("found") and "genres" in before:
+            with _lock:  # rien de mieux : on garde l'ancienne fiche, sans la revérifier
+                fresh = _read()
+                fresh["info"][key] = {**before, "checked": MATCH_VERSION}
+                _write(fresh)
+        else:
+            fill_info(key, item, found)
         done += 1
     return done
 
@@ -297,6 +322,7 @@ def _with_progress(item_id, item, info, record):
         "saga": (info or {}).get("saga", ""),
         "wiki": (info or {}).get("url", ""),
         "poster": item["info"] if (info or {}).get("poster") else "",
+        "poster_v": int((info or {}).get("looked") or 0),  # change avec la fiche : le navigateur reprend l'affiche
         "position": 0 if _done(record) else record.get("position", 0),
         "duration": record.get("duration", 0),
         "watched": _done(record),
@@ -368,6 +394,15 @@ def _mark(video, key, lists):
 
 
 # ---------------------------------------------------------------- lecture
+def _genre_counts(entries):
+    """{genre: nombre de films et séries} : pour la feuille « Genres » et les rangées de l'accueil."""
+    genres = {}
+    for entry in entries:
+        for genre in entry["genres"]:
+            genres[genre] = genres.get(genre, 0) + 1
+    return genres
+
+
 def overview(user):
     state = _read()
     mine = _progress().get(user, {})
@@ -382,6 +417,7 @@ def overview(user):
             {
                 "name": video["show"],
                 "poster": video["poster"],
+                "poster_v": video["poster_v"],
                 "summary": video["summary"],
                 "directors": video["directors"],
                 "cast": video["cast"],
@@ -400,10 +436,7 @@ def overview(user):
         _mark(video, video["id"], lists)
     for show in shows.values():
         _mark(show, f"show:{show['name']}", lists)
-    genres = {}
-    for entry in [*movies, *shows.values()]:
-        for genre in entry["genres"]:
-            genres[genre] = genres.get(genre, 0) + 1
+    genres = _genre_counts([*movies, *shows.values()])
     started = [v for v in videos if v["position"] > 30 and not v["watched"]]
     return {
         "folders": state["folders"],
@@ -412,6 +445,7 @@ def overview(user):
         "favorites": [m for m in movies if m["favorite"]] + [s for s in shows.values() if s["favorite"]],
         "later": [m for m in movies if m["later"]] + [s for s in shows.values() if s["later"]],
         "genres": [name for name, _ in sorted(genres.items(), key=lambda pair: (-pair[1], pair[0]))],
+        "genre_counts": genres,
         "recent": sorted(movies, key=lambda v: -(v["added"] or 0))[:12],
         "recent_shows": sorted(shows.values(), key=lambda s: -s["added"])[:12],
         "movies": movies,
@@ -471,6 +505,7 @@ def show(user, name):
     return {
         "name": name,
         "poster": first["poster"],
+        "poster_v": first["poster_v"],
         "summary": first["summary"],
         "directors": first["directors"],
         "cast": first["cast"],

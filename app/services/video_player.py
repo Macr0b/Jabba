@@ -8,7 +8,8 @@ navigateurs savent lire : Safari directement, les autres avec hls.js.
 - la vidéo déjà en H.264 n'est pas reconvertie (copiée telle quelle) : presque rien à faire ;
 - sinon elle est convertie, par la puce graphique du serveur si elle le permet (VAAPI),
   sinon par le processeur, en 1080p au plus ;
-- le son est toujours converti en AAC stéréo (léger), avec la piste choisie ;
+- le son est toujours converti en AAC stéréo (léger), avec la piste choisie, recalé sur la vidéo
+  (trous bouchés, départ à zéro après un saut : AUDIO_FILTER) ;
 - les sous-titres texte (SRT, ASS…) sont envoyés à part, en WebVTT.
 
 Aller à un autre moment du film relance la conversion à partir de ce moment.
@@ -25,6 +26,7 @@ Sommaire :
   shift_vtt       : recale les sous-titres sur le moment où la lecture a commencé (la vidéo, elle, repart de 0)
   subtitles       : une piste de sous-titres texte en WebVTT, calée sur le moment où la lecture a commencé
   HLS_OPTIONS     : les réglages du flux découpé en morceaux (HLS)
+  AUDIO_FILTER    : le son recalé sur la vidéo
   interne : _run_ffprobe, _track_label, _tracks, _video_track, _hardware_options, _video, _ffmpeg_command, _seconds, _timestamp
 """
 
@@ -291,6 +293,7 @@ def keyframe(source, media, start_time):
 
 # Le flux HLS : des morceaux de SEGMENT_SECONDS, horodatés à partir de 0 (la vidéo et les sous-titres
 # partent du même instant, sur tous les navigateurs).
+AUDIO_FILTER = "aresample=async=1000:first_pts=0"  # bouche les trous, rattrape les écarts, part de zéro
 HLS_OPTIONS = ["-muxdelay", "0", "-muxpreload", "0", "-max_muxing_queue_size", "4096", "-f", "hls"]
 HLS_OPTIONS += ["-hls_init_time", "1", "-hls_time", str(SEGMENT_SECONDS), "-hls_list_size", "0"]
 HLS_OPTIONS += ["-hls_playlist_type", "event"]
@@ -300,13 +303,20 @@ def _ffmpeg_command(media, start_time, audio, folder):
     """La conversion : « ENTREE » marque la place du fichier (ouvert ensuite dans le bac à sable)."""
     video_options, extra_env = _video(media)
     tracks = [track for track in media["audios"] if audio is None or track["index"] == audio] or media["audios"]
-    audio_options = ["-map", f"0:{tracks[0]['index']}", "-c:a", "aac", "-b:a", "192k", "-ac", "2"] if tracks else []
+    # Son recalé sur l'horloge de la vidéo : un fichier dont le son a des trous ou des dates en désordre
+    # (fréquent dans les MKV refaits) donnait des coupures ou un décalage, surtout après un saut.
+    audio_options = (
+        ["-map", f"0:{tracks[0]['index']}", "-af", AUDIO_FILTER, "-c:a", "aac", "-b:a", "192k", "-ac", "2"]
+        if tracks
+        else []
+    )
     # Le décodage par la puce graphique (VAAPI) se règle avant le fichier d'entrée, le reste après.
     before_input = video_options[:2] if video_options[:1] == ["-vaapi_device"] else []
     after_input = video_options[len(before_input) :]
     copying = video_options[-2:] == ["-c:v", "copy"] or "copy" in video_options
     keyframes = [] if copying else ["-force_key_frames", "expr:gte(t,n_forced*2)"]
-    command = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-ss", f"{start_time:.3f}"]
+    command = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-fflags", "+genpts"]
+    command += ["-ss", f"{start_time:.3f}"]
     command += before_input + ["ENTREE"] + after_input + audio_options + keyframes + HLS_OPTIONS
     command += ["-hls_segment_filename", os.path.join(folder, "m%05d.ts"), os.path.join(folder, "index.m3u8")]
     return command, extra_env

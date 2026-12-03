@@ -7,7 +7,7 @@
 // Sommaire :
 //   partagé : pages.papiers (écran ; ?doc=… : la fiche d'un document ; ?numeriser : le scanner), chipsHtml,
 //             entityName
-//   interne : view, setupHtml, filtersHtml, cardHtml, pageHtml, sendFiles, bind, bindDrop, keepFresh
+//   interne : view, setupHtml, filtersHtml, snippetHtml, cardHtml, pageHtml, sendFiles, bind, bindDrop, keepFresh
 import { toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
 import { bindPaperLists, paperListsHtml } from "../components/papers_lists.js";
@@ -68,6 +68,13 @@ function filtersHtml(data) {
     </div>`;
 }
 
+/** Le passage où sont les mots cherchés, mots surlignés (comme Paperless). */
+function snippetHtml(parts) {
+  if (!parts || !parts.length) return "";
+  const text = parts.map(([words, hit]) => (hit ? `<mark>${escapeHtml(words)}</mark>` : escapeHtml(words))).join("");
+  return `<span class="paper-snippet">${text}</span>`;
+}
+
 function cardHtml(doc, data) {
   const facts = [
     doc.date && formatDay(doc.date),
@@ -88,6 +95,7 @@ function cardHtml(doc, data) {
       <span class="paper-thumb">${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb?v=${escapeHtml((doc.sha256 || "").slice(0, 12))}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>
       <strong>${escapeHtml(doc.title)}</strong>${status}
       <span class="note">${escapeHtml(facts.filter(Boolean).join(" · "))} · n° ${doc.asn}</span>
+      ${snippetHtml(doc.snippet)}
       <span class="stock-chips">${chipsHtml(data, doc.tags)}</span></a>`;
 }
 

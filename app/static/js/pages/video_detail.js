@@ -1,17 +1,18 @@
 // Vidéothèque : la fiche d'un film (résumé, réalisation, acteurs, genres, durée, saga, films voisins)
 // et celle d'une série (saisons, épisodes, épisode suivant), avec lecture, reprise, vu / pas vu,
-// favoris et « à regarder plus tard ». À la fin d'un épisode, le suivant se lance tout seul.
+// favoris et « à regarder plus tard », et « Corriger la fiche » (components/video_fix.js). À la fin d'un épisode, le suivant se lance tout seul.
 // Données sur le serveur (services/video_library.py).
 //
 // Sommaire :
 //   partagé : showMovie(id), showShow(name)
 //   interne : peopleHtml, genresHtml, listButtonsHtml, playButtonsHtml, relatedHtml, episodeHtml, play,
-//             playNext, bindPage
+//             playNext, bindPage, wikiHtml, bindFix
 import { toast } from "../components/dialogs.js";
+import { fixMatch } from "../components/video_fix.js";
 import { cardHtml, clock, episodeCode, minutes, posterHtml, rowHtml } from "../components/video_cards.js";
 import { openViewer, viewerElement } from "../components/viewer.js";
 import { api } from "../core/api.js";
-import { content, escapeHtml } from "../core/dom.js";
+import { $, content, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { showError } from "../core/router.js";
 
@@ -127,11 +128,25 @@ function bindPage(videos, refresh, showName = "") {
   });
 }
 
+/** Le lien vers Wikipédia, et « Corriger la fiche » quand ce n'est pas la bonne (ou qu'il n'y en a pas). */
+function wikiHtml(wiki) {
+  const link = wiki
+    ? `<a class="link" href="${escapeHtml(wiki)}" target="_blank" rel="noopener noreferrer">${t("Sur Wikipédia ↗")}</a> · `
+    : "";
+  return `<p>${link}<button type="button" class="link fix-open" id="fix-open">${wiki ? t("Pas la bonne fiche ? Corriger") : t("Trouver la fiche")}</button></p>`;
+}
+
+function bindFix(target, title, reload) {
+  $("#fix-open").onclick = async () => {
+    if (await fixMatch(target, title)) reload();
+  };
+}
+
 export async function showMovie(id) {
   const movie = await api("/api/videos/movie/" + encodeURIComponent(id));
   const facts = [movie.year, movie.length && minutes(movie.length)].filter(Boolean).join(" · ");
   content.innerHTML = t`<a hidden data-parent href="#/videotheque">Vidéothèque</a>
-    <div class="video-detail">${posterHtml(movie.poster, movie.name, true)}
+    <div class="video-detail">${posterHtml(movie.poster, movie.name, true, movie.poster_v)}
       <div><h1>${escapeHtml(movie.name)}</h1><p class="subtitle">${escapeHtml(facts)}${movie.watched ? t` · <span class="badge">Vu</span>` : ""}</p>
         <div class="stock-chips">${genresHtml(movie.genres)}</div>
         <div class="actions">${playButtonsHtml(movie)}
@@ -139,10 +154,11 @@ export async function showMovie(id) {
           ${listButtonsHtml(movie.id, movie)}</div>
         ${movie.summary ? `<p>${escapeHtml(movie.summary)}</p>` : ""}
         ${peopleHtml(movie, false)}
-        ${movie.wiki ? `<p><a class="link" href="${escapeHtml(movie.wiki)}" target="_blank" rel="noopener noreferrer">${t("Sur Wikipédia ↗")}</a></p>` : ""}
+        ${wikiHtml(movie.wiki)}
         <p class="note"><code>${escapeHtml(movie.path)}</code></p></div></div>
     ${relatedHtml(movie)}`;
   bindPage([movie], () => showMovie(id).catch(showError));
+  bindFix({ movie: movie.id }, movie.name, () => showMovie(id).catch(showError));
 }
 
 function episodeHtml(episode) {
@@ -164,18 +180,19 @@ export async function showShow(name) {
     )
     .join("");
   content.innerHTML = t`<a hidden data-parent href="#/videotheque">Vidéothèque</a>
-    <div class="video-detail">${posterHtml(show.poster, show.name, true)}
+    <div class="video-detail">${posterHtml(show.poster, show.name, true, show.poster_v)}
       <div><h1>${escapeHtml(show.name)}</h1>
         <div class="stock-chips">${genresHtml(show.genres)}</div>
         <div class="actions">${next ? `<button class="btn btn-primary" type="button" data-play="${escapeHtml(next.id)}" data-from="${next.position}">▶ ${escapeHtml(episodeCode(next))}</button>` : t`<span class="note">Tout est vu.</span>`}
           ${listButtonsHtml("show:" + show.name, show)}</div>
         ${show.summary ? `<p>${escapeHtml(show.summary)}</p>` : ""}
         ${peopleHtml(show, true)}
-        ${show.wiki ? `<p><a class="link" href="${escapeHtml(show.wiki)}" target="_blank" rel="noopener noreferrer">${t("Sur Wikipédia ↗")}</a></p>` : ""}</div></div>
+        ${wikiHtml(show.wiki)}</div></div>
     ${seasons}`;
   bindPage(
     show.seasons.flatMap((season) => season.episodes),
     () => showShow(name).catch(showError),
     name,
   );
+  bindFix({ show: show.name }, show.name, () => showShow(name).catch(showError));
 }

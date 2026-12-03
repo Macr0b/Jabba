@@ -6,7 +6,7 @@
 //
 // Sommaire :
 //   partagé : showScanner()
-//   interne : MAX_SIDE, PREVIEW, pages, folder, mode, loadPhoto, pageHtml, scannerHtml, render, bindHandles, bindPage, finish
+//   interne : MAX_SIDE, PREVIEW, pages, folder, mode, loadPhoto, pageHtml, scannerHtml, render, LOUPE, moveLoupe, bindHandles, bindPage, bindGrip, finish
 import { toast } from "../components/dialogs.js";
 import { detectCorners } from "../components/doc_corners.js";
 import { pickPaperFolder } from "../components/papers_folder_picker.js";
@@ -61,7 +61,7 @@ function pageHtml(page, index) {
       <div class="scan-frame" style="aspect-ratio:${page.ratio}">
         <img src="${page.url}" alt="${escapeHtml(t`Page ${index + 1}`)}" style="filter:${PREVIEW[page.filter]}">
         <svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><polygon points="${points}"/>${handles}</svg></div>
-      <div class="actions"><strong>${escapeHtml(t`Page ${index + 1}`)}</strong>
+      <div class="actions"><button class="btn btn-small scan-grip" type="button" data-grip aria-label="${escapeHtml(t`Déplacer la page ${index + 1}`)}" title="${escapeHtml(t("Glisser pour changer l'ordre"))}">⠿</button><strong>${escapeHtml(t`Page ${index + 1}`)}</strong>
         <select data-filter aria-label="${escapeHtml(t("Filtre"))}">${Object.entries(filters)
           .map(
             ([value, label]) =>
@@ -93,7 +93,25 @@ function scannerHtml() {
     }`;
 }
 
-/** Les 4 poignées : glisser au doigt ou à la souris. */
+const LOUPE = { size: 132, zoom: 3, lift: 96 }; // diamètre, grossissement, hauteur au-dessus du doigt
+
+/** La loupe d'Adobe Scan : pendant qu'on tire un coin, un rond grossi 3 fois, au-dessus du doigt (en
+ * dessous près du haut de l'écran), avec une croix au point exact. Le doigt ne cache plus le coin. */
+function moveLoupe(loupe, page, box, x, y) {
+  const { size, zoom, lift } = LOUPE;
+  const left = Math.min(window.innerWidth - size - 4, Math.max(4, box.left + x * box.width - size / 2));
+  const above = box.top + y * box.height - lift - size / 2;
+  const top = above > 4 ? above : box.top + y * box.height + lift - size / 2;
+  Object.assign(loupe.style, { left: `${left}px`, top: `${top}px` });
+  Object.assign(loupe.firstChild.style, {
+    backgroundImage: `url("${page.url}")`,
+    backgroundSize: `${box.width * zoom}px ${box.height * zoom}px`,
+    backgroundPosition: `${size / 2 - x * box.width * zoom}px ${size / 2 - y * box.height * zoom}px`,
+    filter: PREVIEW[page.filter],
+  });
+}
+
+/** Les 4 poignées : glisser au doigt ou à la souris, avec la loupe. */
 function bindHandles(item, page) {
   const svg = item.querySelector("svg");
   item.querySelectorAll(".scan-handle").forEach((handle) => {
@@ -101,6 +119,12 @@ function bindHandles(item, page) {
       event.preventDefault();
       handle.setPointerCapture(event.pointerId);
       const corner = Number(handle.dataset.corner);
+      const loupe = document.createElement("div");
+      loupe.className = "scan-loupe";
+      loupe.setAttribute("aria-hidden", "true");
+      loupe.innerHTML = "<div></div>"; // l'image (avec le filtre) ; la croix reste nette par-dessus
+      document.body.appendChild(loupe);
+      moveLoupe(loupe, page, svg.getBoundingClientRect(), ...page.corners[corner]);
       handle.onpointermove = (move) => {
         const box = svg.getBoundingClientRect();
         const x = Math.min(1, Math.max(0, (move.clientX - box.left) / box.width));
@@ -111,8 +135,12 @@ function bindHandles(item, page) {
         svg
           .querySelector("polygon")
           .setAttribute("points", page.corners.map(([px, py]) => `${px * 1000},${py * 1000}`).join(" "));
+        moveLoupe(loupe, page, box, x, y);
       };
-      handle.onpointerup = () => (handle.onpointermove = null);
+      handle.onpointerup = handle.onpointercancel = () => {
+        handle.onpointermove = null;
+        loupe.remove();
+      };
     };
   });
 }
@@ -136,6 +164,34 @@ function bindPage(item) {
   item.querySelector("[data-remove]").onclick = () => {
     pages.splice(index, 1);
     render();
+  };
+  bindGrip(item, index);
+}
+
+/** Changer l'ordre des pages en les glissant par la poignée ⠿ (comme Adobe Scan) ; ← reste pour le clavier. */
+function bindGrip(item, index) {
+  const grip = item.querySelector("[data-grip]");
+  grip.onpointerdown = (event) => {
+    event.preventDefault();
+    grip.setPointerCapture(event.pointerId);
+    item.classList.add("dragging");
+    let target = index;
+    grip.onpointermove = (move) => {
+      const over = document.elementFromPoint(move.clientX, move.clientY)?.closest(".scan-page");
+      content.querySelectorAll(".scan-page.drop-target").forEach((page) => page.classList.remove("drop-target"));
+      if (over && over !== item) {
+        over.classList.add("drop-target");
+        target = Number(over.dataset.page);
+      } else target = index;
+    };
+    grip.onpointerup = grip.onpointercancel = () => {
+      grip.onpointermove = null;
+      item.classList.remove("dragging");
+      if (target === index) return render();
+      const [moved] = pages.splice(index, 1);
+      pages.splice(target, 0, moved);
+      render();
+    };
   };
 }
 

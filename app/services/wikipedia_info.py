@@ -10,12 +10,16 @@ Sommaire :
                                    création d'une série), acteurs, genres, durée en minutes et saga, pris
                                    sur Wikidata (la base derrière Wikipédia, ouverte aussi)
   people(wikidata_id, kind)      : réalisation et acteurs seulement
+  candidates(words, kind)        : les pages qui répondent à ces mots, pour choisir la bonne fiche à l'œil
+  summary(language, key)         : la fiche d'une page choisie à la main
+  fetch_image(url)               : (octets, type) d'une image de Wikimedia, ou None (vignettes de « Corriger la fiche »)
   download_image(url, path)      : enregistre l'affiche (JPEG, PNG ou WebP, 5 Mo au plus) ; renvoie son type ou False
-  interne : _get, _pick, _summary, _labels, _duration, _genre, WORDS, PEOPLE
+  interne : _get, _plain, _same_title, _pick, _summary, _labels, _duration, _genre, WORDS, PEOPLE
 """
 
 import os
 import re
+import unicodedata
 from urllib.parse import quote
 
 import httpx
@@ -36,14 +40,33 @@ def _get(url, params=None):
     return response.json()
 
 
-def _pick(pages, year, kind, language):
-    """La page qui décrit un film (ou une série), de la bonne année si on la connaît."""
+def _plain(text):
+    """« Le Seigneur des anneaux : la Communauté » → « le seigneur des anneaux la communaute »."""
+    text = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode().lower()
+    return " ".join(re.findall(r"[a-z0-9]+", text))
+
+
+def _same_title(page, title):
+    """Le titre de la page est celui du film, avec au plus une précision entre parenthèses :
+    « Noah (film, 2014) » pour « Noah », mais pas « Noah Beck »."""
+    name = _plain(re.sub(r"\s*\([^)]*\)\s*$", "", str(page.get("title") or "")))
+    return bool(name) and name == _plain(title)
+
+
+def _pick(pages, year, kind, language, title=""):
+    """La page qui décrit ce film (ou cette série), de la bonne année si on la connaît.
+    D'abord une page qui porte exactement ce titre ; sinon une page dont la description même (pas
+    l'extrait, où un acteur « a joué dans un film ») dit que c'est un film."""
     words = WORDS[language][kind]
 
-    def text(page):  # la description manque souvent sur Wikipédia en français : le titre et l'extrait aident
-        return " ".join(str(page.get(k) or "") for k in ("description", "title", "excerpt")).lower()
+    def text(page, keys=("description", "title", "excerpt")):
+        return " ".join(str(page.get(k) or "") for k in keys).lower()
 
-    candidates = [p for p in pages if any(w in text(p) for w in words)]
+    described = [p for p in pages if any(w in text(p, ("description", "title")) for w in words)]
+    named = [p for p in pages if _same_title(p, title) and (p in described or any(w in text(p) for w in words))]
+    candidates = named or (
+        described if not title else [p for p in described if _plain(title) in _plain(p.get("title"))]
+    )
     if year:
         dated = [p for p in candidates if str(year) in text(p)]
         candidates = dated or candidates
@@ -72,7 +95,7 @@ def find(title, year=None, kind="movie"):
             pages = _get(f"https://{language}.wikipedia.org/w/rest.php/v1/search/page", {"q": query, "limit": 8}).get(
                 "pages", []
             )
-            page = _pick(pages, year, kind, language)
+            page = _pick(pages, year, kind, language, title)
             if page:
                 return _summary(language, page["key"])
         except (httpx.HTTPError, ValueError, KeyError):
@@ -80,24 +103,63 @@ def find(title, year=None, kind="movie"):
     return None
 
 
-def download_image(url, path):
-    """L'affiche, enregistrée telle quelle (le navigateur l'affiche ; Jabba ne l'ouvre jamais)."""
+def candidates(words, kind="movie", limit=6):
+    """Pour « Corriger la fiche » : les pages qui répondent à ces mots, en français puis en anglais, avec
+    leur petite image, pour choisir à l'œil. [{"language", "key", "title", "description", "image"}]"""
+    found = []
+    for language in ("fr", "en"):
+        try:
+            pages = _get(f"https://{language}.wikipedia.org/w/rest.php/v1/search/page", {"q": words, "limit": limit})
+        except (httpx.HTTPError, ValueError):
+            continue
+        for page in pages.get("pages", []):
+            thumbnail = (page.get("thumbnail") or {}).get("url") or ""
+            found.append(
+                {
+                    "language": language,
+                    "key": page.get("key", ""),
+                    "title": page.get("title", ""),
+                    "description": page.get("description") or "",
+                    "image": ("https:" + thumbnail) if thumbnail.startswith("//") else thumbnail,
+                }
+            )
+    return found[: limit * 2]
+
+
+def summary(language, key):
+    """La fiche d'une page choisie à la main (« Corriger la fiche »)."""
+    if language not in WORDS or not key or "/" in key:
+        raise ValueError("Page Wikipédia inconnue.")
+    return _summary(language, key)
+
+
+def fetch_image(url):
+    """(octets, type) d'une image de Wikimedia (JPEG, PNG ou WebP, 5 Mo au plus), ou None."""
     if not url.startswith("https://upload.wikimedia.org/"):
-        return False
+        return None
     try:
         with httpx.stream(
             "GET", url, headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True
         ) as response:
             kind = response.headers.get("content-type", "").split(";")[0]
             if response.status_code != 200 or kind not in IMAGE_TYPES:
-                return False
+                return None
             data = b""
             for chunk in response.iter_bytes():
                 data += chunk
                 if len(data) > MAX_IMAGE:
-                    return False
+                    return None
     except httpx.HTTPError:
+        return None
+    return data, kind
+
+
+def download_image(url, path):
+    """L'affiche, enregistrée telle quelle (le navigateur l'affiche ; Jabba ne l'ouvre jamais)."""
+    found = fetch_image(url)
+    if not found:
         return False
+    data, kind = found
     with open(path + ".tmp", "wb") as file:
         file.write(data)
     os.replace(path + ".tmp", path)

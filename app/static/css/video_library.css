@@ -7,7 +7,7 @@
   border: 1px solid var(--bord);
   background: var(--fond);
   color: var(--texte);
-  margin-bottom: 20px;
+  margin-bottom: 6px;
 }
 .video-row {
   margin-bottom: 28px;
@@ -168,9 +168,16 @@
 .video-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: 8px 16px;
   align-items: center;
-  margin: 4px 0 20px;
+  margin: 6px 0 20px;
+}
+.video-tools label {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  font-size: 14px;
+  color: var(--texte-2);
 }
 .video-tools select {
   font: inherit;
@@ -187,4 +194,89 @@
 }
 .video-detail .stock-chips {
   margin: 4px 0 0;
+}
+/* « Tout · Films · Séries · Genres ▾ » : une seule ligne qui défile de côté (Netflix, Apple TV). */
+.video-kinds {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 10px 0 4px;
+  padding-bottom: 2px;
+}
+.video-kind {
+  font: inherit;
+  font-size: 15px;
+  flex: none;
+  color: var(--texte);
+  background: transparent;
+  border: 1px solid var(--bord);
+  border-radius: 999px;
+  padding: 7px 16px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.video-kind[aria-pressed="true"] {
+  background: var(--texte);
+  color: var(--fond);
+  border-color: var(--texte);
+  font-weight: 600;
+}
+/* Titre d'une rangée de genre : il ouvre le genre entier. */
+.video-row-title {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.video-row-title span {
+  color: var(--accent);
+}
+/* « Corriger la fiche » : un lien discret sous la fiche, une liste de pages avec leur image. */
+.fix-open {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.fix-search {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+.fix-search input {
+  flex: 1;
+}
+.fix-results {
+  display: grid;
+  gap: 6px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+.fix-result {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  background: var(--carte);
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.fix-result img,
+.fix-empty {
+  width: 46px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex: none;
+  background: var(--bord-doux);
+  display: grid;
+  place-items: center;
 }

@@ -1,14 +1,15 @@
 // Écran Vidéothèque : les films et les séries en affiches (fiches de Wikipédia et Wikidata), comme une
 // appli de streaming : continuer à regarder, mes favoris, à regarder plus tard, ajoutés récemment,
-// genres, tri (titre, année, ajout, durée), vus / pas vus, recherche (titre, réalisateur, acteur),
+// une rangée par genre et « Genres ▾ » (comme Netflix), films ou séries, tri (titre, année, ajout, durée), vus / pas vus, recherche (titre, réalisateur, acteur),
 // et « Au hasard ». Fiches d'un film et d'une série : pages/video_detail.js.
 // Outil de l'appli, à activer dans l'Établi ; la lecture passe par le lecteur de Jabba.
 // Données sur le serveur (services/video_library.py).
 //
 // Sommaire :
 //   partagé : pages.videotheque (accueil ; ?film=… ; ?serie=… ; ?qui=… : un nom ; ?genre=… : un genre)
-//   interne : view, mixedCard, foldersHtml, toolsHtml, homeHtml, applyView, randomPick, chooseFolders, bindHome
-import { confirmAction, toast } from "../components/dialogs.js";
+//   interne : view, GENRE_ROWS, GENRE_ROW_MIN, mixedCard, foldersHtml, toolsHtml, homeHtml, genreRowsHtml,
+//             chooseGenre, applyView, randomPick, chooseFolders, bindHome
+import { chooseFromMenu, confirmAction, toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
 import { cardHtml, plain, rowHtml, showCardHtml } from "../components/video_cards.js";
 import { api } from "../core/api.js";
@@ -19,8 +20,11 @@ import { showError } from "../core/router.js";
 import { loadingHtml } from "../core/tasks.js";
 import { showMovie, showShow } from "./video_detail.js";
 
-// Ce que l'accueil montre (gardé pendant la visite) : recherche, genre, tri, vus / pas vus.
-const view = { words: "", genre: "", sort: "title", seen: "all" };
+// Ce que l'accueil montre (gardé pendant la visite) : recherche, films ou séries, genre, tri, vus / pas vus.
+const view = { words: "", kind: "", genre: "", sort: "title", seen: "all" };
+// Comme Netflix : une rangée par genre sur l'accueil (les plus fournis d'abord), pas un mur de pastilles.
+const GENRE_ROWS = 8;
+const GENRE_ROW_MIN = 4;
 const mixedCard = (video) => ("episodes" in video ? showCardHtml(video) : cardHtml(video));
 
 function foldersHtml(folders) {
@@ -36,18 +40,21 @@ function foldersHtml(folders) {
         ${rows ? t`<button class="btn" type="button" id="clear-folders">Tout retirer</button>` : ""}</div></section>`;
 }
 
-/** Recherche, genres, tri, vus / pas vus, au hasard. */
+/** Recherche ; une seule ligne « Tout · Films · Séries · Genres ▾ » (Netflix) ; tri, vus / pas vus, au hasard. */
 function toolsHtml(data) {
-  const chip = (genre, label) =>
-    `<button class="stock-chip cat-grey" type="button" data-genre="${escapeHtml(genre)}" aria-pressed="${view.genre === genre}">${escapeHtml(label)}</button>`;
+  const kind = (value, label) =>
+    `<button class="video-kind" type="button" data-kind="${value}" aria-pressed="${view.kind === value}">${escapeHtml(label)}</button>`;
   const option = (value, label, current) =>
     `<option value="${value}"${value === current ? " selected" : ""}>${escapeHtml(label)}</option>`;
+  const genre = data.genres.length
+    ? `<button class="video-kind video-genre-button" type="button" id="video-genres" aria-haspopup="dialog">${t("Genres ▾")}</button>`
+    : "";
   return `<input type="search" id="video-search" class="video-search" value="${escapeHtml(view.words)}" placeholder="${escapeHtml(t("Un titre, un réalisateur, un acteur…"))}" aria-label="${escapeHtml(t("Chercher un film ou une série"))}">
-    ${data.genres.length ? `<div class="stock-chips">${chip("", t("Tous les genres"))}${data.genres.map((genre) => chip(genre, genre)).join("")}</div>` : ""}
+    <div class="video-kinds">${kind("", t("Tout"))}${data.movies.length && data.shows.length ? kind("movies", t("Films")) + kind("shows", t("Séries")) : ""}${genre}
+      <button class="video-kind" type="button" id="video-random">${t("🎲 Au hasard")}</button></div>
     <div class="video-tools">
       <label>${t("Trier")} <select id="video-sort">${option("title", t("Titre"), view.sort)}${option("year", t("Année"), view.sort)}${option("added", t("Ajout récent"), view.sort)}${option("length", t("Durée"), view.sort)}</select></label>
       <label>${t("Montrer")} <select id="video-seen">${option("all", t("Tout"), view.seen)}${option("unseen", t("Pas vus"), view.seen)}${option("seen", t("Vus"), view.seen)}</select></label>
-      <button class="btn" type="button" id="video-random">${t("🎲 Au hasard")}</button>
     </div>`;
 }
 
@@ -68,6 +75,7 @@ function homeHtml(data) {
         ${rowHtml(t("Mes favoris"), data.favorites.map(mixedCard))}
         ${rowHtml(t("À regarder plus tard"), data.later.map(mixedCard))}
         ${rowHtml(t("Films ajoutés récemment"), data.recent.map(cardHtml))}
+        ${genreRowsHtml(data)}
       </div>
       ${rowHtml(t("Séries"), data.shows.map(showCardHtml), true, "all-shows")}
       ${rowHtml(t("Tous les films"), data.movies.map(cardHtml), true, "all-movies")}
@@ -75,10 +83,37 @@ function homeHtml(data) {
     }`;
 }
 
+/** Une rangée par genre (films et séries mêlés), les genres les plus fournis d'abord ; le titre ouvre le genre. */
+function genreRowsHtml(data) {
+  const all = [...data.movies, ...data.shows];
+  return data.genres
+    .filter((genre) => data.genre_counts[genre] >= GENRE_ROW_MIN)
+    .slice(0, GENRE_ROWS)
+    .map((genre) => {
+      const cards = all.filter((video) => (video.genres || []).includes(genre)).slice(0, 20);
+      return `<section class="video-row"><h2><button type="button" class="video-row-title" data-genre="${escapeHtml(genre)}">${escapeHtml(genre)} <span aria-hidden="true">›</span></button></h2>
+        <div class="video-strip">${cards.map(mixedCard).join("")}</div></section>`;
+    })
+    .join("");
+}
+
+/** La feuille des genres (comme « Catégories » de Netflix) : tous, avec leur nombre de titres. */
+async function chooseGenre(data) {
+  const choices = [
+    { text: t("Tous les genres"), genre: "" },
+    ...data.genres.map((genre) => ({ text: `${genre} · ${data.genre_counts[genre]}`, genre })),
+  ];
+  const picked = await chooseFromMenu(t("Genres"), choices);
+  if (picked) {
+    view.genre = picked.genre;
+    applyView();
+  }
+}
+
 /** Applique recherche, genre, tri et vus / pas vus aux grilles ; les rangées du haut se cachent dès qu'on filtre. */
 function applyView() {
   const words = plain(view.words).trim();
-  const filtering = words || view.genre || view.seen !== "all";
+  const filtering = words || view.kind || view.genre || view.seen !== "all";
   const shelves = $(".video-shelves");
   if (shelves) shelves.hidden = Boolean(filtering);
   const order = {
@@ -92,8 +127,10 @@ function applyView() {
     const grid = $(`${id} .video-grid`);
     if (!grid) return;
     const cards = [...grid.children].sort(order);
+    const wrongKind = view.kind && view.kind !== (id === "#all-shows" ? "shows" : "movies");
     cards.forEach((card) => {
       const visible =
+        !wrongKind &&
         (!words || card.dataset.name.includes(words)) &&
         (!view.genre || card.dataset.genres.split("|").includes(view.genre)) &&
         (view.seen === "all" || (view.seen === "seen") === (card.dataset.seen === "1"));
@@ -106,8 +143,14 @@ function applyView() {
   const none = $("#video-none");
   if (none) none.hidden = shown > 0;
   content
-    .querySelectorAll("[data-genre]")
-    .forEach((chip) => chip.setAttribute("aria-pressed", chip.dataset.genre === view.genre));
+    .querySelectorAll("[data-kind]")
+    .forEach((chip) => chip.setAttribute("aria-pressed", chip.dataset.kind === view.kind));
+  // Le bouton dit le genre choisi (« Science-fiction ✕ ») ; un appui sur ✕ revient à tous les genres.
+  const genre = $("#video-genres");
+  if (genre) {
+    genre.textContent = view.genre ? `${view.genre} ✕` : t("Genres ▾");
+    genre.setAttribute("aria-pressed", Boolean(view.genre));
+  }
 }
 
 /** « Au hasard » : un film pas encore vu parmi ceux qui sont affichés (sinon parmi tous). */
@@ -167,12 +210,26 @@ function bindHome(data) {
     view.words = search.value;
     applyView();
   };
-  content.querySelectorAll("[data-genre]").forEach((chip) => {
+  content.querySelectorAll("[data-genre]").forEach((title) => {
+    title.onclick = () => {
+      view.genre = title.dataset.genre;
+      applyView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  });
+  content.querySelectorAll("[data-kind]").forEach((chip) => {
     chip.onclick = () => {
-      view.genre = chip.dataset.genre;
+      view.kind = chip.dataset.kind;
       applyView();
     };
   });
+  const genres = $("#video-genres");
+  if (genres)
+    genres.onclick = () => {
+      if (!view.genre) return chooseGenre(data);
+      view.genre = "";
+      applyView();
+    };
   $("#video-sort").onchange = (event) => {
     view.sort = event.target.value;
     applyView();

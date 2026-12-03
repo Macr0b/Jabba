@@ -46,6 +46,7 @@ from services import (
     papers_ocr,
     papers_paths,
     papers_rules,
+    papers_snippet,
     tool_switch,
     workshop,
 )
@@ -296,8 +297,9 @@ def _text(document_id):
         return ""
 
 
-def _search_text(document, names):
-    parts = [document["title"], document["note"], str(document["asn"]), document["name"], _text(document["id"])]
+def _search_text(document, names, text=None):
+    text = _text(document["id"]) if text is None else text
+    parts = [document["title"], document["note"], str(document["asn"]), document["name"], text]
     parts += [names.get(document["correspondent"], ""), names.get(document["type"], "")]
     parts += [names.get(tag, "") for tag in document["tags"]]
     return papers_match.plain(" ".join(parts))
@@ -317,9 +319,11 @@ def overview(query="", filters=None):
             continue
         if filters.get("inbox") and not document["inbox"]:
             continue
-        if words and not all(word in _search_text(document, names) for word in words):
+        text = _text(document["id"]) if words else ""
+        if words and not all(word in _search_text(document, names, text) for word in words):
             continue
-        documents.append(document)
+        # Le passage où sont les mots, surlignés (papers_snippet), pour voir d'un coup d'œil pourquoi.
+        documents.append({**document, "snippet": papers_snippet.snippet(text, words)} if words else document)
     documents.sort(key=lambda d: (d["date"] or "", d["added"]), reverse=True)
     counts = {"all": len(state["documents"]), "inbox": sum(1 for d in state["documents"] if d["inbox"])}
     entities = {kind: state[kind] for kind in LIST_KINDS}
