@@ -73,7 +73,9 @@ def _levels(image, white=232):
             black = min(value, white - 60)
             break
     scale = 255 / (white - black)
-    curve = [0 if v <= black else 255 if v >= white else round(((v - black) * scale / 255) ** 1.15 * 255) for v in range(256)]
+    curve = [
+        0 if v <= black else 255 if v >= white else round(((v - black) * scale / 255) ** 1.15 * 255) for v in range(256)
+    ]
     return image.point(curve * len(image.getbands()))
 
 
