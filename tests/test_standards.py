@@ -149,3 +149,11 @@ def test_touch_screens_never_zoom_on_a_field():
     base = open(os.path.join(APP, "static", "css", "base.css")).read()
     rule = base[base.index("@media (pointer: coarse)") :]
     assert "select" in rule and "textarea" in rule and "font-size: max(16px, 1em) !important" in rule
+
+
+def test_long_addresses_wrap_inside_their_card():
+    """Une adresse en <code> (installer une appli, partage…) n'a pas d'espace : sans coupure forcée,
+    elle dépasse de sa carte sur téléphone."""
+    base = open(os.path.join(APP, "static", "css", "base.css")).read()
+    rule = base[base.index("\ncode {") :]
+    assert "overflow-wrap: anywhere" in rule[: rule.index("}")]

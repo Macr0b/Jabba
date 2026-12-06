@@ -32,6 +32,11 @@ button {
   font: inherit;
   color: inherit;
 }
+/* Une adresse ou un chemin en <code> n'a pas d'espace où passer à la ligne : on le coupe n'importe
+   où plutôt que de le laisser déborder de sa carte sur téléphone. */
+code {
+  overflow-wrap: anywhere;
+}
 h1 {
   margin: 0;
   font-size: 28px;
