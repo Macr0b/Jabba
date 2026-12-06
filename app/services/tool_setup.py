@@ -21,7 +21,7 @@ import httpx
 
 import config
 from host import commands
-from services import activity_log, json_files, nextcloud_settings, tool_credentials
+from services import activity_log, json_files, nextcloud_my_folders, nextcloud_settings, tool_credentials
 
 JELLYFIN = "http://127.0.0.1:8096"
 NEXTCLOUD = config.NC_URL
@@ -141,6 +141,7 @@ def _nextcloud(who):
     login = tool_credentials.read("nextcloud")
     if login and not config.NC_APP_PASSWORD:
         _link_jabba(login)
+    nextcloud_my_folders.watch()  # « Mes dossiers » dans Fichiers, réservé au compte relié
     activity_log.record("tool", "Nextcloud réglé : tâches de fond, films et téléchargements, lien avec Jabba", who)
     return "Nextcloud réglé : écran Fichiers relié, films et téléchargements visibles."
 

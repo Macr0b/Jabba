@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.20.5",
+    "date": "2026-12-06",
+    "changes": [
+      "Fichiers et outils enfin d'accord : quand Nextcloud sert l'écran Fichiers, « Mes dossiers » y apparaît maintenant (réservé à ton compte). Ce que Papiers range s'y retrouve, et un dossier choisi dans Fichiers sert aussi aux outils. Jabba ajoute le dossier à Nextcloud tout seul et le relance une fois, avec retour arrière automatique si Nextcloud ne repart pas.",
+      "Ce que Jabba crée dans un dossier partagé avec Nextcloud reste modifiable depuis Nextcloud (renommer, déplacer, supprimer), et inversement.",
+      "Papiers, « Copier vers… » marche aussi vers un dossier rangé dans Nextcloud. Choisir comme dossier des papiers un dossier interne à Nextcloud donne un message clair au lieu d'un refus sec.",
+      "Corrigé : une longue adresse (installer un outil sur l'écran d'accueil…) passe à la ligne au lieu de déborder de sa carte."
+    ]
+  },
+  {
     "version": "0.20.4",
     "date": "2026-12-03",
     "changes": [

@@ -11,14 +11,17 @@ Sommaire :
   tree()                         : les dossiers (chemins relatifs, dans l'ordre), et les derniers choisis
   create(parent, name)           : un nouveau dossier (renvoie son chemin)
   choose(ids, folder)            : range ces documents dans ce dossier ("" : rangement par le modèle)
-  export_to(ids, destination)    : une copie de chaque fichier dans un dossier de Fichiers (renvoie combien)
-  interne : _remember
+  export_to(ids, destination)    : une copie de chaque fichier dans un dossier de Fichiers, Nextcloud compris (renvoie combien)
+  interne : _remember, _send_to_nextcloud
 """
 
 import os
 import shutil
 
-from services import disk_browser, papers, papers_paths, workshop
+import httpx
+
+import config
+from services import disk_browser, files_source, nextcloud_files, papers, papers_paths, workshop
 
 MAX_FOLDERS = 2000
 MAX_RECENT = 6
@@ -91,6 +94,24 @@ def choose(ids, folder):
     return len(documents)
 
 
+def _send_to_nextcloud(source, folder):
+    """Une copie dans un dossier des fichiers de Nextcloud (WebDAV) ; « (2) » si le nom est pris."""
+    nextcloud_files.require_nextcloud()
+    base, extension = os.path.splitext(os.path.basename(source))
+    headers = {"Host": config.NC_HOST} if config.NC_HOST else {}
+    with httpx.Client(auth=(config.NC_USER, config.NC_APP_PASSWORD), headers=headers, timeout=600) as client:
+        name, number = base + extension, 2
+        while (
+            client.request("PROPFIND", nextcloud_files.dav_url(f"{folder}/{name}"), headers={"Depth": "0"}).status_code
+            < 400
+        ):
+            name, number = f"{base} ({number}){extension}", number + 1
+        with open(source, "rb") as content:
+            response = client.put(nextcloud_files.dav_url(f"{folder}/{name}"), content=content)
+    if response.status_code >= 400:
+        raise ValueError("Nextcloud refuse d'écrire dans ce dossier (lecture seule ?).")
+
+
 def export_to(ids, destination):
     """Une copie de chaque fichier dans un dossier de Fichiers (un disque, « Mes dossiers »…) ; l'original
     reste rangé dans Papiers. Un nom déjà pris reçoit « (2) »."""
@@ -100,11 +121,13 @@ def export_to(ids, destination):
         target, _ = disk_browser.resolve(str(destination or "").strip("/"), *papers._disks())
     except disk_browser.Refusal:
         target = None
-    if not target or not os.path.isdir(target):
-        raise ValueError(
-            "Ce dossier n'est que dans Nextcloud : choisis-en un dans « Mes dossiers », « Téléchargements » ou sur un disque."
-        )
     sources = [papers.real_path(document_id) for document_id in ids]  # tous vérifiés avant de copier
+    if not target or not os.path.isdir(target):
+        if files_source.files_source() != "nextcloud":
+            raise ValueError("Dossier introuvable.")
+        for source in sources:  # un dossier des fichiers de Nextcloud : envoyé comme depuis l'écran Fichiers
+            _send_to_nextcloud(source, str(destination or ""))
+        return len(sources)
     for source in sources:
         base, extension = os.path.splitext(os.path.basename(source))
         copy, number = os.path.join(target, base + extension), 2

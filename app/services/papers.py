@@ -105,8 +105,13 @@ def set_root(path):
         real, _ = disk_browser.resolve(path, *_disks())
     except disk_browser.Refusal:
         real = None
-    if "/" not in path or real is None:
-        raise ValueError("Choisis un dossier sur un disque ou dans « Mes dossiers ».")
+    if real is not None and "/" not in path:
+        raise ValueError("Choisis un dossier à l'intérieur (par exemple « Mes dossiers › Papiers »).")
+    if real is None:
+        raise ValueError(
+            "Ce dossier est rangé à l'intérieur de Nextcloud, où Papiers ne peut pas lire ses fichiers : "
+            "choisis-en un dans « Mes dossiers » ou sur un disque."
+        )
     os.makedirs(os.path.join(real, INBOX), exist_ok=True)
     disk_browser.finish_upload(os.path.join(real, INBOX))
     with _lock:

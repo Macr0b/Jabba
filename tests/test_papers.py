@@ -609,7 +609,7 @@ def test_separator_ranges():
     assert papers_separator.separator_pages("a\fSEPARATEUR  JABBA\fb") == [2]
 
 
-def test_choose_folder_create_export(shelf):
+def test_choose_folder_create_export(shelf, monkeypatch):
     if not shutil.which("pdftotext"):
         pytest.skip("poppler absent")
     from services import papers_folders
@@ -643,6 +643,12 @@ def test_choose_folder_create_export(shelf):
     assert papers_folders.export_to([document["id"]], "/Mes dossiers/Partage") == 1
     assert papers_folders.export_to([document["id"]], "Mes dossiers/Partage") == 1
     assert sorted(p.name for p in share.iterdir()) == ["elec (2).pdf", "elec.pdf"]
+    sent = []
+    monkeypatch.setattr(papers_folders.files_source, "files_source", lambda: "nextcloud")
+    monkeypatch.setattr(papers_folders, "_send_to_nextcloud", lambda source, folder: sent.append((source, folder)))
+    assert papers_folders.export_to([document["id"]], "/Documents/Banque") == 1  # un dossier de Nextcloud
+    assert sent[0][1] == "/Documents/Banque" and sent[0][0].endswith(".pdf")
+    monkeypatch.setattr(papers_folders.files_source, "files_source", lambda: "disk")
     with pytest.raises(ValueError):
         papers_folders.export_to([document["id"]], "/Ailleurs/x")
     rule = {"name": "ELEC", "when": {"contains": "elec"}, "then": {"folder": "Admin/Comptabilité/Énergie"}}

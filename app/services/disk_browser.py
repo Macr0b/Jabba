@@ -29,6 +29,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -115,10 +116,14 @@ def list_folder(path, disks, read_only):
 
 
 def _give_to_server_user(path):
-    """Les fichiers créés par l'appli appartiennent à l'utilisateur du serveur, groupe du dossier parent."""
+    """Les fichiers créés par l'appli appartiennent à l'utilisateur du serveur, groupe du dossier parent.
+    Dans un dossier partagé avec Nextcloud (groupe qui écrit, « setgid »), le groupe peut aussi écrire."""
     try:
-        group_id = os.stat(os.path.dirname(path)).st_gid
-        os.chown(path, UID, group_id if group_id else GID)
+        parent = os.stat(os.path.dirname(path))
+        os.chown(path, UID, parent.st_gid if parent.st_gid else GID)
+        if parent.st_mode & stat.S_ISGID and parent.st_mode & stat.S_IWGRP:
+            extra = stat.S_IRGRP | stat.S_IWGRP | (stat.S_IXGRP | stat.S_ISGID if os.path.isdir(path) else 0)
+            os.chmod(path, stat.S_IMODE(os.stat(path).st_mode) | extra)
     except OSError:
         pass
 

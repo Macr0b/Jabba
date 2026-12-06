@@ -159,15 +159,15 @@ NONLOCAL_BIND = (
 )
 
 # Les dossiers de données communs à Nextcloud et Jellyfin (guide, ancienne étape 8.1) : films, séries,
-# téléchargements ; Nextcloud (www-data, 33) écrit dans les films et les téléchargements.
+# téléchargements ; Nextcloud (www-data, 33) écrit dans les films, les téléchargements et « Mes dossiers ».
 DATA_FOLDERS = (
     "mkdir -p /srv/data/media/films /srv/data/media/series /srv/data/downloads /srv/data/nextcloud /srv/data/dossiers"
     " && chown 1000:1000 /srv/data /srv/data/media /srv/data/media/films /srv/data/media/series"
     " /srv/data/downloads /srv/data/dossiers"
     " && chown 33:33 /srv/data/nextcloud"
-    " && chgrp -R 33 /srv/data/media /srv/data/downloads"
-    " && chmod -R g+rwX /srv/data/media /srv/data/downloads"
-    " && find /srv/data/media /srv/data/downloads -type d -exec chmod g+s {} +"
+    " && chgrp -R 33 /srv/data/media /srv/data/downloads /srv/data/dossiers"
+    " && chmod -R g+rwX /srv/data/media /srv/data/downloads /srv/data/dossiers"
+    " && find /srv/data/media /srv/data/downloads /srv/data/dossiers -type d -exec chmod g+s {} +"
 )
 
 JELLYFIN_COMPOSE = """services:
@@ -233,9 +233,10 @@ NEXTCLOUD_COMPOSE = """services:
     volumes:
       - ./html:/var/www/html
       - /srv/data/nextcloud:/var/www/html/data
-      # Films et téléchargements, visibles dans Nextcloud
+      # Films, téléchargements et « Mes dossiers », visibles dans Nextcloud
       - /srv/data/media:/mnt/media
       - /srv/data/downloads:/mnt/downloads
+      - /srv/data/dossiers:/mnt/dossiers
       # Tous les disques externes, branchés ou non
       - type: bind
         source: /srv/disques
