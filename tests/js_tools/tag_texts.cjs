@@ -14,7 +14,7 @@ const SKIP_CALLS = new Set([
   "api", "fetch", "replace", "match", "test", "getElementById", "dispatchEvent", "postMessage", "emulate", "send",
   "setData", "getData", "RegExp", "Event", "CustomEvent", "registerServiceWorker", "register", "canPlayType",
   "toLocaleString", "toLocaleDateString", "toLocaleTimeString", "Intl", "Collator", "DateTimeFormat", "NumberFormat",
-  "isTypeSupported", "insertAdjacentHTML", "createObjectURL", "encodeURIComponent", "decodeURIComponent",
+  "isTypeSupported", "insertAdjacentHTML", "createObjectURL", "encodeURIComponent", "decodeURIComponent", "matchMedia",
 ]);
 const SETATTR_TEXT = new Set(["aria-label", "title", "placeholder", "alt"]);
 

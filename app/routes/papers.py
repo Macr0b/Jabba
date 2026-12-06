@@ -20,6 +20,7 @@ Sommaire :
   DELETE /api/papers/mail/{id}                            remove_mail
   POST   /api/papers/mail/{id}/check                      check_mail (relever tout de suite)
   POST   /api/papers/scan/preview                         scan_preview ({page}) : la page redressée et filtrée, en JPEG
+  POST   /api/papers/scan/pdf                             scan_to_device ({pages, title, mode}) : le PDF, gardé nulle part
   POST   /api/papers/scan                                 scan_pages ({pages: [{image, corners, rotate, filter}], title})
   POST   /api/papers/bulk                                 bulk_edit ({ids, action, value} : plusieurs documents d'un coup)
   GET    /api/papers/folders                              folder_tree (les dossiers des papiers, les derniers choisis)
@@ -194,6 +195,20 @@ async def scan_preview(request: Request):
     body = await _body(request)
     image = await asyncio.to_thread(_run, papers_scan.preview, body.get("page") or {})
     return Response(image, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.post("/api/papers/scan/pdf")
+async def scan_to_device(request: Request):
+    """« Sur cet appareil » : le PDF part vers le téléphone ou l'ordinateur, le serveur n'en garde rien."""
+    _ready(request)
+    body = await _body(request)
+    pdf, name = await asyncio.to_thread(
+        _run, papers_scan.pdf_only, body.get("pages"), str(body.get("title") or ""), body.get("mode") or "pages"
+    )
+    disposition = "attachment; filename*=UTF-8''" + quote(name)
+    return Response(
+        pdf, media_type="application/pdf", headers={"Content-Disposition": disposition, "Cache-Control": "no-store"}
+    )
 
 
 @router.post("/api/papers/scan")

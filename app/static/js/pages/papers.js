@@ -92,7 +92,7 @@ function cardHtml(doc, data) {
   const order = selected.indexOf(doc.id) + 1;
   const pick = selection.selecting ? ` data-pick="${escapeHtml(doc.id)}" aria-pressed="${order > 0}"` : "";
   return `<a class="paper-card${order ? " picked" : ""}" href="#/papiers?doc=${encodeURIComponent(doc.id)}"${pick}>${order ? `<span class="pick-order">${order}</span>` : ""}
-      <span class="paper-thumb">${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb?v=${escapeHtml((doc.sha256 || "").slice(0, 12))}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>
+      <span class="paper-thumb">${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb?v=${escapeHtml((doc.sha256 || "").slice(0, 12))}" alt="" loading="lazy" data-drop-if-missing>` : ""}</span>
       <strong>${escapeHtml(doc.title)}</strong>${status}
       <span class="note">${escapeHtml(facts.filter(Boolean).join(" · "))} · n° ${doc.asn}</span>
       ${snippetHtml(doc.snippet)}
@@ -143,6 +143,16 @@ function bindDrop() {
     if (event.dataTransfer.files.length) sendFiles(event.dataTransfer.files);
   };
 }
+
+// Aperçu introuvable (pas encore fait, fichier parti) : l'image est retirée plutôt qu'une icône cassée.
+// Écouté ici plutôt qu'avec onerror="…", que la politique de sécurité de la page bloque.
+document.addEventListener(
+  "error",
+  (event) => {
+    if (event.target.tagName === "IMG" && event.target.hasAttribute("data-drop-if-missing")) event.target.remove();
+  },
+  true,
+);
 
 function bind(data) {
   const refresh = () => pages.papiers(new URLSearchParams()).catch(showError);

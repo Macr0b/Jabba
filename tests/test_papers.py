@@ -201,6 +201,24 @@ def test_scan_with_the_phone_becomes_a_searchable_document(shelf, monkeypatch):
     assert "Quittance de loyer" in searchable  # le PDF cherchable a bien son texte
 
 
+def test_scan_to_the_device_keeps_nothing_on_the_server(shelf):
+    """« Sur cet appareil » : le PDF part vers le téléphone ou l'ordinateur, Papiers n'en garde rien."""
+    from services import papers_scan
+
+    tmp_path, mine = shelf
+    papers.set_root("Mes dossiers/Papiers")
+    image, corners = _photo(tmp_path)
+    before = sorted(str(p) for p in tmp_path.rglob("*"))
+    pdf, name = papers_scan.pdf_only(
+        [{"image": image, "corners": corners, "rotate": 0, "filter": "auto"}], "Bail / 2026"
+    )
+    assert pdf.startswith(b"%PDF") and name == "Bail - 2026.pdf"
+    assert papers.overview()["documents"] == [] and sorted(str(p) for p in tmp_path.rglob("*")) == before
+    assert papers_scan.file_name("").startswith("Scan du ")
+    with pytest.raises(ValueError):
+        papers_scan.pdf_only([{"image": image, "corners": corners}], mode="poster")
+
+
 def test_scan_request_is_checked():
     from services import papers_scan
 

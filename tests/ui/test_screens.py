@@ -693,6 +693,24 @@ def test_scanner_finds_the_sheet(page, tmp_path):
     page.get_by_role("button", name="Valider les coins").click()
     expect(page.locator(".scan-result:not(.loading) img")).to_be_visible()
     expect(page.get_by_role("button", name="Terminer (1 page)")).to_be_visible()
+    # « Sur cet appareil » : pas de « Ranger dans… », le PDF prêt, puis enregistré (ici, téléchargé)
+    page.get_by_role("button", name="📱 Sur cet appareil").click()
+    expect(page.locator("#scan-folder")).to_have_count(0)
+    page.get_by_placeholder("Titre (facultatif)").fill("Bail")
+    page.get_by_role("button", name="Terminer (1 page)").click()
+    expect(page.get_by_role("heading", name="PDF prêt")).to_be_visible()
+    expect(page.locator(".subtitle")).to_contain_text("Bail.pdf")
+    page.evaluate("delete window.showSaveFilePicker")
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Enregistrer…").click()
+    assert download.value.suggested_filename == "Bail.pdf"
+    page.get_by_role("button", name="Nouveau scan").click()
+    expect(page.locator(".scan-page")).to_have_count(0)
+    page.reload()
+    page.locator("#scan-photos").set_input_files(str(photo))
+    expect(page.get_by_role("button", name="📱 Sur cet appareil")).to_have_attribute("aria-pressed", "true")  # retenu
+    page.get_by_role("button", name="🗄️ Dans Papiers").click()
+    expect(page.locator("#scan-folder")).to_be_visible()
     page.get_by_role("button", name="Retirer la page 1").click()
     expect(page.locator(".scan-page")).to_have_count(0)
 

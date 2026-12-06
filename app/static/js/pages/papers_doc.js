@@ -37,7 +37,7 @@ function docHtml(doc, data) {
   }[doc.status];
   return t`<a hidden data-parent href="#/papiers">Papiers</a>
     <div class="paper-detail">
-      <a class="paper-thumb big" href="${file}" target="_blank" rel="noopener">${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb?v=${escapeHtml((doc.sha256 || "").slice(0, 12))}" alt="${escapeHtml(t("Ouvrir le document"))}" onerror="this.remove()">` : ""}</a>
+      <a class="paper-thumb big" href="${file}" target="_blank" rel="noopener">${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb?v=${escapeHtml((doc.sha256 || "").slice(0, 12))}" alt="${escapeHtml(t("Ouvrir le document"))}" data-drop-if-missing>` : ""}</a>
       <div>
         <h1>${escapeHtml(doc.title)}</h1>
         <p class="subtitle">n° ${doc.asn} · ${escapeHtml(status)}${doc.inbox ? ` · <span class="badge p-warn">${escapeHtml(t("À vérifier"))}</span>` : ""}</p>

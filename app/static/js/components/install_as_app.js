@@ -30,7 +30,7 @@ function browserSteps() {
 
 // Dans l'appli Jabba installée, le téléphone rouvre ici tout lien de Jabba (un éclair, et rien) : il faut
 // passer par le navigateur. On donne l'adresse à copier et les gestes à faire.
-const insideTheApp = () => matchMedia(t("(display-mode: standalone)")).matches || navigator.standalone === true;
+const insideTheApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
 function fromTheApp(panel, item) {
   const address = new URL(item.link, location.href).href;

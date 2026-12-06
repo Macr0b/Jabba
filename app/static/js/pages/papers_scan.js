@@ -3,15 +3,24 @@
 // ajuster au doigt avec une loupe (« Recadrer ») —, on tourne, on choisit le filtre (Couleur nette, Noir et
 // blanc, Gris, Original), et chaque page montre le résultat calculé par le serveur (components/scan_preview.js)
 // avant de terminer ; on range les pages, puis « Terminer » : le serveur redresse et assemble un PDF, qui entre
-// dans Papiers et y est lu et rendu cherchable (services/papers_scan.py).
+// dans Papiers et y est lu et rendu cherchable (services/papers_scan.py) — ou, « Sur cet appareil », part vers le
+// téléphone ou l'ordinateur sans rien laisser sur le serveur (components/scan_destination.js).
 //
 // Sommaire :
 //   partagé : showScanner()
-//   interne : MAX_SIDE, pages, folder, mode, loadPhoto, cornersHtml, resultHtml, pageHtml, redrawPage, refreshPreview, scannerHtml, render, LOUPE, moveLoupe, bindHandles, bindPage, bindGrip, finish
+//   interne : MAX_SIDE, pages, folder, mode, destination, loadPhoto, cornersHtml, resultHtml, pageHtml, redrawPage, refreshPreview, finishHtml, scannerHtml, render, LOUPE, moveLoupe, bindHandles, bindPage, bindGrip, startOver, toPapers, showReady, finish
 import { toast } from "../components/dialogs.js";
 import { detectCorners } from "../components/doc_corners.js";
 import { pickPaperFolder } from "../components/papers_folder_picker.js";
 import { cameraAvailable, openCamera } from "../components/scan_camera.js";
+import {
+  destinationHtml,
+  fetchPdf,
+  readDestination,
+  readyHtml,
+  rememberDestination,
+  saveOnDevice,
+} from "../components/scan_destination.js";
 import { FILTERS, isCurrent, loadPreview } from "../components/scan_preview.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -21,6 +30,7 @@ const MAX_SIDE = 2600; // assez pour lire un texte fin, sans envoyer 12 Mo par p
 let pages = []; // {image (JPEG base64), url, corners, rotate, filter, ratio, editing, preview}
 let folder = ""; // « Ranger dans… » choisi avant de terminer ("" : rangement automatique)
 let mode = "pages"; // "card" : recto et verso d'une carte sur une même page
+let destination = readDestination(); // "papers" (sur le serveur) ou "device" (ce téléphone, cet ordinateur)
 
 /** Une photo → réduite, en JPEG, et ses coins repérés. */
 function loadPhoto(file) {
@@ -112,6 +122,16 @@ function refreshPreview(page) {
   );
 }
 
+function finishHtml() {
+  const where = folder ? folder.replaceAll("/", " › ") : t("Rangement automatique");
+  const place =
+    destination === "papers"
+      ? `<button class="btn" type="button" id="scan-folder">📁 ${escapeHtml(where)}</button>`
+      : "";
+  return t`<form class="inline-form scan-finish" id="scan-finish"><input name="title" maxlength="120" placeholder="Titre (facultatif)" aria-label="Titre du document">
+      ${place}<button class="btn btn-primary" type="submit">Terminer (${pages.length} page${pages.length > 1 ? "s" : ""})</button></form>`;
+}
+
 function scannerHtml() {
   return t`<a hidden data-parent href="#/papiers">Papiers</a>
     <div class="header"><div><h1>Numériser</h1><p class="subtitle">Pose la feuille sur un fond plus sombre, bien éclairée, puis prends-la en photo. Ajuste les coins si besoin.</p></div></div>
@@ -123,13 +143,7 @@ function scannerHtml() {
       <button class="stock-chip" type="button" data-mode="pages" aria-pressed="${mode === "pages"}">Document</button>
       <button class="stock-chip" type="button" data-mode="card" aria-pressed="${mode === "card"}">Carte (recto + verso sur une page)</button></div>
     <ol class="scan-pages">${pages.map(pageHtml).join("")}</ol>
-    ${
-      pages.length
-        ? t`<form class="inline-form scan-finish" id="scan-finish"><input name="title" maxlength="120" placeholder="Titre (facultatif)" aria-label="Titre du document">
-      <button class="btn" type="button" id="scan-folder">📁 ${escapeHtml(folder ? folder.replaceAll("/", " › ") : t("Rangement automatique"))}</button>
-      <button class="btn btn-primary" type="submit">Terminer (${pages.length} page${pages.length > 1 ? "s" : ""})</button></form>`
-        : t`<p class="note">Pas encore de page.</p>`
-    }`;
+    ${pages.length ? `${destinationHtml(destination)}${finishHtml()}` : t`<p class="note">Pas encore de page.</p>`}`;
 }
 
 const LOUPE = { size: 132, zoom: 3, lift: 96 }; // diamètre, grossissement, hauteur au-dessus du doigt
@@ -238,6 +252,32 @@ function bindGrip(item, index) {
   };
 }
 
+function startOver() {
+  pages = [];
+  folder = "";
+  mode = "pages";
+}
+
+async function toPapers(json) {
+  const document = await api("/api/papers/scan", { method: "POST", json });
+  startOver();
+  toast(t("Document numérisé : lecture en cours"));
+  location.hash = `#/papiers?doc=${encodeURIComponent(document.id)}`;
+}
+
+/** « Sur cet appareil » : le PDF prêt, puis « Enregistrer… » (un toucher de plus : le téléphone l'exige). */
+function showReady(file, json) {
+  content.innerHTML = readyHtml(file);
+  $("#scan-save-device").onclick = async () => {
+    if (await saveOnDevice(file)) toast(t("PDF enregistré sur cet appareil"));
+  };
+  $("#scan-also-papers").onclick = () => toPapers(json).catch((error) => toast(error.message, true));
+  $("#scan-again").onclick = () => {
+    startOver();
+    render();
+  };
+}
+
 async function finish(form) {
   const button = form.querySelector("[type=submit]");
   button.disabled = true;
@@ -249,12 +289,8 @@ async function finish(form) {
       mode,
       pages: pages.map(({ image, corners, rotate, filter }) => ({ image, corners, rotate, filter })),
     };
-    const document = await api("/api/papers/scan", { method: "POST", json });
-    pages = [];
-    folder = "";
-    mode = "pages";
-    toast(t("Document numérisé : lecture en cours"));
-    location.hash = `#/papiers?doc=${encodeURIComponent(document.id)}`;
+    if (destination === "device") showReady(await fetchPdf(json), json);
+    else await toPapers(json);
   } catch (error) {
     toast(error.message, true);
     button.disabled = false;
@@ -292,6 +328,15 @@ function render() {
       render();
     };
   });
+  content.querySelectorAll("[data-destination]").forEach((chip) => {
+    chip.onclick = () => {
+      const title = $("#scan-finish")?.elements.namedItem("title").value;
+      destination = chip.dataset.destination;
+      rememberDestination(destination);
+      render();
+      if (title) $("#scan-finish").elements.namedItem("title").value = title;
+    };
+  });
   $("#scan-photos").onchange = (event) => add(event.target.files);
   content.querySelectorAll("[data-page]").forEach(bindPage);
   const form = $("#scan-finish");
@@ -300,13 +345,15 @@ function render() {
       event.preventDefault();
       finish(form);
     };
-    $("#scan-folder").onclick = async () => {
-      const title = form.elements.namedItem("title").value; // gardé quand l'écran se redessine
-      const chosen = await pickPaperFolder({ current: folder });
-      if (chosen !== null) folder = chosen;
-      render();
-      $("#scan-finish").elements.namedItem("title").value = title;
-    };
+    const where = $("#scan-folder"); // seulement pour « Dans Papiers »
+    if (where)
+      where.onclick = async () => {
+        const title = form.elements.namedItem("title").value; // gardé quand l'écran se redessine
+        const chosen = await pickPaperFolder({ current: folder });
+        if (chosen !== null) folder = chosen;
+        render();
+        $("#scan-finish").elements.namedItem("title").value = title;
+      };
   }
 }
 

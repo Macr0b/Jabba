@@ -157,3 +157,16 @@ def test_long_addresses_wrap_inside_their_card():
     base = open(os.path.join(APP, "static", "css", "base.css")).read()
     rule = base[base.index("\ncode {") :]
     assert "overflow-wrap: anywhere" in rule[: rule.index("}")]
+
+
+def test_no_inline_event_handlers_in_the_interface():
+    """La politique de sécurité des pages bloque onerror="…", onclick="…" : écrits dans le HTML, ils ne
+    marcheraient jamais (et feraient une erreur). On écoute en JavaScript à la place."""
+    pattern = re.compile(r"""<[a-z][^<>]*\son[a-z]+=["']""")
+    found = []
+    for folder, _, names in os.walk(os.path.join(APP, "static")):
+        for name in names:
+            if name.endswith((".js", ".html")):
+                path = os.path.join(folder, name)
+                found += [f"{name} : {m.group(0)[:60]}" for m in pattern.finditer(open(path).read())]
+    assert not found, "\n".join(found)

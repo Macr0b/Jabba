@@ -9,6 +9,8 @@ Sommaire :
   check(pages)          : vérifie la demande (ValueError sinon) ; renvoie les pages nettoyées
   build_pdf(pages, mode) : les octets du PDF (mode « card » : recto et verso sur une page)
   preview(page)          : la page telle qu'elle sera dans le PDF, en JPEG léger
+  file_name(title)      : le nom du PDF
+  pdf_only(pages, title, mode) : le PDF pour l'appareil, sans rien garder ; renvoie (octets, nom)
   scan(pages, who, title, folder, mode) : construit le PDF et le dépose dans Papiers ; renvoie le document
   interne : _limit, _assemble
 """
@@ -100,11 +102,23 @@ def preview(page):
     return done.stdout
 
 
+def file_name(title=""):
+    """Le nom du PDF : le titre donné, sinon « Scan du 2026-12-06 à 22h30 »."""
+    return (str(title or "").strip()[:120] or time.strftime("Scan du %Y-%m-%d à %Hh%M")).replace("/", "-") + ".pdf"
+
+
+def pdf_only(pages, title="", mode="pages"):
+    """Le PDF pour l'appareil (téléphone, ordinateur) : rien n'est gardé sur le serveur. Renvoie (octets, nom)."""
+    if mode not in MODES:
+        raise ValueError("Mode inconnu.")
+    return build_pdf(check(pages), mode), file_name(title)
+
+
 def scan(pages, who=None, title="", folder="", mode="pages"):
     if mode not in MODES:
         raise ValueError("Mode inconnu.")
     pdf = build_pdf(check(pages), mode)
-    name = (title.strip()[:120] or time.strftime("Scan du %Y-%m-%d à %Hh%M")).replace("/", "-") + ".pdf"
+    name = file_name(title)
     handle, temporary = tempfile.mkstemp(dir=papers.DATA_DIR, prefix=".scan-")
     try:
         with os.fdopen(handle, "wb") as output:
