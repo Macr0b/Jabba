@@ -1,7 +1,7 @@
 [
   {
     "version": "0.20.5",
-    "date": "2026-12-06",
+    "date": "2026-12-07",
     "changes": [
       "Fichiers et outils enfin d'accord : quand Nextcloud sert l'écran Fichiers, « Mes dossiers » y apparaît maintenant (réservé à ton compte). Ce que Papiers range s'y retrouve, et un dossier choisi dans Fichiers sert aussi aux outils. Jabba ajoute le dossier à Nextcloud tout seul et le relance une fois, avec retour arrière automatique si Nextcloud ne repart pas.",
       "Ce que Jabba crée dans un dossier partagé avec Nextcloud reste modifiable depuis Nextcloud (renommer, déplacer, supprimer), et inversement.",
