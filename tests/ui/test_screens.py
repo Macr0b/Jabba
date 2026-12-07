@@ -693,6 +693,26 @@ def test_scanner_finds_the_sheet(page, tmp_path):
     page.get_by_role("button", name="Valider les coins").click()
     expect(page.locator(".scan-result:not(.loading) img")).to_be_visible()
     expect(page.get_by_role("button", name="Terminer (1 page)")).to_be_visible()
+    # La gomme : un rectangle tracé sur l'aperçu, « ↶ » le retire
+    expect(page.locator(".scan-result.loading")).to_have_count(0)  # l'aperçu est arrivé
+    page.get_by_role("button", name="Gomme").click()
+    page.locator(".scan-eraser svg").scroll_into_view_if_needed()
+    box = page.locator(".scan-eraser svg").bounding_box()
+    middle_x, middle_y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(middle_x - 40, middle_y - 30)
+    page.mouse.down()
+    page.mouse.move(middle_x + 40, middle_y + 30, steps=4)
+    page.mouse.up()
+    expect(page.get_by_role("button", name="Retirer la dernière zone gommée")).to_be_visible()
+    expect(page.locator(".scan-eraser rect")).to_have_count(1)
+    page.get_by_role("button", name="Fin de la gomme").click()
+    expect(page.locator(".scan-eraser")).to_have_count(0)
+    page.get_by_role("button", name="Retirer la dernière zone gommée").click()
+    expect(page.get_by_role("button", name="Retirer la dernière zone gommée")).to_have_count(0)
+    # Livre ouvert : le trait de coupure au milieu
+    page.get_by_role("button", name="Livre ouvert (2 pages par photo)").click()
+    expect(page.locator(".scan-page.book")).to_have_count(1)
+    page.get_by_role("button", name="Document", exact=True).click()
     # « Sur cet appareil » : pas de « Ranger dans… », le PDF prêt, puis enregistré (ici, téléchargé)
     page.get_by_role("button", name="📱 Sur cet appareil").click()
     expect(page.locator("#scan-folder")).to_have_count(0)

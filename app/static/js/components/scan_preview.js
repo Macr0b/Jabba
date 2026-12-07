@@ -1,6 +1,6 @@
 // Numériser : l'aperçu d'une page telle qu'elle sera dans le PDF (redressée, tournée, filtrée), calculé
 // par le serveur avec le même traitement que le document final (scan_seul.py) — pas une imitation dans le
-// navigateur. Comme dans les applis de scanner : on voit le résultat avant de terminer.
+// navigateur. Comme dans les applis de scanner : on voit le résultat avant de terminer (gomme comprise).
 //
 // Sommaire :
 //   partagé : FILTERS, isCurrent(page), loadPreview(page)
@@ -38,7 +38,7 @@ function next() {
   }
 }
 
-const signature = (page) => JSON.stringify([page.corners, page.rotate, page.filter]);
+const signature = (page) => JSON.stringify([page.corners, page.rotate, page.filter, page.erase || []]);
 
 /** L'aperçu montré est-il celui des coins, de la rotation et du filtre actuels ? */
 export const isCurrent = (page) => Boolean(page.preview) && page.previewOf === signature(page) && !page.loading;
@@ -52,12 +52,13 @@ export async function loadPreview(page) {
   page.previewOf = wanted;
   page.loading = true;
   const { image, corners, rotate, filter } = page;
+  const erase = page.erase || [];
   const response = await inTurn(() =>
     fetch("/api/papers/scan/preview", {
       method: "POST",
       credentials: "same-origin",
       headers: { "X-Jabba": "1", "Content-Type": "application/json" },
-      body: JSON.stringify({ page: { image, corners, rotate, filter } }),
+      body: JSON.stringify({ page: { image, corners, rotate, filter, erase } }),
     }),
   ).catch(() => ({ ok: false }));
   if (!response.ok) {

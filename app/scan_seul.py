@@ -3,17 +3,20 @@
 Lancé sans aucun droit par services/papers_scan.py (bac à sable) : ce programme ne voit que ce qu'on lui
 passe, n'ouvre aucun fichier et n'écrit que sur sa sortie.
 Entrée : {"pages": [{"image": base64, "corners": [[x, y] ×4 en fraction (haut-gauche, haut-droite,
-bas-droite, bas-gauche)], "rotate": 0|90|180|270, "filter": "auto"|"document"|"gray"|"color"}]}
+bas-droite, bas-gauche)], "rotate": 0|90|180|270, "filter": "auto"|"document"|"gray"|"color",
+"erase": [[x0, y0, x1, y1] en fraction de la page redressée : zones repeintes couleur papier (un doigt, une agrafe)]}]}
 (avec "preview": true : l'aperçu de la première page en JPEG, au lieu du PDF).
 Pour chaque page : redressée selon ses 4 coins (perspective), tournée, puis le filtre : « auto » (couleur
 nette : ombre retirée, papier blanc, couleurs gardées), « document » (noir et blanc net), « gray »,
 « color » (la photo telle quelle) ; le tout en PDF A4 à 200 points par pouce.
 Mode « card » (carte d'identité, carte de visite) : les photos vont par deux, recto en haut et verso en
 dessous, sur une même page A4, à la taille réelle d'une carte (85,6 mm de large), comme une photocopie.
+Mode « book » (livre ouvert, cahier) : chaque photo donne deux pages, la gauche puis la droite.
 
 Sommaire :
   main : lit la demande, écrit le PDF
-  interne : _coefficients, _page, _background, _flatten, _levels, _document_filter, _auto_filter, _cards
+  interne : _coefficients, _page, _filtered, _paper, _erase, _background, _flatten, _levels, _document_filter,
+            _auto_filter, _cards, _halves
 """
 
 import base64
@@ -21,7 +24,7 @@ import io
 import json
 import sys
 
-from PIL import Image, ImageFilter, ImageMath, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageMath, ImageOps
 
 DPI = 200
 MAX_SIDE = 2600
@@ -105,12 +108,49 @@ def _page(page):
     target = [(0, 0), (out_w, 0), (out_w, out_h), (0, out_h)]
     image = image.transform((out_w, out_h), Image.PERSPECTIVE, _coefficients(target, corners), Image.BICUBIC)
     image = image.rotate(-int(page.get("rotate") or 0) % 360, expand=True)
-    kind = page.get("filter") or "auto"
+    return _erase(_filtered(image, page.get("filter") or "auto"), page.get("erase") or [])
+
+
+def _filtered(image, kind):
     if kind == "document":
         return _document_filter(image)
     if kind == "auto":
         return _auto_filter(image)
     return ImageOps.grayscale(image) if kind == "gray" else image
+
+
+def _paper(image):
+    """La couleur du papier : le clair le plus courant (9 pixels sur 10 sont plus sombres ou égaux)."""
+    small = image.copy()
+    small.thumbnail((200, 200))
+    colors = []
+    for band in small.split():
+        histogram, count, total = band.histogram(), 0, small.width * small.height
+        level = next(v for v in range(256) if (count := count + histogram[v]) >= total * 0.9)
+        colors.append(level)
+    return tuple(colors) if len(colors) > 1 else colors[0]
+
+
+def _erase(image, zones):
+    """La gomme : chaque zone repeinte couleur papier."""
+    if not zones:
+        return image
+    color, (width, height) = _paper(image), image.size
+    paint = ImageDraw.Draw(image)
+    for x0, y0, x1, y1 in zones[:30]:
+        paint.rectangle(
+            [min(x0, x1) * width, min(y0, y1) * height, max(x0, x1) * width, max(y0, y1) * height], fill=color
+        )
+    return image
+
+
+def _halves(images):
+    """Livre ouvert : chaque photo coupée au milieu, la page de gauche puis celle de droite."""
+    result = []
+    for image in images:
+        middle = image.width // 2
+        result += [image.crop((0, 0, middle, image.height)), image.crop((middle, 0, image.width, image.height))]
+    return result
 
 
 A4 = (1654, 2339)  # 210 × 297 mm à 200 points par pouce
@@ -143,6 +183,8 @@ def main():
     pages = [_page(page) for page in request["pages"][:50]]
     if request.get("mode") == "card":
         pages = _cards(pages)
+    elif request.get("mode") == "book":
+        pages = _halves(pages)
     output = io.BytesIO()
     pages[0].save(output, "PDF", resolution=DPI, save_all=True, append_images=pages[1:])
     sys.stdout.buffer.write(output.getvalue())

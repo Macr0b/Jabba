@@ -1,0 +1,29 @@
+/* Numériser : la gomme (components/scan_eraser.js) et le livre ouvert (la coupure au milieu).
+   Sommaire : .scan-eraser (tracé des zones) ; .scan-page.book (le trait de coupure) */
+.scan-eraser {
+  touch-action: none; /* le doigt trace, il ne fait pas défiler */
+}
+.scan-eraser svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.scan-eraser rect {
+  fill: rgb(255 255 255 / 0.7);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+.scan-eraser rect.drawing {
+  fill: rgb(56 214 175 / 0.25);
+}
+.scan-page.book .scan-result::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  border-left: 2px dashed var(--accent);
+  pointer-events: none;
+}

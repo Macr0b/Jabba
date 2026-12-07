@@ -9,6 +9,8 @@
       "Courses, Tâches et Atelier s'installent aussi comme des applis à part sur le téléphone ou l'ordinateur (menu ••• de l'outil, « Installer sur cet appareil ») : leur icône, leur nom, et elles s'ouvrent directement sur l'outil, comme Papiers et Vidéothèque. Chaque nouvel outil devra dire s'il s'installe à part.",
       "Un papier déplacé ou renommé à la main depuis Fichiers est retrouvé (par son empreinte) au lieu de « fichier introuvable ».",
       "Ce que déposent les invités arrive maintenant dans « Mes dossiers › Invités », donc visible dans Fichiers (l'ancien dossier, invisible, est déménagé tout seul avec son contenu).",
+      "Papiers, Numériser : la gomme. Sur l'aperçu d'une page, trace un rectangle sur un doigt, une agrafe ou une note au crayon : c'est repeint couleur papier, dans l'aperçu comme dans le PDF (« ↶ » pour revenir en arrière).",
+      "Papiers, Numériser : mode « Livre ouvert » : chaque photo d'un livre ou d'un cahier ouvert donne deux pages, la gauche puis la droite.",
       "Papiers, Numériser : tu choisis où va le PDF. « Dans Papiers » (sur le serveur, lu et rangé) ou « Sur cet appareil » : sur téléphone, la feuille de partage (« Enregistrer dans Fichiers », envoyer à l'ordinateur…), sur ordinateur, le dossier de ton choix. Rien n'est gardé sur le serveur, et « Mettre aussi dans Papiers » reste possible. Le dernier choix est retenu.",
       "Corrigé : les aperçus manquants des papiers s'affichaient en image cassée au lieu de disparaître.",
       "Corrigé : une longue adresse (installer un outil sur l'écran d'accueil…) passe à la ligne au lieu de déborder de sa carte."

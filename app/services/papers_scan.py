@@ -7,12 +7,12 @@ et rendu cherchable.
 Sommaire :
   MAX_PAGES, FILTERS, MODES
   check(pages)          : vérifie la demande (ValueError sinon) ; renvoie les pages nettoyées
-  build_pdf(pages, mode) : les octets du PDF (mode « card » : recto et verso sur une page)
+  build_pdf(pages, mode) : les octets du PDF (« card » : recto et verso sur une page ; « book » : deux pages par photo)
   preview(page)          : la page telle qu'elle sera dans le PDF, en JPEG léger
   file_name(title)      : le nom du PDF
   pdf_only(pages, title, mode) : le PDF pour l'appareil, sans rien garder ; renvoie (octets, nom)
   scan(pages, who, title, folder, mode) : construit le PDF et le dépose dans Papiers ; renvoie le document
-  interne : _limit, _assemble
+  interne : _limit, _zones, _assemble
 """
 
 import base64
@@ -30,12 +30,31 @@ from services import papers, sandbox
 MAX_PAGES = 30
 MAX_IMAGE = 12 * 1024**2  # une photo de téléphone, déjà réduite par l'écran
 FILTERS = ("auto", "document", "gray", "color")
-MODES = ("pages", "card")  # card : recto et verso d'une carte sur une même page (scan_seul.py)
+MODES = ("pages", "card", "book")  # card : recto et verso sur une page ; book : chaque photo, deux pages (scan_seul.py)
+MAX_ERASE = 30
 MEMORY = 2 * 1024**3
 
 
 def _limit():
     resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
+
+
+def _zones(erase):
+    """Les zones de la gomme : au plus 30 rectangles [x0, y0, x1, y1] en fraction de la page."""
+    erase = erase or []
+    valid = (
+        isinstance(erase, list)
+        and len(erase) <= MAX_ERASE
+        and all(
+            isinstance(zone, list)
+            and len(zone) == 4
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1 for v in zone)
+            for zone in erase
+        )
+    )
+    if not valid:
+        raise ValueError("Zones de gomme invalides.")
+    return [[float(v) for v in zone] for zone in erase]
 
 
 def check(pages):
@@ -60,6 +79,7 @@ def check(pages):
                 for point in corners
             )
         )
+        erase = _zones(page.get("erase"))
         rotate = page.get("rotate", 0)
         if rotate not in (0, 90, 180, 270) or page.get("filter", "auto") not in FILTERS:
             raise ValueError("Rotation ou filtre inconnu.")
@@ -69,6 +89,7 @@ def check(pages):
                 "corners": corners if valid else None,
                 "rotate": rotate,
                 "filter": page.get("filter", "auto"),
+                "erase": erase,
             }
         )
     return clean

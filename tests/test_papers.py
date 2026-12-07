@@ -725,6 +725,31 @@ def test_card_mode_puts_front_and_back_on_one_page(monkeypatch):
     assert pages(papers_scan.build_pdf(papers_scan.check(both), "pages")) == 2
     with pytest.raises(ValueError):
         papers_scan.scan([card("red")], mode="poster")
+    assert pages(papers_scan.build_pdf(papers_scan.check(both), "book")) == 4  # livre : deux pages par photo
+
+
+def test_the_eraser_paints_zones_paper_colored(monkeypatch):
+    """La gomme : une tache (doigt, agrafe) disparaît sous la couleur du papier ; le reste ne bouge pas."""
+    import base64
+    import io
+
+    from services import papers_scan
+
+    monkeypatch.setenv("JABBA_SANS_BAC_A_SABLE", "1")
+    photo = Image.new("RGB", (800, 1000), (250, 248, 240))
+    photo.paste((20, 20, 20), (0, 0, 120, 120))  # le doigt, en haut à gauche
+    photo.paste((20, 20, 20), (600, 800, 700, 900))  # du texte, gardé
+    output = io.BytesIO()
+    photo.save(output, "PNG")
+    page = {"image": base64.b64encode(output.getvalue()).decode(), "corners": None, "filter": "color"}
+    page["erase"] = [[0, 0, 0.2, 0.15]]
+    result = Image.open(io.BytesIO(papers_scan.preview(papers_scan.check([page])[0]))).convert("RGB")
+    scale = result.width / 800
+    assert min(result.getpixel((int(50 * scale), int(50 * scale)))) > 200  # gommé
+    assert max(result.getpixel((int(650 * scale), int(850 * scale)))) < 80  # gardé
+    for wrong in ([[0, 0, 2, 1]], [[0, 0, 1]], [[0, 0, 1, 1]] * 31, "zone", [[True, 0, 1, 1]]):
+        with pytest.raises(ValueError):
+            papers_scan.check([{**page, "erase": wrong}])
 
 
 def test_a_paper_moved_from_fichiers_is_found_again(shelf, monkeypatch):

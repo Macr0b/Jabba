@@ -21,6 +21,7 @@ import {
   rememberDestination,
   saveOnDevice,
 } from "../components/scan_destination.js";
+import { bindEraser, eraserHtml } from "../components/scan_eraser.js";
 import { FILTERS, isCurrent, loadPreview } from "../components/scan_preview.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -29,7 +30,7 @@ import { t } from "../core/i18n.js";
 const MAX_SIDE = 2600; // assez pour lire un texte fin, sans envoyer 12 Mo par page
 let pages = []; // {image (JPEG base64), url, corners, rotate, filter, ratio, editing, preview}
 let folder = ""; // « Ranger dans… » choisi avant de terminer ("" : rangement automatique)
-let mode = "pages"; // "card" : recto et verso d'une carte sur une même page
+let mode = "pages"; // "card" : recto et verso d'une carte sur une même page ; "book" : livre ouvert, 2 pages par photo
 let destination = readDestination(); // "papers" (sur le serveur) ou "device" (ce téléphone, cet ordinateur)
 
 /** Une photo → réduite, en JPEG, et ses coins repérés. */
@@ -87,10 +88,21 @@ function pageHtml(page, index) {
   const edit = page.editing
     ? `<button class="btn btn-small btn-primary" type="button" data-edit>${escapeHtml(t("Valider les coins"))}</button>`
     : `<button class="btn btn-small" type="button" data-edit>${escapeHtml(t("Recadrer"))}</button>`;
-  return `<li class="scan-page card pad" data-page="${index}">
-      ${page.editing ? cornersHtml(page, index) : resultHtml(page, index)}
+  const view = page.editing
+    ? cornersHtml(page, index)
+    : page.erasing
+      ? eraserHtml(page, index)
+      : resultHtml(page, index);
+  const eraser = page.erasing
+    ? `<button class="btn btn-small btn-primary" type="button" data-erase>${escapeHtml(t("Fin de la gomme"))}</button>`
+    : `<button class="btn btn-small" type="button" data-erase${page.editing ? " disabled" : ""}>${escapeHtml(t("Gomme"))}</button>`;
+  const undo = page.erase?.length
+    ? `<button class="btn btn-small" type="button" data-unerase aria-label="${escapeHtml(t("Retirer la dernière zone gommée"))}">↶</button>`
+    : "";
+  return `<li class="scan-page card pad${mode === "book" ? " book" : ""}" data-page="${index}">
+      ${view}
       <div class="actions"><button class="btn btn-small scan-grip" type="button" data-grip aria-label="${escapeHtml(t`Déplacer la page ${index + 1}`)}" title="${escapeHtml(t("Glisser pour changer l'ordre"))}">⠿</button><strong>${escapeHtml(t`Page ${index + 1}`)}</strong>
-        ${edit}
+        ${edit}${eraser}${undo}
         <select data-filter aria-label="${escapeHtml(t("Filtre"))}">${Object.entries(filters)
           .map(
             ([value, label]) =>
@@ -141,7 +153,8 @@ function scannerHtml() {
       <label class="btn">Depuis les photos<input type="file" accept="image/*" multiple id="scan-photos" hidden></label></div>
     <div class="stock-chips scan-modes" role="group" aria-label="Que numériser">
       <button class="stock-chip" type="button" data-mode="pages" aria-pressed="${mode === "pages"}">Document</button>
-      <button class="stock-chip" type="button" data-mode="card" aria-pressed="${mode === "card"}">Carte (recto + verso sur une page)</button></div>
+      <button class="stock-chip" type="button" data-mode="card" aria-pressed="${mode === "card"}">Carte (recto + verso sur une page)</button>
+      <button class="stock-chip" type="button" data-mode="book" aria-pressed="${mode === "book"}">Livre ouvert (2 pages par photo)</button></div>
     <ol class="scan-pages">${pages.map(pageHtml).join("")}</ol>
     ${pages.length ? `${destinationHtml(destination)}${finishHtml()}` : t`<p class="note">Pas encore de page.</p>`}`;
 }
@@ -204,8 +217,20 @@ function bindPage(item) {
   else if (!isCurrent(page)) refreshPreview(page); // aperçu à jour : rien à redemander
   item.querySelector("[data-edit]").onclick = () => {
     page.editing = !page.editing; // « Valider les coins » : retour au résultat, recalculé
+    page.erasing = false;
     redrawPage(index);
   };
+  item.querySelector("[data-erase]").onclick = () => {
+    page.erasing = !page.erasing;
+    redrawPage(index);
+  };
+  const undo = item.querySelector("[data-unerase]");
+  if (undo)
+    undo.onclick = () => {
+      page.erase = page.erase.slice(0, -1);
+      redrawPage(index);
+    };
+  if (page.erasing) bindEraser(item, page, () => redrawPage(index));
   item.querySelector("[data-filter]").onchange = (event) => {
     page.filter = event.target.value;
     redrawPage(index);
@@ -287,7 +312,13 @@ async function finish(form) {
       title: form.elements.namedItem("title").value,
       folder,
       mode,
-      pages: pages.map(({ image, corners, rotate, filter }) => ({ image, corners, rotate, filter })),
+      pages: pages.map(({ image, corners, rotate, filter, erase }) => ({
+        image,
+        corners,
+        rotate,
+        filter,
+        erase: erase || [],
+      })),
     };
     if (destination === "device") showReady(await fetchPdf(json), json);
     else await toPapers(json);
