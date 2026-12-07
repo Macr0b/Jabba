@@ -144,3 +144,36 @@ def optional_tools_catalog():
     from services import optional_tools
 
     return optional_tools.catalog(set())
+
+
+def test_invite_also_to_tools_with_their_own_address(monkeypatch):
+    """Les outils cochés (ceux qui ont leur propre adresse) reçoivent chacun un lien de partage Tailscale."""
+    from services import tailscale_share, tool_addresses
+
+    addresses = {"jellyfin": "https://jellyfin.exemple.ts.net", "immich": "https://immich.exemple.ts.net"}
+    monkeypatch.setattr(tool_addresses, "address", lambda tool: addresses.get(tool))
+    devices = [
+        {"id": "d1", "name": "jellyfin.exemple.ts.net."},
+        {"id": "d2", "name": "serveur-test.exemple.ts.net."},
+    ]
+    calls = []
+
+    def api(method, path, body=None, token=None):
+        calls.append((method, path))
+        if path == "/tailnet/-/devices":
+            return {"devices": devices}
+        return [{"inviteUrl": f"https://login.tailscale.com/admin/invite/{path.split('/')[2]}"}]
+
+    monkeypatch.setattr(tool_addresses, "_api", api)
+    installed = {"jellyfin", "immich", "vaultwarden"}
+    assert [tool["id"] for tool in tailscale_share.shareable_tools(installed)] == ["immich", "jellyfin"]
+    links = tailscale_share.tool_links(["jellyfin", "immich", "vaultwarden", "jellyfin", "../x"], installed)
+    assert links[0] == {
+        "id": "jellyfin",
+        "name": links[0]["name"],
+        "url": "https://login.tailscale.com/admin/invite/d1",
+    }
+    assert links[1]["id"] == "immich" and "Tailscale" in links[1]["error"]  # pas encore dans Tailscale
+    assert len(links) == 2  # vaultwarden sans adresse, doublons et inconnus ignorés
+    assert ("POST", "/device/d1/device-invites") in calls
+    assert tailscale_share.tool_links([], installed) == [] and tailscale_share.tool_links("jellyfin", installed) == []

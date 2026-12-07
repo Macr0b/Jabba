@@ -2,18 +2,23 @@
 
 Sommaire :
   GET    /api/invitations              list_invitations (en attente)
-  POST   /api/invitations              create_invitation ({rank, label}) : liens Jabba et Tailscale, une fois
+  POST   /api/invitations              create_invitation ({rank, label, tools}) : liens Jabba et Tailscale (serveur
+                                       et outils choisis), une fois
+  GET    /api/invitations/tools        shareable_tools (les outils qu'on peut ouvrir aussi à la personne)
   DELETE /api/invitations/{iid}        cancel_invitation
   GET    /api/invitation?code=…        invitation_info (public : qui invite, jusqu'à quand)
   POST   /api/invitation               accept_invitation ({code, username, name, password}) : compte créé, connecté
-  interne : _refusal
+  interne : _refusal, _installed
 """
+
+import asyncio
 
 from fastapi import APIRouter, HTTPException, Request
 
 from routes.admin_session import open_admin_session
 from security import accounts, guard, invitations
 from services import activity_log, notifications, tailscale_share
+from services import tools as tools_service
 
 router = APIRouter()
 
@@ -45,7 +50,20 @@ async def create_invitation(request: Request):
         + f"), par {session['username']}",
         request.state.name,
     )
-    return {"link": link, "exp": made["exp"], "tailscale": tailscale_share.share_link()}
+    installed = await asyncio.to_thread(_installed)
+    tools = await asyncio.to_thread(tailscale_share.tool_links, body.get("tools"), installed)
+    return {"link": link, "exp": made["exp"], "tailscale": tailscale_share.share_link(), "tools": tools}
+
+
+@router.get("/api/invitations/tools")
+async def shareable_tools(request: Request):
+    """Les outils à ouvrir aussi à la personne invitée (ceux qui ont leur propre adresse Tailscale)."""
+    guard.require_admin_space(request)
+    return {"tools": tailscale_share.shareable_tools(await asyncio.to_thread(_installed))}
+
+
+def _installed():
+    return {tool["id"] for tool in tools_service.list_tools()}
 
 
 @router.delete("/api/invitations/{iid}")

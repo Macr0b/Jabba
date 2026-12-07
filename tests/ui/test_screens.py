@@ -1160,3 +1160,19 @@ def test_printable_codes_sheet(page):
     assert sheet.locator(".blank-line").count() >= 3
     expect(page.locator("main")).to_be_hidden()  # seule la fiche s'imprime
     page.emulate_media(media="screen")
+
+
+def test_invite_someone_with_tools(page):
+    """« Inviter quelqu'un » : le choix des outils à ouvrir aussi, puis le message prêt à envoyer."""
+    go_to(page, "utilisateurs")
+    page.get_by_role("button", name="Inviter quelqu'un").click()
+    dialog = page.locator("#dialog")
+    dialog.get_by_label("Pour qui (facultatif)").fill("Camille")
+    dialog.get_by_role("button", name="Créer le lien").click()
+    page.wait_for_timeout(500)
+    if dialog.get_by_role("heading", name="Lui ouvrir aussi…").count():  # des outils ont leur adresse
+        dialog.locator("[name=tools]").first.check()
+        dialog.get_by_role("button", name="Créer le lien").click()
+    expect(dialog.get_by_role("heading", name="Invitation prête")).to_be_visible()
+    expect(dialog.locator("textarea")).to_contain_text("Salut Camille")
+    expect(dialog.locator("textarea")).to_contain_text("/invitation?code=")
