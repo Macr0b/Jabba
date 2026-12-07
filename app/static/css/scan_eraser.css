@@ -1,5 +1,5 @@
 /* Numériser : la gomme (components/scan_eraser.js) et le livre ouvert (la coupure au milieu).
-   Sommaire : .scan-eraser (tracé des zones) ; .scan-page.book (le trait de coupure) */
+   Sommaire : .scan-eraser (tracé des zones) ; .scan-page.book (le trait de coupure) ; .scan-dropping, .scan-drop-hint (glisser depuis l'ordinateur) */
 .scan-eraser {
   touch-action: none; /* le doigt trace, il ne fait pas défiler */
 }
@@ -26,4 +26,14 @@
   inset: 0 auto 0 50%;
   border-left: 2px dashed var(--accent);
   pointer-events: none;
+}
+/* Numériser depuis l'ordinateur : glisser des photos ou un PDF sur l'écran. */
+.scan-dropping {
+  outline: 3px dashed var(--accent);
+  outline-offset: -6px;
+}
+@media (pointer: coarse) {
+  .scan-drop-hint {
+    display: none; /* sur téléphone, pas de glisser-déposer */
+  }
 }

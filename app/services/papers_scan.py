@@ -9,6 +9,7 @@ Sommaire :
   check(pages)          : vérifie la demande (ValueError sinon) ; renvoie les pages nettoyées
   build_pdf(pages, mode) : les octets du PDF (« card » : recto et verso sur une page ; « book » : deux pages par photo)
   preview(page)          : la page telle qu'elle sera dans le PDF, en JPEG léger
+  pdf_pages(data)       : un PDF de l'ordinateur, page par page en JPEG (pour le recadrer comme une photo)
   file_name(title)      : le nom du PDF
   pdf_only(pages, title, mode) : le PDF pour l'appareil, sans rien garder ; renvoie (octets, nom)
   scan(pages, who, title, folder, mode) : construit le PDF et le dépose dans Papiers ; renvoie le document
@@ -19,13 +20,14 @@ import base64
 import binascii
 import json
 import os
+import re
 import resource
 import sys
 import tempfile
 import time
 
 import config
-from services import papers, sandbox
+from services import papers, papers_ocr, sandbox
 
 MAX_PAGES = 30
 MAX_IMAGE = 12 * 1024**2  # une photo de téléphone, déjà réduite par l'écran
@@ -121,6 +123,29 @@ def preview(page):
     if done.returncode != 0 or not done.stdout.startswith(b"\xff\xd8"):
         raise ValueError("Aperçu impossible : " + done.stderr.decode(errors="replace").strip()[-200:])
     return done.stdout
+
+
+MAX_PDF = 50 * 1024**2
+
+
+def pdf_pages(data):
+    """Un PDF venu de l'ordinateur, page par page en JPEG (base64), pour le recadrer et le filtrer comme
+    une photo. 30 pages au plus ; rendu par poppler dans le bac à sable."""
+    if not data.startswith(b"%PDF") or len(data) > MAX_PDF:
+        raise ValueError("Un PDF de 50 Mo au plus.")
+    try:
+        info = papers_ocr._run(["pdfinfo", "-"], data=data, timeout=30)
+    except RuntimeError:
+        raise ValueError("Ce PDF ne se lit pas.")
+    found = re.search(rb"Pages:\s+(\d+)", info)
+    count = int(found.group(1)) if found else 0
+    if not 1 <= count <= MAX_PAGES:
+        raise ValueError(f"De 1 à {MAX_PAGES} pages.")
+    pages = []
+    for number in range(1, count + 1):
+        command = ["pdftoppm", "-f", str(number), "-l", str(number), "-singlefile", "-scale-to", "2000", "-jpeg", "-"]
+        pages.append(base64.b64encode(papers_ocr._run(command, data=data)).decode())
+    return pages
 
 
 def file_name(title=""):

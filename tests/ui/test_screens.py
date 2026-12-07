@@ -831,6 +831,15 @@ def test_scanner_finds_the_sheet(page, tmp_path):
     expect(page.locator("#scan-folder")).to_be_visible()
     page.get_by_role("button", name="Retirer la page 1").click()
     expect(page.locator(".scan-page")).to_have_count(0)
+    # Depuis l'ordinateur : un PDF donne ses pages, à recadrer comme des photos
+    from PIL import Image as PilImage
+
+    pdf = tmp_path / "deux-pages.pdf"
+    first, second = PilImage.new("RGB", (620, 877), "white"), PilImage.new("RGB", (620, 877), "white")
+    first.save(pdf, "PDF", save_all=True, append_images=[second])
+    page.locator("#scan-photos").set_input_files(str(pdf))
+    expect(page.locator(".scan-page")).to_have_count(2)
+    expect(page.get_by_role("button", name="Terminer (2 pages)")).to_be_visible()
 
 
 def test_workbench_card_menus(page):

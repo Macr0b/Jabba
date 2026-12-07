@@ -772,3 +772,19 @@ def test_a_paper_moved_from_fichiers_is_found_again(shelf, monkeypatch):
     os.remove(moved)
     with pytest.raises(KeyError):
         papers.real_path(document["id"])
+
+
+def test_a_pdf_from_the_computer_becomes_pages_to_crop(monkeypatch):
+    """Numériser depuis l'ordinateur : un PDF glissé donne ses pages en images (rendues sans droits)."""
+    if not shutil.which("pdftoppm"):
+        pytest.skip("poppler absent")
+    import base64
+
+    from services import papers_scan
+
+    monkeypatch.setenv("JABBA_SANS_BAC_A_SABLE", "1")
+    pages = papers_scan.pdf_pages(_minimal_pdf("Un formulaire venu de l'ordinateur"))
+    assert len(pages) == 1 and base64.b64decode(pages[0]).startswith(b"\xff\xd8")
+    for wrong in (b"pas un pdf", b"%PDF-1.4 tout casse", b"%PDF" + b"x" * (papers_scan.MAX_PDF + 1)):
+        with pytest.raises(ValueError):
+            papers_scan.pdf_pages(wrong)

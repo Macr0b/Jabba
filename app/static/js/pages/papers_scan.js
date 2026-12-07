@@ -8,7 +8,7 @@
 //
 // Sommaire :
 //   partagé : showScanner()
-//   interne : MAX_SIDE, pages, folder, mode, destination, loadPhoto, cornersHtml, resultHtml, pageHtml, redrawPage, refreshPreview, finishHtml, scannerHtml, render, LOUPE, moveLoupe, bindHandles, bindPage, bindGrip, startOver, toPapers, showReady, finish
+//   interne : MAX_SIDE, pages, folder, mode, destination, loadPhoto, cornersHtml, resultHtml, pageHtml, redrawPage, refreshPreview, finishHtml, scannerHtml, isPdf, pdfAsPhotos, bindDrop, render, LOUPE, moveLoupe, bindHandles, bindPage, bindGrip, startOver, toPapers, showReady, finish
 import { toast } from "../components/dialogs.js";
 import { detectCorners } from "../components/doc_corners.js";
 import { pickPaperFolder } from "../components/papers_folder_picker.js";
@@ -150,7 +150,8 @@ function scannerHtml() {
     <div class="actions scan-take">
       ${cameraAvailable() ? `<button class="btn btn-primary" type="button" id="scan-live">${t("📷 Scanner (capture automatique)")}</button>` : ""}
       <label class="btn${cameraAvailable() ? "" : " btn-primary"}">Prendre une page<input type="file" accept="image/*" capture="environment" id="scan-camera" hidden></label>
-      <label class="btn">Depuis les photos<input type="file" accept="image/*" multiple id="scan-photos" hidden></label></div>
+      <label class="btn">Photos ou PDF<input type="file" accept="image/*,application/pdf" multiple id="scan-photos" hidden></label></div>
+    <p class="note scan-drop-hint">Sur l'ordinateur : glisse ici des photos ou un PDF.</p>
     <div class="stock-chips scan-modes" role="group" aria-label="Que numériser">
       <button class="stock-chip" type="button" data-mode="pages" aria-pressed="${mode === "pages"}">Document</button>
       <button class="stock-chip" type="button" data-mode="card" aria-pressed="${mode === "card"}">Carte (recto + verso sur une page)</button>
@@ -329,18 +330,59 @@ async function finish(form) {
   }
 }
 
+const isPdf = (file) => file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+
+/** Un PDF venu de l'ordinateur : ses pages, rendues par le serveur, comme des photos à recadrer et filtrer. */
+async function pdfAsPhotos(file) {
+  const body = new FormData();
+  body.append("file", file);
+  const response = await fetch("/api/papers/scan/pdf-pages", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "X-Jabba": "1" },
+    body,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || t("Ce PDF ne se lit pas."));
+  return data.pages.map(
+    (page) => new Blob([Uint8Array.from(atob(page), (c) => c.charCodeAt(0))], { type: "image/jpeg" }),
+  );
+}
+
+/** Glisser-déposer sur l'écran de numérisation (ordinateur) : photos et PDF entrent comme des pages. */
+function bindDrop(add) {
+  const area = content; // l'écran entier ; ignoré dès qu'on a quitté la numérisation
+  const here = () => Boolean(area.querySelector(".scan-take"));
+  area.ondragover = (event) => {
+    if (!here() || ![...(event.dataTransfer?.types || [])].includes("Files")) return;
+    event.preventDefault();
+    area.classList.add("scan-dropping");
+  };
+  area.ondragleave = (event) => {
+    if (!area.contains(event.relatedTarget)) area.classList.remove("scan-dropping");
+  };
+  area.ondrop = (event) => {
+    if (!here() || !event.dataTransfer?.files?.length) return;
+    event.preventDefault();
+    area.classList.remove("scan-dropping");
+    add([...event.dataTransfer.files].filter((file) => isPdf(file) || file.type.startsWith("image/")));
+  };
+}
+
 function render() {
   content.innerHTML = scannerHtml();
   const add = async (files) => {
     for (const file of files) {
       try {
-        pages.push(await loadPhoto(file));
+        if (isPdf(file)) for (const page of await pdfAsPhotos(file)) pages.push(await loadPhoto(page));
+        else pages.push(await loadPhoto(file));
       } catch (error) {
         toast(error.message, true);
       }
     }
     render();
   };
+  bindDrop(add);
   $("#scan-camera").onchange = (event) => add(event.target.files);
   const live = $("#scan-live");
   if (live)

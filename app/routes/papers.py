@@ -20,6 +20,7 @@ Sommaire :
   DELETE /api/papers/mail/{id}                            remove_mail
   POST   /api/papers/mail/{id}/check                      check_mail (relever tout de suite)
   POST   /api/papers/scan/preview                         scan_preview ({page}) : la page redressée et filtrée, en JPEG
+  POST   /api/papers/scan/pdf-pages                       scan_pdf_pages (un PDF : ses pages en images, à recadrer)
   POST   /api/papers/scan/pdf                             scan_to_device ({pages, title, mode}) : le PDF, gardé nulle part
   POST   /api/papers/scan                                 scan_pages ({pages: [{image, corners, rotate, filter}], title})
   POST   /api/papers/bulk                                 bulk_edit ({ids, action, value} : plusieurs documents d'un coup)
@@ -201,6 +202,18 @@ async def scan_preview(request: Request):
     body = await _body(request)
     image = await asyncio.to_thread(_run, papers_scan.preview, body.get("page") or {})
     return Response(image, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.post("/api/papers/scan/pdf-pages")
+async def scan_pdf_pages(request: Request):
+    """Numériser depuis l'ordinateur : un PDF glissé devient des pages à recadrer et filtrer."""
+    _ready(request)
+    form = await request.form()
+    upload = form.get("file")
+    if not isinstance(upload, UploadFile):
+        raise HTTPException(400, "Envoie un PDF.")
+    data = await upload.read(papers_scan.MAX_PDF + 1)
+    return {"pages": await asyncio.to_thread(_run, papers_scan.pdf_pages, data)}
 
 
 @router.post("/api/papers/scan/pdf")
