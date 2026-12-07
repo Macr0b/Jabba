@@ -581,3 +581,18 @@ def test_screen_sleep_action_and_once_a_day(monkeypatch):
     server_screen.watch()
     server_screen.watch()  # pas deux fois le même jour
     assert asked == ["screen_sleep"] and server_screen.STATE["status"] == "consoleblank=60 printk=3"
+
+
+def test_restic_drill_gestures():
+    """L'exercice de restauration : un douzième relu (1 à 12 seulement), l'empreinte d'un fichier de la copie."""
+    commande, delai = actions.build("restic", {**BACKUP, "gesture": "verifier", "part": "7"})
+    assert commande[-3:] == ["--no-lock", "check", "--read-data-subset=7/12"] and delai == 6 * 3600
+    for wrong in ("0", "13", "1/1", "7; rm", ""):
+        with pytest.raises(actions.ActionError):
+            actions.build("restic", {**BACKUP, "gesture": "verifier", "part": wrong})
+    commande, _ = actions.build(
+        "restic", {**BACKUP, "gesture": "empreinte", "copy": "abcd1234", "path": "/srv/data/dossiers/a b.pdf"}
+    )
+    assert commande[4:6] == ["bash", "-c"] and commande[-2:] == ["abcd1234", "/srv/data/dossiers/a b.pdf"]
+    with pytest.raises(actions.ActionError):
+        actions.build("restic", {**BACKUP, "gesture": "empreinte", "copy": "abcd1234", "path": "relatif"})

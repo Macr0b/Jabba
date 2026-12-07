@@ -45,6 +45,7 @@ Sommaire :
   require_readable  : refuse clairement si les copies ne peuvent pas être lues (pas en route, disque absent)
 """
 
+import hashlib
 import json
 import os
 import secrets
@@ -242,6 +243,11 @@ def run_restic(settings, host_dir, gesture, timeout, **args):
         command += ["snapshots", "--tag", "jabba", "--json"]
     elif gesture == "parcourir":
         command += ["ls", "--json", args["copy"], args["path"]]
+    elif gesture == "verifier":
+        command += ["check", f"--read-data-subset={args['part']}/12"]
+    elif gesture == "empreinte":
+        done = subprocess.run(command + ["dump", args["copy"], args["path"]], capture_output=True, timeout=timeout)
+        return done.returncode, hashlib.sha256(done.stdout).hexdigest(), done.stderr.decode(errors="replace")
     else:
         parent, name = args["path"].rsplit("/", 1)
         target = os.path.join(restore_root(), f"{args['timestamp']} ({args['copy']})")
@@ -275,7 +281,7 @@ def snapshots(settings, host_dir):
 
 def browse(settings, host_dir, identifier, path):
     path = "/" + path.strip("/")
-    code, output, error_output = run_restic(settings, host_dir, "parcourir", 120, copie=identifier, chemin=path)
+    code, output, error_output = run_restic(settings, host_dir, "parcourir", 120, copy=identifier, path=path)
     if code != 0:
         raise RuntimeError(error_output.strip()[-200:] or "Copie illisible.")
     entries = []
@@ -308,7 +314,7 @@ def restore(settings, host_dir, identifier, path):
     path = "/" + path.strip("/")
     stamp = time.strftime("%Y-%m-%d %Hh%M")
     code, _, error_output = run_restic(
-        settings, host_dir, "restaurer", 3600, copie=identifier, chemin=path, horodatage=stamp
+        settings, host_dir, "restaurer", 3600, copy=identifier, path=path, timestamp=stamp
     )
     if code != 0:
         raise RuntimeError(error_output.strip()[-200:] or "Restauration impossible.")

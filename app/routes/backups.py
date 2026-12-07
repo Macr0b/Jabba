@@ -5,6 +5,7 @@ Sommaire :
   POST /api/backups/enable      enable_backups
   POST /api/backups/settings     backup_settings
   POST /api/backups/launch       start_backup
+  POST /api/backups/drill        start_drill (l'exercice de restauration, maintenant)
   GET  /api/backups/history   backup_history
   GET  /api/backups/browse    browse_backup
   POST /api/backups/restore    restore_from_backup
@@ -18,7 +19,7 @@ from fastapi import APIRouter, HTTPException, Request
 import config
 from host import commands
 from security import guard
-from services import activity_log, backups, files_source, notifications
+from services import activity_log, backup_drill, backups, files_source, notifications
 
 router = APIRouter()
 
@@ -48,6 +49,7 @@ def backup_state(request: Request):
         "last": settings.get("last"),
         "last_success": settings.get("last_success"),
         "disks": disks,
+        "drill": backup_drill.read_result(),
     }
 
 
@@ -112,6 +114,13 @@ async def backup_settings(request: Request):
 def start_backup(request: Request):
     guard.require_admin(request)
     backups.start_backup(request.state.name)
+    return {"ok": True}
+
+
+@router.post("/api/backups/drill")
+def start_drill(request: Request):
+    guard.require_admin(request)
+    backup_drill.start(request.state.name)  # ServiceError : réponse claire (main.py)
     return {"ok": True}
 
 

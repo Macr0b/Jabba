@@ -3,6 +3,7 @@
 // Sommaire :
 //   partagé : pages.sauvegardes (écran)
 //   interne : backupFollower, showPassphrase, backupStateHtml, snapshotList, ROOT_NAMES, browseSnapshot
+import { bindDrill, drillHtml } from "../components/backup_drill_card.js";
 import { confirmAction, dialogForm, dialogElement, toast } from "../components/dialogs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -131,10 +132,12 @@ pages.sauvegardes = async () => {
         }
       </section>
     </div>
+    ${drillHtml(data)}
     <section class="card pad" id="backup-copies" style="margin-top:16px"><div class="card-header"><h2>Retrouver un fichier</h2></div>
       <p class="note" style="margin:8px 0 12px">Choisis une date, puis le fichier ou le dossier à récupérer. Il revient dans <strong>Mes dossiers › Restaurations</strong> : rien n'est remplacé.</p>
       <div class="actions"><button class="btn" id="backup-show"${data.plugged ? "" : " disabled"}>Voir les sauvegardes</button></div>
     </section>`;
+  bindDrill(() => pages.sauvegardes().catch(showError));
   $("#backup-start").onclick = async () => {
     try {
       await api("/api/backups/launch", { method: "POST" });

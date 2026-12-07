@@ -142,6 +142,7 @@ def _wifi_firewall(args):
 # ---------------------------------------------------------------- sauvegardes (restic)
 SNAPSHOT_ID = re.compile(r"[0-9a-f]{8,64}")
 RESTORE_STAMP = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}h\d{2}")
+CHECK_PART = re.compile(r"([1-9]|1[0-2])")  # n/12 : un douzième des données relu, un autre le mois suivant
 RESTORE_ROOT = "/srv/data/dossiers/Restaurations"
 BACKUP_PROPERTIES = ("Nice=10", "IOSchedulingClass=idle")
 
@@ -182,17 +183,25 @@ def _install_restic(args):
 
 
 def _restic(args):
-    """Lire les copies, en parcourir une, ou en remettre un morceau dans Restaurations/ (jamais par-dessus)."""
+    """Lire les copies, en parcourir une, ou en remettre un morceau dans Restaurations/ (jamais par-dessus) ;
+    pour l'exercice de restauration : relire une part des données, ou l'empreinte d'un fichier."""
     gesture = args.get("gesture")
     env = _restic_env(args)
     if gesture == "copies":
         return [*env, "restic", "--no-lock", "snapshots", "--tag", "jabba", "--json"], 120
+    if gesture == "verifier":  # exercice de restauration : une part des données relue et déchiffrée
+        part = str(args.get("part") or "")
+        if not CHECK_PART.fullmatch(part):
+            raise ActionError(f"Part refusée : {part!r}")
+        return [*env, "nice", "-n", "10", "restic", "--no-lock", "check", f"--read-data-subset={part}/12"], 6 * 3600
     snapshot = str(args.get("copy") or "")
     if not SNAPSHOT_ID.fullmatch(snapshot):
         raise ActionError(f"Copie refusée : {snapshot!r}")
     path = _snapshot_path(args.get("path"))
     if gesture == "parcourir":
         return [*env, "restic", "--no-lock", "ls", "--json", snapshot, path], 120
+    if gesture == "empreinte":  # exercice de restauration : un fichier relu, son empreinte seulement
+        return [*env, "bash", "-c", script("backup_sample"), "backup_sample", snapshot, path], 600
     if gesture != "restaurer":
         raise ActionError(f"Geste refusé : {gesture!r}")
     stamp = str(args.get("timestamp") or "")
