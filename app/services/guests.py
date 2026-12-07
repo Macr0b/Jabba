@@ -16,7 +16,7 @@ Les invités ne voient que les dossiers et les outils choisis par l'admin.
 Sommaire :
   read                  : l'état de l'accès invités (actif, code, dossiers, outils ouverts au Wi-Fi)
   write                 : enregistre cet état, lisible par le compte des invités
-  prepare_state         : au démarrage de l'appli : dossier d'état des invités (et reprise de l'ancien emplacement)
+  prepare_state         : au démarrage de l'appli : dossier d'état des invités (et reprise des anciens emplacements)
   update                : change l'état d'un coup, sans qu'un autre geste s'intercale
   new_code              : tire un nouveau code ; les invités déjà entrés doivent le retaper
   prepare_guest_folder  : crée le dossier Invités au compte du serveur
@@ -24,7 +24,7 @@ Sommaire :
   cookie_is_valid       : vrai si le cookie est signé, à jour (code inchangé) et pas expiré
   record_failure        : un code faux de plus pour cette adresse
   is_blocked            : vrai après 8 mauvais codes en 10 minutes depuis cette adresse
-  interne : _give_to_guest_account, _sign
+  interne : _give_to_guest_account, _sign, _move_guest_folder
 
 Les pages des invités (routes) sont dans routes/guests.py.
 """
@@ -43,7 +43,10 @@ DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 # État partagé entre l'appli (qui l'écrit) et la porte du Wi-Fi (qui le lit) : un dossier à part.
 STATE_FILE = os.environ.get("JABBA_INVITES_ETAT", os.path.join(DATA_DIR, "porte-wifi", "etat.json"))
 OLD_STATE_FILE = os.path.join(DATA_DIR, "invites.json")  # avant la 0.11
-GUEST_FOLDER = os.environ.get("JABBA_DOSSIER_INVITES", "/srv/data/invites")
+# Dans « Mes dossiers » : ce que déposent les invités se retrouve dans Fichiers (avant la 0.20.5 : à part,
+# invisible, d'où le déménagement au démarrage, _move_guest_folder).
+GUEST_FOLDER = os.environ.get("JABBA_DOSSIER_INVITES", "/srv/data/dossiers/Invités")
+OLD_GUEST_FOLDER = "/srv/data/invites"
 COOKIE = "jabba_invite"
 # Dépôts des invités : taille maximale d'un fichier, et place qu'on laisse toujours libre sur le disque.
 MAX_FILE_BYTES = int(float(os.environ.get("JABBA_INVITES_MAX_GO", "4")) * 1024**3)
@@ -94,10 +97,30 @@ def prepare_state():
         os.replace(OLD_STATE_FILE, STATE_FILE)
     if not os.path.exists(STATE_FILE):
         write(read())  # code et secret créés une fois pour toutes, ici
+    _move_guest_folder()
     if os.geteuid() == 0:
         os.chmod(folder, 0o700)
         _give_to_guest_account(folder)
         _give_to_guest_account(STATE_FILE)
+
+
+def _move_guest_folder():
+    """Le dépôt des invités quitte l'ancien dossier invisible pour « Mes dossiers › Invités » (même disque :
+    un simple renommage). Rien ne bouge si le nouveau existe déjà ou si l'ancien n'est plus utilisé."""
+
+    def move(state):
+        old = next((f for f in state["folders"] if f.get("path") == OLD_GUEST_FOLDER), None)
+        if old is None or GUEST_FOLDER == OLD_GUEST_FOLDER or os.path.exists(GUEST_FOLDER):
+            return
+        try:
+            if os.path.isdir(OLD_GUEST_FOLDER):
+                os.makedirs(os.path.dirname(GUEST_FOLDER), exist_ok=True)
+                os.rename(OLD_GUEST_FOLDER, GUEST_FOLDER)
+        except OSError:
+            return  # l'ancien reste utilisé : rien de perdu
+        old["path"] = GUEST_FOLDER
+
+    update(move)
 
 
 def update(function):

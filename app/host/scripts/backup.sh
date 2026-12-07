@@ -14,7 +14,7 @@ reopened=0
 warnings=""
 summary=null
 output=$(mktemp)
-# shellcheck disable=SC2329  # appelée par trap
+# shellcheck disable=SC2317,SC2329  # appelée par trap (le nom de l'avertissement dépend de la version)
 finish() {
   code=$?
   [ "$reopened" = 1 ] && mount -o remount,ro "$disk" 2>/dev/null

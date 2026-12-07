@@ -200,3 +200,22 @@ def test_uploads_in_progress_on_disk_and_hidden(etat):
 def test_guest_door_interface_rechecked():
     r = wifi().get("/static/js/core/i18n.js")
     assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
+
+
+def test_the_guest_drop_moves_into_my_folders(tmp_path, monkeypatch):
+    """Avant la 0.20.5 le dépôt des invités était à part, invisible dans Fichiers : il déménage dans
+    « Mes dossiers › Invités », avec ce qu'il contient, une seule fois."""
+    from services import guests
+
+    old, new = tmp_path / "invites", tmp_path / "dossiers" / "Invités"
+    old.mkdir()
+    (old / "photo.jpg").write_bytes(b"x")
+    monkeypatch.setattr(guests, "OLD_GUEST_FOLDER", str(old))
+    monkeypatch.setattr(guests, "GUEST_FOLDER", str(new))
+    monkeypatch.setattr(guests, "STATE_FILE", str(tmp_path / "etat.json"))
+    guests.write({**guests.read(), "folders": [{"id": "invites", "name": "Invités", "path": str(old), "mode": "drop"}]})
+    guests._move_guest_folder()
+    assert (new / "photo.jpg").read_bytes() == b"x" and not old.exists()
+    assert guests.read()["folders"][0]["path"] == str(new)
+    guests._move_guest_folder()  # déjà fait : rien ne bouge
+    assert (new / "photo.jpg").exists()

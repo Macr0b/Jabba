@@ -19,10 +19,10 @@ Sommaire :
   update(id, fields) / delete(id)    : modifier (le marque vérifié) / mettre à la corbeille
   reprocess(id)                      : relire son texte
   replace_file(id, path)             : son fichier remplacé (tourné), puis relu
-  real_path(id) / thumbnail_path(id) / archive_path(id)
+  real_path(id) / thumbnail_path(id) / archive_path(id) (un papier déplacé depuis Fichiers est retrouvé)
   add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes
   watch()                            : relève le dossier « À classer » (si le disque a été écrit), relance ce qui attend
-  interne : _read, _write, _disks, _root_real, _virtual, _store, _queue, _work, _set_status, _process, _text,
+  interne : _read, _write, _disks, _root_real, _virtual, _store, _relocate, _queue, _work, _set_status, _process, _text,
             _learning, _guess, _clean, _remind, _file_away,
             _search_text, _entity_fields
 """
@@ -45,6 +45,7 @@ from services import (
     papers_match,
     papers_ocr,
     papers_paths,
+    papers_relocate,
     papers_rules,
     papers_snippet,
     tool_switch,
@@ -275,8 +276,21 @@ def real_path(document_id):
     except disk_browser.Refusal:
         real = None
     if real is None or not os.path.isfile(real):
-        raise KeyError("fichier du document")
+        real = _relocate(document_id)
     return real
+
+
+def _relocate(document_id):
+    """Déplacé ou renommé depuis Fichiers : retrouvé par son empreinte, et son chemin noté à jour."""
+    with _lock:
+        state = _read()
+        document = workshop._find(state["documents"], document_id, "document")
+        found = papers_relocate.find(_root_real(state), document)
+        if found is None:
+            raise KeyError("fichier du document")
+        document["path"], document["name"] = _virtual(state, found), os.path.basename(found)
+        _write(state)
+    return found
 
 
 def archive_path(document_id):

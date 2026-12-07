@@ -725,3 +725,25 @@ def test_card_mode_puts_front_and_back_on_one_page(monkeypatch):
     assert pages(papers_scan.build_pdf(papers_scan.check(both), "pages")) == 2
     with pytest.raises(ValueError):
         papers_scan.scan([card("red")], mode="poster")
+
+
+def test_a_paper_moved_from_fichiers_is_found_again(shelf, monkeypatch):
+    """Rangé à la main dans Fichiers (ou Nextcloud) : Papiers le retrouve par son empreinte."""
+    tmp_path, mine = shelf
+    monkeypatch.setattr(papers_ocr, "read", lambda path: {"text": "", "pages": 1, "ocr": False})
+    monkeypatch.setattr(papers_ocr, "thumbnail", lambda path: b"")
+    papers.set_root("Mes dossiers/Papiers")
+    source = tmp_path / "facture.pdf"
+    source.write_bytes(b"%PDF-1.4 facture unique")
+    document = papers.add_file(str(source), "facture.pdf")
+    old = papers.real_path(document["id"])
+    moved = os.path.join(os.path.dirname(os.path.dirname(old)), "Banque", "relevé de mars.pdf")
+    os.makedirs(os.path.dirname(moved))
+    (tmp_path / "leurre.pdf").write_bytes(b"%PDF-1.4 facture autre!")  # même taille, autre contenu
+    shutil.copy(tmp_path / "leurre.pdf", os.path.join(os.path.dirname(moved), "facture.pdf"))
+    os.rename(old, moved)
+    assert papers.real_path(document["id"]) == moved
+    assert papers.document(document["id"])["path"].endswith("/Banque/relevé de mars.pdf")
+    os.remove(moved)
+    with pytest.raises(KeyError):
+        papers.real_path(document["id"])
