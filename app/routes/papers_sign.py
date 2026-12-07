@@ -5,6 +5,7 @@ Sommaire :
   PUT    /api/papers/signature                 keep_signature ({ratio, strokes} ; null : l'oublier)
   GET    /api/papers/{id}/pages                pages         ({pages})
   GET    /api/papers/{id}/page/{number}        page          (JPEG)
+  GET    /api/papers/{id}/fields               form_fields   (les cases d'un formulaire PDF)
   POST   /api/papers/{id}/sign                 sign          ({items}) : la copie signée, nouveau document
 """
 
@@ -16,7 +17,7 @@ from fastapi.responses import Response
 from routes.papers import _ready, _seen
 from routes.tool_helpers import json_body as _body
 from routes.tool_helpers import run as _run
-from services import activity_log, papers_sign
+from services import activity_log, papers_forms, papers_sign
 
 router = APIRouter()
 
@@ -47,6 +48,13 @@ async def page(document_id: str, number: int, request: Request):
     _seen(request, document_id)
     image = await asyncio.to_thread(_run, papers_sign.page_image, document_id, number)
     return Response(image, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=600"})
+
+
+@router.get("/api/papers/{document_id}/fields")
+async def form_fields(document_id: str, request: Request):
+    _ready(request)
+    _seen(request, document_id)
+    return {"fields": await asyncio.to_thread(_run, papers_forms.fields, document_id)}
 
 
 @router.post("/api/papers/{document_id}/sign")

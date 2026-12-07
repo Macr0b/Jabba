@@ -113,3 +113,13 @@
   display: grid;
   gap: 6px;
 }
+/* Les cases d'un formulaire PDF, prêtes à remplir. */
+.sign-field .sign-text {
+  background: rgb(56 214 175 / 0.1);
+  outline: 1px dashed var(--accent);
+}
+.sign-check.off {
+  color: transparent;
+  outline: 1px dashed var(--accent);
+  background: rgb(56 214 175 / 0.1);
+}

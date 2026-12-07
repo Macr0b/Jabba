@@ -14,6 +14,7 @@
       "Inviter quelqu'un : tu peux lui ouvrir aussi les outils qui ont leur propre adresse (Jellyfin, Immich…). Chacun reçoit son lien de partage Tailscale dans le message, en plus du serveur.",
       "Papiers : « Qui le voit » sur chaque document : tous ceux qui ont Papiers, « Moi seulement » ou « Moi et… ». Pour les autres, il n'existe plus dans Papiers (liste, recherche, export, semblables, rappels d'échéance).",
       "Papiers : « Documents semblables » sous chaque fiche (mêmes mots peu courants, même expéditeur).",
+      "Papiers, Remplir et signer : un formulaire PDF arrive avec ses cases prêtes. On tape directement dans les cases de texte et on coche d'un toucher.",
       "Papiers : « Remplir et signer ». Sur la fiche d'un document, pose du texte, des coches, la date et ta signature (dessinée au doigt une fois, gardée pour la suite), puis « Enregistrer une copie signée » : la copie entre dans Papiers, même dossier, mêmes étiquettes ; l'original ne bouge pas. Seules les pages touchées sont refaites.",
       "Papiers, Numériser : la gomme. Sur l'aperçu d'une page, trace un rectangle sur un doigt, une agrafe ou une note au crayon : c'est repeint couleur papier, dans l'aperçu comme dans le PDF (« ↶ » pour revenir en arrière).",
       "Papiers, Numériser : mode « Livre ouvert » : chaque photo d'un livre ou d'un cahier ouvert donne deux pages, la gauche puis la droite.",

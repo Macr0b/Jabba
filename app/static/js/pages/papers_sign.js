@@ -2,11 +2,12 @@
 // choisit un outil (texte, coche, date, signature), on touche la page à l'endroit voulu, on ajuste (glisser
 // par ⠿, A− / A+, ×), puis « Enregistrer une copie signée » : le serveur pose tout sur les pages
 // (services/papers_sign.py) et la copie entre dans Papiers à côté de l'original, qui ne bouge pas.
-// Positions et tailles en fraction de la page : identiques à l'écran et dans le PDF.
+// Positions et tailles en fraction de la page : identiques à l'écran et dans le PDF. Un formulaire PDF arrive
+// avec ses cases déjà prêtes (services/papers_forms.py) : on tape dedans, on coche d'un toucher.
 //
 // Sommaire :
 //   partagé : showSigner(id)
-//   interne : state, TOOLS, today, itemHtml, signerHtml, redraw, place, mySignature, bindItem, drag, bindSigner, save
+//   interne : state, TOOLS, today, itemHtml, signerHtml, redraw, place, mySignature, bindItem, drag, bindSigner, formItems, save
 import { toast } from "../components/dialogs.js";
 import { drawSignature, signatureSvg } from "../components/sign_pad.js";
 import { api } from "../core/api.js";
@@ -28,19 +29,22 @@ const today = () => new Date().toLocaleDateString("fr-FR");
 function itemHtml(item) {
   const selected = item.id === state.selected;
   const style = `left:${item.x * 100}%;top:${item.y * 100}%`;
+  const width = item.boxWidth ? `;width:${item.boxWidth * 100}cqw` : "";
+  const label = item.name ? escapeHtml(item.name) : escapeHtml(t("Texte posé"));
   const body =
     item.kind === "signature"
       ? signatureSvg(item, ` style="width:${item.width * 100}cqw"`)
       : item.kind === "check"
-        ? `<span class="sign-check" style="font-size:${item.size * 100}cqh">✓</span>`
-        : `<input class="sign-text" style="font-size:${item.size * 100}cqh" value="${escapeHtml(item.text)}" size="${Math.max(4, item.text.length + 1)}" aria-label="${escapeHtml(t("Texte posé"))}">`;
+        ? `<span class="sign-check${item.off ? " off" : ""}" style="font-size:${item.size * 100}cqh" role="checkbox" aria-checked="${!item.off}" aria-label="${label}">✓</span>`
+        : `<input class="sign-text" style="font-size:${item.size * 100}cqh${width}" value="${escapeHtml(item.text)}" size="${Math.max(4, item.text.length + 1)}" aria-label="${label}">`;
   const tools = selected
     ? `<span class="sign-item-tools"><button class="btn btn-small" type="button" data-grip aria-label="${escapeHtml(t("Déplacer"))}">⠿</button>
         <button class="btn btn-small" type="button" data-smaller aria-label="${escapeHtml(t("Plus petit"))}">A−</button>
         <button class="btn btn-small" type="button" data-bigger aria-label="${escapeHtml(t("Plus grand"))}">A+</button>
         <button class="btn btn-small" type="button" data-delete aria-label="${escapeHtml(t("Retirer"))}">×</button></span>`
     : "";
-  return `<div class="sign-item${selected ? " selected" : ""}" data-item="${item.id}" style="${style}">${body}${tools}</div>`;
+  const field = item.field ? " sign-field" : "";
+  return `<div class="sign-item${field}${selected ? " selected" : ""}" data-item="${item.id}" style="${style}">${body}${tools}</div>`;
 }
 
 function signerHtml() {
@@ -128,6 +132,10 @@ function bindItem(element) {
   const item = state.items.find((entry) => entry.id === Number(element.dataset.item));
   element.onclick = (event) => {
     event.stopPropagation(); // pas un nouveau toucher sur la page
+    if (item.kind === "check" && item.field && !event.target.closest("button")) {
+      item.off = !item.off; // une case du formulaire : un toucher la coche ou la décoche
+      return redraw();
+    }
     if (state.selected !== item.id) {
       state.selected = item.id;
       redraw();
@@ -149,8 +157,31 @@ function bindItem(element) {
   });
 }
 
+/** Les cases d'un formulaire PDF, prêtes à remplir : on tape dans les cases de texte, on touche les cases à cocher. */
+function formItems(fields) {
+  return fields.map((field) => {
+    const item = { id: state.next++, page: field.page, x: field.x, y: field.y, field: true, name: field.name };
+    if (field.kind === "check") return { ...item, kind: "check", off: true, size: Math.min(0.03, field.height) };
+    const size = Math.min(0.02, Math.max(0.008, field.height * 0.7));
+    const top = field.y + Math.max(0, (field.height - size) / 2);
+    return { ...item, kind: "text", text: "", size, y: top, x: field.x + 0.003, boxWidth: field.width };
+  });
+}
+
 async function save(button) {
-  const items = state.items.filter((item) => item.kind !== "text" || item.text.trim()).map(({ id, ...item }) => item); // eslint-disable-line no-unused-vars
+  const items = state.items
+    .filter((item) => (item.kind !== "text" || item.text.trim()) && !item.off)
+    .map(({ kind, page, x, y, size, text, width, ratio, strokes }) => ({
+      kind,
+      page,
+      x,
+      y,
+      size,
+      text,
+      width,
+      ratio,
+      strokes,
+    }));
   if (!items.length) return toast(t("Pose d'abord du texte, une coche ou ta signature."), true);
   button.disabled = true;
   button.textContent = t("Signature en cours…");
@@ -191,10 +222,11 @@ function bindSigner() {
 }
 
 export async function showSigner(id) {
-  const [doc, count, saved] = await Promise.all([
+  const [doc, count, saved, form] = await Promise.all([
     api("/api/papers/" + encodeURIComponent(id)),
     api(`/api/papers/${encodeURIComponent(id)}/pages`),
     api("/api/papers/signature"),
+    api(`/api/papers/${encodeURIComponent(id)}/fields`).catch(() => ({ fields: [] })),
   ]);
   Object.assign(state, {
     doc,
@@ -204,6 +236,7 @@ export async function showSigner(id) {
     selected: null,
     signature: saved.signature,
   });
+  state.items = formItems(form.fields);
   content.innerHTML = signerHtml();
   bindSigner();
   redraw();

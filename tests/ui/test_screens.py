@@ -669,6 +669,41 @@ def test_fill_and_sign_a_paper(page, tmp_path):
     expect(page.locator("#paper-visible")).to_contain_text("Tous ceux qui ont Papiers")
 
 
+def test_fill_a_pdf_form(page, tmp_path):
+    """Un formulaire PDF : ses cases arrivent prêtes (taper dans la case de texte, cocher d'un toucher)."""
+    go_to(page, "outils")
+    page.locator('[data-enable="papiers"], [data-card="papiers"]').first.wait_for()
+    if page.locator('[data-enable="papiers"]').count():
+        page.locator('[data-enable="papiers"]').click()
+    page.evaluate(
+        """async () => (await import("/static/js/core/api.js")).api("/api/papers/root",
+            { method: "PUT", json: { path: "/Films et séries/Papiers" } })"""
+    )
+    name = f"formulaire-{page.viewport_size['width']}"
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R 5 0 R] >> >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Annots [4 0 R 5 0 R] >>",
+        b"<< /Type /Annot /Subtype /Widget /FT /Tx /T (nom) /Rect [100 650 300 670] /P 3 0 R >>",
+        b"<< /Type /Annot /Subtype /Widget /FT /Btn /T (accord) /Rect [100 600 112 612] /P 3 0 R >>",
+    ]
+    data = b"%PDF-1.5\n%" + name.encode() + b"\n"
+    for number, body in enumerate(objects, 1):
+        data += b"%d 0 obj\n" % number + body + b"\nendobj\n"
+    pdf = tmp_path / f"{name}.pdf"
+    pdf.write_bytes(data + b"trailer\n<< /Root 1 0 R >>\n%%EOF\n")
+    go_to(page, "papiers")
+    page.locator("#papers-files").set_input_files(str(pdf))
+    page.locator(".paper-card", has_text=name).first.click()
+    page.get_by_role("link", name="✍️ Remplir et signer").click(timeout=60000)
+    expect(page.locator(".sign-field")).to_have_count(2)
+    page.get_by_label("nom").fill("Camille Martin")
+    page.get_by_role("checkbox", name="accord").click()
+    expect(page.get_by_role("checkbox", name="accord")).to_have_attribute("aria-checked", "true")
+    page.get_by_role("button", name="Enregistrer une copie signée").click()
+    expect(page.locator("h1")).to_have_text(f"{name} (signé)", timeout=30000)
+
+
 def test_papers_file_into_a_new_folder(page, tmp_path):
     """« Ranger dans… » : sur la fiche, créer « Admin › Comptabilité » sur le moment et y ranger le papier."""
     from PIL import Image
