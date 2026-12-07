@@ -1,0 +1,42 @@
+"""API des Papiers : qui voit un document, et les documents semblables.
+
+Sommaire :
+  GET    /api/papers/people                    people       (les comptes qui ont Papiers, pour choisir)
+  PUT    /api/papers/{id}/visible              visible      ({visible_to: [logins] | null})
+  GET    /api/papers/{id}/similar              similar      (jusqu'à 6 documents semblables)
+"""
+
+import asyncio
+
+from fastapi import APIRouter, Request
+
+from routes.papers import _ready, _seen
+from routes.tool_helpers import json_body as _body
+from routes.tool_helpers import run as _run
+from services import activity_log, papers, papers_access, papers_similar
+
+router = APIRouter()
+
+
+@router.get("/api/papers/people")
+def people(request: Request):
+    _ready(request)
+    return {"people": papers_access.people(request.state.user), "me": request.state.user}
+
+
+@router.put("/api/papers/{document_id}/visible")
+async def visible(document_id: str, request: Request):
+    _ready(request)
+    _seen(request, document_id)
+    value = (await _body(request)).get("visible_to")
+    document = _run(papers.set_visible, document_id, value, request.state.user)
+    who = ", ".join(document.get("visible_to") or []) or "tous ceux qui ont Papiers"
+    activity_log.record("file", f"Papier « {document['title']} » visible par : {who}", request.state.name)
+    return document
+
+
+@router.get("/api/papers/{document_id}/similar")
+async def similar(document_id: str, request: Request):
+    _ready(request)
+    _seen(request, document_id)
+    return {"similar": await asyncio.to_thread(papers_similar.similar, document_id, request.state.user)}

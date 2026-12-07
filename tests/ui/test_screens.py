@@ -624,12 +624,13 @@ def test_fill_and_sign_a_paper(page, tmp_path):
             { method: "PUT", json: { signature: null } })"""
     )  # pas de signature gardée d'un autre test : on la dessine
     sheet = Image.new("RGB", (1240, 1754), "white")
-    ImageDraw.Draw(sheet).text((100, 100), "CONTRAT A SIGNER", fill="black", font_size=60)
-    pdf = tmp_path / "contrat.pdf"
+    name = f"contrat-{page.viewport_size['width']}"  # chaque appareil le sien : le serveur de test est partagé
+    ImageDraw.Draw(sheet).text((100, 100), f"CONTRAT A SIGNER {name}", fill="black", font_size=60)
+    pdf = tmp_path / f"{name}.pdf"
     sheet.save(pdf, "PDF", resolution=150)
     go_to(page, "papiers")
     page.locator("#papers-files").set_input_files(str(pdf))
-    page.locator(".paper-card", has_text="contrat").first.click()
+    page.locator(".paper-card", has_text=name).first.click()
     page.get_by_role("link", name="✍️ Remplir et signer").click(timeout=60000)
     expect(page.get_by_role("heading", name="Remplir et signer")).to_be_visible()
     sheet_box = page.locator(".sign-page").first
@@ -655,7 +656,17 @@ def test_fill_and_sign_a_paper(page, tmp_path):
     expect(page.locator(".sign-item svg")).to_have_count(1)
     expect(page.locator(".sign-text")).to_have_value("Lu et approuvé")
     page.get_by_role("button", name="Enregistrer une copie signée").click()
-    expect(page.locator("h1")).to_have_text("contrat (signé)", timeout=30000)
+    expect(page.locator("h1")).to_have_text(f"{name} (signé)", timeout=30000)
+    # Qui le voit : « Moi seulement », puis de nouveau tout le monde
+    expect(page.locator("#paper-visible")).to_contain_text("Tous ceux qui ont Papiers")
+    page.locator("#paper-visible").click()
+    page.locator("#dialog").get_by_label("Moi seulement").check()
+    page.locator("#dialog").get_by_role("button", name="Enregistrer").click()
+    expect(page.locator("#paper-visible")).to_contain_text("Moi seulement")
+    page.locator("#paper-visible").click()
+    page.locator("#dialog").get_by_label("Tous ceux qui ont Papiers").check()
+    page.locator("#dialog").get_by_role("button", name="Enregistrer").click()
+    expect(page.locator("#paper-visible")).to_contain_text("Tous ceux qui ont Papiers")
 
 
 def test_papers_file_into_a_new_folder(page, tmp_path):

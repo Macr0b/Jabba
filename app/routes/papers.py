@@ -33,7 +33,7 @@ Sommaire :
   POST   /api/papers/lists/{kind}                         add_entry (expéditeurs, types, étiquettes, champs, règles, vues)
   PATCH  /api/papers/lists/{kind}/{id}                    edit_entry
   DELETE /api/papers/lists/{kind}/{id}                    remove_entry
-  interne : _ready ; _run, _body (routes/tool_helpers.py)
+  interne : _ready, _seen ; _run, _body (routes/tool_helpers.py)
 """
 
 import asyncio
@@ -74,13 +74,18 @@ def _ready(request):
         raise HTTPException(404, "Les papiers ne sont pas activés (Établi).")
 
 
+def _seen(request, *ids):
+    """Un document réservé à d'autres (papers_access) : 404, comme s'il n'existait pas."""
+    _run(papers.check_visible, list(ids), request.state.user)
+
+
 @router.get("/api/papers")
 def paper_list(
     request: Request, q: str = "", correspondent: str = "", type: str = "", tag: str = "", inbox: bool = False
 ):
     _ready(request)
     filters = {"correspondent": correspondent, "type": type, "tag": tag, "inbox": inbox}
-    data = papers.overview(q, {key: value for key, value in filters.items() if value})
+    data = papers.overview(q, {key: value for key, value in filters.items() if value}, request.state.user)
     return {**data, "mail": papers_mail.accounts()}
 
 
@@ -101,7 +106,7 @@ def separator(request: Request):
 @router.get("/api/papers/export")
 async def export_all(request: Request):
     _ready(request)
-    output, name = await asyncio.to_thread(papers_export.build)
+    output, name = await asyncio.to_thread(papers_export.build, request.state.user)
     activity_log.record("file", f"Papiers exportés ({name})", request.state.name)
     return FileResponse(
         output, filename=name, media_type="application/zip", background=BackgroundTask(os.unlink, output)
@@ -230,18 +235,21 @@ async def scan_pages(request: Request):
 @router.get("/api/papers/{document_id}")
 def paper(document_id: str, request: Request):
     _ready(request)
+    _seen(request, document_id)
     return _run(papers.document, document_id)
 
 
 @router.patch("/api/papers/{document_id}")
 async def edit_paper(document_id: str, request: Request):
     _ready(request)
+    _seen(request, document_id)
     return _run(papers.update, document_id, await _body(request))
 
 
 @router.delete("/api/papers/{document_id}")
 def remove_paper(document_id: str, request: Request):
     _ready(request)
+    _seen(request, document_id)
     _run(papers.delete, document_id)
     return {"ok": True}
 
@@ -249,6 +257,7 @@ def remove_paper(document_id: str, request: Request):
 @router.post("/api/papers/{document_id}/reprocess")
 def reprocess(document_id: str, request: Request):
     _ready(request)
+    _seen(request, document_id)
     _run(papers.reprocess, document_id)
     return {"ok": True}
 
@@ -256,6 +265,7 @@ def reprocess(document_id: str, request: Request):
 @router.get("/api/papers/{document_id}/file")
 def original(document_id: str, request: Request, cherchable: bool = False):
     _ready(request)
+    _seen(request, document_id)
     path = _run(papers.archive_path if cherchable else papers.real_path, document_id)
     name = os.path.basename(path)
     headers = {
@@ -271,6 +281,7 @@ def original(document_id: str, request: Request, cherchable: bool = False):
 @router.get("/api/papers/{document_id}/download")
 async def download_as(document_id: str, request: Request, kind: str = Query("", alias="as")):
     _ready(request)
+    _seen(request, document_id)
     data, name, media_type = await asyncio.to_thread(_run, papers_convert.convert, document_id, kind)
     headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"}
     return Response(data, media_type=media_type, headers=headers)
@@ -279,6 +290,7 @@ async def download_as(document_id: str, request: Request, kind: str = Query("", 
 @router.get("/api/papers/{document_id}/thumb")
 def thumb(document_id: str, request: Request):
     _ready(request)
+    _seen(request, document_id)
     return FileResponse(_run(papers.thumbnail_path, document_id), media_type="image/jpeg")
 
 
@@ -286,6 +298,7 @@ def thumb(document_id: str, request: Request):
 async def bulk_edit(request: Request):
     _ready(request)
     body = await _body(request)
+    _run(papers.check_visible, body.get("ids"), request.state.user)
     count = await asyncio.to_thread(_run, papers_bulk.apply, body.get("ids"), body.get("action"), body.get("value"))
     if body.get("action") == "delete":
         activity_log.record("file", f"{count} papier(s) mis à la corbeille", request.state.name)
@@ -303,6 +316,7 @@ async def new_folder(request: Request):
 async def choose_folder(request: Request):
     _ready(request)
     body = await _body(request)
+    _run(papers.check_visible, body.get("ids"), request.state.user)
     count = await asyncio.to_thread(_run, papers_folders.choose, body.get("ids"), body.get("folder"))
     return {"changed": count}
 
@@ -311,6 +325,7 @@ async def choose_folder(request: Request):
 async def export_to(request: Request):
     _ready(request)
     body = await _body(request)
+    _run(papers.check_visible, body.get("ids"), request.state.user)
     count = await asyncio.to_thread(_run, papers_folders.export_to, body.get("ids"), body.get("destination"))
     activity_log.record(
         "file", f"{count} papier(s) copié(s) vers {str(body.get('destination'))[:200]}", request.state.name
@@ -322,6 +337,7 @@ async def export_to(request: Request):
 async def merge_papers(request: Request):
     _ready(request)
     body = await _body(request)
+    _run(papers.check_visible, body.get("ids"), request.state.user)
     return await asyncio.to_thread(
         _run, papers_pdf.merge, body.get("ids"), str(body.get("title") or ""), request.state.name
     )
@@ -330,6 +346,7 @@ async def merge_papers(request: Request):
 @router.post("/api/papers/{document_id}/rotate")
 async def rotate_paper(document_id: str, request: Request):
     _ready(request)
+    _seen(request, document_id)
     body = await _body(request)
     return await asyncio.to_thread(_run, papers_pdf.rotate, document_id, body.get("angle"), body.get("pages") or "")
 
@@ -337,6 +354,7 @@ async def rotate_paper(document_id: str, request: Request):
 @router.post("/api/papers/{document_id}/split")
 async def split_paper(document_id: str, request: Request):
     _ready(request)
+    _seen(request, document_id)
     body = await _body(request)
     return await asyncio.to_thread(_run, papers_pdf.split, document_id, body.get("ranges"), request.state.name)
 

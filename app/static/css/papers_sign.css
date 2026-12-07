@@ -1,6 +1,6 @@
 /* Papiers : remplir et signer (pages/papers_sign.js) et le cadre de signature (components/sign_pad.js).
    Sommaire : .sign-toolbar ; .sign-page (la page, repère des positions) ; .sign-item (texte, coche,
-   signature posés) ; .sign-item-tools ; .sign-pad */
+   signature posés) ; .sign-item-tools ; .sign-pad ; .paper-people, .paper-similar (fiche d'un papier) */
 .sign-toolbar {
   margin-bottom: 12px;
 }
@@ -98,4 +98,18 @@
 }
 .sign-finish {
   margin-top: 16px;
+}
+/* Fiche d'un papier (components/papers_doc_extras.js) : les personnes à cocher, les documents semblables. */
+.paper-people {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 8px 26px;
+  border: 0;
+  padding: 0;
+}
+.paper-similar {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 6px;
 }

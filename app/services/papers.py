@@ -13,10 +13,12 @@ papiers-apercus/<id>.jpg ; papiers-cherchables/<id>.pdf (la version cherchable d
 Sommaire :
   INBOX, ENTITY_KINDS, LIST_KINDS (+ champs à toi, règles, vues : services/papers_rules.py)
   is_enabled() / set_enabled(on) / set_root(path)
-  overview(query, filters)           : documents (filtrés, du plus récent), expéditeurs, types, étiquettes
+  overview(query, filters, viewer)           : documents (filtrés, du plus récent), expéditeurs, types, étiquettes
   document(id)                       : un document, avec son texte
   add_file(real_path, name, who, known) : range un fichier et le met dans la file de lecture (ValueError si déjà là)
   update(id, fields) / delete(id)    : modifier (le marque vérifié) / mettre à la corbeille
+  set_visible(id, value, login)      : qui voit ce document (papers_access)
+  check_visible(ids, login)          : KeyError si l'un est réservé à d'autres
   reprocess(id)                      : relire son texte
   replace_file(id, path)             : son fichier remplacé (tourné), puis relu
   real_path(id) / thumbnail_path(id) / archive_path(id) (un papier déplacé depuis Fichiers est retrouvé)
@@ -41,6 +43,7 @@ from services import (
     files_source,
     json_files,
     notifications,
+    papers_access,
     papers_learn,
     papers_match,
     papers_ocr,
@@ -324,10 +327,13 @@ def _search_text(document, names, text=None):
     return papers_match.plain(" ".join(parts))
 
 
-def overview(query="", filters=None):
-    """Les documents qui contiennent tous les mots cherchés (titre, texte, expéditeur…), du plus récent."""
+def overview(query="", filters=None, viewer=None):
+    """Les documents qui contiennent tous les mots cherchés (titre, texte, expéditeur…), du plus récent.
+    `viewer` : seulement ceux que ce compte voit (papers_access)."""
     filters = filters or {}
     state = _read()
+    if viewer is not None:
+        state["documents"] = [d for d in state["documents"] if papers_access.can_see(d, viewer)]
     names = {entry["id"]: entry["name"] for kind in ENTITY_KINDS for entry in state[kind]}
     words = papers_match.plain(query).split()
     documents = []
@@ -396,6 +402,31 @@ def update(document_id, fields):
         found["inbox"] = fields.get("inbox") is True  # enregistrer = vérifié, sauf demande contraire
         _write(state)
     _file_away(document_id)  # le fichier suit (titre, date, expéditeur changés)
+    return document(document_id)
+
+
+def check_visible(ids, login):
+    """KeyError si l'un de ces documents est réservé à d'autres (on fait comme s'il n'existait pas)."""
+    documents = {document["id"]: document for document in _read()["documents"]}
+    for document_id in ids if isinstance(ids, list) else []:
+        found = documents.get(document_id)
+        if found is not None and not papers_access.can_see(found, login):
+            raise KeyError("document")
+
+
+def set_visible(document_id, value, login):
+    """Qui voit ce document (papers_access) : None pour tous ceux qui ont Papiers, sinon une liste de comptes."""
+    visible = papers_access.clean_visible(value, login)
+    with _lock:
+        state = _read()
+        found = workshop._find(state["documents"], document_id, "document")
+        if not papers_access.can_see(found, login):
+            raise KeyError("document")
+        if visible is None:
+            found.pop("visible_to", None)
+        else:
+            found["visible_to"] = visible
+        _write(state)
     return document(document_id)
 
 
@@ -545,6 +576,13 @@ def _remind():
             _write(state)
     for document, field, value in due:
         day = f"{value[8:10]}/{value[5:7]}/{value[:4]}"
+        private = document.get("visible_to")  # réservé : l'alerte ne va qu'à ces personnes, hors du journal
         notifications.send(
-            "papers", f"{field['name']} le {day}", document["title"], f"/#/papiers?doc={document['id']}", family="file"
+            "papers",
+            f"{field['name']} le {day}",
+            document["title"],
+            f"/#/papiers?doc={document['id']}",
+            family="file",
+            recipients=set(private) if private else None,
+            log=not private,
         )

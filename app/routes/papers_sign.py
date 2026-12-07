@@ -13,7 +13,7 @@ import asyncio
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
-from routes.papers import _ready
+from routes.papers import _ready, _seen
 from routes.tool_helpers import json_body as _body
 from routes.tool_helpers import run as _run
 from services import activity_log, papers_sign
@@ -37,12 +37,14 @@ async def keep_signature(request: Request):
 @router.get("/api/papers/{document_id}/pages")
 async def pages(document_id: str, request: Request):
     _ready(request)
+    _seen(request, document_id)
     return {"pages": await asyncio.to_thread(_run, papers_sign.page_count, document_id)}
 
 
 @router.get("/api/papers/{document_id}/page/{number}")
 async def page(document_id: str, number: int, request: Request):
     _ready(request)
+    _seen(request, document_id)
     image = await asyncio.to_thread(_run, papers_sign.page_image, document_id, number)
     return Response(image, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=600"})
 
@@ -50,6 +52,7 @@ async def page(document_id: str, number: int, request: Request):
 @router.post("/api/papers/{document_id}/sign")
 async def sign(document_id: str, request: Request):
     _ready(request)
+    _seen(request, document_id)
     items = (await _body(request)).get("items")
     document = await asyncio.to_thread(_run, papers_sign.stamp, document_id, items, request.state.user)
     activity_log.record("papers", f"Copie signée : {document['title']}")

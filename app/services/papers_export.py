@@ -22,7 +22,7 @@ import os
 import tempfile
 import zipfile
 
-from services import papers, zip_download
+from services import papers, papers_access, zip_download
 
 FORMAT = 1
 
@@ -59,9 +59,14 @@ def _metadata(state, documents, files):
     return "﻿" + table.getvalue(), json.dumps({**exported, "documents": entries}, ensure_ascii=False, indent=1)
 
 
-def build():
+def build(viewer=None):
+    """`viewer` : seulement les documents que ce compte voit (papers_access)."""
     state = papers._read()
-    documents = [document for document in state["documents"] if document["status"] != "pending"]
+    documents = [
+        document
+        for document in state["documents"]
+        if document["status"] != "pending" and (viewer is None or papers_access.can_see(document, viewer))
+    ]
     files = {}
     for document in documents:
         try:
