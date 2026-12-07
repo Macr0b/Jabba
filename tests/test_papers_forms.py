@@ -64,3 +64,11 @@ def test_not_a_form_or_broken():
     assert _fields(b"%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj") == []
     assert _fields(b"pas un pdf du tout \x00\xff") == []
     assert _fields(_pdf().replace(b"/MediaBox [0 0 600 800]", b"/MediaBox [0 0 600 800] /Rotate 90")) == []
+
+
+def test_a_hostile_pdf_stays_small():
+    """Un flux compressé énorme (« bombe ») est lu 20 Mo au plus ; un fichier trop gros n'est pas lu."""
+    bomb = zlib.compress(b"0" * (60 * 1024**2))
+    data = b"%PDF-1.5\n7 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode >>\nstream\n" + bomb
+    assert _fields(data + b"\nendstream\nendobj\n") == []
+    assert _fields(b"%PDF" + b" " * (31 * 1024**2)) == []

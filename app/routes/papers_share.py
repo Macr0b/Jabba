@@ -33,6 +33,8 @@ async def visible(document_id: str, request: Request):
     # Le journal est lu par tous les admins : rien sur un papier réservé (ni titre, ni personnes).
     if not document.get("visible_to"):
         activity_log.record("file", f"Papier « {document['title']} » rouvert à tous", request.state.name)
+    else:  # sans titre ni personnes : on sait seulement qu'un papier a été réservé, et par qui
+        activity_log.record("file", f"Un papier a été réservé par {papers_access.who(request)}", request.state.name)
     return document
 
 

@@ -141,3 +141,11 @@ def test_an_opened_mount_is_closed_again_or_removed(monkeypatch):
     closed = [{**opened[0], "applicable_users": ["serveur-test"], "options": {"enable_sharing": False}}]
     calls = _watch_with(monkeypatch, closed)
     assert all(call[0] == "files_external:list" for call in calls)  # déjà bien réglé : rien à faire
+
+
+def test_a_duplicate_mount_is_removed(monkeypatch):
+    good = {"mount_id": 3, "configuration": {"datadir": "/mnt/dossiers"}, "applicable_users": ["serveur-test"]}
+    good["options"] = {"enable_sharing": False}
+    twin = {**good, "mount_id": 8, "applicable_users": []}
+    calls = _watch_with(monkeypatch, [good, twin])
+    assert ["files_external:delete", "-y", "8"] in calls and ["files_external:delete", "-y", "3"] not in calls

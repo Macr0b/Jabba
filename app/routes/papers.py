@@ -208,6 +208,8 @@ async def scan_preview(request: Request):
 async def scan_pdf_pages(request: Request):
     """Numériser depuis l'ordinateur : un PDF glissé devient des pages à recadrer et filtrer."""
     _ready(request)
+    if int(request.headers.get("content-length") or 0) > papers_scan.MAX_PDF + 1024**2:
+        raise HTTPException(413, "Un PDF de 50 Mo au plus.")  # refusé avant d'être reçu
     form = await request.form()
     upload = form.get("file")
     if not isinstance(upload, UploadFile):

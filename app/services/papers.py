@@ -19,12 +19,13 @@ Sommaire :
   update(id, fields) / delete(id)    : modifier (le marque vérifié) / mettre à la corbeille
   set_visible(id, value, login)      : qui voit ce document (papers_access)
   check_visible(ids, login)          : KeyError si l'un est réservé à d'autres
+  purge_private_trash()              : vide la corbeille des papiers réservés (30 jours)
   reprocess(id)                      : relire son texte
   replace_file(id, path)             : son fichier remplacé (tourné), puis relu
   real_path(id) / thumbnail_path(id) / archive_path(id) (un papier déplacé depuis Fichiers est retrouvé)
   add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes
   watch()                            : relève le dossier « À classer » (si le disque a été écrit), relance ce qui attend
-  interne : _read, _write, _disks, _root_real, _virtual, _store, _relocate, _to_private, _to_shared, _queue, _work, _set_status, _process, _text,
+  interne : _read, _write, _disks, _root_real, _virtual, _store, _relocate, _store_private, _to_private, _to_shared, _queue, _work, _set_status, _process, _text,
             _learning, _guess, _clean, _remind, _file_away,
             _search_text, _entity_fields
 """
@@ -116,6 +117,8 @@ def set_root(path):
             "Ce dossier est rangé à l'intérieur de Nextcloud, où Papiers ne peut pas lire ses fichiers : "
             "choisis-en un dans « Mes dossiers » ou sur un disque."
         )
+    if papers_access.in_guest_folder(real):
+        raise ValueError("Ce dossier est lu par les invités du Wi-Fi : choisis-en un autre pour tes papiers.")
     os.makedirs(os.path.join(real, INBOX), exist_ok=True)
     disk_browser.finish_upload(os.path.join(real, INBOX))
     with _lock:
@@ -164,9 +167,11 @@ def add_file(source, name, who=None, preset=None, origin="upload"):
             raise ValueError(f"« {name} » est déjà dans Papiers.")  # réservé : rien sur lui
         if twin:
             raise ValueError(f"« {name} » est déjà là : {twin['title']} (n° {twin['asn']}).")
-        target = _store(state, source, name)
+        new_id, private = workshop._new_id(), (preset or {}).get("visible_to")
+        # Réservé (copie d'un papier réservé) : droit dans les données privées, sans passer par « Mes dossiers ».
+        target = _store_private(new_id, source, name) if private else _store(state, source, name)
         document = {
-            "id": workshop._new_id(), "asn": state["next_asn"], "title": os.path.splitext(name)[0][:200],
+            "id": new_id, "asn": state["next_asn"], "title": os.path.splitext(name)[0][:200],
             "date": "", "correspondent": None, "type": None, "tags": [], "note": "", "inbox": True,
             "path": _virtual(state, target), "name": os.path.basename(target), "size": os.path.getsize(target),
             "sha256": digest, "pages": 0, "ocr": False, "status": "pending", "error": "", "added": time.time(),
@@ -175,9 +180,10 @@ def add_file(source, name, who=None, preset=None, origin="upload"):
         if preset:
             document.update({key: preset[key] for key in ("title", "tags") if preset.get(key)})
             document["folder"] = papers_paths.clean_folder(preset.get("folder"))
-            if preset.get("visible_to"):  # fait d'un document réservé : réservé aux mêmes (papers_access)
-                document["visible_to"], document["owner"] = preset["visible_to"], preset.get("owner")
-                _to_private(state, document, target)
+            if private:  # fait d'un document réservé : réservé aux mêmes (papers_access)
+                owner = preset.get("owner") if preset.get("owner") in private else private[0]
+                document.update(visible_to=private, owner=owner)
+                document["path"] = papers_access.PRIVATE_PREFIX + new_id + "/" + os.path.basename(target)
         state["next_asn"] += 1
         state["documents"].append(document)
         _write(state)
@@ -313,6 +319,24 @@ def _relocate(document_id):
         current["path"], current["name"] = _virtual(state, found), os.path.basename(found)
         _write(state)
     return found
+
+
+def _store_private(document_id, source, name):
+    folder = os.path.join(papers_access.PRIVATE_DIR, document_id)
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    base, extension = os.path.splitext(os.path.basename(name))
+    target = os.path.join(folder, (base or "document") + extension.lower())
+    shutil.move(source, target)
+    return target
+
+
+def purge_private_trash(days=30):
+    """La corbeille des papiers réservés se vide après 30 jours, comme l'autre."""
+    trash = os.path.join(papers_access.PRIVATE_DIR, ".corbeille")
+    for name in os.listdir(trash) if os.path.isdir(trash) else []:
+        path = os.path.join(trash, name)
+        if time.time() - os.lstat(path).st_mtime > days * 86400:
+            shutil.rmtree(path, ignore_errors=True)
 
 
 def _to_private(state, document, real):
@@ -461,7 +485,7 @@ def set_visible(document_id, value, login):
             raise KeyError("document")
         if not papers_access.can_change(found, login):
             raise ValueError("Seul celui qui l'a réservé peut changer qui le voit.")
-        owner = found.get("owner") if found.get("visible_to") else login
+        owner = (found.get("owner") if found.get("visible_to") else None) or login
         if visible is None:
             found.pop("visible_to", None)
             found.pop("owner", None)
@@ -485,7 +509,9 @@ def delete(document_id):
             trash = os.path.join(papers_access.PRIVATE_DIR, ".corbeille")
             os.makedirs(trash, mode=0o700, exist_ok=True)
             try:
-                shutil.move(os.path.dirname(papers_access.private_path(found)), os.path.join(trash, found["id"]))
+                kept = os.path.join(trash, found["id"])
+                shutil.move(os.path.dirname(papers_access.private_path(found)), kept)
+                os.utime(kept)  # les 30 jours partent d'aujourd'hui
             except (OSError, KeyError):
                 pass
         else:

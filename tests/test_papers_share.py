@@ -138,3 +138,39 @@ def test_the_account_not_the_device_decides(monkeypatch):
         lambda: {"accounts": [{"username": "camille", "tailscale": "camille@exemple.fr"}, {"username": "rob"}]},
     )
     assert papers_access.devices(["camille", "rob"]) == {"camille@exemple.fr"}
+
+
+def test_nobody_hides_a_paper_from_the_server_account(three, monkeypatch, tmp_path):
+    """Le compte du serveur voit tout et peut tout rouvrir ; un papier réservé ne passe jamais par « Mes dossiers »."""
+    monkeypatch.setattr(papers_access.guard, "hostname", lambda: "serveur-test")
+    private = three["a.pdf"]
+    papers.set_visible(private, ["camille"], "camille")  # Camille se le réserve
+    assert papers_access.can_see(papers.document(private), "serveur-test")
+    papers.set_visible(private, None, "serveur-test")  # le compte du serveur le rouvre
+    assert "visible_to" not in papers.document(private)
+    papers.set_visible(private, ["camille"], "camille")
+    original = papers.document(private)
+    copy = tmp_path / "copie-reservee.pdf"
+    copy.write_bytes(b"%PDF copie reservee")
+    made = papers.add_file(str(copy), "copie.pdf", preset={"visible_to": ["camille"], "owner": "camille"})
+    assert papers_access.is_private(made) and made["owner"] == "camille" and original["owner"] == "camille"
+    papers.delete(made["id"])
+    trash = os.path.join(papers_access.PRIVATE_DIR, ".corbeille", made["id"])
+    assert os.path.isdir(trash)
+    papers.purge_private_trash(days=30)
+    assert os.path.isdir(trash)  # pas encore 30 jours
+    os.utime(trash, (0, 0))
+    papers.purge_private_trash(days=30)
+    assert not os.path.exists(trash)
+
+
+def test_no_paper_in_the_guests_folder(shelf, monkeypatch):  # noqa: F811
+    from services import guests
+
+    tmp_path, mine = shelf
+    (mine / "Partagé avec les invités").mkdir()
+    monkeypatch.setattr(guests, "GUEST_FOLDER", str(mine / "Partagé avec les invités"))
+    with pytest.raises(ValueError):
+        papers.set_root("Mes dossiers/Partagé avec les invités/Papiers")
+    assert papers_access.in_guest_folder(str(mine / "Partagé avec les invités" / "x"))
+    assert not papers_access.in_guest_folder(str(mine / "Papiers"))

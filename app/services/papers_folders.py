@@ -21,7 +21,7 @@ import shutil
 import httpx
 
 import config
-from services import disk_browser, files_source, nextcloud_files, papers, papers_paths, workshop
+from services import disk_browser, files_source, nextcloud_files, papers, papers_access, papers_paths, workshop
 
 MAX_FOLDERS = 2000
 MAX_RECENT = 6
@@ -125,6 +125,8 @@ def export_to(ids, destination):
         target, _ = disk_browser.resolve(str(destination or "").strip("/"), *papers._disks())
     except disk_browser.Refusal:
         target = None
+    if target and papers_access.in_guest_folder(target):
+        raise ValueError("Ce dossier est lu par les invités du Wi-Fi : on n'y copie pas de papiers.")
     sources = [papers.real_path(document_id) for document_id in ids]  # tous vérifiés avant de copier
     if not target or not os.path.isdir(target):
         if files_source.files_source() != "nextcloud":

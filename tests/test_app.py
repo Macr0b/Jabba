@@ -372,7 +372,8 @@ def test_papers_api(client, tmp_path, monkeypatch):
     log_in_as(client, "serveur-demo", "demo-mot-de-passe")
     assert client.get("/api/papers", headers=H).status_code == 404  # pas activés
     client.post("/api/workbench/papiers/install", json={}, headers=H)
-    assert client.put("/api/papers/root", json={"path": "/Mes dossiers/Papiers"}, headers=H).status_code == 200
+    answer = client.put("/api/papers/root", json={"path": "/Mes dossiers/Papiers"}, headers=H)
+    assert answer.status_code == 200, answer.text
     files = [
         ("files", ("facture.pdf", b"%PDF-1.4 essai", "application/pdf")),
         ("files", ("x.exe", b"MZ", "application/octet-stream")),

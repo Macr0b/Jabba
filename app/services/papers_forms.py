@@ -4,17 +4,20 @@ sable ; gardé en mémoire tant que le fichier ne change pas.
 
 Sommaire :
   fields(id)    : [{page, kind ("text" | "check"), name, x, y, width, height}] (vide si ce n'est pas un formulaire)
-  interne : _cache
+  interne : _cache, _one_at_a_time, MAX_SIZE
 """
 
 import json
 import os
 import sys
+import threading
 
 import config
 from services import papers, papers_ocr, sandbox
 
 _cache = {}  # id -> (empreinte, cases)
+_one_at_a_time = threading.Semaphore(1)  # une lecture à la fois : plusieurs demandes ne chargent pas le serveur
+MAX_SIZE = 30 * 1024**2
 
 
 def fields(document_id):
@@ -25,7 +28,9 @@ def fields(document_id):
     cached = _cache.get(document_id)
     if cached and cached[0] == document.get("sha256"):
         return cached[1]
-    with open(os.path.join(config.APP_DIR, "champs_seul.py")) as code_file, open(path, "rb") as pdf:
+    if os.path.getsize(path) > MAX_SIZE:
+        return []  # trop gros pour un formulaire : on remplit à la main
+    with _one_at_a_time, open(os.path.join(config.APP_DIR, "champs_seul.py")) as code_file, open(path, "rb") as pdf:
         done = sandbox.run(
             [sys.executable, "-I", "-c", code_file.read()],
             stdin=pdf,

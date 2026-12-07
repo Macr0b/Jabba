@@ -191,8 +191,12 @@ def test_drop_always_keeps_free_space(etat, monkeypatch):
 
 def test_uploads_in_progress_on_disk_and_hidden(etat):
     """Les envois en réception vont dans un dossier caché du dossier des invités, pas dans la mémoire."""
+    import importlib
     import tempfile
 
+    import guest_door
+
+    importlib.reload(guest_door)  # c'est à son chargement que la porte choisit ce dossier
     assert tempfile.gettempdir().endswith(".envois-en-cours")
     assert os.path.basename(tempfile.gettempdir()).startswith(".")
 

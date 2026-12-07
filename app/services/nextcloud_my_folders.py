@@ -50,11 +50,12 @@ def with_volume(compose):
     return compose[: match.end()] + line + compose[match.end() :]
 
 
-def _open_one(path, is_dir):
-    """Un fichier ou dossier ouvert sans suivre de lien (O_NOFOLLOW), puis changé par son descripteur : un
-    lien glissé entre la vérification et le changement ne fait rien sortir de « Mes dossiers »."""
+def _open_one(name, is_dir, folder_fd):
+    """Un fichier ou dossier ouvert depuis son dossier parent déjà ouvert (dir_fd), sans suivre de lien
+    (O_NOFOLLOW), puis changé par son descripteur : ni un lien, ni un dossier remplacé en route ne font
+    sortir de « Mes dossiers »."""
     flags = os.O_RDONLY | os.O_NOFOLLOW | (os.O_DIRECTORY if is_dir else 0) | getattr(os, "O_NONBLOCK", 0)
-    handle = os.open(path, flags)
+    handle = os.open(name, flags, dir_fd=folder_fd)
     try:
         info = os.fstat(handle)
         if not is_dir and (not stat.S_ISREG(info.st_mode) or info.st_nlink > 1):
@@ -69,9 +70,9 @@ def _open_one(path, is_dir):
         os.close(handle)
 
 
-def _group_readable(path):
+def _group_readable(name, folder_fd):
     try:
-        info = os.lstat(path)
+        info = os.stat(name, dir_fd=folder_fd, follow_symlinks=False)
     except OSError:
         return False
     return stat.S_ISDIR(info.st_mode) and bool(info.st_mode & stat.S_IRGRP)
@@ -81,17 +82,22 @@ def open_to_nextcloud(root=FOLDER):
     """Groupe www-data, droit d'écriture pour le groupe, et dossiers « setgid » (ce qui s'y crée garde le
     groupe) : Nextcloud peut alors renommer, déplacer et supprimer ce que Jabba a rangé, et inversement.
     Rien n'est rendu lisible par les autres comptes du serveur, ni par le groupe ce qui était privé.
-    Les liens ne sont pas suivis (ni symboliques, ni durs)."""
+    Parcours par descripteurs (os.fwalk) : aucun lien n'est suivi, ni symbolique, ni dur."""
     info = os.lstat(root)
     if info.st_gid == NEXTCLOUD_GROUP and info.st_mode & stat.S_ISGID:
         return False
-    for current, folders, files in os.walk(root):
-        folders[:] = [
-            f for f in folders if _group_readable(os.path.join(current, f))
-        ]  # un dossier privé : on n'y entre pas
-        for name, is_dir in [(None, True), *((f, False) for f in files)]:
+    parent = os.open(os.path.dirname(os.path.abspath(root)), os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        _open_one(os.path.basename(os.path.abspath(root)), True, parent)
+    except OSError:
+        pass
+    finally:
+        os.close(parent)
+    for _, folders, files, folder_fd in os.fwalk(root, follow_symlinks=False):
+        folders[:] = [f for f in folders if _group_readable(f, folder_fd)]  # un dossier privé : on n'y entre pas
+        for name, is_dir in [*((f, True) for f in folders), *((f, False) for f in files)]:
             try:
-                _open_one(current if name is None else os.path.join(current, name), is_dir)
+                _open_one(name, is_dir, folder_fd)
             except OSError:
                 continue
     return True
@@ -150,7 +156,11 @@ def _restrict(mount_id):
 def _add_storage(mounts):
     """Le stockage « Mes dossiers », réservé au compte relié. S'il est là mais ouvert à d'autres (une étape
     ratée, un changement à la main), il est refermé ; si on n'y arrive pas, il est retiré : jamais ouvert à tous."""
-    mount = next((m for m in mounts if _ours(m)), None)
+    ours = [m for m in mounts if _ours(m)]
+    for extra in ours[1:]:  # un seul montage « Mes dossiers » : les doublons sont retirés
+        if str(extra.get("mount_id", "")).isdigit():
+            commands.occ(["files_external:delete", "-y", str(extra["mount_id"])])
+    mount = ours[0] if ours else None
     if mount is None:
         code, output, _ = commands.occ(
             ["files_external:create", NAME, "local", "null::null", "-c", f"datadir={MOUNTED_AT}"]

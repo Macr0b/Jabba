@@ -84,3 +84,23 @@ def video(tmp_path_factory):
     )
     os.chmod(d, 0o755)
     return str(output)
+
+
+@pytest.fixture(autouse=True)
+def _temporary_files_back_in_place():
+    """La porte du Wi-Fi (guest_door) range ses fichiers temporaires dans le dossier des invités, pour tout le
+    programme : vrai dans son conteneur à elle, faux pour les autres tests, qui retrouvent le dossier normal."""
+    yield
+    import tempfile
+
+    if tempfile.tempdir and ".envois-en-cours" in tempfile.tempdir:
+        tempfile.tempdir = None
+
+
+_BASETEMP = tempfile.mkdtemp(prefix="jabba-pytest-")  # choisi avant que la porte du Wi-Fi ne change le dossier
+
+
+def pytest_configure(config):
+    """Les dossiers temporaires des tests (tmp_path) ne dépendent pas de la porte du Wi-Fi."""
+    if not config.option.basetemp:
+        config.option.basetemp = _BASETEMP

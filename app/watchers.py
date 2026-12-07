@@ -294,6 +294,7 @@ SCHEDULE = {
         nextcloud_settings.keep_deleted_files,
         nextcloud_my_folders.watch,
         backup_drill.watch,
+        papers.purge_private_trash,
         server_screen.watch,
         power_saving.watch,
     ],

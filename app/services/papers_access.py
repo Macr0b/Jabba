@@ -17,6 +17,7 @@ Sommaire :
   combined(documents)             : la liste d'un document fait à partir d'autres (copie, fusion, morceaux)
   people(login)                   : les comptes qui ont Papiers, pour choisir (lui en premier)
   devices(logins)                 : leurs connexions Tailscale (pour leur envoyer une alerte)
+  in_guest_folder(real)           : un dossier lu par les invités du Wi-Fi (refusé pour les papiers)
   is_private(document) / private_path(document) : rangé à part ? où ?
 """
 
@@ -35,8 +36,10 @@ def who(request):
 
 
 def can_see(document, login):
+    """Le compte du serveur voit tout (comme pour les accès aux outils) : personne ne peut cacher un papier
+    au propriétaire du serveur, ni l'en exclure pour de bon."""
     visible = document.get("visible_to")
-    return not visible or login in visible
+    return not visible or login in visible or (bool(login) and login == guard.hostname())
 
 
 def can_change(document, login):
@@ -84,6 +87,19 @@ def devices(logins):
         for account in accounts.list_accounts()["accounts"]
         if account["username"] in wanted and account.get("tailscale")
     }
+
+
+def in_guest_folder(real):
+    """Vrai si ce dossier est (ou est dans) le dossier que lisent les invités du Wi-Fi : on n'y range ni n'y
+    copie aucun papier."""
+    from services import guests
+
+    folders = [guests.GUEST_FOLDER] + [f.get("path", "") for f in guests.read().get("folders", [])]
+    real = os.path.realpath(real)
+    return any(
+        folder and (real == os.path.realpath(folder) or real.startswith(os.path.realpath(folder) + os.sep))
+        for folder in folders
+    )
 
 
 def is_private(document):

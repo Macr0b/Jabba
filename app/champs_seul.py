@@ -10,7 +10,7 @@ de la page, depuis le haut à gauche (comme l'écran « Remplir et signer »).
 
 Sommaire :
   main : lit le PDF, écrit la liste
-  interne : MAX_FIELDS, _objects, _stream_objects, _ref, _refs, _inherited, _numbers, _pages, _fields
+  interne : MAX_FIELDS, MAX_INPUT, MAX_STREAM, MAX_OBJECTS, _objects, _stream_objects, _ref, _refs, _inherited, _numbers, _pages, _fields
 """
 
 import json
@@ -19,6 +19,7 @@ import sys
 import zlib
 
 MAX_FIELDS = 300
+MAX_INPUT, MAX_STREAM, MAX_OBJECTS = 30 * 1024**2, 20 * 1024**2, 200_000
 OBJECT = re.compile(rb"(\d+)\s+(\d+)\s+obj\b(.*?)\bendobj", re.S)
 
 
@@ -30,7 +31,7 @@ def _stream_objects(body):
     if not (data and first and count) or b"/FlateDecode" not in head:
         return {}
     try:
-        raw = zlib.decompress(data.group(1))
+        raw = zlib.decompressobj().decompress(data.group(1), MAX_STREAM)  # pas de « bombe » : 20 Mo au plus
     except zlib.error:
         return {}
     numbers = [int(value) for value in raw[: int(first[1])].split()]
@@ -45,7 +46,9 @@ def _stream_objects(body):
 def _objects(data):
     """Numéro -> texte de l'objet (la dernière version l'emporte, comme les mises à jour d'un PDF)."""
     found = {}
-    for match in OBJECT.finditer(data):
+    for count, match in enumerate(OBJECT.finditer(data)):
+        if count > MAX_OBJECTS:
+            break
         body = match.group(3)
         found[int(match.group(1))] = body
         if re.search(rb"/Type\s*/ObjStm", body.split(b"stream", 1)[0]):
@@ -141,7 +144,10 @@ def _fields(objects):
 
 
 def main():
-    data = sys.stdin.buffer.read()
+    data = sys.stdin.buffer.read(MAX_INPUT + 1)
+    if len(data) > MAX_INPUT:
+        sys.stdout.write("[]")  # trop gros pour un formulaire : on remplit à la main
+        return
     try:
         fields = _fields(_objects(data))
     except (ValueError, IndexError, ZeroDivisionError, RecursionError):
