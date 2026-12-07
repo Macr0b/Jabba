@@ -1,0 +1,210 @@
+// Papiers : remplir et signer un document (#/papiers?signer=<id>), comme les applis de signature. On
+// choisit un outil (texte, coche, date, signature), on touche la page à l'endroit voulu, on ajuste (glisser
+// par ⠿, A− / A+, ×), puis « Enregistrer une copie signée » : le serveur pose tout sur les pages
+// (services/papers_sign.py) et la copie entre dans Papiers à côté de l'original, qui ne bouge pas.
+// Positions et tailles en fraction de la page : identiques à l'écran et dans le PDF.
+//
+// Sommaire :
+//   partagé : showSigner(id)
+//   interne : state, TOOLS, today, itemHtml, signerHtml, redraw, place, mySignature, bindItem, drag, bindSigner, save
+import { toast } from "../components/dialogs.js";
+import { drawSignature, signatureSvg } from "../components/sign_pad.js";
+import { api } from "../core/api.js";
+import { $, content, escapeHtml } from "../core/dom.js";
+import { t } from "../core/i18n.js";
+import { showError } from "../core/router.js";
+
+const state = { doc: null, pages: 0, items: [], tool: "text", selected: null, signature: null, next: 1 };
+
+const TOOLS = () => ({
+  text: t("Texte"),
+  check: t("✓ Coche"),
+  date: t("📅 Date"),
+  signature: t("✍️ Signature"),
+});
+
+const today = () => new Date().toLocaleDateString("fr-FR");
+
+function itemHtml(item) {
+  const selected = item.id === state.selected;
+  const style = `left:${item.x * 100}%;top:${item.y * 100}%`;
+  const body =
+    item.kind === "signature"
+      ? signatureSvg(item, ` style="width:${item.width * 100}cqw"`)
+      : item.kind === "check"
+        ? `<span class="sign-check" style="font-size:${item.size * 100}cqh">✓</span>`
+        : `<input class="sign-text" style="font-size:${item.size * 100}cqh" value="${escapeHtml(item.text)}" size="${Math.max(4, item.text.length + 1)}" aria-label="${escapeHtml(t("Texte posé"))}">`;
+  const tools = selected
+    ? `<span class="sign-item-tools"><button class="btn btn-small" type="button" data-grip aria-label="${escapeHtml(t("Déplacer"))}">⠿</button>
+        <button class="btn btn-small" type="button" data-smaller aria-label="${escapeHtml(t("Plus petit"))}">A−</button>
+        <button class="btn btn-small" type="button" data-bigger aria-label="${escapeHtml(t("Plus grand"))}">A+</button>
+        <button class="btn btn-small" type="button" data-delete aria-label="${escapeHtml(t("Retirer"))}">×</button></span>`
+    : "";
+  return `<div class="sign-item${selected ? " selected" : ""}" data-item="${item.id}" style="${style}">${body}${tools}</div>`;
+}
+
+function signerHtml() {
+  const doc = state.doc;
+  const chips = Object.entries(TOOLS())
+    .map(
+      ([tool, label]) =>
+        `<button class="stock-chip" type="button" data-tool="${tool}" aria-pressed="${state.tool === tool}">${escapeHtml(label)}</button>`,
+    )
+    .join("");
+  const pages = Array.from(
+    { length: state.pages },
+    (_, index) => `<div class="sign-page" data-page="${index + 1}">
+        <img src="/api/papers/${encodeURIComponent(doc.id)}/page/${index + 1}" alt="${escapeHtml(t`Page ${index + 1}`)}">
+        <div class="sign-layer"></div></div>`,
+  ).join("");
+  return t`<a hidden data-parent href="#/papiers?doc=${encodeURIComponent(doc.id)}">${escapeHtml(doc.title)}</a>
+    <div class="header"><div><h1>Remplir et signer</h1><p class="subtitle">${escapeHtml(doc.title)}</p></div></div>
+    <div class="sign-toolbar card pad"><div class="stock-chips" role="group" aria-label="${escapeHtml(t("Outil"))}">${chips}</div>
+      <p class="note">Choisis, puis touche la page à l'endroit voulu. ${state.signature ? `<button class="link" type="button" id="sign-redo">${t("Changer ma signature")}</button>` : ""}</p></div>
+    <div class="sign-pages">${pages}</div>
+    <div class="actions sign-finish"><button class="btn btn-primary" type="button" id="sign-save">Enregistrer une copie signée</button>
+      <a class="btn" href="#/papiers?doc=${encodeURIComponent(doc.id)}">Annuler</a></div>`;
+}
+
+/** Redessine les éléments posés (pas les pages : elles restent chargées). */
+function redraw() {
+  content.querySelectorAll(".sign-page").forEach((sheet) => {
+    const number = Number(sheet.dataset.page);
+    const layer = sheet.querySelector(".sign-layer");
+    layer.innerHTML = state.items
+      .filter((item) => item.page === number)
+      .map(itemHtml)
+      .join("");
+    layer.querySelectorAll("[data-item]").forEach(bindItem);
+  });
+}
+
+async function mySignature(fresh = false) {
+  if (state.signature && !fresh) return state.signature;
+  const drawn = await drawSignature();
+  if (!drawn) return null;
+  state.signature = (await api("/api/papers/signature", { method: "PUT", json: { signature: drawn } })).signature;
+  return state.signature;
+}
+
+/** Un toucher sur la page avec l'outil choisi : l'élément y est posé, et choisi. */
+async function place(sheet, event) {
+  const box = sheet.getBoundingClientRect();
+  const x = Math.min(0.95, Math.max(0, (event.clientX - box.left) / box.width));
+  const y = Math.min(0.97, Math.max(0, (event.clientY - box.top) / box.height));
+  const item = { id: state.next++, page: Number(sheet.dataset.page), x, y, kind: state.tool };
+  if (state.tool === "signature") {
+    const signature = await mySignature();
+    if (!signature) return;
+    Object.assign(item, { width: 0.3, ratio: signature.ratio, strokes: signature.strokes });
+    item.x = Math.min(item.x, 0.7);
+  } else if (state.tool === "check") item.size = 0.025;
+  else Object.assign(item, { kind: "text", size: 0.016, text: state.tool === "date" ? today() : "" });
+  state.items.push(item);
+  state.selected = item.id;
+  redraw();
+  content.querySelector(`[data-item="${item.id}"] input`)?.focus();
+}
+
+/** Glisser un élément par sa poignée (ou par lui-même pour une coche ou une signature). */
+function drag(handle, element, item) {
+  handle.onpointerdown = (event) => {
+    if (event.target.closest("input, [data-smaller], [data-bigger], [data-delete]")) return;
+    event.preventDefault();
+    handle.setPointerCapture(event.pointerId);
+    const layer = element.parentElement.getBoundingClientRect();
+    const start = [event.clientX, event.clientY, item.x, item.y];
+    handle.onpointermove = (move) => {
+      item.x = Math.min(0.98, Math.max(0, start[2] + (move.clientX - start[0]) / layer.width));
+      item.y = Math.min(0.98, Math.max(0, start[3] + (move.clientY - start[1]) / layer.height));
+      element.style.left = `${item.x * 100}%`;
+      element.style.top = `${item.y * 100}%`;
+    };
+    handle.onpointerup = () => (handle.onpointermove = null);
+  };
+}
+
+function bindItem(element) {
+  const item = state.items.find((entry) => entry.id === Number(element.dataset.item));
+  element.onclick = (event) => {
+    event.stopPropagation(); // pas un nouveau toucher sur la page
+    if (state.selected !== item.id) {
+      state.selected = item.id;
+      redraw();
+    }
+  };
+  const input = element.querySelector("input");
+  if (input) input.oninput = () => ((item.text = input.value), (input.size = Math.max(4, input.value.length + 1)));
+  drag(element.querySelector("[data-grip]") || element, element, item);
+  const resize = (factor) => {
+    if (item.kind === "signature") item.width = Math.min(0.9, Math.max(0.05, item.width * factor));
+    else item.size = Math.min(0.15, Math.max(0.008, item.size * factor));
+    redraw();
+  };
+  element.querySelector("[data-smaller]")?.addEventListener("click", () => resize(0.85));
+  element.querySelector("[data-bigger]")?.addEventListener("click", () => resize(1.18));
+  element.querySelector("[data-delete]")?.addEventListener("click", () => {
+    state.items = state.items.filter((entry) => entry !== item);
+    redraw();
+  });
+}
+
+async function save(button) {
+  const items = state.items.filter((item) => item.kind !== "text" || item.text.trim()).map(({ id, ...item }) => item); // eslint-disable-line no-unused-vars
+  if (!items.length) return toast(t("Pose d'abord du texte, une coche ou ta signature."), true);
+  button.disabled = true;
+  button.textContent = t("Signature en cours…");
+  try {
+    const signed = await api(`/api/papers/${encodeURIComponent(state.doc.id)}/sign`, {
+      method: "POST",
+      json: { items },
+    });
+    toast(t("Copie signée enregistrée dans Papiers"));
+    location.hash = `#/papiers?doc=${encodeURIComponent(signed.id)}`;
+  } catch (error) {
+    toast(error.message, true);
+    button.disabled = false;
+    button.textContent = t("Enregistrer une copie signée");
+  }
+}
+
+function bindSigner() {
+  content.querySelectorAll("[data-tool]").forEach((chip) => {
+    chip.onclick = () => {
+      state.tool = chip.dataset.tool;
+      content.querySelectorAll("[data-tool]").forEach((other) => other.setAttribute("aria-pressed", other === chip));
+    };
+  });
+  content.querySelectorAll(".sign-page").forEach((sheet) => {
+    sheet.onclick = (event) => {
+      if (event.target.closest("[data-item]")) return;
+      if (state.selected !== null) {
+        state.selected = null; // un toucher à côté : on lâche l'élément choisi
+        return redraw();
+      }
+      place(sheet, event).catch(showError);
+    };
+  });
+  const redo = $("#sign-redo");
+  if (redo) redo.onclick = () => mySignature(true).catch(showError);
+  $("#sign-save").onclick = (event) => save(event.target);
+}
+
+export async function showSigner(id) {
+  const [doc, count, saved] = await Promise.all([
+    api("/api/papers/" + encodeURIComponent(id)),
+    api(`/api/papers/${encodeURIComponent(id)}/pages`),
+    api("/api/papers/signature"),
+  ]);
+  Object.assign(state, {
+    doc,
+    pages: count.pages,
+    items: [],
+    tool: "text",
+    selected: null,
+    signature: saved.signature,
+  });
+  content.innerHTML = signerHtml();
+  bindSigner();
+  redraw();
+}

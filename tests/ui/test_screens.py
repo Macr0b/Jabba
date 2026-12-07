@@ -606,6 +606,58 @@ def test_papers_fields_and_rules(page):
     expect(page.get_by_role("link", name="Télécharger le .zip")).to_have_attribute("href", "/api/papers/export")
 
 
+def test_fill_and_sign_a_paper(page, tmp_path):
+    """Remplir et signer : du texte, une coche, la signature dessinée au doigt, puis la copie signée."""
+    from PIL import Image, ImageDraw
+
+    go_to(page, "outils")
+    page.locator('[data-enable="papiers"], [data-card="papiers"]').first.wait_for()
+    if page.locator('[data-enable="papiers"]').count():
+        page.locator('[data-enable="papiers"]').click()
+    expect(page.locator('[data-card="papiers"]').get_by_role("link", name="Ouvrir")).to_be_visible()
+    page.evaluate(
+        """async () => (await import("/static/js/core/api.js")).api("/api/papers/root",
+            { method: "PUT", json: { path: "/Films et séries/Papiers" } })"""
+    )
+    page.evaluate(
+        """async () => (await import("/static/js/core/api.js")).api("/api/papers/signature",
+            { method: "PUT", json: { signature: null } })"""
+    )  # pas de signature gardée d'un autre test : on la dessine
+    sheet = Image.new("RGB", (1240, 1754), "white")
+    ImageDraw.Draw(sheet).text((100, 100), "CONTRAT A SIGNER", fill="black", font_size=60)
+    pdf = tmp_path / "contrat.pdf"
+    sheet.save(pdf, "PDF", resolution=150)
+    go_to(page, "papiers")
+    page.locator("#papers-files").set_input_files(str(pdf))
+    page.locator(".paper-card", has_text="contrat").first.click()
+    page.get_by_role("link", name="✍️ Remplir et signer").click(timeout=60000)
+    expect(page.get_by_role("heading", name="Remplir et signer")).to_be_visible()
+    sheet_box = page.locator(".sign-page").first
+    expect(sheet_box.locator("img")).to_have_js_property("complete", True)
+    box = sheet_box.bounding_box()
+
+    def touch(x, y):  # un toucher sur la page, à cet endroit (en fraction)
+        sheet_box.click(position={"x": box["width"] * x, "y": box["height"] * y})
+
+    touch(0.1, 0.3)
+    page.locator(".sign-text").fill("Lu et approuvé")
+    page.get_by_role("button", name="✍️ Signature").click()
+    touch(0.5, 0.35)  # lâche le texte
+    touch(0.5, 0.4)
+    pad = page.locator("#dialog canvas")
+    pad_box = pad.bounding_box()
+    page.mouse.move(pad_box["x"] + 30, pad_box["y"] + pad_box["height"] * 0.7)
+    page.mouse.down()
+    for step in range(1, 12):
+        page.mouse.move(pad_box["x"] + 30 + step * 20, pad_box["y"] + pad_box["height"] * (0.3 + 0.4 * (step % 2)))
+    page.mouse.up()
+    page.get_by_role("button", name="Utiliser cette signature").click()
+    expect(page.locator(".sign-item svg")).to_have_count(1)
+    expect(page.locator(".sign-text")).to_have_value("Lu et approuvé")
+    page.get_by_role("button", name="Enregistrer une copie signée").click()
+    expect(page.locator("h1")).to_have_text("contrat (signé)", timeout=30000)
+
+
 def test_papers_file_into_a_new_folder(page, tmp_path):
     """« Ranger dans… » : sur la fiche, créer « Admin › Comptabilité » sur le moment et y ranger le papier."""
     from PIL import Image

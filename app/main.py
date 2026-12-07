@@ -53,6 +53,7 @@ from routes import (
     optional_tools,
     page_watch,
     papers,
+    papers_sign,
     player,
     public_mode,
     second_factor,
@@ -135,6 +136,7 @@ for module in (
     video_library,
     shopping,
     chores,
+    papers_sign,  # avant papers : /api/papers/signature n'est pas un document
     papers,
     page_watch,
     workshop,

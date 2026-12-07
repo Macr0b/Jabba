@@ -5,7 +5,7 @@
 // Outil de l'appli, à activer dans l'Établi. Données sur le serveur (services/papers.py).
 //
 // Sommaire :
-//   partagé : pages.papiers (écran ; ?doc=… : la fiche d'un document ; ?numeriser : le scanner), chipsHtml,
+//   partagé : pages.papiers (écran ; ?doc=… : la fiche d'un document ; ?numeriser : le scanner ; ?signer=… : remplir et signer), chipsHtml,
 //             entityName
 //   interne : view, setupHtml, filtersHtml, snippetHtml, cardHtml, pageHtml, sendFiles, bind, bindDrop, keepFresh
 import { toast } from "../components/dialogs.js";
@@ -25,6 +25,7 @@ import { showError } from "../core/router.js";
 import { loadingHtml } from "../core/tasks.js";
 import { showPaper } from "./papers_doc.js";
 import { showScanner } from "./papers_scan.js";
+import { showSigner } from "./papers_sign.js";
 
 // La recherche et les filtres (gardés pendant la visite).
 const view = { q: "", correspondent: "", type: "", tag: "", inbox: false };
@@ -214,6 +215,7 @@ function keepFresh(data) {
 pages.papiers = async (params) => {
   if (params.get("doc")) return showPaper(params.get("doc"));
   if (params.has("numeriser")) return showScanner();
+  if (params.get("signer")) return showSigner(params.get("signer"));
   if (!$("#papers-page")) content.innerHTML = t`<div class="header"><div><h1>Papiers</h1></div></div>${loadingHtml()}`;
   const query = new URLSearchParams(
     Object.entries(view)

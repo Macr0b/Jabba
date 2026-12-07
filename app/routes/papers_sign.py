@@ -1,0 +1,56 @@
+"""API de « Remplir et signer » (Papiers) : les pages à remplir, la copie signée, ta signature gardée.
+
+Sommaire :
+  GET    /api/papers/signature                 my_signature  (le tracé gardé pour ce compte, ou null)
+  PUT    /api/papers/signature                 keep_signature ({ratio, strokes} ; null : l'oublier)
+  GET    /api/papers/{id}/pages                pages         ({pages})
+  GET    /api/papers/{id}/page/{number}        page          (JPEG)
+  POST   /api/papers/{id}/sign                 sign          ({items}) : la copie signée, nouveau document
+"""
+
+import asyncio
+
+from fastapi import APIRouter, Request
+from fastapi.responses import Response
+
+from routes.papers import _ready
+from routes.tool_helpers import json_body as _body
+from routes.tool_helpers import run as _run
+from services import activity_log, papers_sign
+
+router = APIRouter()
+
+
+@router.get("/api/papers/signature")
+def my_signature(request: Request):
+    _ready(request)
+    return {"signature": papers_sign.read_signature(request.state.user)}
+
+
+@router.put("/api/papers/signature")
+async def keep_signature(request: Request):
+    _ready(request)
+    value = (await _body(request)).get("signature")
+    return {"signature": _run(papers_sign.save_signature, request.state.user, value)}
+
+
+@router.get("/api/papers/{document_id}/pages")
+async def pages(document_id: str, request: Request):
+    _ready(request)
+    return {"pages": await asyncio.to_thread(_run, papers_sign.page_count, document_id)}
+
+
+@router.get("/api/papers/{document_id}/page/{number}")
+async def page(document_id: str, number: int, request: Request):
+    _ready(request)
+    image = await asyncio.to_thread(_run, papers_sign.page_image, document_id, number)
+    return Response(image, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=600"})
+
+
+@router.post("/api/papers/{document_id}/sign")
+async def sign(document_id: str, request: Request):
+    _ready(request)
+    items = (await _body(request)).get("items")
+    document = await asyncio.to_thread(_run, papers_sign.stamp, document_id, items, request.state.user)
+    activity_log.record("papers", f"Copie signée : {document['title']}")
+    return document

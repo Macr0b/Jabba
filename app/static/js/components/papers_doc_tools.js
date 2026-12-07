@@ -64,6 +64,7 @@ export function docToolsHtml(doc) {
   const where = doc.folder ? doc.folder.replaceAll("/", " › ") : t("Rangement automatique");
   return `<button class="btn" type="button" id="paper-folder" title="${escapeHtml(t("Ranger dans…"))}">📁 ${escapeHtml(where)}</button>
     <button class="btn" type="button" id="paper-share">${escapeHtml(t("Partager"))}</button>
+    ${doc.status === "ready" ? `<a class="btn" href="#/papiers?signer=${encodeURIComponent(doc.id)}">${escapeHtml(t("✍️ Remplir et signer"))}</a>` : ""}
     <details class="paper-more"><summary class="btn">${escapeHtml(t("Plus…"))}</summary>
       <div class="paper-more-panel card pad">
         <button class="btn btn-small" type="button" id="paper-copy">${escapeHtml(t("Copier vers…"))}</button>
