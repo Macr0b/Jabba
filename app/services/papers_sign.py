@@ -134,6 +134,8 @@ def stamp(document_id, items, who=None):
         name = f"{document['title']} (signé)".replace("/", "-")[:120] + ".pdf"
         preset = {"title": f"{document['title']} (signé)", "tags": document.get("tags") or []}
         preset["folder"] = document.get("folder") or ""
+        if document.get("visible_to"):  # réservé : la copie aussi, aux mêmes personnes
+            preset.update(visible_to=document["visible_to"], owner=document.get("owner"))
         return papers.add_file(signed, name, who, preset)
 
 

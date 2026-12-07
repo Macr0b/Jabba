@@ -24,7 +24,7 @@ Sommaire :
   real_path(id) / thumbnail_path(id) / archive_path(id) (un papier déplacé depuis Fichiers est retrouvé)
   add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes
   watch()                            : relève le dossier « À classer » (si le disque a été écrit), relance ce qui attend
-  interne : _read, _write, _disks, _root_real, _virtual, _store, _relocate, _queue, _work, _set_status, _process, _text,
+  interne : _read, _write, _disks, _root_real, _virtual, _store, _relocate, _to_private, _to_shared, _queue, _work, _set_status, _process, _text,
             _learning, _guess, _clean, _remind, _file_away,
             _search_text, _entity_fields
 """
@@ -160,6 +160,8 @@ def add_file(source, name, who=None, preset=None, origin="upload"):
         if not _root_real(state):
             raise ValueError("Choisis d'abord le dossier des papiers.")
         twin = next((doc for doc in state["documents"] if doc["sha256"] == digest), None)
+        if twin and twin.get("visible_to"):
+            raise ValueError(f"« {name} » est déjà dans Papiers.")  # réservé : rien sur lui
         if twin:
             raise ValueError(f"« {name} » est déjà là : {twin['title']} (n° {twin['asn']}).")
         target = _store(state, source, name)
@@ -173,6 +175,9 @@ def add_file(source, name, who=None, preset=None, origin="upload"):
         if preset:
             document.update({key: preset[key] for key in ("title", "tags") if preset.get(key)})
             document["folder"] = papers_paths.clean_folder(preset.get("folder"))
+            if preset.get("visible_to"):  # fait d'un document réservé : réservé aux mêmes (papers_access)
+                document["visible_to"], document["owner"] = preset["visible_to"], preset.get("owner")
+                _to_private(state, document, target)
         state["next_asn"] += 1
         state["documents"].append(document)
         _write(state)
@@ -274,6 +279,11 @@ def _guess(state, document_id, text):
 def real_path(document_id):
     state = _read()
     document = workshop._find(state["documents"], document_id, "document")
+    if papers_access.is_private(document):  # réservé : dans les données privées de Jabba
+        real = papers_access.private_path(document)
+        if not os.path.isfile(real):
+            raise KeyError("fichier du document")
+        return real
     try:
         real, _ = disk_browser.resolve(document["path"], *_disks())
     except disk_browser.Refusal:
@@ -283,17 +293,43 @@ def real_path(document_id):
     return real
 
 
+_missing = {}  # id -> moment du dernier essai raté : on ne refouille pas le dossier à chaque demande
+
+
 def _relocate(document_id):
-    """Déplacé ou renommé depuis Fichiers : retrouvé par son empreinte, et son chemin noté à jour."""
+    """Déplacé ou renommé depuis Fichiers : retrouvé par son empreinte, et son chemin noté à jour.
+    La recherche se fait hors du verrou (elle peut lire tout le dossier) ; une par 5 minutes au plus."""
+    if time.time() - _missing.get(document_id, 0) < 300:
+        raise KeyError("fichier du document")
+    state = _read()
+    document = workshop._find(state["documents"], document_id, "document")
+    found = papers_relocate.find(_root_real(state), document)
+    if found is None:
+        _missing[document_id] = time.time()
+        raise KeyError("fichier du document")
     with _lock:
         state = _read()
-        document = workshop._find(state["documents"], document_id, "document")
-        found = papers_relocate.find(_root_real(state), document)
-        if found is None:
-            raise KeyError("fichier du document")
-        document["path"], document["name"] = _virtual(state, found), os.path.basename(found)
+        current = workshop._find(state["documents"], document_id, "document")
+        current["path"], current["name"] = _virtual(state, found), os.path.basename(found)
         _write(state)
     return found
+
+
+def _to_private(state, document, real):
+    """Le fichier quitte « Mes dossiers » pour les données privées de Jabba (hors Fichiers et Nextcloud)."""
+    folder = os.path.join(papers_access.PRIVATE_DIR, document["id"])
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    target = os.path.join(folder, os.path.basename(real))
+    shutil.move(real, target)
+    document["path"] = papers_access.PRIVATE_PREFIX + document["id"] + "/" + os.path.basename(real)
+
+
+def _to_shared(state, document):
+    """De retour pour tous : le fichier revient dans le dossier des papiers (puis se range selon le modèle)."""
+    private = papers_access.private_path(document)
+    target = _store(state, private, os.path.basename(private))
+    shutil.rmtree(os.path.dirname(private), ignore_errors=True)
+    document["path"], document["name"] = _virtual(state, target), os.path.basename(target)
 
 
 def archive_path(document_id):
@@ -415,18 +451,29 @@ def check_visible(ids, login):
 
 
 def set_visible(document_id, value, login):
-    """Qui voit ce document (papers_access) : None pour tous ceux qui ont Papiers, sinon une liste de comptes."""
+    """Qui voit ce document (papers_access) : None pour tous ceux qui ont Papiers, sinon une liste de comptes.
+    Réservé, son fichier passe dans les données privées ; rouvert à tous, il revient dans le dossier des papiers."""
     visible = papers_access.clean_visible(value, login)
     with _lock:
         state = _read()
         found = workshop._find(state["documents"], document_id, "document")
         if not papers_access.can_see(found, login):
             raise KeyError("document")
+        if not papers_access.can_change(found, login):
+            raise ValueError("Seul celui qui l'a réservé peut changer qui le voit.")
+        owner = found.get("owner") if found.get("visible_to") else login
         if visible is None:
             found.pop("visible_to", None)
+            found.pop("owner", None)
+            if papers_access.is_private(found):
+                _to_shared(state, found)
         else:
-            found["visible_to"] = visible
+            found["visible_to"], found["owner"] = sorted({owner, *visible}), owner
+            if not papers_access.is_private(found):
+                _to_private(state, found, real_path(document_id))
         _write(state)
+    if visible is None:
+        _file_away(document_id)
     return document(document_id)
 
 
@@ -434,10 +481,18 @@ def delete(document_id):
     with _lock:
         state = _read()
         found = workshop._find(state["documents"], document_id, "document")
-        try:
-            disk_browser.delete(found["path"], *_disks())  # à la corbeille, 30 jours
-        except disk_browser.Refusal:
-            pass  # le fichier n'est plus là : on retire quand même la fiche
+        if papers_access.is_private(found):  # réservé : sa corbeille à part, dans les données privées
+            trash = os.path.join(papers_access.PRIVATE_DIR, ".corbeille")
+            os.makedirs(trash, mode=0o700, exist_ok=True)
+            try:
+                shutil.move(os.path.dirname(papers_access.private_path(found)), os.path.join(trash, found["id"]))
+            except (OSError, KeyError):
+                pass
+        else:
+            try:
+                disk_browser.delete(found["path"], *_disks())  # à la corbeille, 30 jours
+            except disk_browser.Refusal:
+                pass  # le fichier n'est plus là : on retire quand même la fiche
         state["documents"] = [d for d in state["documents"] if d["id"] != document_id]
         _write(state)
     for folder, extension in ((TEXT_DIR, "txt"), (THUMB_DIR, "jpg"), (ARCHIVE_DIR, "pdf")):
@@ -576,13 +631,13 @@ def _remind():
             _write(state)
     for document, field, value in due:
         day = f"{value[8:10]}/{value[5:7]}/{value[:4]}"
-        private = document.get("visible_to")  # réservé : l'alerte ne va qu'à ces personnes, hors du journal
+        private = document.get("visible_to")  # réservé : l'alerte ne va qu'à leurs appareils, hors du journal
         notifications.send(
             "papers",
             f"{field['name']} le {day}",
             document["title"],
             f"/#/papiers?doc={document['id']}",
             family="file",
-            recipients=set(private) if private else None,
+            recipients=papers_access.devices(private) if private else None,
             log=not private,
         )

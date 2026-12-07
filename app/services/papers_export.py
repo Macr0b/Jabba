@@ -74,6 +74,8 @@ def build(viewer=None):
         except KeyError:
             continue  # fichier disparu : sa fiche est quand même exportée
         relative = document["path"].removeprefix(state["root"]).lstrip("/")
+        if papers_access.is_private(document):
+            relative = "réservés/" + os.path.basename(real)
         files[document["id"]] = (real, "documents/" + relative)
     total = sum(os.path.getsize(real) for real, _ in files.values())
     zip_download._check_limits(len(files), total, papers.DATA_DIR)

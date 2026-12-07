@@ -44,8 +44,9 @@ DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.environ.get("JABBA_INVITES_ETAT", os.path.join(DATA_DIR, "porte-wifi", "etat.json"))
 OLD_STATE_FILE = os.path.join(DATA_DIR, "invites.json")  # avant la 0.11
 # Dans « Mes dossiers » : ce que déposent les invités se retrouve dans Fichiers (avant la 0.20.5 : à part,
-# invisible, d'où le déménagement au démarrage, _move_guest_folder).
-GUEST_FOLDER = os.environ.get("JABBA_DOSSIER_INVITES", "/srv/data/dossiers/Invités")
+# invisible, d'où le déménagement au démarrage, _move_guest_folder). Son nom dit ce qu'il est : les invités
+# du Wi-Fi le lisent en entier, rien de privé ne doit y être rangé.
+GUEST_FOLDER = os.environ.get("JABBA_DOSSIER_INVITES", "/srv/data/dossiers/Partagé avec les invités")
 OLD_GUEST_FOLDER = "/srv/data/invites"
 COOKIE = "jabba_invite"
 # Dépôts des invités : taille maximale d'un fichier, et place qu'on laisse toujours libre sur le disque.
@@ -105,7 +106,7 @@ def prepare_state():
 
 
 def _move_guest_folder():
-    """Le dépôt des invités quitte l'ancien dossier invisible pour « Mes dossiers › Invités » (même disque :
+    """Le dépôt des invités quitte l'ancien dossier invisible pour « Mes dossiers › Partagé avec les invités » (même disque :
     un simple renommage). Rien ne bouge si le nouveau existe déjà ou si l'ancien n'est plus utilisé."""
 
     def move(state):

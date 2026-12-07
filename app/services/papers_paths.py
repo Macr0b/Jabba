@@ -118,14 +118,14 @@ def _remove_empty(folder, root, keep):
 
 
 def file_away(document_id):
-    from services import disk_browser, papers, workshop  # papers utilise ce module : import ici
+    from services import disk_browser, papers, papers_access, workshop  # papers utilise ce module : import ici
 
     with papers._lock:
         state = papers._read()
         root = papers._root_real(state)
         document = workshop._find(state["documents"], document_id, "document")
-        if not root:
-            return False
+        if not root or papers_access.is_private(document):
+            return False  # réservé : il reste dans les données privées (papers_access)
         current = papers.real_path(document_id)
         document.setdefault("original", os.path.splitext(document["name"])[0])
         document.setdefault("added_year", datetime.date.fromtimestamp(document.get("added") or 0).year)

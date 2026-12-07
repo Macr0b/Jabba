@@ -1,6 +1,8 @@
 """Papiers : un document réservé à certaines personnes (invisible pour les autres partout), et les documents
 semblables."""
 
+import os
+
 import pytest
 from fastapi import HTTPException
 from test_papers import shelf  # noqa: F401 (le décor des papiers)
@@ -19,11 +21,12 @@ TEXTS = {
 def three(shelf, monkeypatch):  # noqa: F811
     tmp_path, _ = shelf
     monkeypatch.setattr(
-        papers_ocr, "read", lambda path: {"text": TEXTS[path.rsplit("/", 1)[1]], "pages": 1, "ocr": False}
+        papers_ocr, "read", lambda path: {"text": TEXTS.get(path.rsplit("/", 1)[1], "fusion"), "pages": 1, "ocr": False}
     )
     monkeypatch.setattr(papers_ocr, "thumbnail", lambda path: b"")
     people = [{"login": "serveur-test", "name": "Rob"}, {"login": "camille", "name": "Camille"}]
     monkeypatch.setattr(papers_access, "people", lambda login: people)
+    monkeypatch.setattr(papers_access, "PRIVATE_DIR", str(tmp_path / "donnees" / "papiers-reserves"))
     papers.set_root("Mes dossiers/Papiers")
     found = {}
     for name in TEXTS:
@@ -72,3 +75,66 @@ def test_similar_papers(three):
     assert [item["id"] for item in found] == [three["b.pdf"]]  # la recette ne ressemble pas
     assert found[0]["score"] > papers_similar.MIN_SCORE
     assert papers_similar.similar("inconnu") == []
+
+
+def test_a_reserved_file_leaves_my_folders(three, shelf):  # noqa: F811
+    """Réservé, le fichier quitte « Mes dossiers » (donc Fichiers et Nextcloud) ; rouvert, il y revient."""
+    tmp_path, mine = shelf
+    private = three["a.pdf"]
+    shared_path = papers.real_path(private)
+    assert shared_path.startswith(str(mine))
+    papers.set_visible(private, ["serveur-test"], "serveur-test")
+    hidden = papers.real_path(private)
+    assert hidden.startswith(papers_access.PRIVATE_DIR) and not os.path.exists(shared_path)
+    assert not any("a.pdf" in str(path) for path in mine.rglob("*"))
+    assert oct(os.stat(os.path.dirname(hidden)).st_mode)[-3:] == "700"
+    papers.update(private, {"title": "Contrat renommé"})  # le rangement ne le ressort pas
+    assert papers.real_path(private) == hidden
+    with pytest.raises(KeyError):
+        papers.set_visible(private, None, "camille")  # elle ne le voit même pas
+    papers.set_visible(private, ["camille"], "serveur-test")
+    with pytest.raises(ValueError):
+        papers.set_visible(private, None, "camille")  # elle le voit, mais ce n'est pas elle qui l'a réservé
+    papers.set_visible(private, None, "serveur-test")
+    back = papers.real_path(private)
+    assert back.startswith(str(mine)) and open(back, "rb").read() == b"%PDF a.pdf"
+    assert not os.path.exists(os.path.dirname(hidden))
+
+
+def test_copies_of_a_reserved_paper_stay_reserved(three, monkeypatch):
+    from services import papers_pdf
+
+    private = three["a.pdf"]
+    papers.set_visible(private, ["serveur-test"], "serveur-test")
+    monkeypatch.setattr(
+        papers_pdf.papers_ocr, "_run", lambda command, *a, **k: open(command[-1], "wb").write(b"%PDF fusion") and b""
+    )
+    merged = papers_pdf.merge([private, three["b.pdf"]], "Fusion", "serveur-test")
+    assert merged["visible_to"] == ["serveur-test"] and papers_access.is_private(merged)
+    assert papers_access.combined([{"visible_to": ["a", "b"]}, {"visible_to": ["b", "c"]}, {}]) == ["b"]
+    assert papers_access.combined([{}, {}]) is None
+    (three_dir := os.path.dirname(papers.real_path(three["b.pdf"])))
+    duplicate = os.path.join(three_dir, "..", "copie.pdf")
+    open(duplicate, "wb").write(open(papers.real_path(private), "rb").read())
+    with pytest.raises(ValueError) as refused:
+        papers.add_file(duplicate, "copie.pdf")
+    assert "Contrat" not in str(refused.value) and "n°" not in str(refused.value)  # rien sur le réservé
+
+
+def test_the_account_not_the_device_decides(monkeypatch):
+    """La personne, c'est le compte Jabba (nom de connexion), pas la connexion Tailscale de l'appareil."""
+
+    class Request:
+        class state:
+            user = "telephone-partage@exemple.fr"
+            session = {"username": "camille"}
+
+    assert papers_access.who(Request) == "camille"
+    Request.state.session = None
+    assert papers_access.who(Request) == ""
+    monkeypatch.setattr(
+        papers_access.accounts,
+        "list_accounts",
+        lambda: {"accounts": [{"username": "camille", "tailscale": "camille@exemple.fr"}, {"username": "rob"}]},
+    )
+    assert papers_access.devices(["camille", "rob"]) == {"camille@exemple.fr"}

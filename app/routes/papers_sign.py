@@ -17,7 +17,7 @@ from fastapi.responses import Response
 from routes.papers import _ready, _seen
 from routes.tool_helpers import json_body as _body
 from routes.tool_helpers import run as _run
-from services import activity_log, papers_forms, papers_sign
+from services import activity_log, papers_access, papers_forms, papers_sign
 
 router = APIRouter()
 
@@ -25,14 +25,14 @@ router = APIRouter()
 @router.get("/api/papers/signature")
 def my_signature(request: Request):
     _ready(request)
-    return {"signature": papers_sign.read_signature(request.state.user)}
+    return {"signature": papers_sign.read_signature(papers_access.who(request))}
 
 
 @router.put("/api/papers/signature")
 async def keep_signature(request: Request):
     _ready(request)
     value = (await _body(request)).get("signature")
-    return {"signature": _run(papers_sign.save_signature, request.state.user, value)}
+    return {"signature": _run(papers_sign.save_signature, papers_access.who(request), value)}
 
 
 @router.get("/api/papers/{document_id}/pages")
@@ -62,6 +62,7 @@ async def sign(document_id: str, request: Request):
     _ready(request)
     _seen(request, document_id)
     items = (await _body(request)).get("items")
-    document = await asyncio.to_thread(_run, papers_sign.stamp, document_id, items, request.state.user)
-    activity_log.record("papers", f"Copie signée : {document['title']}")
+    document = await asyncio.to_thread(_run, papers_sign.stamp, document_id, items, papers_access.who(request))
+    if not document.get("visible_to"):  # le journal est lu par tous les admins : rien d'un papier réservé
+        activity_log.record("papers", f"Copie signée : {document['title']}")
     return document

@@ -204,10 +204,10 @@ def test_guest_door_interface_rechecked():
 
 def test_the_guest_drop_moves_into_my_folders(tmp_path, monkeypatch):
     """Avant la 0.20.5 le dépôt des invités était à part, invisible dans Fichiers : il déménage dans
-    « Mes dossiers › Invités », avec ce qu'il contient, une seule fois."""
+    « Mes dossiers › Partagé avec les invités », avec ce qu'il contient, une seule fois."""
     from services import guests
 
-    old, new = tmp_path / "invites", tmp_path / "dossiers" / "Invités"
+    old, new = tmp_path / "invites", tmp_path / "dossiers" / "Partagé avec les invités"
     old.mkdir()
     (old / "photo.jpg").write_bytes(b"x")
     monkeypatch.setattr(guests, "OLD_GUEST_FOLDER", str(old))

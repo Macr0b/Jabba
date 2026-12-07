@@ -21,7 +21,7 @@ router = APIRouter()
 @router.get("/api/papers/people")
 def people(request: Request):
     _ready(request)
-    return {"people": papers_access.people(request.state.user), "me": request.state.user}
+    return {"people": papers_access.people(papers_access.who(request)), "me": papers_access.who(request)}
 
 
 @router.put("/api/papers/{document_id}/visible")
@@ -29,9 +29,10 @@ async def visible(document_id: str, request: Request):
     _ready(request)
     _seen(request, document_id)
     value = (await _body(request)).get("visible_to")
-    document = _run(papers.set_visible, document_id, value, request.state.user)
-    who = ", ".join(document.get("visible_to") or []) or "tous ceux qui ont Papiers"
-    activity_log.record("file", f"Papier « {document['title']} » visible par : {who}", request.state.name)
+    document = _run(papers.set_visible, document_id, value, papers_access.who(request))
+    # Le journal est lu par tous les admins : rien sur un papier réservé (ni titre, ni personnes).
+    if not document.get("visible_to"):
+        activity_log.record("file", f"Papier « {document['title']} » rouvert à tous", request.state.name)
     return document
 
 
@@ -39,4 +40,4 @@ async def visible(document_id: str, request: Request):
 async def similar(document_id: str, request: Request):
     _ready(request)
     _seen(request, document_id)
-    return {"similar": await asyncio.to_thread(papers_similar.similar, document_id, request.state.user)}
+    return {"similar": await asyncio.to_thread(papers_similar.similar, document_id, papers_access.who(request))}

@@ -38,7 +38,7 @@ function chooseVisibility(doc, people, me) {
   dialogForm.innerHTML = t`<h2>Qui voit ce papier ?</h2>
     ${radio("all", t("Tous ceux qui ont Papiers"))}${radio("me", t("Moi seulement"))}${boxes ? radio("some", t("Moi et…")) : ""}
     ${boxes ? `<fieldset class="paper-people">${boxes}</fieldset>` : ""}
-    <p class="note">Les autres ne le voient nulle part dans Papiers (liste, recherche, semblables). Le fichier lui-même reste dans son dossier, visible dans Fichiers pour qui y a accès.</p>
+    <p class="note">Les autres ne le voient nulle part. Réservé, son fichier quitte « Mes dossiers » (donc Fichiers et Nextcloud) pour un coin privé de Jabba ; rouvert à tous, il y revient. Seul celui qui l'a réservé peut changer cette liste.</p>
     <div class="actions"><button class="btn" value="no" type="submit">Annuler</button><button class="btn btn-primary" value="yes" type="submit">Enregistrer</button></div>`;
   return new Promise((resolve) => {
     dialogElement.onclose = () => {

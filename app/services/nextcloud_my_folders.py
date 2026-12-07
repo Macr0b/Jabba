@@ -7,21 +7,24 @@ n'était pas utilisable par les outils.
 
 Ici : le dossier du serveur est donné à Nextcloud (une ligne de plus dans son compose, avec la même vérification
 et le même retour arrière qu'une modification depuis l'Établi), puis montré comme un stockage externe nommé
-« Mes dossiers », réservé au compte relié à Jabba, sans partage possible. Nextcloud regarde le dossier à chaque
+« Mes dossiers », réservé au compte relié à Jabba, sans partage possible — vérifié chaque heure, et retiré
+plutôt que laissé ouvert à d'autres comptes. Les papiers réservés n'y sont pas (papers_access : rangés à
+part). Nextcloud regarde le dossier à chaque
 ouverture, donc ce que Jabba y écrit apparaît tout seul. Fait une fois, puis vérifié toutes les heures.
 
 Sommaire :
   NAME, VOLUME, MOUNTED_AT
   with_volume(compose)  : le compose avec le dossier en plus (None s'il y est déjà ou si on ne sait pas où le mettre)
   open_to_nextcloud(root) : le groupe de Nextcloud (www-data) peut écrire partout dans ce dossier (une fois)
-  watch()               : met en place ce qui manque (rien en démo, ni sans Nextcloud relié)
-  interne : _mounts, _give_volume, _add_storage
+  watch()               : met en place ce qui manque, referme ce qui serait ouvert (rien en démo, ni sans Nextcloud relié)
+  interne : _open_one, _group_readable, _mounts, _give_volume, _ours, _restricted, _restrict, _add_storage, _watch
 """
 
 import json
 import os
 import re
 import stat
+import threading
 
 import config
 from host import commands
@@ -33,6 +36,7 @@ MOUNTED_AT = "/mnt/dossiers"
 VOLUME = f"/srv/data/dossiers:{MOUNTED_AT}"
 FOLDER = "/srv/data/dossiers"
 NEXTCLOUD_GROUP = 33  # www-data, comme pour les films et les téléchargements (host/catalog.py, DATA_FOLDERS)
+_busy = threading.Lock()
 ANCHOR = re.compile(r"^(\s*)-\s*/srv/data/downloads:/mnt/downloads\s*$", re.M)
 
 
@@ -46,25 +50,48 @@ def with_volume(compose):
     return compose[: match.end()] + line + compose[match.end() :]
 
 
+def _open_one(path, is_dir):
+    """Un fichier ou dossier ouvert sans suivre de lien (O_NOFOLLOW), puis changé par son descripteur : un
+    lien glissé entre la vérification et le changement ne fait rien sortir de « Mes dossiers »."""
+    flags = os.O_RDONLY | os.O_NOFOLLOW | (os.O_DIRECTORY if is_dir else 0) | getattr(os, "O_NONBLOCK", 0)
+    handle = os.open(path, flags)
+    try:
+        info = os.fstat(handle)
+        if not is_dir and (not stat.S_ISREG(info.st_mode) or info.st_nlink > 1):
+            return  # pas un fichier ordinaire, ou un lien dur vers un fichier d'ailleurs : on n'y touche pas
+        mode = stat.S_IMODE(info.st_mode)
+        if not mode & stat.S_IRGRP:
+            return  # gardé privé exprès (0600, 0700…) : il le reste
+        os.fchown(handle, info.st_uid, NEXTCLOUD_GROUP)
+        extra = stat.S_IRGRP | stat.S_IWGRP | ((stat.S_IXGRP | stat.S_ISGID) if is_dir else 0)
+        os.fchmod(handle, mode | extra)
+    finally:
+        os.close(handle)
+
+
+def _group_readable(path):
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISDIR(info.st_mode) and bool(info.st_mode & stat.S_IRGRP)
+
+
 def open_to_nextcloud(root=FOLDER):
     """Groupe www-data, droit d'écriture pour le groupe, et dossiers « setgid » (ce qui s'y crée garde le
     groupe) : Nextcloud peut alors renommer, déplacer et supprimer ce que Jabba a rangé, et inversement.
-    Rien n'est rendu lisible par les autres comptes du serveur. Les liens ne sont pas suivis."""
+    Rien n'est rendu lisible par les autres comptes du serveur, ni par le groupe ce qui était privé.
+    Les liens ne sont pas suivis (ni symboliques, ni durs)."""
     info = os.lstat(root)
     if info.st_gid == NEXTCLOUD_GROUP and info.st_mode & stat.S_ISGID:
         return False
     for current, folders, files in os.walk(root):
-        for name in [None, *folders, *files]:
-            path = current if name is None else os.path.join(current, name)
+        folders[:] = [
+            f for f in folders if _group_readable(os.path.join(current, f))
+        ]  # un dossier privé : on n'y entre pas
+        for name, is_dir in [(None, True), *((f, False) for f in files)]:
             try:
-                info = os.lstat(path)
-                if stat.S_ISLNK(info.st_mode) or (name is not None and name in folders):
-                    continue  # un sous-dossier est traité quand on y entre
-                os.chown(path, info.st_uid, NEXTCLOUD_GROUP)
-                extra = stat.S_IRGRP | stat.S_IWGRP
-                if stat.S_ISDIR(info.st_mode):
-                    extra |= stat.S_IXGRP | stat.S_ISGID
-                os.chmod(path, stat.S_IMODE(info.st_mode) | extra)
+                _open_one(current if name is None else os.path.join(current, name), is_dir)
             except OSError:
                 continue
     return True
@@ -96,25 +123,68 @@ def _give_volume():
     return True
 
 
-def _add_storage(mounts):
-    if any((mount.get("configuration") or {}).get("datadir", "").rstrip("/") == MOUNTED_AT for mount in mounts):
-        return
-    code, output, _ = commands.occ(
-        ["files_external:create", NAME, "local", "null::null", "-c", f"datadir={MOUNTED_AT}"]
+def _ours(mount):
+    return (mount.get("configuration") or {}).get("datadir", "").rstrip("/") == MOUNTED_AT
+
+
+def _restricted(mount):
+    """Le montage n'est visible que du compte relié, et ne se partage pas."""
+    options = mount.get("options") or {}
+    return (
+        mount.get("applicable_users") == [config.NC_USER]
+        and not mount.get("applicable_groups")
+        and options.get("enable_sharing") in (False, "false", 0)
     )
-    match = re.search(r"(\d+)\s*$", output.strip()) if code == 0 else None
-    if not match:
+
+
+def _restrict(mount_id):
+    """Réservé au compte relié à Jabba, sans partage. Faux si Nextcloud a refusé une étape."""
+    steps = (
+        ["files_external:applicable", "--remove-all", mount_id],
+        ["files_external:applicable", f"--add-user={config.NC_USER}", mount_id],
+        ["files_external:option", mount_id, "enable_sharing", "false"],
+    )
+    return all(commands.occ(step)[0] == 0 for step in steps)
+
+
+def _add_storage(mounts):
+    """Le stockage « Mes dossiers », réservé au compte relié. S'il est là mais ouvert à d'autres (une étape
+    ratée, un changement à la main), il est refermé ; si on n'y arrive pas, il est retiré : jamais ouvert à tous."""
+    mount = next((m for m in mounts if _ours(m)), None)
+    if mount is None:
+        code, output, _ = commands.occ(
+            ["files_external:create", NAME, "local", "null::null", "-c", f"datadir={MOUNTED_AT}"]
+        )
+        found = re.search(r"(\d+)\s*$", output.strip()) if code == 0 else None
+        if not found:
+            return
+        mount_id, fresh = found.group(1), True
+    elif _restricted(mount):
         return
-    mount_id = match.group(1)
-    # Réservé au compte relié à Jabba : les autres comptes Nextcloud ne le voient pas.
-    commands.occ(["files_external:applicable", f"--add-user={config.NC_USER}", mount_id])
-    commands.occ(["files_external:option", mount_id, "enable_sharing", "false"])
-    activity_log.record("tool", "Nextcloud montre maintenant « Mes dossiers » dans Fichiers")
+    else:
+        mount_id, fresh = str(mount.get("mount_id")), False
+    if not mount_id.isdigit():
+        return
+    if _restrict(mount_id):
+        if fresh:
+            activity_log.record("tool", "Nextcloud montre maintenant « Mes dossiers » dans Fichiers")
+        return
+    commands.occ(["files_external:delete", "-y", mount_id])
+    activity_log.record("tool", "« Mes dossiers » retiré de Nextcloud : impossible de le réserver à ton compte")
 
 
 def watch():
     if config.DEMO or not config.NC_USER or files_source.files_source() != "nextcloud":
         return
+    if not _busy.acquire(blocking=False):
+        return  # déjà en cours (l'installation de Nextcloud et la ronde horaire peuvent se croiser)
+    try:
+        _watch()
+    finally:
+        _busy.release()
+
+
+def _watch():
     mounts = _mounts()
     if mounts is None:
         return

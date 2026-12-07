@@ -81,7 +81,8 @@ def _tool_device(tool, devices):
 def tool_links(tools, installed):
     """Un lien de partage par outil choisi (seulement ceux qui ont une adresse : les autres sont ignorés)."""
     allowed = {tool["id"]: tool["name"] for tool in shareable_tools(installed)}
-    chosen = [tool for tool in dict.fromkeys(tools if isinstance(tools, list) else []) if tool in allowed]
+    names = [tool for tool in (tools if isinstance(tools, list) else []) if isinstance(tool, str)]
+    chosen = [tool for tool in dict.fromkeys(names) if tool in allowed]
     if not chosen:
         return []
     try:

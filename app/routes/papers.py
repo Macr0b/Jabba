@@ -52,6 +52,7 @@ from security import tool_access
 from services import (
     activity_log,
     papers,
+    papers_access,
     papers_bulk,
     papers_convert,
     papers_export,
@@ -76,7 +77,7 @@ def _ready(request):
 
 def _seen(request, *ids):
     """Un document réservé à d'autres (papers_access) : 404, comme s'il n'existait pas."""
-    _run(papers.check_visible, list(ids), request.state.user)
+    _run(papers.check_visible, list(ids), papers_access.who(request))
 
 
 @router.get("/api/papers")
@@ -85,7 +86,7 @@ def paper_list(
 ):
     _ready(request)
     filters = {"correspondent": correspondent, "type": type, "tag": tag, "inbox": inbox}
-    data = papers.overview(q, {key: value for key, value in filters.items() if value}, request.state.user)
+    data = papers.overview(q, {key: value for key, value in filters.items() if value}, papers_access.who(request))
     return {**data, "mail": papers_mail.accounts()}
 
 
@@ -106,7 +107,7 @@ def separator(request: Request):
 @router.get("/api/papers/export")
 async def export_all(request: Request):
     _ready(request)
-    output, name = await asyncio.to_thread(papers_export.build, request.state.user)
+    output, name = await asyncio.to_thread(papers_export.build, papers_access.who(request))
     activity_log.record("file", f"Papiers exportés ({name})", request.state.name)
     return FileResponse(
         output, filename=name, media_type="application/zip", background=BackgroundTask(os.unlink, output)
@@ -298,7 +299,7 @@ def thumb(document_id: str, request: Request):
 async def bulk_edit(request: Request):
     _ready(request)
     body = await _body(request)
-    _run(papers.check_visible, body.get("ids"), request.state.user)
+    _run(papers.check_visible, body.get("ids"), papers_access.who(request))
     count = await asyncio.to_thread(_run, papers_bulk.apply, body.get("ids"), body.get("action"), body.get("value"))
     if body.get("action") == "delete":
         activity_log.record("file", f"{count} papier(s) mis à la corbeille", request.state.name)
@@ -316,7 +317,7 @@ async def new_folder(request: Request):
 async def choose_folder(request: Request):
     _ready(request)
     body = await _body(request)
-    _run(papers.check_visible, body.get("ids"), request.state.user)
+    _run(papers.check_visible, body.get("ids"), papers_access.who(request))
     count = await asyncio.to_thread(_run, papers_folders.choose, body.get("ids"), body.get("folder"))
     return {"changed": count}
 
@@ -325,7 +326,7 @@ async def choose_folder(request: Request):
 async def export_to(request: Request):
     _ready(request)
     body = await _body(request)
-    _run(papers.check_visible, body.get("ids"), request.state.user)
+    _run(papers.check_visible, body.get("ids"), papers_access.who(request))
     count = await asyncio.to_thread(_run, papers_folders.export_to, body.get("ids"), body.get("destination"))
     activity_log.record(
         "file", f"{count} papier(s) copié(s) vers {str(body.get('destination'))[:200]}", request.state.name
@@ -337,7 +338,7 @@ async def export_to(request: Request):
 async def merge_papers(request: Request):
     _ready(request)
     body = await _body(request)
-    _run(papers.check_visible, body.get("ids"), request.state.user)
+    _run(papers.check_visible, body.get("ids"), papers_access.who(request))
     return await asyncio.to_thread(
         _run, papers_pdf.merge, body.get("ids"), str(body.get("title") or ""), request.state.name
     )

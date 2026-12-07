@@ -22,7 +22,7 @@ import shutil
 
 from PIL import Image, ImageOps
 
-from services import papers, papers_ocr, sandbox
+from services import papers, papers_access, papers_ocr, sandbox
 
 
 @contextlib.contextmanager
@@ -36,9 +36,12 @@ def _work():
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def _add(path, title, who, origin="upload"):
+def _add(path, title, who, origin="upload", sources=()):
+    """Le nouveau document ; fait de documents réservés, il est réservé aux mêmes (papers_access)."""
     name = re.sub(r"[/\\]", "-", title)[:120] + ".pdf"
-    return papers.add_file(path, name, who, origin=origin)
+    visible = papers_access.combined(sources)
+    preset = {"visible_to": visible, "owner": next((s.get("owner") for s in sources if s.get("owner")), None)}
+    return papers.add_file(path, name, who, preset if visible else None, origin=origin)
 
 
 def merge(ids, title, who=None):
@@ -55,7 +58,8 @@ def merge(ids, title, who=None):
             parts.append(copy)
         merged = os.path.join(folder, "fusion.pdf")
         papers_ocr._run(["pdfunite", *parts, merged], data=b"")
-        return _add(merged, title or "Documents fusionnés", who)
+        sources = [papers.document(document_id) for document_id in ids]
+        return _add(merged, title or "Documents fusionnés", who, sources=sources)
 
 
 def parse_ranges(text, pages):
@@ -98,7 +102,7 @@ def cut(document, ranges, who=None, origin="upload", label=None):
             else:
                 papers_ocr._run(["pdfunite", *pages, target], data=b"")
             ending = label(index, start, end) if label else (f"p. {start}" if start == end else f"p. {start}-{end}")
-            created.append(_add(target, f"{document['title']} ({ending})", who, origin))
+            created.append(_add(target, f"{document['title']} ({ending})", who, origin, [document]))
     return created
 
 
