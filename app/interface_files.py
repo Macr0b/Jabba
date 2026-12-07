@@ -9,7 +9,8 @@ Sommaire :
   index_page     : la page d'accueil, dont les liens JS et CSS portent la version de Jabba. Les
                    imports relatifs entre modules en héritent : une nouvelle version = de nouvelles
                    adresses, que le navigateur ne peut pas confondre avec les anciennes.
-  APPS           : les outils de Jabba qui s'installent comme une appli à part (Papiers, Vidéothèque)
+  APPS           : les outils de Jabba qui s'installent comme une appli à part (Papiers, Vidéothèque, Courses…)
+  NOT_AS_APP     : ceux qui ne s'installent pas à part, avec la raison
   app_page(name) : la même page, présentée comme cet outil (nom, icône, écran d'ouverture) : c'est elle
                    qu'on ajoute à l'écran d'accueil du téléphone ; elle s'ouvre direct sur l'outil
   app_manifest(name) : le manifeste de cette appli (nom, icône, adresse d'ouverture)
@@ -54,9 +55,18 @@ def index_page(static_dir):
 
 # Comme une appli de scanner : une icône sur le téléphone qui ouvre l'outil directement (Papiers : sur la
 # numérisation). Même Jabba, même connexion ; seuls le nom, l'icône et l'écran d'ouverture changent.
+# Un nouvel outil intégré doit être rangé ici ou dans NOT_AS_APP (test_every_tool_decided_as_app) ; ses icônes
+# se fabriquent avec tests/outils/app_icons.py (test_app_icons vérifie qu'elles sont là).
 APPS = {
     "papiers": {"name": "Papiers", "start": "#/papiers?numeriser", "color": "#0B1514"},
     "videotheque": {"name": "Vidéothèque", "start": "#/videotheque", "color": "#0B1514"},
+    "courses": {"name": "Courses", "start": "#/courses", "color": "#0B1514"},
+    "taches": {"name": "Tâches", "start": "#/taches", "color": "#0B1514"},
+    "atelier": {"name": "Atelier", "start": "#/atelier", "color": "#0B1514"},
+}
+# Outils qu'on ne gagne rien à avoir en icône à part, et pourquoi.
+NOT_AS_APP = {
+    "veille": "elle travaille seule et prévient par notification : on ne l'ouvre presque jamais",
 }
 
 

@@ -49,7 +49,7 @@ function fromTheApp(panel, item) {
 }
 
 export function renderInstallAsApp(panel, item) {
-  // Papiers, Vidéothèque : leur propre page d'installation (nom et icône à eux, ouverture direct sur l'outil).
+  // Papiers, Courses… (interface_files.APPS) : leur propre page d'installation (nom et icône à eux, ouverture direct sur l'outil).
   if (item.app) item = { ...item, link: item.app };
   if (insideTheApp()) return fromTheApp(panel, item);
   panel.innerHTML = `<p class="note">${escapeHtml(t`${item.name} devient une appli à part, avec sa propre fenêtre et son icône. Ouvre-le dans le navigateur, puis :`)}</p>

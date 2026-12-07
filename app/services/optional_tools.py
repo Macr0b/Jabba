@@ -112,7 +112,7 @@ def catalog(installed_ids):
             "installed": tool["active"](),
             "built_in": True,
             "page": tool["page"],
-            # Une appli à part sur l'écran d'accueil (Papiers, Vidéothèque : interface_files.APPS).
+            # Une appli à part sur l'écran d'accueil (Papiers, Courses… : interface_files.APPS).
             "app": f"/appli/{tool_id}" if tool_id in interface_files.APPS else "",
         }
         for tool_id, tool in BUILT_IN.items()

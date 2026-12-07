@@ -906,6 +906,19 @@ def test_install_a_tool_as_an_app(page):
     expect(link).to_have_attribute("href", "https://jabba.exemple.ts.net:3000")
 
 
+def test_courses_install_as_its_own_app(page):
+    """Courses (comme Papiers, Tâches, Atelier…) : « Installer sur cet appareil » mène à sa propre appli."""
+    go_to(page, "outils")
+    page.locator('[data-enable="courses"], [data-menu="courses"]').first.wait_for()
+    if page.locator('[data-enable="courses"]').count():
+        page.locator('[data-enable="courses"]').click()
+    card = page.locator("article.tool", has=page.locator('[data-menu="courses"]'))
+    card.locator('[data-menu="courses"]').click()
+    card.get_by_role("menuitem", name="Installer sur cet appareil").click()
+    link = card.locator(".tool-panel").get_by_role("link", name="Ouvrir Courses dans le navigateur")
+    expect(link).to_have_attribute("href", "/appli/courses")
+
+
 def test_arrange_the_workbench_cards(page):
     """« Ranger » : une carte descend avec ↓, « Terminé » enregistre, l'ordre revient au rechargement."""
     go_to(page, "outils")

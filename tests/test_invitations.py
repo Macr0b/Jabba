@@ -1,6 +1,7 @@
 """Liens d'invitation : un lien par personne, 7 jours, une seule fois ; la personne choisit son mot de
 passe ; quelqu'un d'inconnu n'ouvre que la page d'arrivée, rien d'autre."""
 
+import os
 import time
 
 import pytest
@@ -95,3 +96,51 @@ def test_papiers_and_videotheque_install_as_their_own_apps():
         assert manifest["icons"][0]["src"] == "/static/icone-videotheque-192.png"
         assert client.get(manifest["icons"][0]["src"]).status_code == 200
         assert client.get("/appli/inconnue").status_code == 404
+
+
+def test_every_tool_decided_as_app():
+    """Chaque outil intégré, d'aujourd'hui ou à venir : installable à part (APPS) ou non, avec la raison
+    (NOT_AS_APP). Un nouvel outil oublié fait échouer ce test."""
+    from interface_files import APPS, NOT_AS_APP
+
+    from services import optional_tools
+
+    undecided = set(optional_tools.BUILT_IN) - set(APPS) - set(NOT_AS_APP)
+    assert not undecided, f"À ranger dans APPS ou NOT_AS_APP : {sorted(undecided)}"
+    assert not set(APPS) & set(NOT_AS_APP)
+    assert set(APPS) <= set(optional_tools.BUILT_IN)
+    for tool_id, item in APPS.items():
+        assert item["start"] == optional_tools.BUILT_IN[tool_id]["page"] or item["start"].startswith(
+            optional_tools.BUILT_IN[tool_id]["page"] + "?"
+        )
+
+
+def test_app_icons():
+    """Les trois tailles de chaque icône (tests/outils/app_icons.py les fabrique)."""
+    from interface_files import APPS
+    from PIL import Image
+
+    static = os.path.join(os.path.dirname(main.__file__), "static")
+    for tool_id in APPS:
+        for size in (180, 192, 512):
+            path = os.path.join(static, f"icone-{tool_id}-{size}.png")
+            assert os.path.exists(path), f"icône manquante : python3 tests/outils/app_icons.py ({tool_id})"
+            assert Image.open(path).size == (size, size)
+
+
+def test_courses_taches_atelier_install_too():
+    with TestClient(main.app, base_url="https://testserver") as client:
+        for tool_id, start in (("courses", "courses"), ("taches", "taches"), ("atelier", "atelier")):
+            page = client.get(f"/appli/{tool_id}").text
+            assert f'content="{start}"' in page and f"icone-{tool_id}-180.png" in page
+            assert (
+                client.get(f"/appli/{tool_id}/manifest.webmanifest").json()["start_url"] == f"/appli/{tool_id}#/{start}"
+            )
+        tools = {item["id"]: item for item in optional_tools_catalog()}
+        assert tools["courses"]["app"] == "/appli/courses" and tools["veille"]["app"] == ""
+
+
+def optional_tools_catalog():
+    from services import optional_tools
+
+    return optional_tools.catalog(set())
