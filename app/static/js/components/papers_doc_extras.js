@@ -1,8 +1,9 @@
-// Fiche d'un papier : qui le voit (« Tous ceux qui ont Papiers », « Moi seulement », « Moi et… ») et les
-// documents qui lui ressemblent (services/papers_similar.py), comme dans Paperless-ngx.
+// Fiche d'un papier : qui le voit (« Tous ceux qui ont Papiers », « Moi seulement », « Moi et… »), les
+// documents qui lui ressemblent (services/papers_similar.py), et les échéances repérées dans son texte
+// (services/papers_deadlines.py) : « Me prévenir » en fait une date avec rappel, « Ignorer » la retire.
 //
 // Sommaire :
-//   partagé : visibilityHtml(doc), bindVisibility(doc, refresh), loadSimilar(doc)
+//   partagé : visibilityHtml(doc), bindVisibility(doc, refresh), loadSimilar(doc), loadDeadlines(doc, refresh)
 //   interne : visibilityText, chooseVisibility
 import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
@@ -81,4 +82,39 @@ export async function loadSimilar(doc) {
         `<li><a href="#/papiers?doc=${encodeURIComponent(item.id)}">${escapeHtml(item.title)}</a> <span class="note">n° ${item.asn}${item.date ? ` · ${escapeHtml(item.date)}` : ""}</span></li>`,
     )
     .join("")}</ul>`;
+}
+
+/** Les échéances repérées (fin de contrat, de garantie, paiement…) : une alerte d'un toucher. */
+export async function loadDeadlines(doc, refresh) {
+  const place = $("#paper-deadlines");
+  if (!place || doc.status !== "ready") return;
+  const url = `/api/papers/${encodeURIComponent(doc.id)}/deadlines`;
+  const { deadlines } = await api(url).catch(() => ({ deadlines: [] }));
+  if (!deadlines.length || !place.isConnected) return;
+  const day = (date) =>
+    new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  place.innerHTML = `<h2>${escapeHtml(t("Échéances repérées"))}</h2>${deadlines
+    .map(
+      (
+        item,
+        index,
+      ) => `<div class="paper-deadline"><div><strong>📅 ${escapeHtml(item.label)} : ${escapeHtml(day(item.date))}</strong>
+        <p class="note">« ${escapeHtml(item.quote)} »</p></div>
+        <div class="actions"><button class="btn btn-small btn-primary" type="button" data-remind="${index}">${escapeHtml(t("Me prévenir"))}</button>
+        <button class="btn btn-small" type="button" data-dismiss="${index}">${escapeHtml(t("Ignorer"))}</button></div></div>`,
+    )
+    .join("")}`;
+  const answer = async (index, action) => {
+    const { kind, date } = deadlines[index];
+    await api(url, { method: "POST", json: { kind, date, action } });
+    toast(action === "remind" ? t("C'est noté : une alerte arrivera avant la date.") : t("Ignorée."));
+    refresh();
+  };
+  place.querySelectorAll("[data-remind]").forEach((button) => {
+    button.onclick = () => answer(Number(button.dataset.remind), "remind").catch((error) => toast(error.message, true));
+  });
+  place.querySelectorAll("[data-dismiss]").forEach((button) => {
+    button.onclick = () =>
+      answer(Number(button.dataset.dismiss), "dismiss").catch((error) => toast(error.message, true));
+  });
 }

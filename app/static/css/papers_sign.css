@@ -1,7 +1,7 @@
 /* Papiers : remplir et signer (pages/papers_sign.js) et le cadre de signature (components/sign_pad.js).
    Sommaire : .sign-toolbar ; .sign-page (la page, repère des positions) ; .sign-item (texte, coche,
    signature posés) ; .sign-item-tools ; .sign-pad ; .paper-people, .paper-similar (fiche d'un papier) ;
-   .tool-folder (dossiers des outils) */
+   .tool-folder (dossiers des outils) ; .paper-deadline (échéances repérées) */
 .sign-toolbar {
   margin-bottom: 12px;
 }
@@ -131,4 +131,19 @@
 }
 .tool-folder progress {
   width: 100%;
+}
+/* Échéances repérées sur la fiche d'un papier (components/papers_doc_extras.js). */
+.paper-deadline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin: 6px 0;
+  border-radius: 10px;
+  background: var(--accent-doux);
+}
+.paper-deadline .note {
+  margin: 4px 0 0;
 }

@@ -1,9 +1,11 @@
-"""API des Papiers : qui voit un document, et les documents semblables.
+"""API des Papiers : qui voit un document, les documents semblables, les échéances repérées.
 
 Sommaire :
   GET    /api/papers/people                    people       (les comptes qui ont Papiers, pour choisir)
   PUT    /api/papers/{id}/visible              visible      ({visible_to: [logins] | null})
   GET    /api/papers/{id}/similar              similar      (jusqu'à 6 documents semblables)
+  GET    /api/papers/{id}/deadlines            deadlines    (les échéances repérées dans le texte)
+  POST   /api/papers/{id}/deadlines            deadline     ({kind, date, action: "remind" | "dismiss"})
 """
 
 import asyncio
@@ -13,7 +15,7 @@ from fastapi import APIRouter, Request
 from routes.papers import _ready, _seen
 from routes.tool_helpers import json_body as _body
 from routes.tool_helpers import run as _run
-from services import activity_log, papers, papers_access, papers_similar
+from services import activity_log, papers, papers_access, papers_deadlines, papers_similar
 
 router = APIRouter()
 
@@ -43,3 +45,23 @@ async def similar(document_id: str, request: Request):
     _ready(request)
     _seen(request, document_id)
     return {"similar": await asyncio.to_thread(papers_similar.similar, document_id, papers_access.who(request))}
+
+
+@router.get("/api/papers/{document_id}/deadlines")
+async def deadlines(document_id: str, request: Request):
+    _ready(request)
+    _seen(request, document_id)
+    return {"deadlines": await asyncio.to_thread(_run, papers_deadlines.pending, document_id)}
+
+
+@router.post("/api/papers/{document_id}/deadlines")
+async def deadline(document_id: str, request: Request):
+    """« Me prévenir » (un champ date avec rappel) ou « Ignorer » (ne plus la proposer)."""
+    _ready(request)
+    _seen(request, document_id)
+    body = await _body(request)
+    kind, date = str(body.get("kind") or ""), str(body.get("date") or "")
+    if body.get("action") == "dismiss":
+        _run(papers_deadlines.dismiss, document_id, kind, date)
+        return {"ok": True}
+    return _run(papers_deadlines.accept, document_id, kind, date)

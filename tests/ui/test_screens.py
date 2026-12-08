@@ -1259,3 +1259,37 @@ def test_home_shows_server_health(page):
     expect(first).to_have_attribute("data-health", "mises-a-jour")
     first.click()
     expect(page).to_have_url(page.root + "/#/systeme")
+
+
+def test_a_deadline_found_in_a_paper(page, tmp_path):
+    """Une échéance repérée dans le texte : « Me prévenir » en fait une date avec rappel sur la fiche."""
+    go_to(page, "outils")
+    page.locator('[data-enable="papiers"], [data-card="papiers"]').first.wait_for()
+    if page.locator('[data-enable="papiers"]').count():
+        page.locator('[data-enable="papiers"]').click()
+    page.evaluate(
+        """async () => (await import("/static/js/core/api.js")).api("/api/papers/root",
+            { method: "PUT", json: { path: "/Films et séries/Papiers" } })"""
+    )
+    name = f"facture-{page.viewport_size['width']}"
+    text = f"Facture {name} : montant a payer avant le 31/12/2030 par virement."
+    stream = f"BT /F1 11 Tf 40 700 Td ({text}) Tj ET".encode("latin-1")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    data = b"%PDF-1.4\n"
+    for number, body in enumerate(objects, 1):
+        data += b"%d 0 obj\n" % number + body + b"\nendobj\n"
+    (tmp_path / f"{name}.pdf").write_bytes(data + b"trailer\n<< /Root 1 0 R >>\n%%EOF\n")
+    go_to(page, "papiers")
+    page.locator("#papers-files").set_input_files(str(tmp_path / f"{name}.pdf"))
+    page.locator(".paper-card", has_text=name).first.click()
+    found = page.locator(".paper-deadline")
+    expect(found).to_contain_text("Paiement à faire : 31 décembre 2030", timeout=60000)
+    found.get_by_role("button", name="Me prévenir").click()
+    expect(page.locator(".paper-deadline")).to_have_count(0)
+    expect(page.get_by_label("Paiement à faire")).to_have_value("2030-12-31")

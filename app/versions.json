@@ -5,6 +5,7 @@
     "changes": [
       "Dossiers des outils (Réglages › Serveur, et Papiers › Rangement des fichiers) : tu vois où chaque outil range ses fichiers, et « Déplacer… » emmène tout le dossier ailleurs, comme on déplace un dossier de synchronisation. Jabba copie, vérifie, l'outil suit tout seul (chemins des papiers, dossiers des articles de l'atelier), puis l'ancien part à la corbeille. Avancement visible ; Papiers attend la fin pour ranger de nouveaux documents.",
       "Accueil : « Santé du serveur ». Une ligne par sujet (disques, sauvegarde et exercice de restauration, mises à jour, place libre, outils, Nextcloud), verte, orange ou rouge ; ce qui est à regarder passe en premier, un toucher mène à la bonne page. Tout va bien : la carte reste repliée. Le badge du haut dit la même chose.",
+      "Papiers : « Échéances repérées » sous la fiche d'un document. Jabba trouve dans le texte les fins de contrat et de garantie (même « garantie de 2 ans », comptée depuis la date du document), les dates limites de paiement, de résiliation, d'expiration. « Me prévenir » en fait une date avec rappel (une alerte avant), « Ignorer » ne la propose plus.",
       "Les futurs outils qui rangent des fichiers dans un dossier à eux s'y ajoutent de la même façon.",
       "Corrigé : la capture automatique de Numériser pouvait ajouter une page vide si la caméra n'avait pas encore d'image."
     ]

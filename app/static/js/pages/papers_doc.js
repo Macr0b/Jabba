@@ -7,7 +7,7 @@
 //   partagé : showPaper(id)
 //   interne : optionsHtml, docHtml, bindDoc
 import { confirmAction, toast } from "../components/dialogs.js";
-import { bindVisibility, loadSimilar, visibilityHtml } from "../components/papers_doc_extras.js";
+import { bindVisibility, loadDeadlines, loadSimilar, visibilityHtml } from "../components/papers_doc_extras.js";
 import { bindDocTools, docFieldsHtml, docToolsHtml, readDocFields } from "../components/papers_doc_tools.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -46,6 +46,7 @@ function docHtml(doc, data) {
           <a class="btn" href="${file}" download="${escapeHtml(doc.name)}">Télécharger</a>
           ${doc.archive ? t`<a class="btn" href="${file}?cherchable=1" target="_blank" rel="noopener">PDF cherchable</a>` : ""}
           ${visibilityHtml(doc)}${docToolsHtml(doc)}</div>
+        <section id="paper-deadlines" class="paper-deadlines"></section>
         <form class="workshop-form" id="paper-form">
           <label class="field large"><span>Titre</span><input name="title" required maxlength="200" value="${escapeHtml(doc.title)}"></label>
           <label class="field"><span>Date du document</span><input name="date" type="date" value="${escapeHtml(doc.date)}"></label>
@@ -81,6 +82,7 @@ function bindDoc(doc) {
   bindDocTools(doc, refresh);
   bindVisibility(doc, refresh);
   loadSimilar(doc);
+  loadDeadlines(doc, refresh);
   $("#paper-reprocess").onclick = () =>
     api(`/api/papers/${encodeURIComponent(doc.id)}/reprocess`, { method: "POST" }).then(() => {
       toast(t("Relecture en cours"));
