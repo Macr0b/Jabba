@@ -1247,3 +1247,15 @@ def test_tool_folders_move_like_a_dropbox_folder(page, tmp_path):
     expect(row).to_contain_text(f"Films et séries › Rangement › {name}", timeout=20000)
     go_to(page, "papiers")
     expect(page.get_by_text(f"Rangés dans Films et séries/Rangement/{name}")).to_be_visible()
+
+
+def test_home_shows_server_health(page):
+    """Accueil : la santé du serveur ; ce qui est à regarder passe en premier, et mène à la bonne page."""
+    go_to(page, "accueil")
+    card = page.locator("#home-health")
+    expect(card).to_contain_text("Santé du serveur")
+    expect(card).to_contain_text("1 point(s) à regarder")
+    first = card.locator(".health-row").first
+    expect(first).to_have_attribute("data-health", "mises-a-jour")
+    first.click()
+    expect(page).to_have_url(page.root + "/#/systeme")

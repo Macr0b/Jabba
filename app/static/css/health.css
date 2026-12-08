@@ -1,0 +1,55 @@
+/* Accueil : la santé du serveur (components/health_card.js).
+   Sommaire : .health-card (repliée quand tout va bien) ; .health-row (une ligne par sujet) ; .health-dot */
+.health-card {
+  margin: 12px 0;
+}
+.health-card summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  cursor: pointer;
+  list-style: none;
+}
+.health-card summary h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.health-rows {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+.health-row {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 4px;
+  line-height: 1.35;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.health-row:hover {
+  background: var(--survol);
+}
+.health-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.dot-ok {
+  background: var(--vert);
+}
+.dot-warn {
+  background: var(--alerte-bord);
+  outline: 1px solid var(--alerte-texte);
+}
+.dot-bad {
+  background: var(--rouge);
+}
+.dot-off {
+  background: var(--survol);
+  outline: 1px solid var(--bord);
+}

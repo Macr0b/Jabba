@@ -4,6 +4,7 @@ Sommaire :
   GET  /api/tasks/{tid}            task_state
   GET  /api/me                     who_am_i
   GET  /api/status                    home_state
+  GET  /api/health                    health (la santé du serveur en quelques lignes, Accueil)
   GET  /api/system                 system_state
   GET  /api/system/energy           energy_state (économies en place, consommation du processeur)
   GET  /api/system/restart-policy     restart_policy_state
@@ -28,6 +29,7 @@ from services import (
     power,
     power_saving,
     restart_policy,
+    server_health,
     tools,
 )
 from version import VERSION
@@ -92,6 +94,16 @@ def home_state():
         "tools_total": len(tools_list),
         "issues": problems,
     }
+
+
+@router.get("/api/health")
+def health():
+    """La santé du serveur en une liste courte (Accueil)."""
+    if config.DEMO:
+        from services.demo_data import HEALTH
+
+        return {"checks": HEALTH}
+    return {"checks": server_health.checks()}
 
 
 @router.get("/api/system")

@@ -4,6 +4,7 @@
     "date": "2026-12-08",
     "changes": [
       "Dossiers des outils (Réglages › Serveur, et Papiers › Rangement des fichiers) : tu vois où chaque outil range ses fichiers, et « Déplacer… » emmène tout le dossier ailleurs, comme on déplace un dossier de synchronisation. Jabba copie, vérifie, l'outil suit tout seul (chemins des papiers, dossiers des articles de l'atelier), puis l'ancien part à la corbeille. Avancement visible ; Papiers attend la fin pour ranger de nouveaux documents.",
+      "Accueil : « Santé du serveur ». Une ligne par sujet (disques, sauvegarde et exercice de restauration, mises à jour, place libre, outils, Nextcloud), verte, orange ou rouge ; ce qui est à regarder passe en premier, un toucher mène à la bonne page. Tout va bien : la carte reste repliée. Le badge du haut dit la même chose.",
       "Les futurs outils qui rangent des fichiers dans un dossier à eux s'y ajoutent de la même façon.",
       "Corrigé : la capture automatique de Numériser pouvait ajouter une page vide si la caméra n'avait pas encore d'image."
     ]

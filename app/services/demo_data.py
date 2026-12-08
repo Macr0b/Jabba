@@ -7,6 +7,39 @@ Sommaire :
 
 G = 1024**3
 
+HEALTH = [
+    {"id": "disques", "label": "Disques", "link": "#/disques", "level": "ok", "text": "3 disque(s) en bonne santé."},
+    {
+        "id": "sauvegarde",
+        "label": "Sauvegarde",
+        "link": "#/sauvegardes",
+        "level": "ok",
+        "text": "Dernière sauvegarde aujourd'hui. Restauration vérifiée.",
+    },
+    {
+        "id": "mises-a-jour",
+        "label": "Mises à jour",
+        "link": "#/systeme",
+        "level": "warn",
+        "text": "Une mise à jour attend un redémarrage.",
+    },
+    {
+        "id": "place",
+        "label": "Place libre",
+        "link": "#/disques",
+        "level": "ok",
+        "text": "Disque le plus rempli : 62 %.",
+    },
+    {"id": "outils", "label": "Outils", "link": "#/outils", "level": "ok", "text": "9 outil(s) en marche."},
+    {
+        "id": "nextcloud",
+        "label": "Nextcloud",
+        "link": "#/outils",
+        "level": "ok",
+        "text": "Nextcloud en marche et relié à Fichiers.",
+    },
+]
+
 HOME_STATE = {
     "cpu": 4,
     "memory": {"total": 8 * G, "used": int(2.0 * G)},

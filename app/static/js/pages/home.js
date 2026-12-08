@@ -1,4 +1,4 @@
-// Écran Accueil : accès rapide, favoris, dossiers suggérés, outils.
+// Écran Accueil : favoris, santé du serveur, mesures, accès rapide, dossiers suggérés, outils.
 //
 // Sommaire :
 //   partagé : pages.accueil (écran), folderLink, toggleFavorite, toolIcon
@@ -7,6 +7,7 @@ import { applyArrangement, bindOrdering, loadArrangement } from "../components/c
 import { toast } from "../components/dialogs.js";
 import { enableDrop } from "../components/drop_targets.js";
 import { favoriteStripHtml, loadFavoriteStrip } from "../components/favorite_tools.js";
+import { healthHtml, loadHealth } from "../components/health_card.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatDuration, formatBytes, formatPercent } from "../core/format.js";
@@ -23,11 +24,12 @@ pages.accueil = async () => {
   content.innerHTML = t`
     <div class="header">
       <div><div class="title-with-action"><h1>${escapeHtml(state.me && state.me.server ? state.me.server[0].toUpperCase() + state.me.server.slice(1) : t("Le serveur"))}</h1><button class="btn btn-small" type="button" id="arrange-home" aria-pressed="false">Ranger</button></div><p class="subtitle">Allumé depuis ${formatDuration(data.duration)} · ${data.active_tools} outil${data.active_tools > 1 ? "s" : ""} sur ${data.tools_total} actif${data.active_tools > 1 ? "s" : ""}</p></div>
-      <span class="badge ${ok ? "p-ok" : "p-warn"}">${ok ? t("Tout va bien") : t("À vérifier")}</span>
+      <span class="badge ${ok ? "p-ok" : "p-warn"}" id="home-badge">${ok ? t("Tout va bien") : t("À vérifier")}</span>
     </div>
     ${data.issues.length ? t`<a class="banner" href="#/outils"><span><strong>Arrêté ou en panne :</strong> ${escapeHtml(data.issues.join(", "))}</span><strong>Voir</strong></a>` : ""}
     ${data.restart_required ? t`<a class="banner" href="#/systeme"><span>Une mise à jour attend un <strong>redémarrage</strong> (${data.auto_restart === false ? t("redémarre quand tu es devant") : t("il se fera seul à 4 h")}).</span><strong>Voir</strong></a>` : ""}
     ${favoriteStripHtml()}
+    ${healthHtml()}
     <div class="grid g4" id="home-measures">
       <div class="card pad measure" data-card="processeur"><div class="label">Processeur</div><div class="val">${data.cpu} %</div><div class="gauge"><span style="width:${data.cpu}%"></span></div></div>
       <div class="card pad measure" data-card="memoire"><div class="label">Mémoire</div><div class="val">${formatBytes(data.memory.used)}</div><div class="detail">sur ${formatBytes(data.memory.total)}</div></div>
@@ -52,6 +54,7 @@ pages.accueil = async () => {
     { grid: $("#tiles"), screen: "home-tiles" },
   ]);
   loadFavoriteStrip().catch(() => $("#home-favorites")?.remove());
+  loadHealth().catch(() => $("#home-health")?.remove());
   loadQuickAccess(tiles).catch((error) => {
     const element = $("#tiles");
     if (element) element.innerHTML = `<p class="note">${escapeHtml(error.message)}</p>`;
