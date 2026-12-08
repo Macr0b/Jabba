@@ -91,6 +91,7 @@ export async function openCamera(onPage) {
     new Promise((resolve) =>
       grab(video, 2600).toBlob(
         async (blob) => {
+          if (!blob) return resolve(); // la caméra n'a pas encore d'image (elle démarre) : pas de page vide
           taken += 1;
           box.classList.add("flash");
           setTimeout(() => box.classList.remove("flash"), 200);

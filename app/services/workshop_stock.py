@@ -20,6 +20,7 @@ Sommaire :
   add_category / update_category / move_category / delete_category / add_starter_categories
   add_place / update_place / move_place / delete_place
   set_attachments_root(path)           : le dossier de Fichiers où ranger les pièces jointes
+  rebase_attachments(new)              : il a déménagé (tool_folders) : les dossiers des articles suivent
   add_item / update_item / delete_item
   adjust(id, delta)                    : + ou − sur la quantité
   watch_stock()                        : une alerte par article passé sous son seuil
@@ -345,6 +346,21 @@ def set_attachments_root(path):
         return {"attachments_root": folder}
 
     return _locked(change)
+
+
+def rebase_attachments(new):
+    """Après un déménagement du dossier (tool_folders) : le dossier et celui de chaque article suivent."""
+    new = "/" + "/".join(part for part in str(new).split("/") if part)
+
+    def change(state):
+        old = "/" + "/".join(part for part in str(state.get("attachments_root", "")).split("/") if part)
+        for entry in state["items"]:
+            folder = "/" + "/".join(part for part in str(entry.get("folder") or "").split("/") if part)
+            if old != "/" and folder.startswith(old + "/"):
+                entry["folder"] = new + folder[len(old) :]
+        state["attachments_root"] = new
+
+    _locked(change)
 
 
 def add_starter_categories():

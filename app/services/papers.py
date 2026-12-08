@@ -12,7 +12,7 @@ papiers-apercus/<id>.jpg ; papiers-cherchables/<id>.pdf (la version cherchable d
 
 Sommaire :
   INBOX, ENTITY_KINDS, LIST_KINDS (+ champs à toi, règles, vues : services/papers_rules.py)
-  is_enabled() / set_enabled(on) / set_root(path)
+  is_enabled() / set_enabled(on) / set_root(path) / rebase_root(new) (le dossier a déménagé : tool_folders)
   overview(query, filters, viewer)           : documents (filtrés, du plus récent), expéditeurs, types, étiquettes
   document(id)                       : un document, avec son texte
   add_file(real_path, name, who, known) : range un fichier et le met dans la file de lecture (ValueError si déjà là)
@@ -52,6 +52,7 @@ from services import (
     papers_relocate,
     papers_rules,
     papers_snippet,
+    tool_folders,
     tool_switch,
     workshop,
 )
@@ -128,6 +129,19 @@ def set_root(path):
     return path
 
 
+def rebase_root(new):
+    """Après un déménagement du dossier (tool_folders) : le dossier et le chemin noté de chaque papier suivent."""
+    new = "/".join(part for part in str(new).split("/") if part)
+    with _lock:
+        state = _read()
+        old = state.get("root", "")
+        for document in state["documents"]:
+            if old and str(document.get("path", "")).startswith(old + "/"):
+                document["path"] = new + document["path"][len(old) :]
+        state["root"] = new
+        _write(state)
+
+
 def _virtual(state, real):
     return state["root"] + "/" + os.path.relpath(real, _root_real(state)).replace(os.sep, "/")
 
@@ -151,6 +165,8 @@ def add_file(source, name, who=None, preset=None, origin="upload"):
     """`preset` : un titre, des étiquettes (courriel) ou un dossier (« Ranger dans… » au scan) déjà connus ;
     le document est lu comme les autres.
     `origin` : upload, folder (À classer), mail ou scan — pour les règles."""
+    if tool_folders.busy("papiers"):
+        raise ValueError("Le dossier des papiers déménage : réessaie dans quelques minutes.")
     extension = os.path.splitext(name)[1].lower()
     if extension not in papers_ocr.KINDS:
         raise ValueError(f"« {name} » : PDF, JPEG, PNG ou TIFF seulement.")
@@ -615,8 +631,8 @@ def delete_entity(kind, entry_id):
 def watch():
     """Chaque minute : les fichiers posés dans « À classer » (scanner, Nextcloud, Fichiers) entrent ; ce qui
     attend encore d'être lu (après un redémarrage) repart dans la file."""
-    if not is_enabled():
-        return []
+    if not is_enabled() or tool_folders.busy("papiers"):
+        return []  # en plein déménagement : on n'y touche pas
     state = _read()
     root = _root_real(state)
     if not root:

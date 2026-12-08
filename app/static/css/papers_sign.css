@@ -1,6 +1,7 @@
 /* Papiers : remplir et signer (pages/papers_sign.js) et le cadre de signature (components/sign_pad.js).
    Sommaire : .sign-toolbar ; .sign-page (la page, repère des positions) ; .sign-item (texte, coche,
-   signature posés) ; .sign-item-tools ; .sign-pad ; .paper-people, .paper-similar (fiche d'un papier) */
+   signature posés) ; .sign-item-tools ; .sign-pad ; .paper-people, .paper-similar (fiche d'un papier) ;
+   .tool-folder (dossiers des outils) */
 .sign-toolbar {
   margin-bottom: 12px;
 }
@@ -122,4 +123,12 @@
   color: transparent;
   outline: 1px dashed var(--accent);
   background: rgb(56 214 175 / 0.1);
+}
+/* Dossiers des outils (components/tool_folders_card.js) : une ligne par dossier, l'avancement dessous. */
+.tool-folder {
+  padding: 10px 0;
+  border-top: 1px solid var(--bord-doux);
+}
+.tool-folder progress {
+  width: 100%;
 }

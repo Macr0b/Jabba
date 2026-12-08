@@ -1,12 +1,13 @@
-// Papiers, réglages : où ranger chaque fichier (un modèle comme « {annee}/{expediteur}/{titre} », les
+// Papiers, réglages : le dossier des papiers (et « Déplacer… », components/tool_folders_card.js), où ranger chaque fichier (un modèle comme « {annee}/{expediteur}/{titre} », les
 // chemins de stockage de Paperless-ngx), la page intercalaire (scanner une pile d'un coup) et « Tout
 // exporter » (la porte de sortie et la sauvegarde lisible).
 // Serveur : services/papers_paths.py, services/papers_separator.py, services/papers_export.py.
 //
 // Sommaire :
 //   partagé : storageHtml(data), bindStorage(refresh)
-//   interne : EXAMPLES
+//   interne : EXAMPLES, folderRow
 import { toast } from "./dialogs.js";
+import { folderRowHtml, moveFolder, watchMoves } from "./tool_folders_card.js";
 import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -19,6 +20,7 @@ export function storageHtml(data) {
       `<button class="stock-chip" type="button" data-template="${escapeHtml(example)}">${escapeHtml(example)}</button>`,
   ).join("");
   return t`<section class="card pad paper-list"><h2>Rangement des fichiers</h2>
+      <div id="papers-folder"></div>
       <p class="note">Où chaque document est rangé dans « ${escapeHtml(data.root)} ». Possibles : {annee}, {mois}, {jour}, {expediteur}, {type}, {titre}, {numero}, {nom} (le nom d'origine). Le fichier suit quand tu corriges un document.</p>
       <form class="inline-form" id="template-form"><input name="template" required maxlength="200" value="${escapeHtml(data.path_template)}" aria-label="Modèle de rangement">
         <button class="btn" type="submit">Enregistrer et tout ranger</button></form>
@@ -31,7 +33,21 @@ export function storageHtml(data) {
       <a class="btn" href="/api/papers/export" download>Télécharger le .zip</a></section>`;
 }
 
+/** La ligne « Dossier des papiers » et son « Déplacer… » (le même que dans Réglages). */
+async function folderRow() {
+  const place = $("#papers-folder");
+  if (!place) return;
+  const { folders } = await api("/api/tool-folders").catch(() => ({ folders: [] }));
+  const entry = folders.find((folder) => folder.id === "papiers");
+  if (!entry || !place.isConnected) return;
+  place.innerHTML = folderRowHtml({ ...entry, name: t("Dossier des papiers") });
+  const reload = () => folderRow().catch(() => {});
+  place.querySelector("[data-move]").onclick = () => moveFolder(entry, reload);
+  watchMoves([entry], reload, place);
+}
+
 export function bindStorage(refresh) {
+  folderRow();
   const form = $("#template-form");
   if (!form) return;
   form.onsubmit = async (event) => {

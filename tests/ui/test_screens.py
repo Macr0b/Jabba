@@ -1220,3 +1220,30 @@ def test_invite_someone_with_tools(page):
     expect(dialog.get_by_role("heading", name="Invitation prête")).to_be_visible()
     expect(dialog.locator("textarea")).to_contain_text("Salut Camille")
     expect(dialog.locator("textarea")).to_contain_text("/invitation?code=")
+
+
+def test_tool_folders_move_like_a_dropbox_folder(page, tmp_path):
+    """Réglages › Serveur › Dossiers des outils : le dossier des papiers déménage, les papiers suivent."""
+    go_to(page, "outils")
+    page.locator('[data-enable="papiers"], [data-card="papiers"]').first.wait_for()
+    if page.locator('[data-enable="papiers"]').count():
+        page.locator('[data-enable="papiers"]').click()
+    name = f"Papiers-{page.viewport_size['width']}"
+    page.evaluate(
+        f"""async () => {{
+            const {{ api }} = await import("/static/js/core/api.js");
+            await api("/api/files/folder", {{ method: "POST", json: {{ path: "/Films et séries/{name}" }} }}).catch(() => {{}});
+            await api("/api/files/folder", {{ method: "POST", json: {{ path: "/Films et séries/Rangement" }} }}).catch(() => {{}});
+            await api("/api/papers/root", {{ method: "PUT", json: {{ path: "/Films et séries/{name}" }} }});
+        }}"""
+    )
+    go_to(page, "reglages?r=serveur")
+    row = page.locator('[data-folder="papiers"]')
+    expect(row).to_contain_text(f"Films et séries › {name}")
+    row.get_by_role("button", name="Déplacer…").click()
+    page.locator("#dialog .folder-row", has_text="Rangement").click()
+    page.locator("#dialog").get_by_role("button", name="Mettre ici").click()
+    page.locator("#dialog").get_by_role("button", name="Déménager").click()
+    expect(row).to_contain_text(f"Films et séries › Rangement › {name}", timeout=20000)
+    go_to(page, "papiers")
+    expect(page.get_by_text(f"Rangés dans Films et séries/Rangement/{name}")).to_be_visible()

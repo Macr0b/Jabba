@@ -12,6 +12,7 @@ import { bindDomain, domainCardHtml } from "../components/domain_card.js";
 import { toast } from "../components/dialogs.js";
 import { heartbeatCard } from "../components/heartbeat_card.js";
 import { heavyHoursCard } from "../components/heavy_hours_card.js";
+import { toolFoldersCard } from "../components/tool_folders_card.js";
 import { myCodesCard } from "../components/my_codes.js";
 import { publicModeCard } from "../components/public_mode_card.js";
 import { restartPolicyCard } from "../components/restart_policy_card.js";
@@ -89,6 +90,7 @@ function sectionsHtml(entry) {
     <div data-tab="serveur">
       <div class="grid g2">
         ${card("heures-travail", t("Heures de travail"))}
+        ${card("dossiers-outils", t("Dossiers des outils"))}
         ${card("redem", t("Redémarrage après une mise à jour"))}
         ${card("public", t("Serveur ouvert au public"))}
         ${superAdmin ? card("demenagement", t("Déménager vers un nouvel ordinateur")) : ""}
@@ -112,6 +114,7 @@ function loadCards() {
     [alertsCard, "alertes", t("Alertes")],
     [heartbeatCard, "surveillance", t("Si le serveur ne répond plus")],
     [heavyHoursCard, "heures-travail", t("Heures de travail")],
+    [toolFoldersCard, "dossiers-outils", t("Dossiers des outils")],
     [restartPolicyCard, "redem", t("Redémarrage après une mise à jour")],
     [publicModeCard, "public", t("Serveur ouvert au public")],
     [serverMoveCard, "demenagement", t("Déménager vers un nouvel ordinateur")],
