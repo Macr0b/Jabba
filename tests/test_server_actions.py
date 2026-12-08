@@ -105,8 +105,8 @@ def test_through_the_service_socket(monkeypatch):
 
     trail = threading.Thread(target=servir, daemon=True)
     trail.start()
-    for _ in range(100):
-        if os.path.exists(chemin):
+    for _ in range(100):  # la prise apparaît, puis reçoit ses droits : on attend les deux
+        if os.path.exists(chemin) and oct(os.stat(chemin).st_mode)[-3:] == "660":
             break
         time.sleep(0.02)
     assert oct(os.stat(chemin).st_mode)[-3:] == "660"
