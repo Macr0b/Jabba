@@ -10,6 +10,8 @@
   flex-wrap: wrap;
   cursor: pointer;
   list-style: none;
+  min-height: 32px; /* une cible confortable au doigt */
+  padding: 4px 0;
 }
 .health-card summary h2 {
   margin: 0;
