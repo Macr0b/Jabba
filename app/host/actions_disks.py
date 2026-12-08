@@ -5,7 +5,7 @@ Chaque action : un nom, des paramètres vérifiés, une commande construite ici 
 les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   comment_line  : le commentaire posé au-dessus de la ligne d'un disque ajouté par l'appli
   fstab_line : la ligne /etc/fstab d'un disque (lecture seule, sans bloquer le démarrage s'il manque)
-  interne : _server_name, _disk_space, _smartctl_installed, _disk_health, _is_mounted, _read_fstab, _eject, _partitions, _trim_state, _enable_trim, _measure_fragmentation, _defragment, _uuid, _disk_name, _auto_disk_path, _disk_tree, _disk_present, _disk_standby, _wake_disk, _rearm_disk, _declare_disk, _disk_mode, _forget_disk, _install_smartmontools, _battery_shutdown, _ups_shutdown, _cancel_battery_shutdown
+  interne : _server_name, _disk_space, _smartctl_installed, _disk_health, _is_mounted, _read_fstab, _eject, _partitions, _trim_state, _enable_trim, _measure_fragmentation, _defragment, _uuid, _disk_name, _auto_disk_path, _disk_tree, _disk_present, _disk_standby, _disk_users, _install_sdparm, _wake_disk, _rearm_disk, _declare_disk, _disk_mode, _forget_disk, _install_smartmontools, _battery_shutdown, _ups_shutdown, _cancel_battery_shutdown
 """
 
 import re
@@ -148,10 +148,18 @@ def _disk_present(args):
 
 
 def _disk_standby(args):
-    """Arrête un disque USB (services/disk_sleep.py), puis dit s'il dort : « hdparm -C » ne le réveille pas."""
-    disk = device(args.get("device"))
-    text = 'hdparm -y "$1" >/dev/null 2>&1; sleep 3; hdparm -C "$1" 2>/dev/null | grep -o "standby\\|sleeping\\|active/idle"'
-    return ["sh", "-c", text, "arret", disk], 30
+    """Arrête un disque USB (services/disk_sleep.py) : ordre ATA, sinon SCSI ; dit lequel a marché."""
+    return ["sh", "-c", script("disk_standby"), "arret", device(args.get("device"))], 40
+
+
+def _disk_users(args):
+    """Les programmes (et leurs outils) qui se servent du disque monté là, lus dans /proc seulement."""
+    return ["sh", "-c", script("disk_users"), "qui", folder_path(args.get("path"))], 20
+
+
+def _install_sdparm(args):
+    """L'outil de l'ordre d'arrêt SCSI, pour les boîtiers USB qui ignorent l'ordre ATA."""
+    return ["apt-get", "install", "-y", "sdparm"], 600
 
 
 def _wake_disk(args):
@@ -226,6 +234,8 @@ ACTIONS = {
     "disk_mode": _disk_mode,
     "forget_disk": _forget_disk,
     "install_smartmontools": _install_smartmontools,
+    "disk_users": _disk_users,
+    "install_sdparm": _install_sdparm,
     "battery_shutdown": _battery_shutdown,
     "ups_shutdown": _ups_shutdown,
     "cancel_battery_shutdown": _cancel_battery_shutdown,

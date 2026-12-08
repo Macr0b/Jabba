@@ -1,5 +1,6 @@
 /* Accueil : la santé du serveur (components/health_card.js).
-   Sommaire : .health-card (repliée quand tout va bien) ; .health-row (une ligne par sujet) ; .health-dot */
+   Sommaire : .health-card (repliée quand tout va bien) ; .health-row (une ligne par sujet) ; .health-dot ;
+   .disk-sleep-state, .disk-wakes (Disques : veille et réveils) */
 .health-card {
   margin: 12px 0;
 }
@@ -54,4 +55,17 @@
 .dot-off {
   background: var(--survol);
   outline: 1px solid var(--bord);
+}
+/* Disques : l'état en direct et les réveils (components/disk_wakes.js). */
+.disk-sleep-state {
+  margin: 4px 0;
+}
+.disk-wakes summary {
+  cursor: pointer;
+  min-height: 32px;
+  padding: 4px 0;
+}
+.disk-wakes ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
 }

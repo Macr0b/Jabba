@@ -1293,3 +1293,14 @@ def test_a_deadline_found_in_a_paper(page, tmp_path):
     found.get_by_role("button", name="Me prévenir").click()
     expect(page.locator(".paper-deadline")).to_have_count(0)
     expect(page.get_by_label("Paiement à faire")).to_have_value("2030-12-31")
+
+
+def test_disks_say_who_wakes_them(page):
+    """Disques : l'état en direct (en veille depuis…) et « Qui réveille ce disque ? »."""
+    go_to(page, "disques")
+    expect(page.locator(".disk-sleep-state").first).to_contain_text("En veille depuis 2 h")
+    page.get_by_text("Qui réveille ce disque ? (3 derniers réveils)").click()
+    wakes = page.locator(".disk-wakes li")
+    expect(wakes).to_have_count(3)
+    expect(wakes.first).to_contain_text("Jellyfin")
+    expect(wakes.nth(2)).to_contain_text("il était au repos")

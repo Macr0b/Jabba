@@ -3,6 +3,7 @@
 // Sommaire :
 //   partagé : pages.disques (écran)
 //   interne : partitionsHtml, bindSleep, disksRefresh (la carte Santé des disques : components/disk_health_card.js)
+import { sleepStateHtml } from "../components/disk_wakes.js";
 import { confirmAction, dialogElement, toast } from "../components/dialogs.js";
 import { diskHealthCard } from "../components/disk_health_card.js";
 import { api } from "../core/api.js";
@@ -27,8 +28,9 @@ function partitionsHtml(partitions) {
         ? t`<div class="disk-settings">
       <label class="setting-row"><span><strong>Écriture autorisée</strong><br><span class="note">${item.jabba_disk.writable ? t("On peut ajouter et modifier des fichiers. Éjecte avant de débrancher.") : t("Lecture seule : tu peux débrancher à tout moment.")}</span></span>
         <button class="switch" role="switch" aria-checked="${item.jabba_disk.writable}" data-mode="${escapeHtml(item.jabba_disk.name)}"><span></span></button></label>
-      <label class="setting-row"><span><strong>S'arrêter quand il ne sert pas</strong><br><span class="note">${item.jabba_disk.sleeps ? t("Il s'arrête après 20 minutes sans servir : moins de courant, moins d'usure. Le premier accès suivant attend 3 à 5 secondes.") : t("Toujours allumé. En l'activant, Jabba essaie d'abord de l'arrêter : certains boîtiers refusent.")}</span></span>
+      <label class="setting-row"><span><strong>S'arrêter quand il ne sert pas</strong><br><span class="note">${item.jabba_disk.sleeps ? t("Il s'arrête après 20 minutes sans servir : moins de courant, moins de chaleur, moins d'usure. Le premier accès suivant attend 3 à 5 secondes.") : t("Toujours allumé. En l'activant, Jabba essaie de l'arrêter (ordre ATA, puis SCSI) : certains boîtiers refusent.")}</span></span>
         <button class="switch" role="switch" aria-checked="${!!item.jabba_disk.sleeps}" data-sleep="${escapeHtml(item.jabba_disk.name)}"><span></span></button></label>
+      ${sleepStateHtml(item.jabba_disk.sleep)}
       <div class="actions"><button class="btn" data-eject="${escapeHtml(item.jabba_disk.name)}">Éjecter</button>
       ${item.jabba_disk.auto ? t`<button class="btn btn-danger" data-forget="${escapeHtml(item.jabba_disk.name)}">Oublier ce disque</button>` : ""}</div>
     </div>`

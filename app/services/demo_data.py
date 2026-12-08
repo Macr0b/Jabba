@@ -5,6 +5,8 @@ Sommaire :
   search_results : la recherche dans les dossiers de démonstration
 """
 
+import time
+
 G = 1024**3
 
 HEALTH = [
@@ -220,7 +222,24 @@ DISKS = [
                 "mount": "/srv/disques/R2-D2",
                 "role": "Disque externe",
                 "usage": {"total": 1863 * G, "used": 1210 * G},
-                "jabba_disk": {"name": "R2-D2", "writable": False, "auto": False},
+                "jabba_disk": {
+                    "name": "R2-D2",
+                    "writable": False,
+                    "auto": False,
+                    "sleeps": True,
+                    "sleep": {
+                        "sleeps": True,
+                        "trial": False,
+                        "refused": None,
+                        "asleep": True,
+                        "idle_since": time.time() - 2 * 3600,
+                        "wakes": [
+                            {"t": int(time.time()) - 3 * 3600, "slept": True, "by": ["Jellyfin"]},
+                            {"t": int(time.time()) - 26 * 3600, "slept": True, "by": ["Sauvegarde"]},
+                            {"t": int(time.time()) - 30 * 3600, "slept": False, "by": []},
+                        ],
+                    },
+                },
             }
         ],
     },

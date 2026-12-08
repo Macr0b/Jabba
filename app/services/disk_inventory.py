@@ -62,6 +62,7 @@ def _partition(partition, context):
             "writable": files_source.is_writable(jabba_path),
             "auto": jabba_path in context["auto"],
             "sleeps": context["known"][jabba_path] in disk_sleep.settings(),
+            "sleep": disk_sleep.status(context["known"][jabba_path]),
         }
     return {
         "name": partition["name"],
@@ -96,7 +97,7 @@ def list_disks():
         from services.demo_data import DISKS
 
         return DISKS
-    files_source.wake_disks()
+    # Pas de réveil des disques ici : lsblk et la place se lisent sans les faire tourner.
     code, output, error_output = commands.run_action("disk_tree")
     if code != 0:
         raise ServiceError(500, error_output[:200])

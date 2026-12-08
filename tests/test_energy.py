@@ -68,34 +68,39 @@ def usb_disk(tmp_path, monkeypatch):
     monkeypatch.setattr(disk_sleep, "_SEEN", {})
     monkeypatch.setattr(disk_sleep.files_source, "disk_path", lambda name: "/srv/r2d2")
     monkeypatch.setattr(disk_sleep.config, "DEMO", False)
+    monkeypatch.setattr(disk_sleep, "WAKES_FILE", str(tmp_path / "reveils.json"))
+    monkeypatch.setattr(disk_sleep.files_source, "known_disks", lambda: {"R2-D2": "/srv/r2d2"})
+    monkeypatch.setattr(disk_sleep, "_STATE", {"sdparm": True})
+    monkeypatch.setattr(disk_sleep.notifications, "send", lambda *a, **k: answer["alerts"].append(a[1]))
     sent = []
-    answer = {"text": "standby"}
-    monkeypatch.setattr(
-        disk_sleep.commands, "run_action", lambda name, **k: sent.append(k["device"]) or (0, answer["text"], "")
-    )
+    answer = {"text": "hdparm standby", "users": "HandleLibrary jellyfin\n", "alerts": []}
+
+    def run_action(name, **k):
+        if name == "disk_users":
+            return 0, answer["users"], ""
+        sent.append(k["device"])
+        return 0, answer["text"], ""
+
+    monkeypatch.setattr(disk_sleep.commands, "run_action", run_action)
     return counters, write, sent, answer
 
 
-def test_usb_disk_sleeps_only_after_a_successful_try(usb_disk):
+def test_usb_disk_sleeps_by_default_and_who_woke_it(usb_disk):
     counters, write, sent, answer = usb_disk
     assert disk_sleep.device_of("/srv/r2d2/Films") == "/dev/sdb"
-    answer["text"] = "active/idle"  # le boîtier refuse : rien n'est gardé
-    with pytest.raises(ValueError, match="pas accepté"):
-        disk_sleep.try_sleep("R2-D2", "rob")
-    assert disk_sleep.settings() == {}
-    answer["text"] = "standby"
-    disk_sleep.try_sleep("R2-D2", "rob")
-    assert disk_sleep.settings() == {"R2-D2": True}
-    sent.clear()
+    assert disk_sleep.settings() == {"R2-D2": True} and disk_sleep.status("R2-D2")["trial"]  # de base : à l'essai
     disk_sleep.watch(now=0)
     disk_sleep.watch(now=disk_sleep.MINUTES * 60 - 1)
     assert sent == []  # pas encore 20 minutes au repos
     disk_sleep.watch(now=disk_sleep.MINUTES * 60)
     disk_sleep.watch(now=disk_sleep.MINUTES * 60 + 60)
     assert sent == ["/dev/sdb"]  # une fois, pas à chaque minute
-    counters["read"] += 8  # un film lu : il repart, le délai aussi
+    assert disk_sleep.status("R2-D2")["asleep"] and not disk_sleep.status("R2-D2")["trial"]  # l'essai a réussi
+    counters["read"] += 8  # Jellyfin le relit : réveil noté, avec qui
     write()
     disk_sleep.watch(now=3000)
+    wakes = disk_sleep.status("R2-D2")["wakes"]
+    assert wakes[0]["by"] == ["Jellyfin"] and wakes[0]["slept"] is True
     disk_sleep.watch(now=3000 + disk_sleep.MINUTES * 60 - 60)
     assert sent == ["/dev/sdb"]
     disk_sleep.stop("R2-D2", "rob")
@@ -103,9 +108,27 @@ def test_usb_disk_sleeps_only_after_a_successful_try(usb_disk):
     assert sent == ["/dev/sdb"] and disk_sleep.settings() == {}
 
 
+def test_a_box_that_refuses_stays_on_and_says_so(usb_disk):
+    counters, write, sent, answer = usb_disk
+    answer["text"] = "none"
+    with pytest.raises(ValueError, match="aucun ordre"):
+        disk_sleep.try_sleep("R2-D2", "rob")
+    disk_sleep.watch(now=0)
+    disk_sleep.watch(now=disk_sleep.MINUTES * 60)  # l'essai tout seul : refusé
+    assert disk_sleep.settings() == {} and "aucun ordre" in disk_sleep.status("R2-D2")["refused"]
+    assert answer["alerts"] == ["R2-D2 ne sait pas se mettre en veille"]
+    answer["text"] = "scsi standby"  # l'ordre SCSI marche : on peut le réactiver à la main
+    disk_sleep.try_sleep("R2-D2", "rob")
+    assert disk_sleep.settings() == {"R2-D2": True}
+
+
 def test_standby_action_only_for_a_disk():
     command, _ = actions.build("disk_standby", {"device": "/dev/sdb"})
-    assert command[-1] == "/dev/sdb" and "hdparm -y" in command[2] and "hdparm -C" in command[2]
+    assert command[-1] == "/dev/sdb" and "hdparm -y" in command[2] and "sg_start --stop" in command[2]
+    command, _ = actions.build("disk_users", {"path": "/srv/r2d2"})
+    assert command[-1] == "/srv/r2d2" and "/proc" in command[2]
+    with pytest.raises(actions.ActionError):
+        actions.build("disk_users", {"path": "/etc"})
     for wrong in ("/dev/sdb; reboot", "/etc/passwd", "sdb"):
         with pytest.raises(actions.ActionError):
             actions.build("disk_standby", {"device": wrong})

@@ -24,7 +24,6 @@ from security import accounts, guard
 from services import (
     activity_log,
     background_tasks,
-    files_source,
     measurements,
     power,
     power_saving,
@@ -72,7 +71,7 @@ def home_state():
         from services.demo_data import HOME_STATE
 
         return HOME_STATE
-    files_source.wake_disks()
+    # Pas de réveil des disques externes ici : l'Accueil s'ouvre souvent, il ne doit pas les faire tourner.
     disks = measurements.disk_space(["/", "/srv/data"])
     tools_list = tools.list_tools()
     code, _, _ = commands.run_action("restart_required")

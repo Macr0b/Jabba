@@ -196,7 +196,7 @@ fi
 ok "L'écran s'éteint seul après 1 minute"
 # Disques à plateaux : ils s'arrêtent après 20 minutes sans servir (moins de courant, moins d'usure).
 # Le premier accès suivant prend 3 à 5 secondes, le temps qu'ils redémarrent.
-lancer apt-get install -y hdparm
+lancer apt-get install -y hdparm sdparm
 printf '%s\n' '# Jabba : un disque à plateaux s'"'"'arrête après 20 minutes sans servir.' \
   '# Disques internes seulement : certains boîtiers USB se figent en recevant ces commandes.' \
   'ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sd[a-z]", ENV{ID_BUS}=="ata", ATTR{queue/rotational}=="1", RUN+="/usr/bin/timeout 5 /usr/sbin/hdparm -B 127 -S 240 /dev/%k"' \
