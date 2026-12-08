@@ -8,10 +8,12 @@ import { toast } from "../components/dialogs.js";
 import { enableDrop } from "../components/drop_targets.js";
 import { favoriteStripHtml, loadFavoriteStrip } from "../components/favorite_tools.js";
 import { healthHtml, loadHealth } from "../components/health_card.js";
+import { loadUnlockCard, unlockCardHtml } from "../components/data_lock_card.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatDuration, formatBytes, formatPercent } from "../core/format.js";
 import { pages } from "../core/pages.js";
+import { showError } from "../core/router.js";
 import { state } from "../core/state.js";
 import { loadingHtml } from "../core/tasks.js";
 import { icon, toolIconName } from "../core/icons.js";
@@ -28,6 +30,7 @@ pages.accueil = async () => {
     </div>
     ${data.issues.length ? t`<a class="banner" href="#/outils"><span><strong>Arrêté ou en panne :</strong> ${escapeHtml(data.issues.join(", "))}</span><strong>Voir</strong></a>` : ""}
     ${data.restart_required ? t`<a class="banner" href="#/systeme"><span>Une mise à jour attend un <strong>redémarrage</strong> (${data.auto_restart === false ? t("redémarre quand tu es devant") : t("il se fera seul à 4 h")}).</span><strong>Voir</strong></a>` : ""}
+    ${unlockCardHtml()}
     ${favoriteStripHtml()}
     ${healthHtml()}
     <div class="grid g4" id="home-measures">
@@ -55,6 +58,7 @@ pages.accueil = async () => {
   ]);
   loadFavoriteStrip().catch(() => $("#home-favorites")?.remove());
   loadHealth().catch(() => $("#home-health")?.remove());
+  loadUnlockCard(() => pages.accueil().catch(showError));
   loadQuickAccess(tiles).catch((error) => {
     const element = $("#tiles");
     if (element) element.innerHTML = `<p class="note">${escapeHtml(error.message)}</p>`;

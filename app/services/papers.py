@@ -87,7 +87,15 @@ def _write(state):
 
 
 # Activé ou non dans l'Établi (services/tool_switch.py).
-is_enabled, set_enabled = tool_switch.switch(lambda: _read(), lambda state: _write(state), _lock)
+_is_switched_on, set_enabled = tool_switch.switch(lambda: _read(), lambda state: _write(state), _lock)
+
+
+def is_enabled():
+    """Activé dans l'Établi, et ses données lisibles : disque de données chiffré mais fermé = en pause
+    (rien ne doit s'écrire à côté, sur le disque du système)."""
+    from services import data_lock  # data_lock déplace les fichiers de papiers : import à la demande
+
+    return not data_lock.locked() and _is_switched_on()
 
 
 def _disks():

@@ -52,6 +52,7 @@ from routes.tool_helpers import run as _run
 from security import tool_access
 from services import (
     activity_log,
+    data_lock,
     papers,
     papers_access,
     papers_bulk,
@@ -72,6 +73,8 @@ TYPES = {".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
 
 def _ready(request):
     tool_access.require(request, "papiers")
+    if data_lock.locked():
+        raise HTTPException(423, "Le disque de données est verrouillé : tape ta phrase sur l'Accueil.")
     if not papers.is_enabled():
         raise HTTPException(404, "Les papiers ne sont pas activés (Établi).")
 

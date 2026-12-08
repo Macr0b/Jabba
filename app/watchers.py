@@ -15,6 +15,7 @@ Sommaire :
   tool_energy.watch_immich : analyses d'Immich en pause hors des heures de travail (chaque minute)
   tool_energy.watch_jellyfin : puce graphique activée dans Jellyfin (chaque heure, jusqu'à ce que ce soit fait)
   disk_sleep.watch : disques USB choisis arrêtés après 20 minutes sans servir (chaque minute)
+  data_lock.watch  : disque de données chiffré : alerte « déverrouille » après un redémarrage (chaque minute)
   antivirus.install_by_default : antivirus installé de base, une fois, si la mémoire suffit
   workshop.watch_reminders : rappels d'entretien de la mémoire d'atelier arrivés à échéance
   workshop_stock.watch_stock / watch_warranty / watch_maintenance, workshop_loans.watch_loans :
@@ -58,6 +59,7 @@ from services import (
     backups,
     block_events,
     chores,
+    data_lock,
     disk_browser,
     disk_health,
     disk_maintenance,
@@ -259,6 +261,7 @@ SCHEDULE = {
         antivirus.watch_deposits,
         antivirus_disks.watch,
         disk_sleep.watch,
+        data_lock.watch,
         tool_energy.watch_immich,
         papers.watch,
         page_watch.watch,

@@ -15,6 +15,7 @@ def _setup(monkeypatch, **changes):
         "space": {"/": {"total": 100, "used": 40}, "/srv/data": {"total": 100, "used": 50}},
         "tools": [{"id": "nextcloud", "name": "Nextcloud", "state": "active"}],
         "linked": "mot-de-passe-d-appli",
+        "lock": {"locked": False, "encrypted": True},
     } | changes
     monkeypatch.setattr(health.disk_health, "summary", lambda: values["disks"])
     monkeypatch.setattr(health.backups, "read", lambda: values["backup"])
@@ -25,6 +26,8 @@ def _setup(monkeypatch, **changes):
     monkeypatch.setattr(health.measurements, "disk_space", lambda paths: values["space"])
     monkeypatch.setattr(health.tools, "list_tools", lambda: values["tools"])
     monkeypatch.setattr(health.config, "NC_APP_PASSWORD", values["linked"])
+    monkeypatch.setattr(health.data_lock, "locked", lambda: values["lock"]["locked"])
+    monkeypatch.setattr(health.data_lock, "_mark", lambda: {"encrypted": values["lock"]["encrypted"]})
     health._cache.update(t=0, v=None)
     return {check["id"]: check for check in health.checks()}
 
@@ -66,3 +69,10 @@ def test_one_broken_line_does_not_hide_the_others(monkeypatch):
     monkeypatch.setattr(health, "_disks", broken)
     found = _setup(monkeypatch)
     assert found["disques"]["level"] == "warn" and found["sauvegarde"]["level"] == "ok"
+
+
+def test_data_disk_line(monkeypatch):
+    """Disque de données : vert chiffré et ouvert, rouge verrouillé, neutre pas chiffré."""
+    locked = _setup(monkeypatch, lock={"locked": True, "encrypted": True})["donnees"]
+    assert locked["level"] == "bad" and "phrase" in locked["text"]
+    assert _setup(monkeypatch, lock={"locked": False, "encrypted": False})["donnees"]["level"] == "off"

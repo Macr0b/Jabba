@@ -1,20 +1,20 @@
 """La santé du serveur en un coup d'œil (Accueil) : une ligne par sujet, verte, orange ou rouge, et un lien vers
 la page où agir. Rien de neuf n'est mesuré ici : on relit ce que les autres pages savent déjà.
 
-Sujets : disques (santé SMART), sauvegarde (dernière réussie et exercice de restauration), mises à jour
+Sujets : disque de données (chiffré, fermé ?), disques (santé SMART), sauvegarde (dernière réussie et exercice de restauration), mises à jour
 (Jabba et le système, redémarrage en attente), place libre, outils arrêtés, Nextcloud.
 
 Sommaire :
   LEVELS                  : ok, warn, bad, off (pas en place)
   checks()                : [{id, label, level, text, link}], gardé une minute
-  interne : _cache, _disks, _backup, _updates, _space, _tools, _nextcloud, _days
+  interne : _cache, _data_disk, _disks, _backup, _updates, _space, _tools, _nextcloud, _days
 """
 
 import time
 
 import config
 from host import commands
-from services import backup_drill, backups, disk_health, measurements, tools
+from services import backup_drill, backups, data_lock, disk_health, measurements, tools
 from services.app_update import is_newer, latest_release
 from version import VERSION
 
@@ -92,11 +92,20 @@ def _nextcloud(tool_list):
     return {"level": "ok", "text": "Nextcloud en marche et relié à Fichiers."}
 
 
+def _data_disk():
+    if data_lock.locked():
+        return {"level": "bad", "text": "Verrouillé : tape ta phrase pour rouvrir tes données."}
+    if data_lock._mark().get("encrypted"):
+        return {"level": "ok", "text": "Chiffré et ouvert."}
+    return {"level": "off", "text": "Pas chiffré (Disques › Chiffrement)."}
+
+
 def checks():
     if time.time() - _cache["t"] < 60 and _cache["v"] is not None:
         return _cache["v"]
     tool_list = tools.list_tools()
     rows = [
+        ("donnees", "Disque de données", _data_disk, "#/accueil"),
         ("disques", "Disques", _disks, "#/disques"),
         ("sauvegarde", "Sauvegarde", _backup, "#/sauvegardes"),
         ("mises-a-jour", "Mises à jour", _updates, "#/systeme"),

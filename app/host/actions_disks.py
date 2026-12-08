@@ -5,12 +5,13 @@ Chaque action : un nom, des paramètres vérifiés, une commande construite ici 
 les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   comment_line  : le commentaire posé au-dessus de la ligne d'un disque ajouté par l'appli
   fstab_line : la ligne /etc/fstab d'un disque (lecture seule, sans bloquer le démarrage s'il manque)
-  interne : _server_name, _disk_space, _smartctl_installed, _disk_health, _is_mounted, _read_fstab, _eject, _partitions, _trim_state, _enable_trim, _measure_fragmentation, _defragment, _uuid, _disk_name, _auto_disk_path, _disk_tree, _disk_present, _disk_standby, _disk_users, _install_sdparm, _wake_disk, _rearm_disk, _declare_disk, _disk_mode, _forget_disk, _install_smartmontools, _battery_shutdown, _ups_shutdown, _cancel_battery_shutdown
+  interne : _server_name, _disk_space, _smartctl_installed, _disk_health, _is_mounted, _read_fstab, _eject, _partitions, _trim_state, _enable_trim, _measure_fragmentation, _defragment, _uuid, _disk_name, _auto_disk_path, _disk_tree, _disk_present, _disk_standby, _disk_users, _install_sdparm, _wake_disk, _rearm_disk, _declare_disk, _disk_mode, _forget_disk, _install_smartmontools, _battery_shutdown, _ups_shutdown, _cancel_battery_shutdown,
+    _data_state, _data_unlock, _data_encrypt
 """
 
 import re
 
-from host.action_common import ActionError, device, df_path, folder_path, script
+from host.action_common import ActionError, background, device, df_path, folder_path, script
 
 
 # ---------------------------------------------------------------- la liste
@@ -212,6 +213,30 @@ def _cancel_battery_shutdown(args):
     return ["systemctl", "stop", "jabba-arret.timer"], 10
 
 
+PARTITION = re.compile(r"/dev/(sd[a-z]{1,2}[0-9]{1,2}|nvme[0-9]n[0-9]p[0-9]{1,2}|mmcblk[0-9]p[0-9]{1,2})")
+
+
+def _data_state(args):
+    """L'état du disque de données : chiffré ou non, ouvert ou fermé, chiffrable ou non (services/data_lock.py)."""
+    return ["sh", "-c", script("data_state"), "etat"], 20
+
+
+def _data_unlock(args):
+    """Ouvre le disque de données chiffré : la phrase arrive sur l'entrée standard, droit à cryptsetup."""
+    return ["sh", "-c", script("data_unlock"), "ouvrir"], 300
+
+
+def _data_encrypt(args):
+    """Chiffre le disque de données en tâche de fond (des heures) : la phrase est posée en mémoire (/run) par
+    l'entrée standard, puis le script tourne seul, même si Jabba s'arrête pendant ce temps."""
+    partition = str(args.get("device") or "")
+    if not PARTITION.fullmatch(partition):
+        raise ActionError(f"Partition refusée : {partition!r}")
+    launch, _ = background("jabba-chiffrement-1", f"DEV={partition}\n" + script("data_encrypt"), "bash")
+    keep_key = 'umask 077; cat > /run/jabba-cle-donnees; rm -f /run/jabba-chiffrement.etat /run/jabba-chiffrement.journal; exec "$@"'
+    return ["sh", "-c", keep_key, "cle", *launch], 60
+
+
 ACTIONS = {
     "server_name": _server_name,
     "disk_space": _disk_space,
@@ -229,6 +254,9 @@ ACTIONS = {
     "disk_present": _disk_present,
     "wake_disk": _wake_disk,
     "disk_standby": _disk_standby,
+    "data_state": _data_state,
+    "data_unlock": _data_unlock,
+    "data_encrypt": _data_encrypt,
     "rearm_disk": _rearm_disk,
     "declare_disk": _declare_disk,
     "disk_mode": _disk_mode,

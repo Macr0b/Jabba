@@ -32,6 +32,8 @@ INPUT_ACTIONS = frozenset(
         "change_server_password",
         "install_optional_tool",
         "tool_address",
+        "data_unlock",
+        "data_encrypt",
     }
 )
 
@@ -59,6 +61,12 @@ def host_input(name, args, text):
         if not text or ":" in text or "\n" in text:
             raise ActionError("Mot de passe refusé (ni « : » ni retour à la ligne).")
         return f"{args['user']}:{text}\n"
+    if name in ("data_unlock", "data_encrypt"):
+        # La phrase du disque de données, telle quelle (sans retour à la ligne : tapée à la main au clavier
+        # du serveur, elle doit donner exactement les mêmes octets).
+        if not text or len(text) < 8 or len(text) > 512 or "\n" in text or "\0" in text:
+            raise ActionError("Phrase refusée (8 caractères au moins, sur une seule ligne).")
+        return text
     return text
 
 

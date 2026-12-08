@@ -3,6 +3,7 @@
 // Sommaire :
 //   partagé : pages.disques (écran)
 //   interne : partitionsHtml, bindSleep, disksRefresh (la carte Santé des disques : components/disk_health_card.js)
+import { encryptionCardHtml, loadEncryptionCard } from "../components/data_lock_card.js";
 import { sleepStateHtml } from "../components/disk_wakes.js";
 import { confirmAction, dialogElement, toast } from "../components/dialogs.js";
 import { diskHealthCard } from "../components/disk_health_card.js";
@@ -84,6 +85,7 @@ pages.disques = async () => {
     <div class="header"><div><h1>Disques</h1><p class="subtitle">Ce qui est branché sur le serveur</p></div>
       <button class="btn" id="refresh">Actualiser</button></div>
     <section class="card pad" id="disk-health"><h2>Santé des disques</h2><div class="skeleton" style="margin-top:10px"></div></section>
+    ${encryptionCardHtml()}
     <div class="grid g2">${disks
       .map(
         (item) => `
@@ -104,6 +106,7 @@ pages.disques = async () => {
     </div>
     <p class="note">Branche un disque USB : il est ajouté tout seul en quelques secondes, en lecture seule, et apparaît dans Fichiers, Nextcloud et Jellyfin (dossier /disques). Formats lisibles : exFAT, FAT, NTFS, ext4. Le réglage « Écriture autorisée » et « Oublier » demandent le mot de passe du serveur ; « Éjecter » est toujours libre.</p>`;
   $("#refresh").onclick = () => pages.disques().catch(showError);
+  loadEncryptionCard();
   diskHealthCard().catch((error) => {
     const element = $("#disk-health");
     if (element) element.innerHTML = t`<h2>Santé des disques</h2><p class="note">${escapeHtml(error.message)}</p>`;

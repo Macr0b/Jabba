@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.20.7",
+    "date": "2026-12-09",
+    "changes": [
+      "Disques › « Chiffrement du disque de données » : le disque de données (Mes dossiers, papiers, photos, Nextcloud) peut être chiffré une fois pour toutes, sur place, sans le vider. Il faut une sauvegarde réussie de moins de 24 heures ; pendant le chiffrement les outils s'arrêtent, l'avancement s'affiche, une coupure en route se reprend. Volé, le disque ne se lit plus sans ta phrase.",
+      "Après un redémarrage, l'Accueil affiche « Disque de données verrouillé » : tu tapes ta phrase, le disque se rouvre et les outils repartent tout seuls. Cinq essais ratés : pause de 15 minutes. Tant qu'il est fermé, rien ne s'écrit à sa place sur le disque système, et Papiers attend.",
+      "Les disques externes (clé USB, disque portable) ne sont jamais chiffrés : ils restent lisibles sur n'importe quel ordinateur, sous ta responsabilité. Le chiffrement du disque système se fait seulement à une réinstallation (voir le guide).",
+      "Papiers : quand le disque est chiffré, les fichiers sensibles (index, textes, aperçus, coffre réservé, signatures) passent sur le disque chiffré. Santé du serveur : une ligne « Disque de données » dit s'il est chiffré, ouvert ou verrouillé."
+    ]
+  },
+  {
     "version": "0.20.6",
     "date": "2026-12-08",
     "changes": [

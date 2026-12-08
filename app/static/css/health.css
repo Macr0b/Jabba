@@ -1,6 +1,6 @@
 /* Accueil : la santé du serveur (components/health_card.js).
    Sommaire : .health-card (repliée quand tout va bien) ; .health-row (une ligne par sujet) ; .health-dot ;
-   .disk-sleep-state, .disk-wakes (Disques : veille et réveils) */
+   .disk-sleep-state, .disk-wakes (Disques : veille et réveils) ; .data-lock-card (disque fermé) */
 .health-card {
   margin: 12px 0;
 }
@@ -68,4 +68,9 @@
 .disk-wakes ul {
   margin: 4px 0 8px;
   padding-left: 18px;
+}
+/* Accueil : le disque de données fermé (components/data_lock_card.js), bien en vue. */
+.data-lock-card {
+  border: 2px solid var(--rouge);
+  margin: 12px 0;
 }

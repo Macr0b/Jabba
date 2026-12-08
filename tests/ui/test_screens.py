@@ -1304,3 +1304,30 @@ def test_disks_say_who_wakes_them(page):
     expect(wakes).to_have_count(3)
     expect(wakes.first).to_contain_text("Jellyfin")
     expect(wakes.nth(2)).to_contain_text("il était au repos")
+
+
+def test_encrypt_the_data_disk_then_unlock(page):
+    """Disques : chiffrer le disque de données (démo), puis l'Accueil demande la phrase après « redémarrage »."""
+    go_to(page, "disques")
+    card = page.locator("#disk-encryption")
+    expect(card).to_contain_text("Chiffrement du disque de données")
+    expect(card).to_contain_text("Les disques externes restent lisibles partout")
+    if card.get_by_role("button", name="Chiffrer…").count():
+        card.get_by_role("button", name="Chiffrer…").click()
+        dialog = page.locator("dialog[open]")
+        expect(dialog).to_contain_text("Perdue, tes données sont perdues")
+        dialog.get_by_label("Phrase", exact=True).fill("une phrase de démo")
+        dialog.get_by_label("La même, encore une fois").fill("une phrase de démo")
+        dialog.get_by_label("Je l'ai rangée dans mon gestionnaire de mots de passe").check()
+        dialog.get_by_role("button", name="Chiffrer", exact=True).click()
+        expect(card).to_contain_text("🔒 Chiffré")
+        go_to(page, "accueil")
+        unlock = page.locator("#home-unlock")
+        expect(unlock).to_contain_text("Disque de données verrouillé")
+        unlock.get_by_label("Phrase du disque de données").fill("une phrase de démo")
+        unlock.get_by_role("button", name="Déverrouiller").click()
+        expect(page.locator(".toast").last).to_contain_text("Données rouvertes")
+    else:
+        expect(card).to_contain_text("🔒 Chiffré")
+    go_to(page, "accueil")
+    expect(page.locator("#home-unlock")).to_be_hidden()
