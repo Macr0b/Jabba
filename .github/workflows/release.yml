@@ -37,12 +37,7 @@ jobs:
           for f in signatures/v*.sig; do
             [ -f "$f" ] || continue
             TAG=$(basename "$f" .sig); V="${TAG#v}"
-            if gh release view "$TAG" >/dev/null 2>&1; then
-              # Déjà publiée : seules ses notes suivent versions.json de main (rangement par catégorie, corrections).
-              NOTES=$(python3 app/release_notes.py app/versions.json "$V")
-              [ -z "$NOTES" ] || gh release edit "$TAG" --notes "$NOTES" >/dev/null || echo "::warning::Notes de $TAG non mises à jour"
-              continue
-            fi
+            if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG existe déjà"; continue; fi
             LIGNE=$(head -n 1 "$f")
             [ "${LIGNE% *}" = "jabba $TAG" ] || { echo "$f : première ligne inattendue"; exit 1; }
             SHA="${LIGNE##* }"
@@ -55,5 +50,12 @@ jobs:
             # Une release refusée (GitHub peut refuser une étiquette sur un commit dont les fichiers
             # .github diffèrent de main) n'empêche pas les suivantes ; l'échec reste signalé à la fin.
             gh release create "$TAG" --target "$SHA" --title "Jabba $V" --notes "$NOTES" --latest || REFUSED="$REFUSED $TAG"
+          done
+          # Les notes des versions déjà publiées (même les premières, d'avant les signatures) suivent
+          # versions.json de main : rangement par catégorie, corrections.
+          for V in $(python3 -c "import json; print(' '.join(e['version'] for e in json.load(open('app/versions.json'))))"); do
+            gh release view "v$V" >/dev/null 2>&1 || continue
+            NOTES=$(python3 app/release_notes.py app/versions.json "$V")
+            [ -z "$NOTES" ] || gh release edit "v$V" --notes "$NOTES" >/dev/null || echo "::warning::Notes de v$V non mises à jour"
           done
           [ -z "$REFUSED" ] || { echo "::warning::Releases refusées :$REFUSED"; }
