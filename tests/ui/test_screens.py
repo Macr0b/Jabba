@@ -1356,3 +1356,27 @@ def test_files_on_my_devices(page):
     mac.get_by_label("Tout sur cet ordinateur", exact=False).check()
     expect(mac.locator('ol[data-mode="local"]')).to_contain_text("Ajouter une synchronisation de dossier")
     expect(mac.locator('ol[data-mode="cloud"]')).to_be_hidden()
+
+
+def test_photos_first_steps_and_copy_to_a_key(page):
+    """Photos : ajouté dans l'Établi, il demande où ranger le dossier, explique comment brancher l'iPhone,
+    puis « Copier sur une clé » fait une copie vérifiée (clé de démo)."""
+    go_to(page, "outils")
+    page.locator('[data-enable="photos"], [data-card="photos"]').first.wait_for()
+    if page.locator('[data-enable="photos"]').count():
+        page.locator('[data-enable="photos"]').click()
+    page.locator('[data-card="photos"]').get_by_role("link", name="Ouvrir").click()
+    choose = page.get_by_role("heading", name="Où ranger tes photos ?")
+    choose.or_(page.get_by_role("heading", name="Bilan")).first.wait_for()
+    if choose.count():
+        page.get_by_role("button", name="Choisir le dossier…").click()
+        page.locator("dialog[open] [data-go]", has_text="Films et séries").click()
+        page.get_by_role("button", name="Mettre Photos ici").click()
+    expect(page.get_by_role("heading", name="Bilan")).to_be_visible()
+    page.get_by_text("Faire arriver tes photos").click()
+    expect(page.locator(".photos-arrival")).to_contain_text("Films et séries › Photos › À ranger")
+    key = page.locator("#photos-key")
+    expect(key).to_contain_text("Clé de démo")
+    key.get_by_role("button", name="Copier").click()
+    expect(key).to_contain_text("Copie vérifiée", timeout=20000)
+    expect(key).to_contain_text("Dernière copie")

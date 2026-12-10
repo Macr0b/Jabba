@@ -67,6 +67,7 @@ APPS = {
 # Outils qu'on ne gagne rien à avoir en icône à part, et pourquoi.
 NOT_AS_APP = {
     "veille": "elle travaille seule et prévient par notification : on ne l'ouvre presque jamais",
+    "photos": "pour l'instant elle veille seule sur le dossier ; l'icône à part viendra avec l'écran Trier",
 }
 
 

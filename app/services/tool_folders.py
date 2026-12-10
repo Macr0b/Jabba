@@ -14,7 +14,7 @@ Sommaire :
   listing()                      : [{id, name, tool, path, job}] (ceux des outils activés)
   busy(folder_id)                : vrai pendant son déménagement
   start(folder_id, parent, who)  : lance le déménagement dans `parent` (ValueError si impossible)
-  interne : _papers, _stock, _jobs, _clean, _real, _plan, _copy_tree, _sizes, _disk_move, _cloud_move, _run, _finish
+  interne : _papers, _photos, _stock, _jobs, _clean, _real, _plan, _copy_tree, _sizes, _disk_move, _cloud_move, _run, _finish
 """
 
 import os
@@ -34,6 +34,12 @@ def _papers():
     return papers
 
 
+def _photos():
+    from services import photos
+
+    return photos
+
+
 def _stock():
     from services import workshop_stock
 
@@ -49,6 +55,15 @@ FOLDERS = {
         "enabled": lambda: _papers().is_enabled(),
         "get": lambda: _papers()._read().get("root", ""),
         "set": lambda new: _papers().rebase_root(new),
+    },
+    "photos": {
+        "name": "Photos",
+        "tool": "photos",
+        "page": "#/photos",
+        "cloud": False,  # Jabba lit les photos sur le disque (doublons, dates, copie sur une clé)
+        "enabled": lambda: _photos().is_enabled(),
+        "get": lambda: _photos().root_path(),
+        "set": lambda new: _photos().rebase_root(new),
     },
     "atelier": {
         "name": "Atelier : photos et documents",

@@ -23,6 +23,7 @@ const TOOLS = {
   taches: "checklist",
   veille: "eye",
   papiers: "file-text",
+  photos: "photo",
   antivirus: "virus",
   adresses: "link",
   "jabba-app": "device-desktop",

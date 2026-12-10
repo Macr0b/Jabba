@@ -1,0 +1,100 @@
+// Écran Photos (étape 1 : le socle). Tes photos sont de vrais dossiers (« Mes dossiers › Photos » de base) ;
+// l'appli Nextcloud de l'iPhone envoie la pellicule dans « À ranger ». Ici : comment la brancher, le bilan
+// par année (pour vérifier que rien ne manque après le rapatriement), la place, les photos sans date, les
+// doublons exacts écartés à l'arrivée (dans la corbeille), les photos abîmées, et « Copier sur une clé ».
+// Outil de l'appli, à activer dans l'Établi. Données : services/photos.py.
+//
+// Sommaire :
+//   partagé : pages.photos (écran)
+//   interne : nextcloudPath, arrivalHtml, yearsHtml, undatedHtml, discardedHtml, damagedHtml, chooseRoot
+import { renderKeyCopy } from "../components/key_copy.js";
+import { pickFolder } from "../components/folder_picker.js";
+import { toast } from "../components/dialogs.js";
+import { api } from "../core/api.js";
+import { $, content, escapeHtml } from "../core/dom.js";
+import { formatBytes, timeAgo } from "../core/format.js";
+import { t } from "../core/i18n.js";
+import { pages } from "../core/pages.js";
+import { loadingHtml } from "../core/tasks.js";
+
+const nextcloudPath = (root) => root.replaceAll("/", " › ") + t(" › À ranger");
+
+function arrivalHtml(data) {
+  return t`<details class="card pad photos-arrival"${data.files ? "" : " open"}><summary><h2>Faire arriver tes photos</h2></summary>
+    <p class="note">Depuis l'iPhone, l'appli Nextcloud envoie toute seule les nouvelles photos sur le serveur. Rien n'est supprimé d'iCloud, et tu n'as pas de dates à retenir.</p>
+    <ol class="note">
+      <li>Dans l'appli Nextcloud : réglages → « Téléversement automatique » (« Auto upload »).</li>
+      <li>Comme dossier de destination, choisis <strong>${escapeHtml(nextcloudPath(data.root))}</strong>.</li>
+      <li>Active les photos <em>et</em> les vidéos (les Live Photos partent avec leur petite vidéo), et les sous-dossiers par année et par mois.</li>
+      <li>Ouvre l'appli Nextcloud de temps en temps : l'iPhone limite les envois quand elle est fermée.</li></ol>
+    <p class="note">Pour le gros rapatriement du début, ton Mac ira plus vite : dépose les photos exportées dans « À ranger » (Finder › Nextcloud, ou Fichiers). Jabba écarte tout seul les doublons exacts.</p></details>`;
+}
+
+function yearsHtml(data) {
+  const rows = data.years
+    .map(
+      (item) =>
+        `<tr><td>${escapeHtml(item.year)}</td><td>${item.count}</td><td>${escapeHtml(formatBytes(item.size))}</td></tr>`,
+    )
+    .join("");
+  return t`<section class="card pad"><h2>Bilan</h2>
+    <p><strong>${data.files}</strong> fichier(s), ${escapeHtml(formatBytes(data.size))} · <strong>${data.inbox}</strong> dans « À ranger » · ${escapeHtml(formatBytes(data.free))} libres sur ce disque</p>
+    ${rows ? t`<table class="photos-years"><thead><tr><th>Année</th><th>Fichiers</th><th>Taille</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
+    <p class="note">Compare avec ton iPhone, année par année, pour être sûr que rien ne manque. Avant de tout rapatrier, il faut à peu près la taille de ta photothèque iCloud (Réglages › ton nom › iCloud), doublons compris.</p>
+    <p class="note">Tout le dossier est relu aux heures de travail. Index : ${escapeHtml(timeAgo(data.scanned))} · relecture des empreintes : ${escapeHtml(timeAgo(data.verified))}.</p></section>`;
+}
+
+function undatedHtml(data) {
+  if (!data.undated_count) return "";
+  return t`<details class="card pad"><summary><h2>Sans date de prise de vue (${data.undated_count})</h2></summary>
+    <p class="note">Souvent des photos reçues par messagerie ou des captures d'écran : elles n'ont pas de date à l'intérieur. La correction par lot viendra avec l'écran Trier.</p>
+    <ul class="photos-list">${data.undated.map((path) => `<li>${escapeHtml(path)}</li>`).join("")}</ul></details>`;
+}
+
+function discardedHtml(data) {
+  if (!data.discarded.length) return "";
+  return t`<details class="card pad"><summary><h2>Doublons écartés à l'arrivée (${data.discarded.length})</h2></summary>
+    <p class="note">Ces fichiers étaient identiques, octet pour octet, à une photo déjà là. Ils sont dans la <a href="#/corbeille">corbeille</a> pendant 30 jours ; remis de la corbeille, ils restent.</p>
+    <ul class="photos-list">${data.discarded.map((item) => t`<li>${escapeHtml(item.path)} <span class="note">= ${escapeHtml(item.twin)} · ${escapeHtml(timeAgo(item.t))}</span></li>`).join("")}</ul></details>`;
+}
+
+function damagedHtml(data) {
+  if (!data.damaged.length) return "";
+  return t`<section class="card pad photos-damaged"><h2>⚠️ Photos abîmées (${data.damaged.length})</h2>
+    <p>Ces fichiers ont changé sans que personne n'y touche (disque fatigué ?). Reprends-les dans la <a href="#/sauvegardes">sauvegarde</a> ou sur ta clé, et regarde la santé des <a href="#/disques">disques</a>.</p>
+    <ul class="photos-list">${data.damaged.map((path) => `<li>${escapeHtml(path)}</li>`).join("")}</ul></section>`;
+}
+
+async function chooseRoot() {
+  const parent = await pickFolder({ title: t("Où mettre le dossier Photos ?"), confirmLabel: t("Mettre Photos ici") });
+  if (!parent) return;
+  try {
+    await api("/api/photos/root", { method: "PUT", json: { path: parent + "/Photos" } });
+    pages.photos();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+pages.photos = async () => {
+  const header = t`<div class="header"><div><h1>Photos</h1><p class="subtitle">Tes photos dans de vrais dossiers : le Finder, Nextcloud et un disque branché ailleurs les voient pareil.</p></div></div>`;
+  content.innerHTML = header + loadingHtml(3);
+  const data = await api("/api/photos");
+  if (!data.root) {
+    content.innerHTML =
+      header +
+      t`<section class="card pad"><h2>Où ranger tes photos ?</h2><p class="note">Un seul dossier Photos, dans « Mes dossiers » ou sur un disque du serveur. Il pourra déménager plus tard, avec tout ce qu'il contient.</p><div class="actions"><button class="btn btn-primary" type="button" id="photos-root">Choisir le dossier…</button></div></section>`;
+    $("#photos-root").onclick = chooseRoot;
+    return;
+  }
+  content.innerHTML =
+    header +
+    t`<p class="note photos-root">Dossier : <a href="#/fichiers?chemin=${encodeURIComponent("/" + data.root)}">${escapeHtml(data.root.replaceAll("/", " › "))}</a></p>` +
+    damagedHtml(data) +
+    arrivalHtml(data) +
+    yearsHtml(data) +
+    undatedHtml(data) +
+    discardedHtml(data) +
+    t`<section class="card pad"><h2>Copie sur une clé</h2><p class="note">Une copie de sécurité de tes photos sur une clé USB branchée au serveur. C'est un filet en plus : la vraie sauvegarde reste le second disque.</p><div id="photos-key"></div></section>`;
+  renderKeyCopy($("#photos-key"), ["/" + data.root]);
+};

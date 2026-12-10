@@ -6,7 +6,7 @@ les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   comment_line  : le commentaire posé au-dessus de la ligne d'un disque ajouté par l'appli
   fstab_line : la ligne /etc/fstab d'un disque (lecture seule, sans bloquer le démarrage s'il manque)
   interne : _server_name, _disk_space, _smartctl_installed, _disk_health, _is_mounted, _read_fstab, _eject, _partitions, _trim_state, _enable_trim, _measure_fragmentation, _defragment, _uuid, _disk_name, _auto_disk_path, _disk_tree, _disk_present, _disk_standby, _disk_users, _install_sdparm, _wake_disk, _rearm_disk, _declare_disk, _disk_mode, _forget_disk, _install_smartmontools, _battery_shutdown, _ups_shutdown, _cancel_battery_shutdown,
-    _data_state, _data_unlock, _data_encrypt
+    _key_write, _data_state, _data_unlock, _data_encrypt
 """
 
 import re
@@ -191,6 +191,13 @@ def _disk_mode(args):
     return ["sh", "-c", script("disk_mode"), "mode", path, mode, SHARED_RIGHTS], 30
 
 
+def _key_write(args):
+    """Copier sur une clé : ouvre une clé ajoutée par l'appli en écriture le temps de la copie, puis la referme."""
+    path = _auto_disk_path(args.get("path"))
+    mode = "rw" if args.get("writable") is True else "ro"
+    return ["sh", "-c", script("key_write"), "cle", path, mode], 60
+
+
 def _forget_disk(args):
     path = _auto_disk_path(args.get("path"))
     return ["sh", "-c", script("forget_disk"), "oublier", path, comment_line(_disk_name(args.get("name")))], 60
@@ -245,6 +252,7 @@ ACTIONS = {
     "is_mounted": _is_mounted,
     "read_fstab": _read_fstab,
     "eject": _eject,
+    "key_write": _key_write,
     "list_partitions": _partitions,
     "trim_state": _trim_state,
     "enable_trim": _enable_trim,

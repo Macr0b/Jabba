@@ -24,6 +24,7 @@ import "./pages/tools.js";
 import "./pages/chores.js";
 import "./pages/page_watch.js";
 import "./pages/papers.js";
+import "./pages/photos.js";
 import "./pages/shopping.js";
 import "./pages/trash.js";
 import "./pages/video_library.js";

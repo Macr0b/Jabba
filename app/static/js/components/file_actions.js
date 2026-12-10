@@ -8,6 +8,7 @@ import { api } from "../core/api.js";
 import { state } from "../core/state.js";
 import { confirmAction, toast } from "./dialogs.js";
 import { pickFolder } from "./folder_picker.js";
+import { openKeyCopy } from "./key_copy.js";
 import { requestFiles } from "./public_mode_card.js";
 import { shareFolder } from "./share.js";
 import { downloadUrl, kindOf, openViewer } from "./viewer.js";
@@ -135,6 +136,7 @@ export function itemChoices(entry, context) {
       choices.push({ text: t("Demander des fichiers…"), f: () => requestFiles(entry) });
     choices.push({ text: t("Ajouter à l'accès rapide"), f: () => context.addToQuickAccess(entry.path) });
     choices.push({ text: t("Télécharger (.zip)"), f: () => downloadEntries([entry]) });
+    if (state.admin) choices.push({ text: t("Copier sur une clé…"), f: () => openKeyCopy([entry.path]) });
   } else {
     if (kindOf(entry.name)) choices.push({ text: t("Voir"), f: () => openViewer(context.list, context.index) });
     choices.push({ text: t("Télécharger"), f: () => downloadEntries([entry]) });
@@ -150,6 +152,8 @@ export function itemChoices(entry, context) {
 // Le menu d'une sélection de plusieurs éléments.
 export function selectionChoices(entries, context) {
   const choices = [{ text: t`Télécharger (${entries.length}, en .zip)`, f: () => downloadEntries(entries) }];
+  if (state.admin && entries.every((entry) => entry.folder))
+    choices.push({ text: t("Copier sur une clé…"), f: () => openKeyCopy(entries.map((entry) => entry.path)) });
   if (context.folder.writable && entries.every((entry) => entry.writable)) {
     choices.push({ text: t("Déplacer vers…"), f: () => moveEntries(entries, context.after) });
     choices.push({ text: t("Mettre à la corbeille"), danger: true, f: () => deleteEntries(entries, context.after) });

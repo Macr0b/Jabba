@@ -1,0 +1,59 @@
+/* Écran Photos (pages/photos.js) et « Copier sur une clé » (components/key_copy.js). */
+.photos-root {
+  margin: -6px 0 12px;
+}
+.photos-arrival summary,
+.card > summary {
+  cursor: pointer;
+}
+.card > summary h2 {
+  display: inline;
+}
+.photos-years {
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.photos-years th,
+.photos-years td {
+  text-align: left;
+  padding: 4px 18px 4px 0;
+  border-bottom: 1px solid var(--bord-doux);
+}
+.photos-list {
+  max-height: 260px;
+  overflow: auto;
+  font-size: 14px;
+  padding-left: 20px;
+}
+.photos-damaged {
+  border: 1px solid var(--rouge);
+}
+.key-list {
+  border: 0;
+  padding: 0;
+  margin: 10px 0;
+  display: grid;
+  gap: 6px;
+}
+.key-list legend {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.key-choice {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.key-list .btn {
+  justify-self: start;
+}
+[data-key-job] progress {
+  width: 100%;
+}
+.key-done {
+  color: var(--vert-texte);
+}
+.key-failed {
+  color: var(--rouge);
+}

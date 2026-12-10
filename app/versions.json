@@ -1,8 +1,28 @@
 [
   {
-    "version": "0.20.9",
+    "version": "0.21.0",
     "date": "2026-12-10",
     "changes": [
+      {
+        "type": "new",
+        "text": "Nouvel outil Photos (à ajouter dans l'Établi) : tes photos dans un seul dossier, de vrais dossiers que le Finder, Nextcloud et un disque branché ailleurs voient pareil (« Mes dossiers › Photos » de base, déménageable). L'écran explique comment l'appli Nextcloud de l'iPhone envoie toute seule la pellicule dans « À ranger », par année et par mois, sans rien supprimer d'iCloud."
+      },
+      {
+        "type": "new",
+        "text": "Photos : à l'arrivée, les doublons exacts d'une photo déjà là sont écartés (corbeille de 30 jours, rien n'est effacé ; remis de la corbeille, ils restent). Une Live Photo ou un RAW + JPEG ne sont jamais séparés : le déclic part entier ou reste entier, et attend que sa vidéo soit arrivée."
+      },
+      {
+        "type": "new",
+        "text": "Photos : un bilan par année (pour vérifier que rien ne manque après le rapatriement), la place libre, et la liste des photos sans date de prise de vue (messagerie, captures d'écran). La date est lue dans le fichier lui-même : photos JPEG, HEIC, RAW, et vidéos."
+      },
+      {
+        "type": "new",
+        "text": "Copier sur une clé : une clé USB branchée sur le serveur reçoit une copie de tes photos (ou de n'importe quels dossiers, depuis Photos ou le menu d'un dossier dans Fichiers). Place vérifiée avant, seulement ce qui manque les fois suivantes, chaque fichier copié relu, rien n'est jamais effacé de la clé, date de la dernière copie bien en vue, puis « Débrancher en sécurité ». La clé n'est ouverte en écriture que le temps de la copie."
+      },
+      {
+        "type": "security",
+        "text": "Photos : une fois par mois, aux heures de travail, chaque photo est relue et comparée à son empreinte. Un fichier qui a changé sans que personne n'y touche (disque fatigué) déclenche une alerte, avec où le reprendre."
+      },
       {
         "type": "new",
         "text": "Fichiers › « Sur mes appareils » : comment retrouver tes fichiers du serveur dans le Finder, l'explorateur de Windows ou l'app Fichiers du téléphone. Les étapes suivent l'appareil sur lequel tu es, et l'adresse à copier est celle de ton serveur : ton domaine s'il marche, sinon Tailscale."

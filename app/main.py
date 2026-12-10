@@ -56,6 +56,7 @@ from routes import (
     papers,
     papers_share,
     papers_sign,
+    photos,
     player,
     public_mode,
     second_factor,
@@ -145,6 +146,7 @@ for module in (
     papers_sign,  # avant papers : /api/papers/signature n'est pas un document
     papers,
     page_watch,
+    photos,
     workshop,
     workshop_stock,
     disks,

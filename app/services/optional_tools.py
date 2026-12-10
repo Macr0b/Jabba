@@ -5,7 +5,7 @@ est installé, ce que chaque outil prendrait en mémoire, et on lance l'installa
 Retirer un outil arrête ses conteneurs mais garde ses données.
 
 Sommaire :
-  BUILT_IN               : les outils qui font partie de l'appli (mémoire d'atelier, courses, tâches, papiers, veille, vidéothèque), sans conteneur
+  BUILT_IN               : les outils qui font partie de l'appli (mémoire d'atelier, courses, tâches, papiers, photos, veille, vidéothèque), sans conteneur
   memory_budget(usage)   : mémoire du serveur (totale, utilisée, prise par les outils, libre)
   catalog(installed)     : les outils en option, installés ou non, avec la mémoire qu'ils prendraient
   install(name, who)     : installation en tâche longue ; le compte de l'outil (AdGuard,
@@ -25,6 +25,7 @@ from services import (
     measurements,
     page_watch,
     papers,
+    photos,
     shopping,
     tool_addresses,
     tool_credentials,
@@ -63,6 +64,13 @@ BUILT_IN = {
         "page": "#/papiers",
         "active": papers.is_enabled,
         "enable": papers.set_enabled,
+    },
+    "photos": {
+        "name": "Photos",
+        "role": "Tes photos dans de vrais dossiers : arrivée depuis l'iPhone, doublons écartés, copie sur une clé",
+        "page": "#/photos",
+        "active": photos.is_enabled,
+        "enable": photos.set_enabled,
     },
     "veille": {
         "name": "Veille des pages",

@@ -259,7 +259,7 @@ def test_trash_kept_30_days_unless_the_admin_chose(monkeypatch):
 
 
 def test_trash_and_template_settings_reach_nextcloud():
-    """La liste fermée du service laisse passer la corbeille et le modèle des comptes (avant la 0.20.9, la
+    """La liste fermée du service laisse passer la corbeille et le modèle des comptes (avant la 0.21.0, la
     corbeille était refusée en silence : elle restait au réglage d'origine)."""
     for key in ("trashbin_retention_obligation", "skeletondirectory", "templatedirectory"):
         actions.build("nextcloud", {"command": "config:system:set", "arguments": [key, "--value=x"]})
