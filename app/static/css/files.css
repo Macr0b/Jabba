@@ -298,6 +298,11 @@ dialog.viewer::backdrop {
 .history li {
   margin: 3px 0;
 }
+.change-kind {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
 
 .avatar {
   width: 30px;

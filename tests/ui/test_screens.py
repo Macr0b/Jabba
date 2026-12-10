@@ -61,6 +61,10 @@ def test_system(page):
     go_to(page, "systeme")
     expect(page.locator("#update h2")).to_have_text("Appli Jabba")
     expect(page.locator("#redem")).to_have_count(0)  # les réglages sont dans Réglages
+    page.get_by_text("Historique des versions").click()
+    first = page.locator("#versions .version").first
+    expect(first.locator(".change-kind").first).to_have_text("✨ Nouveautés")  # rangé par catégorie
+    expect(page.locator('#versions .change-kind[data-kind="fixed"]').first).to_have_text("🐛 Corrections")
 
 
 def test_favorite_tools(page):

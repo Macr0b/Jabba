@@ -3,7 +3,7 @@
 //
 // Sommaire :
 //   partagé : pages.systeme (écran), pages.plus (écran)
-//   interne : powerText, consumptionText, appUpdateCard, energyCard
+//   interne : powerText, consumptionText, CHANGE_KINDS, changesHtml, appUpdateCard, energyCard
 import { confirmAction, toast } from "../components/dialogs.js";
 import { logOut } from "../core/admin_session.js";
 import { api } from "../core/api.js";
@@ -156,6 +156,27 @@ async function energyCard() {
 }
 
 // ------------------------------------------------------------ mise à jour de l'appli
+// Les notes de version, rangées par catégorie (même ordre et mêmes noms que les notes publiées sur GitHub).
+const CHANGE_KINDS = () => [
+  ["new", t("✨ Nouveautés")],
+  ["improved", t("👍 Améliorations")],
+  ["fixed", t("🐛 Corrections")],
+  ["security", t("🔒 Sécurité")],
+  ["internal", t("🔧 Sous le capot")],
+];
+
+function changesHtml(changes) {
+  const list = changes.map((item) => (typeof item === "string" ? { type: "new", text: item } : item));
+  return CHANGE_KINDS()
+    .map(([kind, label]) => {
+      const items = list.filter((item) => item.type === kind);
+      if (!items.length) return "";
+      return `<h4 class="change-kind" data-kind="${kind}">${escapeHtml(label)}</h4>
+        <ul>${items.map((item) => `<li>${escapeHtml(item.text)}</li>`).join("")}</ul>`;
+    })
+    .join("");
+}
+
 async function appUpdateCard(check = false) {
   const element = $("#update");
   if (!element) return;
@@ -167,7 +188,7 @@ async function appUpdateCard(check = false) {
     body = t`<p class="note">Le dépôt est réglé (${escapeHtml(data.repository)}), mais le dossier de l'appli sur le serveur n'est pas encore relié à GitHub.</p>`;
   else if (data.available)
     body = t`<div class="banner" style="margin-bottom:10px"><span><strong>Version ${escapeHtml(data.latest.version)} disponible</strong> (tu as la ${escapeHtml(data.current)}).</span></div>
-      ${data.latest.notes ? `<pre class="release-notes">${escapeHtml(data.latest.notes)}</pre>` : ""}
+      ${data.latest.notes ? `<pre class="release-notes">${escapeHtml(data.latest.notes.replace(/^#+ /gm, ""))}</pre>` : ""}
       <div class="actions"><button class="btn btn-primary" id="install">Installer la ${escapeHtml(data.latest.version)}</button></div>`;
   else
     body = t`<p class="note" style="margin-bottom:10px">À jour : version ${escapeHtml(data.current)}${data.latest ? "" : t(" (GitHub n'a pas répondu)")}.</p><div class="actions"><button class="btn" id="check">Vérifier maintenant</button></div>`;
@@ -184,7 +205,7 @@ async function appUpdateCard(check = false) {
           .map(
             (item) => t`<div class="version">
         <div class="version-header"><strong>Version ${escapeHtml(item.version)}</strong>${item.version === data.current ? t(' <span class="badge p-ok">Installée</span>') : ""}<span class="note">${escapeHtml(new Date(item.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}</span></div>
-        <ul>${item.changes.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></div>`,
+        ${changesHtml(item.changes)}</div>`,
           )
           .join("") || t('<p class="note">Pas d\'historique.</p>');
     } catch (error) {

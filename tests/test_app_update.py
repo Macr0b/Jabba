@@ -5,6 +5,7 @@ import os
 import subprocess
 
 import pytest
+import release_notes
 from conftest import needs_root, outil
 
 import version
@@ -210,3 +211,34 @@ def test_version_journal_matches_the_screen():
         entries = json.load(file)
     assert all(set(entry) == {"version", "date", "changes"} and entry["changes"] for entry in entries)
     assert entries[0]["version"] == version.VERSION
+    kinds = {kind for kind, _ in release_notes.KINDS}
+    for entry in entries:  # chaque changement dit ce que c'est : nouveauté, amélioration, correction…
+        for change in entry["changes"]:
+            assert set(change) == {"type", "text"} and change["type"] in kinds and change["text"].strip(), change
+
+
+def test_release_notes_by_category():
+    """Les notes publiées sur GitHub : une rubrique par catégorie, dans l'ordre, les vides absentes."""
+    entry = {
+        "version": "9.9.9",
+        "date": "2030-01-01",
+        "changes": [
+            {"type": "fixed", "text": "Une panne réparée."},
+            {"type": "new", "text": "Un nouvel écran."},
+            {"type": "fixed", "text": "Une autre."},
+        ],
+    }
+    assert release_notes.notes(entry) == (
+        "### ✨ Nouveautés\n- Un nouvel écran.\n\n### 🐛 Corrections\n- Une panne réparée.\n- Une autre."
+    )
+    assert release_notes.notes({"changes": ["Ancien format"]}) == "### ✨ Nouveautés\n- Ancien format"
+
+
+def test_release_notes_for_any_published_version():
+    """La publication relit les notes de chaque version déjà sur GitHub : on la retrouve par son numéro."""
+    script = os.path.join(os.path.dirname(__file__), "..", "app", "release_notes.py")
+    journal = os.path.join(os.path.dirname(__file__), "..", "app", "versions.json")
+    found = subprocess.run(["python3", script, journal, "0.5.1"], capture_output=True, text=True, check=True).stdout
+    assert "### 🐛 Corrections" in found and "### ✨ Nouveautés" in found
+    absent = subprocess.run(["python3", script, journal, "9.9.9"], capture_output=True, text=True, check=True).stdout
+    assert absent.strip() == ""
