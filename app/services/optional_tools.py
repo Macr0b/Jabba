@@ -67,7 +67,7 @@ BUILT_IN = {
     },
     "photos": {
         "name": "Photos",
-        "role": "Tes photos dans de vrais dossiers : arrivée depuis l'iPhone, doublons écartés, copie sur une clé",
+        "role": "Tes photos dans de vrais dossiers : arrivée depuis le téléphone, doublons écartés, copie sur une clé",
         "page": "#/photos",
         "active": photos.is_enabled,
         "enable": photos.set_enabled,
@@ -81,7 +81,7 @@ BUILT_IN = {
     },
     "videotheque": {
         "name": "Vidéothèque",
-        "role": "Tes films et séries en affiches, avec reprise là où tu t'étais arrêté (fiches de Wikipédia)",
+        "role": "Ton lecteur de films et séries : tous les formats, sur tous tes écrans",
         "page": "#/videotheque",
         "active": video_library.is_enabled,
         "enable": video_library.set_enabled,

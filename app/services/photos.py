@@ -2,7 +2,7 @@
 
 Le dossier Photos (« Mes dossiers › Photos » de base, déménageable comme celui des papiers) est la source de
 vérité : on le voit dans le Finder, dans Nextcloud, sur un disque branché ailleurs. Les nouvelles photos
-arrivent dans « À ranger » (l'appli Nextcloud de l'iPhone y envoie la pellicule, par année et par mois).
+arrivent dans « À ranger » (l'appli Nextcloud du téléphone y envoie la pellicule, par année et par mois).
 À l'arrivée, Jabba :
 - attend que le fichier soit complet (pas touché depuis 2 minutes) ;
 - prend son empreinte et sa date de prise de vue (photos_media) ;

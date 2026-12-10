@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.21.1",
+    "date": "2026-12-10",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "Établi : descriptions plus claires. La Vidéothèque se présente comme ton lecteur de films et séries (tous les formats, sur tous tes écrans). Photos et Immich parlent du téléphone, pas d'une marque : les étapes de Photos valent pour iPhone comme pour Android."
+      }
+    ]
+  },
+  {
     "version": "0.21.0",
     "date": "2026-12-10",
     "changes": [

@@ -299,7 +299,7 @@ OPTIONAL_TOOLS = {
     },
     "immich": {
         "name": "Immich",
-        "role": "Photos et vidéos de l'iPhone, sauvegardées automatiquement",
+        "role": "Photos et vidéos du téléphone, sauvegardées automatiquement",
         "memory_gb": 3.0,
         "port_https": 2283,
         "port_local": 2283,

@@ -1,5 +1,5 @@
 // Écran Photos (étape 1 : le socle). Tes photos sont de vrais dossiers (« Mes dossiers › Photos » de base) ;
-// l'appli Nextcloud de l'iPhone envoie la pellicule dans « À ranger ». Ici : comment la brancher, le bilan
+// l'appli Nextcloud du téléphone envoie la pellicule dans « À ranger ». Ici : comment la brancher, le bilan
 // par année (pour vérifier que rien ne manque après le rapatriement), la place, les photos sans date, les
 // doublons exacts écartés à l'arrivée (dans la corbeille), les photos abîmées, et « Copier sur une clé ».
 // Outil de l'appli, à activer dans l'Établi. Données : services/photos.py.
@@ -21,12 +21,12 @@ const nextcloudPath = (root) => root.replaceAll("/", " › ") + t(" › À range
 
 function arrivalHtml(data) {
   return t`<details class="card pad photos-arrival"${data.files ? "" : " open"}><summary><h2>Faire arriver tes photos</h2></summary>
-    <p class="note">Depuis l'iPhone, l'appli Nextcloud envoie toute seule les nouvelles photos sur le serveur. Rien n'est supprimé d'iCloud, et tu n'as pas de dates à retenir.</p>
+    <p class="note">Depuis ton téléphone (iPhone ou Android), l'appli Nextcloud envoie toute seule les nouvelles photos sur le serveur. Rien n'est supprimé du téléphone ni de son cloud (iCloud ou autre), et tu n'as pas de dates à retenir.</p>
     <ol class="note">
       <li>Dans l'appli Nextcloud : réglages → « Téléversement automatique » (« Auto upload »).</li>
       <li>Comme dossier de destination, choisis <strong>${escapeHtml(nextcloudPath(data.root))}</strong>.</li>
-      <li>Active les photos <em>et</em> les vidéos (les Live Photos partent avec leur petite vidéo), et les sous-dossiers par année et par mois.</li>
-      <li>Ouvre l'appli Nextcloud de temps en temps : l'iPhone limite les envois quand elle est fermée.</li></ol>
+      <li>Active les photos <em>et</em> les vidéos (les photos animées, comme les Live Photos, partent avec leur petite vidéo), et les sous-dossiers par année et par mois.</li>
+      <li>Ouvre l'appli Nextcloud de temps en temps : le téléphone limite les envois quand elle est fermée.</li></ol>
     <p class="note">Pour le gros rapatriement du début, ton Mac ira plus vite : dépose les photos exportées dans « À ranger » (Finder › Nextcloud, ou Fichiers). Jabba écarte tout seul les doublons exacts.</p></details>`;
 }
 
@@ -40,7 +40,7 @@ function yearsHtml(data) {
   return t`<section class="card pad"><h2>Bilan</h2>
     <p><strong>${data.files}</strong> fichier(s), ${escapeHtml(formatBytes(data.size))} · <strong>${data.inbox}</strong> dans « À ranger » · ${escapeHtml(formatBytes(data.free))} libres sur ce disque</p>
     ${rows ? t`<table class="photos-years"><thead><tr><th>Année</th><th>Fichiers</th><th>Taille</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
-    <p class="note">Compare avec ton iPhone, année par année, pour être sûr que rien ne manque. Avant de tout rapatrier, il faut à peu près la taille de ta photothèque iCloud (Réglages › ton nom › iCloud), doublons compris.</p>
+    <p class="note">Compare avec ton téléphone, année par année, pour être sûr que rien ne manque. Avant de tout rapatrier, il faut à peu près la taille de ta photothèque (dans les réglages du cloud de ton téléphone), doublons compris.</p>
     <p class="note">Tout le dossier est relu aux heures de travail. Index : ${escapeHtml(timeAgo(data.scanned))} · relecture des empreintes : ${escapeHtml(timeAgo(data.verified))}.</p></section>`;
 }
 
