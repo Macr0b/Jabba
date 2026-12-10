@@ -298,10 +298,37 @@ dialog.viewer::backdrop {
 .history li {
   margin: 3px 0;
 }
+.change-group {
+  margin-top: 6px;
+}
+/* l'étiquette de la catégorie (comme dans Nestor) : vert nouveau, orangé amélioré, rouge corrigé */
 .change-kind {
-  margin: 10px 0 0;
-  font-size: 13px;
+  display: inline-block;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 7px;
+  border-radius: 4px;
+  margin: 4px 0 2px;
+  color: var(--texte-2);
+  background: var(--fond);
+}
+.change-kind[data-kind="new"] {
+  color: var(--vert-texte);
+  background: var(--vert-doux);
+}
+.change-kind[data-kind="improved"] {
+  color: var(--alerte-texte);
+  background: var(--alerte-doux);
+}
+.change-kind[data-kind="fixed"] {
+  color: var(--rouge);
+  background: var(--rouge-doux);
+}
+.change-kind[data-kind="security"] {
+  color: var(--texte);
+  background: var(--survol);
 }
 
 .avatar {

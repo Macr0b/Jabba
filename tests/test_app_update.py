@@ -229,9 +229,9 @@ def test_release_notes_by_category():
         ],
     }
     assert release_notes.notes(entry) == (
-        "### ✨ Nouveautés\n- Un nouvel écran.\n\n### 🐛 Corrections\n- Une panne réparée.\n- Une autre."
+        "### Nouveau\n- Un nouvel écran.\n\n### Corrigé\n- Une panne réparée.\n- Une autre."
     )
-    assert release_notes.notes({"changes": ["Ancien format"]}) == "### ✨ Nouveautés\n- Ancien format"
+    assert release_notes.notes({"changes": ["Ancien format"]}) == "### Nouveau\n- Ancien format"
 
 
 def test_release_notes_for_any_published_version():
@@ -239,6 +239,6 @@ def test_release_notes_for_any_published_version():
     script = os.path.join(os.path.dirname(__file__), "..", "app", "release_notes.py")
     journal = os.path.join(os.path.dirname(__file__), "..", "app", "versions.json")
     found = subprocess.run(["python3", script, journal, "0.5.1"], capture_output=True, text=True, check=True).stdout
-    assert "### 🐛 Corrections" in found and "### ✨ Nouveautés" in found
+    assert "### Corrigé" in found and "### Nouveau" in found
     absent = subprocess.run(["python3", script, journal, "9.9.9"], capture_output=True, text=True, check=True).stdout
     assert absent.strip() == ""

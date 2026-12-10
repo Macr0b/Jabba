@@ -156,13 +156,14 @@ async function energyCard() {
 }
 
 // ------------------------------------------------------------ mise à jour de l'appli
-// Les notes de version, rangées par catégorie (même ordre et mêmes noms que les notes publiées sur GitHub).
+// Les notes de version, rangées par catégorie comme dans Nestor : une étiquette de couleur, puis une ligne par
+// changement (même ordre et mêmes noms que les notes publiées sur GitHub).
 const CHANGE_KINDS = () => [
-  ["new", t("✨ Nouveautés")],
-  ["improved", t("👍 Améliorations")],
-  ["fixed", t("🐛 Corrections")],
-  ["security", t("🔒 Sécurité")],
-  ["internal", t("🔧 Sous le capot")],
+  ["new", t("Nouveau")],
+  ["improved", t("Amélioré")],
+  ["fixed", t("Corrigé")],
+  ["security", t("Sécurité")],
+  ["internal", t("Sous le capot")],
 ];
 
 function changesHtml(changes) {
@@ -171,8 +172,8 @@ function changesHtml(changes) {
     .map(([kind, label]) => {
       const items = list.filter((item) => item.type === kind);
       if (!items.length) return "";
-      return `<h4 class="change-kind" data-kind="${kind}">${escapeHtml(label)}</h4>
-        <ul>${items.map((item) => `<li>${escapeHtml(item.text)}</li>`).join("")}</ul>`;
+      return `<div class="change-group"><span class="change-kind" data-kind="${kind}">${escapeHtml(label)}</span>
+        <ul>${items.map((item) => `<li>${escapeHtml(item.text)}</li>`).join("")}</ul></div>`;
     })
     .join("");
 }

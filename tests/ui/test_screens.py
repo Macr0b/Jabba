@@ -63,8 +63,8 @@ def test_system(page):
     expect(page.locator("#redem")).to_have_count(0)  # les réglages sont dans Réglages
     page.get_by_text("Historique des versions").click()
     expect(page.locator("#versions .version").first.locator(".change-kind").first).to_be_visible()  # par catégorie
-    expect(page.locator('#versions .change-kind[data-kind="new"]').first).to_have_text("✨ Nouveautés")
-    expect(page.locator('#versions .change-kind[data-kind="fixed"]').first).to_have_text("🐛 Corrections")
+    expect(page.locator('#versions .change-kind[data-kind="new"]').first).to_have_text("Nouveau")
+    expect(page.locator('#versions .change-kind[data-kind="fixed"]').first).to_have_text("Corrigé")
 
 
 def test_favorite_tools(page):

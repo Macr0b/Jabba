@@ -11,11 +11,11 @@ import json
 import sys
 
 KINDS = (
-    ("new", "✨ Nouveautés"),
-    ("improved", "👍 Améliorations"),
-    ("fixed", "🐛 Corrections"),
-    ("security", "🔒 Sécurité"),
-    ("internal", "🔧 Sous le capot"),
+    ("new", "Nouveau"),
+    ("improved", "Amélioré"),
+    ("fixed", "Corrigé"),
+    ("security", "Sécurité"),
+    ("internal", "Sous le capot"),
 )
 
 

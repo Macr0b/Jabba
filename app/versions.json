@@ -6,6 +6,10 @@
       {
         "type": "improved",
         "text": "Établi : descriptions plus claires. La Vidéothèque se présente comme ton lecteur de films et séries (tous les formats, sur tous tes écrans). Photos et Immich parlent du téléphone, pas d'une marque : les étapes de Photos valent pour iPhone comme pour Android."
+      },
+      {
+        "type": "improved",
+        "text": "Notes de version : chaque catégorie a son étiquette de couleur (Nouveau, Amélioré, Corrigé, Sécurité, Sous le capot), sans émojis, comme dans Nestor. Pareil sur GitHub."
       }
     ]
   },
@@ -15,7 +19,7 @@
     "changes": [
       {
         "type": "new",
-        "text": "Nouvel outil Photos (à ajouter dans l'Établi) : tes photos dans un seul dossier, de vrais dossiers que le Finder, Nextcloud et un disque branché ailleurs voient pareil (« Mes dossiers › Photos » de base, déménageable). L'écran explique comment l'appli Nextcloud de l'iPhone envoie toute seule la pellicule dans « À ranger », par année et par mois, sans rien supprimer d'iCloud."
+        "text": "Nouvel outil Photos (à ajouter dans l'Établi) : tes photos dans un seul dossier, de vrais dossiers que le Finder, Nextcloud et un disque branché ailleurs voient pareil (« Mes dossiers › Photos » de base, déménageable). L'écran explique comment l'appli Nextcloud du téléphone envoie toute seule la pellicule dans « À ranger », par année et par mois, sans rien supprimer du téléphone ni de son cloud."
       },
       {
         "type": "new",
