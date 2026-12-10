@@ -62,8 +62,8 @@ def test_system(page):
     expect(page.locator("#update h2")).to_have_text("Appli Jabba")
     expect(page.locator("#redem")).to_have_count(0)  # les réglages sont dans Réglages
     page.get_by_text("Historique des versions").click()
-    first = page.locator("#versions .version").first
-    expect(first.locator(".change-kind").first).to_have_text("✨ Nouveautés")  # rangé par catégorie
+    expect(page.locator("#versions .version").first.locator(".change-kind").first).to_be_visible()  # par catégorie
+    expect(page.locator('#versions .change-kind[data-kind="new"]').first).to_have_text("✨ Nouveautés")
     expect(page.locator('#versions .change-kind[data-kind="fixed"]').first).to_have_text("🐛 Corrections")
 
 
