@@ -353,3 +353,27 @@ dialog input[type="password"] {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Tes fichiers sur tes appareils (connect_device.js) : le choix « à la demande ☁️ » ou « tout en local ». */
+.mode-choice {
+  border: 0;
+  padding: 0;
+  margin: 8px 0;
+  display: grid;
+  gap: 6px;
+}
+.mode-choice legend {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.mode-choice label {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.connect-page h3 {
+  margin: 18px 0 6px;
+}
+.connect-repair {
+  margin: 14px 0;
+}

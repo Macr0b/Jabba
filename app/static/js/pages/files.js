@@ -276,6 +276,7 @@ pages.fichiers = async (params) => {
       <div class="actions">
         ${path !== "/" ? `<button class="btn" id="star" aria-pressed="${data.favorite}">${data.favorite ? t("★ Favori") : t("☆ Favori")}</button>` : ""}
         <a class="btn" href="#/corbeille">Corbeille</a>
+        ${t`<a class="btn" href="#/connecter">Sur mes appareils</a>`}
         ${data.nextcloud_link ? t`<a class="btn" href="${escapeHtml(data.nextcloud_link)}" target="_blank" rel="noopener">Ouvrir dans Nextcloud</a>` : ""}
         ${data.writable ? t`<button class="btn" id="new">Nouveau dossier</button><button class="btn" id="upload-folder">Envoyer un dossier</button><button class="btn btn-primary" id="upload">Envoyer des fichiers</button>` : ""}
       </div>

@@ -32,6 +32,7 @@ const TITLES = () => ({
   accueil: t("Accueil"),
   aide: t("Aide"),
   corbeille: t("Corbeille"),
+  connecter: t("Tes fichiers sur tes appareils"),
   disques: t("Disques"),
   favoris: t("Favoris"),
   fichiers: t("Fichiers"),
@@ -73,7 +74,7 @@ export async function router() {
         ["disques", "systeme", "reglages", "journal", "corbeille", "utilisateurs", "invites", "sauvegardes"].includes(
           page,
         )) ||
-      (element.dataset.page === "fichiers" && page === "corbeille") ||
+      (element.dataset.page === "fichiers" && ["corbeille", "connecter"].includes(page)) ||
       (element.dataset.page === "systeme" && ["journal", "sauvegardes"].includes(page));
     element.classList.toggle("active", active);
     if (active) element.setAttribute("aria-current", "page");

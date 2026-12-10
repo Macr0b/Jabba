@@ -10,6 +10,7 @@ import "./pages/activity.js";
 import "./pages/admins.js";
 import "./pages/backups.js";
 import "./pages/cloud.js";
+import "./pages/connect.js";
 import "./pages/disks.js";
 import "./pages/files.js";
 import "./pages/guest.js";

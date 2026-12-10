@@ -1182,7 +1182,7 @@ def test_connect_a_device_to_nextcloud(page):
     card.get_by_role("menuitem", name="Connecter un ordinateur ou un téléphone").click()
     panel = card.locator(".tool-panel")
     expect(panel).to_contain_text("Sur cet appareil")
-    expect(panel).to_contain_text("Tout synchroniser")  # ordinateur de test : le dossier synchronisé
+    expect(panel).to_contain_text("Tout synchroniser")  # ordinateur de test (Linux) : le dossier synchronisé
     adresse = panel.locator("[data-address]")
     expect(adresse).to_have_value(re.compile(r"^https://"))
     expect(panel).to_contain_text("qu'avec Tailscale allumé")  # démo : pas de domaine ouvert
@@ -1335,3 +1335,24 @@ def test_encrypt_the_data_disk_then_unlock(page):
         expect(card).to_contain_text("🔒 Chiffré")
     go_to(page, "accueil")
     expect(page.locator("#home-unlock")).to_be_hidden()
+
+
+def test_files_on_my_devices(page):
+    """Fichiers → « Sur mes appareils » : les étapes de chaque appareil, à la demande ☁️ ou tout en local,
+    l'adresse de ce serveur à copier, et quoi faire si l'appli vise une ancienne adresse."""
+    go_to(page, "fichiers")
+    page.get_by_role("link", name="Sur mes appareils").click()
+    expect(page).to_have_url(page.root + "/#/connecter")
+    screen = page.locator("#connect-device")
+    expect(screen).to_contain_text("Sur cet appareil")
+    address = screen.locator("[data-address]").input_value()
+    assert address.startswith("https://")
+    screen.get_by_text("Déjà connecté, mais").click()
+    expect(screen.locator(".connect-repair")).to_contain_text(address)
+    screen.locator("summary", has_text="Mac").click()
+    mac = screen.locator("details", has=page.locator("summary", has_text="Mac"))
+    expect(mac.locator('ol[data-mode="cloud"]')).to_contain_text("barre latérale du Finder")
+    expect(mac.locator('ol[data-mode="local"]')).to_be_hidden()
+    mac.get_by_label("Tout sur cet ordinateur", exact=False).check()
+    expect(mac.locator('ol[data-mode="local"]')).to_contain_text("Ajouter une synchronisation de dossier")
+    expect(mac.locator('ol[data-mode="cloud"]')).to_be_hidden()

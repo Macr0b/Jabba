@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.20.9",
+    "date": "2026-12-10",
+    "changes": [
+      {
+        "type": "new",
+        "text": "Fichiers › « Sur mes appareils » : comment retrouver tes fichiers du serveur dans le Finder, l'explorateur de Windows ou l'app Fichiers du téléphone. Les étapes suivent l'appareil sur lequel tu es, et l'adresse à copier est celle de ton serveur : ton domaine s'il marche, sinon Tailscale."
+      },
+      {
+        "type": "new",
+        "text": "Sur Mac et Windows, deux façons au choix : « À la demande ☁️ » (conseillé : un nuage sur ce qui reste sur le serveur, rien ne remplit le disque) ou « Tout sur cet ordinateur », dans le dossier de ton choix. Sur Mac, Apple impose l'un ou l'autre, c'est expliqué."
+      },
+      {
+        "type": "improved",
+        "text": "« Déjà connecté, mais déconnecté ou identifiants invalides ? » : l'appli Nextcloud vise peut-être une ancienne adresse du serveur. Jabba montre la bonne et les deux gestes pour relier le compte de nouveau."
+      },
+      {
+        "type": "fixed",
+        "text": "Les étapes pour Mac conseillaient encore une ancienne version de l'appli Nextcloud, sans les nuages : elles suivent l'appli d'aujourd'hui."
+      }
+    ]
+  },
+  {
     "version": "0.20.8",
     "date": "2026-12-10",
     "changes": [
