@@ -256,3 +256,41 @@ def test_trash_kept_30_days_unless_the_admin_chose(monkeypatch):
     assert not nextcloud_settings.keep_deleted_files() and setting["v"] == "7, auto"
     monkeypatch.setattr(nextcloud_settings.commands, "occ", lambda args, **k: (1, "Nextcloud ne répond pas", ""))
     assert not nextcloud_settings.keep_deleted_files()  # Nextcloud arrêté : rien tenté
+
+
+def test_trash_and_template_settings_reach_nextcloud():
+    """La liste fermée du service laisse passer la corbeille et le modèle des comptes (avant la 0.20.9, la
+    corbeille était refusée en silence : elle restait au réglage d'origine)."""
+    for key in ("trashbin_retention_obligation", "skeletondirectory", "templatedirectory"):
+        actions.build("nextcloud", {"command": "config:system:set", "arguments": [key, "--value=x"]})
+        actions.build("nextcloud", {"command": "config:system:get", "arguments": [key]})
+    command, _ = actions.build("nextcloud_template", {})
+    assert command[-2] == "/srv/data/nextcloud/.jabba-modele" and command[-1].startswith("# Bienvenue")
+    assert "Cryptomator" in command[-1] and "nextcloud.com" not in command[-1]
+
+
+def test_new_accounts_start_with_our_readme_only(monkeypatch):
+    """Nouveaux comptes : le seul « Lis-moi » de Jabba, sans fichiers d'exemple ni « Templates » ; une fois."""
+    from services import nextcloud_settings
+
+    setting, written = {}, []
+
+    def occ(args, **k):
+        if args[0] == "config:system:get":
+            return (0, setting[args[1]] + "\n", "") if args[1] in setting else (1, "", "")
+        if args[0] == "config:system:set":
+            setting[args[1]] = args[2].removeprefix("--value=")
+        return 0, "", ""
+
+    monkeypatch.setattr(nextcloud_settings.commands, "occ", occ)
+    monkeypatch.setattr(
+        nextcloud_settings.commands, "run_action", lambda name, **a: written.append(name) or (0, "", "")
+    )
+    assert nextcloud_settings.start_empty()
+    assert setting == {"skeletondirectory": nextcloud_settings.TEMPLATE, "templatedirectory": ""}
+    assert written == ["nextcloud_template"]
+    assert not nextcloud_settings.start_empty() and written == ["nextcloud_template"]  # déjà fait : rien réécrit
+    setting["skeletondirectory"] = "/ailleurs"  # choisi à la main : laissé
+    assert not nextcloud_settings.start_empty() and setting["skeletondirectory"] == "/ailleurs"
+    monkeypatch.setattr(nextcloud_settings.commands, "occ", lambda args, **k: (1, "", "Nextcloud ne répond pas."))
+    assert not nextcloud_settings.start_empty()  # Nextcloud absent : rien écrit sur le disque

@@ -8,9 +8,10 @@ les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   optional_password  : le mot de passe demandé par un outil (Time Machine, AdGuard Home) : 15 à 128 caractères, sans apostrophe
   leftover_tool : le nom d'un outil retiré du catalogue (ntfy…), ou un refus
   compose_risks : ce qui, dans un fichier compose, donnerait la main sur tout le serveur
-  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _jellyfin_gpu, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _custom_tool_install, _tool_config_restore, _nextcloud
+  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _jellyfin_gpu, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _custom_tool_install, _tool_config_restore, _nextcloud, _nextcloud_template
 """
 
+import os
 import re
 import shlex
 
@@ -431,11 +432,33 @@ OCC_COMMANDS = frozenset(
     }
 )
 # Réglages système de Nextcloud que l'appli peut lire ou changer (accès par le domaine), et aucun autre.
-OCC_SYSTEM_KEYS = frozenset({"trusted_domains", "trusted_proxies", "overwrite.cli.url"})
+# Plus la corbeille (gardée 30 jours au moins) et le modèle des nouveaux comptes (nextcloud_settings.py).
+OCC_SYSTEM_KEYS = frozenset(
+    {
+        "trusted_domains",
+        "trusted_proxies",
+        "overwrite.cli.url",
+        "trashbin_retention_obligation",
+        "skeletondirectory",
+        "templatedirectory",
+    }
+)
 OCC_BASE = ["-u", "www-data", "nextcloud", "php", "occ", "--no-warnings"]
 # Le mot de passe arrive sur l'entrée standard et devient la variable OC_PASS lue par occ :
 # il n'apparaît jamais dans la liste des processus du serveur.
 WITH_PASSWORD = 'export OC_PASS="$(cat)"; exec "$@"'
+
+
+# Le modèle des nouveaux comptes : un dossier caché dans les données de Nextcloud, vu par lui sous /var/www/html/data.
+TEMPLATE_FOLDER = "/srv/data/nextcloud/.jabba-modele"
+TEMPLATE_TEXT = os.path.join(os.path.dirname(__file__), "nextcloud_modele", "Lis-moi.md")
+
+
+def _nextcloud_template(args):
+    """Le « Lis-moi » de Jabba, seul fichier d'un nouveau compte Nextcloud (texte fixe, livré avec l'appli)."""
+    with open(TEMPLATE_TEXT) as file:
+        text = file.read()
+    return ["sh", "-c", script("nextcloud_template"), "sh", TEMPLATE_FOLDER, text], 30
 
 
 def _nextcloud(args):
@@ -495,4 +518,5 @@ ACTIONS = {
     "tool_address": _tool_address,
     "remove_domain_access": _remove_domain_access,
     "nextcloud": _nextcloud,
+    "nextcloud_template": _nextcloud_template,
 }

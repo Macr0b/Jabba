@@ -9,6 +9,11 @@ Sommaire :
   add_to_system_list(key, value) : ajoute la valeur si elle n'y est pas déjà
   TRASH_RETENTION           : la durée de la corbeille (au moins 30 jours, au plus 60)
   keep_deleted_files()      : règle la corbeille si elle est encore au réglage d'origine ; vrai si changé
+  TEMPLATE                  : le modèle des nouveaux comptes, vu par Nextcloud
+  start_empty()             : un nouveau compte démarre avec le seul « Lis-moi » de Jabba ; vrai si changé
+
+Les nouveaux comptes : Nextcloud y dépose d'origine ses fichiers d'exemple (vidéo, manuel, modèles…). Jabba
+les remplace par un seul « Lis-moi » qui explique le principe. Un modèle choisi à la main est laissé tel quel.
 """
 
 from host import commands
@@ -36,4 +41,21 @@ def keep_deleted_files():
     if code != 0 and output.strip():
         return False
     result, _, _ = commands.occ(["config:system:set", "trashbin_retention_obligation", "--value=" + TRASH_RETENTION])
+    return result == 0
+
+
+TEMPLATE = "/var/www/html/data/.jabba-modele"  # host/actions_tools.py : TEMPLATE_FOLDER, vu depuis Nextcloud
+
+
+def start_empty():
+    code, output, error = commands.occ(["config:system:get", "skeletondirectory"])
+    if code != 0 and (output.strip() or error.strip()):  # Nextcloud absent ou muet : on repassera
+        return False
+    if (output.strip() if code == 0 else "") != "":  # déjà le nôtre, ou un modèle choisi à la main
+        return False
+    written, _, _ = commands.run_action("nextcloud_template")
+    if written != 0:
+        return False
+    commands.occ(["config:system:set", "skeletondirectory", "--value=" + TEMPLATE])
+    result, _, _ = commands.occ(["config:system:set", "templatedirectory", "--value="])  # pas de « Templates »
     return result == 0

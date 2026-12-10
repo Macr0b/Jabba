@@ -137,6 +137,7 @@ def _nextcloud(who):
     nextcloud_settings.add_to_system_list("trusted_proxies", "172.16.0.0/12")  # le https des adresses Tailscale
     commands.occ(["background:cron"])
     nextcloud_settings.keep_deleted_files()  # un fichier supprimé depuis un ordinateur se récupère 30 jours
+    nextcloud_settings.start_empty()  # un nouveau compte : le « Lis-moi » de Jabba, pas les fichiers d'exemple
     _external_folders()
     login = tool_credentials.read("nextcloud")
     if login and not config.NC_APP_PASSWORD:

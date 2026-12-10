@@ -18,6 +18,14 @@
       {
         "type": "fixed",
         "text": "Les étapes pour Mac conseillaient encore une ancienne version de l'appli Nextcloud, sans les nuages : elles suivent l'appli d'aujourd'hui."
+      },
+      {
+        "type": "improved",
+        "text": "Les nouveaux comptes Nextcloud démarrent vides : plus de vidéo, de manuel, d'images ni de dossier « Templates » d'exemple. À la place, un seul « Lis-moi » qui explique le principe (les mêmes fichiers partout, les nuages ☁️, la corbeille, les partages, comment relier un appareil, la vie privée). Il se supprime comme n'importe quel fichier."
+      },
+      {
+        "type": "fixed",
+        "text": "La corbeille de Nextcloud gardée 30 jours au moins n'était en fait jamais réglée : le service du serveur refusait ce réglage sans le dire. Elle l'est maintenant, dans l'heure qui suit la mise à jour."
       }
     ]
   },

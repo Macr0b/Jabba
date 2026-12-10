@@ -37,6 +37,7 @@ Sommaire :
   watch_system_updates : mises à jour du système, redémarrage en attente
   domain_access.watch_protection : Nextcloud ouvert sur Internet freine bien les essais en rafale (chaque heure)
   nextcloud_settings.keep_deleted_files : corbeille de Nextcloud gardée 30 jours au moins (chaque heure, sauf choix de l'admin)
+  nextcloud_settings.start_empty : nouveaux comptes Nextcloud sans fichiers d'exemple, avec le « Lis-moi » (une fois)
   tool_addresses.watch : adresses à part qui manquent, créées si la clé Tailscale est là (chaque heure)
   SCHEDULE : ce qui tourne, et à quelle fréquence
   steps_for : ce qui tourne à un tour donné
@@ -295,6 +296,7 @@ SCHEDULE = {
         tool_energy.watch_jellyfin,
         domain_access.watch_protection,
         nextcloud_settings.keep_deleted_files,
+        nextcloud_settings.start_empty,
         nextcloud_my_folders.watch,
         backup_drill.watch,
         papers.purge_private_trash,
