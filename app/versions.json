@@ -12,8 +12,24 @@
         "text": "Trier : les rafales s'affichent ensemble (touche celles à jeter, le reste part dans le dossier), « Toute la journée » ou « Toute l'heure » range un paquet d'un coup, un nouveau dossier (ou sous-dossier) se crée sans quitter l'écran, « Annuler » revient toujours sur le dernier geste, et un compteur mène jusqu'à « Tout est rangé ! ». Ce qui part va dans la corbeille, 30 jours."
       },
       {
+        "type": "new",
+        "text": "Photos › Immich en vitrine : Immich montre ton dossier Photos (la chronologie, la carte, les visages, la recherche, ses applis de téléphone) sans jamais rien y effacer ni changer : il le voit en lecture seule, et rien d'autre du disque de données. Chaque dossier devient un album « 2024 › Vacances », tenu à jour ; un dossier renommé garde son album."
+      },
+      {
+        "type": "new",
+        "text": "Agir depuis Immich : une photo mise à la corbeille dans Immich part dans la corbeille de Jabba (30 jours, photo animée ou RAW + JPEG entiers) et revient si tu la restaures ; une photo de « À ranger » ajoutée à l'album d'un dossier est rangée dans ce dossier ; un nouvel album fait seulement de photos de « À ranger » devient un dossier."
+      },
+      {
+        "type": "new",
+        "text": "Brancher Immich sans rien taper : à l'installation (ou d'un bouton dans Photos), Jabba crée le compte admin d'Immich et sa propre clé d'accès, rangés dans Identifiants. Si tu as déjà ton compte Immich, il te demande une seule fois son e-mail et son mot de passe. Le dossier Photos déménage : Immich suit."
+      },
+      {
         "type": "improved",
         "text": "Photos s'installe comme une appli à part (Établi › menu ••• › Installer sur cet appareil) et s'ouvre directement sur Trier."
+      },
+      {
+        "type": "fixed",
+        "text": "Déménager le dossier d'un outil : « terminé » s'affichait un instant avant que l'outil suive vraiment le nouveau dossier."
       }
     ]
   },

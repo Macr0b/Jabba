@@ -25,6 +25,7 @@ Sommaire :
   papers_mail.watch : la relève des courriels de Papiers (toutes les 10 minutes)
   papers.watch : les papiers posés dans « À classer » entrent (chaque minute)
   photos.arrivals : les photos arrivées dans « À ranger » (doublons exacts écartés, toutes les 2 minutes)
+  photos_showcase.watch : Immich en vitrine du dossier Photos (corbeille, albums, rangement ; toutes les 2 minutes)
   photos.watch : index et relecture des photos aux heures de travail (chaque heure)
   page_watch.watch : la veille des pages (chaque page à son rythme, de 5 min à 1 jour)
   chores.watch : l'alerte du matin des Tâches (une fois par jour, après 8 h)
@@ -84,6 +85,7 @@ from services import (
     papers,
     papers_mail,
     photos,
+    photos_showcase,
     power,
     power_saving,
     price_watch,
@@ -272,7 +274,7 @@ SCHEDULE = {
         guest_network.sync_guest_tools,
         guest_network.apply_firewall,
     ],
-    8: [nextcloud_accounts.watch_signups, photos.arrivals],
+    8: [nextcloud_accounts.watch_signups, photos.arrivals, photos_showcase.watch],
     40: [
         auto_disks.link_disks_to_nextcloud,
         disk_health.watch_disk_health,

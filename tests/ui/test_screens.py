@@ -1375,6 +1375,9 @@ def test_photos_first_steps_and_copy_to_a_key(page):
     expect(page.get_by_role("heading", name="Bilan")).to_be_visible()
     page.get_by_text("Faire arriver tes photos").click()
     expect(page.locator(".photos-arrival")).to_contain_text("Films et séries › Photos › À ranger")
+    # Immich en vitrine : pas installé dans la démo, la carte renvoie à l'Établi
+    expect(page.locator("#photos-showcase")).to_contain_text("se branche tout seul ici")
+    expect(page.locator("#photos-showcase").get_by_role("link", name="Voir l'Établi")).to_be_visible()
     key = page.locator("#photos-key")
     expect(key).to_contain_text("Clé de démo")
     key.get_by_role("button", name="Copier").click()

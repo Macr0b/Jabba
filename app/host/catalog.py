@@ -49,6 +49,15 @@ services:
     volumes:
       - ${UPLOAD_LOCATION}:/data
       - /etc/localtime:/etc/localtime:ro
+      # Le dossier Photos de Jabba (étape 4, vitrine), en lecture seule, et lui seul : « photos » est un lien
+      # vers lui, tenu à jour par Jabba (host/scripts/immich_photos.sh). Rangé sur un disque branché : les disques.
+      - ./photos:/jabba/photos:ro
+      - type: bind
+        source: /srv/disques
+        target: /jabba/disques
+        read_only: true
+        bind:
+          propagation: rslave
     env_file:
       - .env
     ports:
@@ -304,7 +313,7 @@ OPTIONAL_TOOLS = {
         "port_https": 2283,
         "port_local": 2283,
         "files": {"compose.yaml": IMMICH_COMPOSE, ".env": IMMICH_ENV},
-        "prepare": "mkdir -p /srv/data/Photos-Immich",
+        "prepare": "mkdir -p /srv/data/Photos-Immich /srv/disques && { [ -e photos ] || mkdir photos; }",
         "password": False,
     },
     "time-machine": {

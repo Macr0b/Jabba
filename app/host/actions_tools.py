@@ -8,7 +8,7 @@ les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   optional_password  : le mot de passe demandé par un outil (Time Machine, AdGuard Home) : 15 à 128 caractères, sans apostrophe
   leftover_tool : le nom d'un outil retiré du catalogue (ntfy…), ou un refus
   compose_risks : ce qui, dans un fichier compose, donnerait la main sur tout le serveur
-  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _jellyfin_gpu, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _custom_tool_install, _tool_config_restore, _nextcloud, _nextcloud_template
+  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _jellyfin_gpu, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _custom_tool_install, _tool_config_restore, _nextcloud, _nextcloud_template, _immich_photos
 """
 
 import os
@@ -454,6 +454,17 @@ TEMPLATE_FOLDER = "/srv/data/nextcloud/.jabba-modele"
 TEMPLATE_TEXT = os.path.join(os.path.dirname(__file__), "nextcloud_modele", "Lis-moi.md")
 
 
+# Immich en vitrine : son lien vers le dossier Photos, sous /srv/data (ni « .. », ni caractère de contrôle).
+PHOTOS_FOLDER = re.compile(r"/srv/data(/[^/\x00-\x1f]+)+")
+
+
+def _immich_photos(args):
+    path = args.get("path")
+    if not isinstance(path, str) or not PHOTOS_FOLDER.fullmatch(path) or {".", ".."} & set(path.split("/")):
+        raise ActionError(f"Dossier Photos refusé : {path!r}")
+    return ["sh", "-c", script("immich_photos"), "/opt/stacks/immich", path], 300
+
+
 def _nextcloud_template(args):
     """Le « Lis-moi » de Jabba, seul fichier d'un nouveau compte Nextcloud (texte fixe, livré avec l'appli)."""
     with open(TEMPLATE_TEXT) as file:
@@ -519,4 +530,5 @@ ACTIONS = {
     "remove_domain_access": _remove_domain_access,
     "nextcloud": _nextcloud,
     "nextcloud_template": _nextcloud_template,
+    "immich_photos": _immich_photos,
 }

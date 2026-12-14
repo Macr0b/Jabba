@@ -124,3 +124,19 @@
   align-items: center;
   margin-top: 8px;
 }
+/* Immich en vitrine (components/photos_showcase_card.js) */
+.showcase-rules {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  color: var(--texte-2);
+  display: grid;
+  gap: 4px;
+}
+.showcase-error {
+  color: var(--rouge);
+}
+.showcase-login {
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+}

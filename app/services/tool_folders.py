@@ -203,13 +203,14 @@ def _cloud_move(old, new):
 
 
 def _finish(folder_id, entry, new, job, who, error=None):
+    if not error:
+        entry["set"](new)  # l'outil suit d'abord : « terminé » veut dire qu'il est déjà au nouvel endroit
     job.update(state="failed" if error else "done", error=str(error or "")[:300], ended=time.time())
     if error:
         notifications.send(
             "files", f"Déménagement de « {entry['name']} » raté", job["error"], "/#/reglages", family="file"
         )
         return
-    entry["set"](new)
     activity_log.record("file", f"Dossier de « {entry['name']} » déménagé vers {new}", who)
 
 

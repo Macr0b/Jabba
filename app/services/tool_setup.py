@@ -1,7 +1,8 @@
-"""Après l'installation de Nextcloud ou de Jellyfin depuis l'Établi : ce que le guide faisait à la main.
+"""Après l'installation de Nextcloud, de Jellyfin ou d'Immich depuis l'Établi : ce que le guide faisait à la main.
 
 Jellyfin : l'assistant de démarrage est fait par Jabba (langue, compte admin au nom du compte du serveur,
 avec le mot de passe tiré par Jabba, accès à distance sans UPnP), puis les médiathèques Films et Séries.
+Immich : attendre qu'il démarre, puis le brancher sur le dossier Photos (services/photos_showcase.py).
 Nextcloud : attendre la fin de son installation, reconnaître le relais https, lancer ses tâches de fond
 par cron, garder la corbeille 30 jours au moins, montrer les films et les téléchargements, et relier
 Jabba (écran Fichiers) avec un mot de passe d'application, gardé dans un fichier lisible par l'appli
@@ -10,8 +11,8 @@ seule (config.NC_LINK_FILE).
 Sommaire :
   after_install(tool, who)  : la configuration de l'outil qu'on vient d'installer ; une ligne de compte rendu
   after_address(tool, url)  : Nextcloud apprend sa nouvelle adresse à part (si Tailscale a dû la changer)
-  JELLYFIN, NEXTCLOUD       : leurs adresses sur le serveur
-  interne : _wait, _jellyfin, _jellyfin_headers, _nextcloud, _nextcloud_installed, _external_folders, _link_jabba
+  JELLYFIN, NEXTCLOUD, IMMICH : leurs adresses sur le serveur
+  interne : _wait, _immich, _jellyfin, _jellyfin_headers, _nextcloud, _nextcloud_installed, _external_folders, _link_jabba
 """
 
 import json
@@ -21,9 +22,18 @@ import httpx
 
 import config
 from host import commands
-from services import activity_log, json_files, nextcloud_my_folders, nextcloud_settings, tool_credentials
+from services import (
+    activity_log,
+    json_files,
+    nextcloud_my_folders,
+    nextcloud_settings,
+    photos,
+    photos_showcase,
+    tool_credentials,
+)
 
 JELLYFIN = "http://127.0.0.1:8096"
+IMMICH = "http://127.0.0.1:2283/api"
 NEXTCLOUD = config.NC_URL
 WAIT_SECONDS = 15 * 60
 # Les dossiers du serveur montrés dans Nextcloud : nom affiché → dossier dans le conteneur.
@@ -147,10 +157,21 @@ def _nextcloud(who):
     return "Nextcloud réglé : écran Fichiers relié, films et téléchargements visibles."
 
 
+def _immich(who):
+    """Immich : attendre qu'il réponde (premier démarrage : quelques minutes), puis le brancher sur Photos."""
+    if not photos.is_enabled():
+        return ""
+    if not _wait(lambda: httpx.get(IMMICH + "/server/ping", timeout=10).status_code == 200):
+        return "Immich ne répond pas encore : Photos › Immich › Brancher, quand il aura démarré."
+    return photos_showcase.after_install(who)
+
+
 def after_install(tool, who=None):
-    if config.DEMO or tool not in ("jellyfin", "nextcloud"):
+    if config.DEMO or tool not in ("jellyfin", "nextcloud", "immich"):
         return ""
     try:
+        if tool == "immich":
+            return _immich(who)
         return _jellyfin(who) if tool == "jellyfin" else _nextcloud(who)
     except (httpx.HTTPError, ValueError, KeyError, OSError) as error:
         return f"Réglage automatique de {tool} interrompu ({type(error).__name__}) : à finir à la première ouverture."

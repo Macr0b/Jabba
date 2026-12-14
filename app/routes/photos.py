@@ -11,18 +11,36 @@ Sommaire :
   GET  /api/photos/sort          sort_queue (Trier : la file de « À ranger », les dossiers, récents d'abord)
   POST /api/photos/sort          sort_act ({keep, folder, trash} : un geste ; ranger et/ou corbeille)
   POST /api/photos/sort/undo     sort_undo (annule le dernier geste)
+  GET  /api/photos/showcase      showcase (Immich en vitrine : installé ?, relié ?, dernier passage, albums)
+  POST /api/photos/showcase/plug   showcase_plug (super admin : (ré)installe Immich, qui se branche ensuite)
+  POST /api/photos/showcase/login  showcase_login (super admin : {email, password} du compte Immich, une fois)
+  POST /api/photos/showcase/sync   showcase_sync (un passage tout de suite)
+  POST /api/photos/showcase/unplug showcase_unplug (super admin : débrancher ; les fichiers ne bougent pas)
   GET  /api/photos/keys          plugged_keys (clés branchées, place, dernière copie, copie en cours)
   POST /api/photos/keys/copy     copy_to_key ({disk, folders} : copie vérifiée, rien n'est effacé de la clé)
   interne : _ready, _ids ; _run, _body (routes/tool_helpers.py)
 """
 
+import asyncio
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 
+from host import actions
 from routes.tool_helpers import json_body as _body
 from routes.tool_helpers import run as _run
 from security import guard, tool_access
-from services import disk_browser, photos, photos_cleanup, photos_key, photos_sort
+from services import (
+    disk_browser,
+    immich_api,
+    optional_tools,
+    photos,
+    photos_cleanup,
+    photos_key,
+    photos_showcase,
+    photos_sort,
+    tools,
+)
 
 router = APIRouter()
 
@@ -114,6 +132,52 @@ async def sort_act(request: Request):
 def sort_undo(request: Request):
     _ready(request)
     return photos_sort.undo(request.state.name)
+
+
+@router.get("/api/photos/showcase")
+async def showcase(request: Request):
+    _ready(request)
+    immich = next((tool for tool in await asyncio.to_thread(tools.list_tools) if tool["id"] == "immich"), None)
+    return {**photos_showcase.status(), "installed": bool(immich), "address": (immich or {}).get("link")}
+
+
+@router.post("/api/photos/showcase/plug")
+def showcase_plug(request: Request):
+    _ready(request)
+    guard.require_super_admin(request)
+    try:
+        return optional_tools.install("immich", request.state.name)
+    except actions.ActionError as error:
+        raise HTTPException(400, str(error))
+
+
+@router.post("/api/photos/showcase/login")
+async def showcase_login(request: Request):
+    _ready(request)
+    guard.require_super_admin(request)
+    body = await _body(request)
+    email, password = body.get("email"), body.get("password")
+    if not isinstance(email, str) or not isinstance(password, str):
+        raise HTTPException(400, "E-mail et mot de passe d'Immich, s'il te plaît.")
+    try:
+        await asyncio.to_thread(photos_showcase.connect, email, password, request.state.name)
+    except (ValueError, immich_api.ImmichError) as error:
+        raise HTTPException(400, str(error))
+    return photos_showcase.status()
+
+
+@router.post("/api/photos/showcase/sync")
+def showcase_sync(request: Request):
+    _ready(request)
+    return photos_showcase.sync_now(request.state.name)
+
+
+@router.post("/api/photos/showcase/unplug")
+def showcase_unplug(request: Request):
+    _ready(request)
+    guard.require_super_admin(request)
+    photos_showcase.disconnect(request.state.name)
+    return photos_showcase.status()
 
 
 @router.get("/api/photos/keys")
