@@ -1424,6 +1424,51 @@ def test_photos_cleanup_shows_the_choice_then_merges(page, tmp_path):
     expect(gone).to_have_count(0)
 
 
+def test_photos_sort_files_a_burst_trashes_and_undoes(page, tmp_path):
+    """Trier : une rafale de deux (on en jette une), un nouveau dossier, la corbeille puis « Annuler », le
+    dossier récent en bouton, et « Tout est rangé ! »."""
+    from PIL import Image
+
+    test_photos_first_steps_and_copy_to_a_key(page)  # Photos activé, son dossier choisi
+    width = page.viewport_size["width"]
+    year = 1990 + width // 100  # des dates à part pour chaque écran
+    inbox = f"/Films et séries/Photos/À ranger/Tri {width}"
+    page.evaluate(
+        """async (path) => { await fetch("/api/files/folder", {method: "POST",
+           headers: {"X-Jabba": "1", "Content-Type": "application/json"}, body: JSON.stringify({path})}); }""",
+        inbox,
+    )
+    for name, when, color in (("a", "07:14 10:00:00", 40), ("b", "07:14 10:00:01", 90), ("c", "07:15 09:00:00", 160)):
+        exif = Image.Exif()
+        exif[0x8769] = {0x9003: f"{year}:{when}"}
+        Image.new("RGB", (64, 48), (color, width % 256, 120)).save(tmp_path / f"{name}-{width}.jpg", exif=exif)
+    page.goto(page.root + "/#/fichiers?chemin=" + urllib.parse.quote(inbox))
+    page.set_input_files("#choices", [str(tmp_path / f"{name}-{width}.jpg") for name in "abc"])
+    expect(page.locator(".item")).to_have_count(3)
+    page.evaluate(
+        """async () => { await fetch("/api/photos/arrivals", {method: "POST", headers: {"X-Jabba": "1"}}); }"""
+    )
+    go_to(page, "trier")
+    photo = page.locator("#sort-photo figcaption")
+    expect(photo).to_contain_text(f"a-{width}.jpg")
+    expect(page.locator(".sort-burst-item")).to_have_count(2)  # la rafale : a et b
+    page.locator(".sort-burst-item").nth(1).click()  # b à jeter
+    expect(page.locator(".sort-burst")).to_contain_text("1 gardée(s)")
+    page.locator("#sort-new").click()
+    page.get_by_label("Dossier").fill(f"Tri {width}/Plage")
+    page.get_by_role("button", name="Ranger", exact=True).click()
+    expect(photo).to_contain_text(f"c-{width}.jpg")
+    page.locator("#sort-trash").click()
+    expect(page.get_by_role("heading", name="Tout est rangé !")).to_be_visible()
+    page.locator("#sort-undo").click()
+    expect(photo).to_contain_text(f"c-{width}.jpg")
+    page.locator(".sort-folder", has_text=f"Tri {width} › Plage").click()
+    expect(page.get_by_role("heading", name="Tout est rangé !")).to_be_visible()
+    expect(page.locator(".sort-done")).to_contain_text("triée(s) en")
+    page.goto(page.root + "/#/fichiers?chemin=" + urllib.parse.quote(f"/Films et séries/Photos/Tri {width}/Plage"))
+    expect(page.locator(".item")).to_have_count(2)  # a et c ; b est dans la corbeille
+
+
 def _invoice_pdf(path, text):
     """Une facture inventée en PDF (une ligne de texte par ligne), comme le texte d'une photo."""
     from services import expense_pdf

@@ -31,6 +31,7 @@ const TITLES = () => ({
   papiers: t("Papiers"),
   photos: t("Photos"),
   menage: t("Ménage des photos"),
+  trier: t("Trier les photos"),
   accueil: t("Accueil"),
   aide: t("Aide"),
   corbeille: t("Corbeille"),
@@ -70,9 +71,18 @@ export async function router() {
     const active =
       element.dataset.page === page ||
       (element.dataset.page === "outils" &&
-        ["ouvrir", "atelier", "videotheque", "courses", "taches", "papiers", "photos", "menage", "veille"].includes(
-          page,
-        )) ||
+        [
+          "ouvrir",
+          "atelier",
+          "videotheque",
+          "courses",
+          "taches",
+          "papiers",
+          "photos",
+          "menage",
+          "trier",
+          "veille",
+        ].includes(page)) ||
       (element.dataset.page === "comptes" && ["nuage", "utilisateurs"].includes(page)) ||
       (element.dataset.page === "plus" &&
         ["disques", "systeme", "reglages", "journal", "corbeille", "utilisateurs", "invites", "sauvegardes"].includes(

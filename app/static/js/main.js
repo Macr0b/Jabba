@@ -26,6 +26,7 @@ import "./pages/page_watch.js";
 import "./pages/papers.js";
 import "./pages/photos.js";
 import "./pages/photos_cleanup.js";
+import "./pages/photos_sort.js";
 import "./pages/shopping.js";
 import "./pages/trash.js";
 import "./pages/video_library.js";

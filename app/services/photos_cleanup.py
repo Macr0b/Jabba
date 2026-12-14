@@ -19,7 +19,7 @@ Sommaire :
   prepare(real, index, deadline) : calcule les empreintes manquantes ; vrai si tout est fait
   groups(index)           : {"exact": [...], "similar": [...]} : les groupes, la version gardée et pourquoi
   merge(choices, who)     : met à la corbeille ce qui n'est pas gardé (choix vérifiés de nouveau)
-  thumbnail(relative)     : l'aperçu JPEG d'une photo du dossier (HEIC compris), gardé en cache
+  thumbnail(relative, size) : l'aperçu JPEG d'une photo du dossier (HEIC compris), 320 ou 1280 px, gardé en cache
   interne : _declics, _main, _item, _group, _exact, _score, _reason, _close, _buckets, _similar
 """
 
@@ -246,16 +246,18 @@ def merge(choices, who=None):
     return {"moved": moved}
 
 
-def thumbnail(relative):
-    """L'aperçu d'une photo du dossier : Pillow pour les formats qu'il lit, sinon ffmpeg (HEIC), sans droits."""
+def thumbnail(relative, size=320):
+    """L'aperçu d'une photo du dossier : Pillow pour les formats qu'il lit, sinon ffmpeg (HEIC, vidéo), sans
+    droits. 320 px pour les listes, 1280 px pour la photo en grand de Trier."""
+    size = 1280 if size == 1280 else 320
     real_root = photos.root_real()
     path = os.path.realpath(os.path.join(real_root or "/nulle-part", str(relative)))
     if not real_root or not path.startswith(real_root + os.sep) or not os.path.isfile(path):
         raise disk_browser.Refusal(404, "Photo introuvable")
     if os.path.splitext(path)[1].lower() in disk_browser.IMAGE_EXTENSIONS:
-        return disk_browser.thumbnail(path, 320)
+        return disk_browser.thumbnail(path, size)
     info = os.stat(path)
-    key = hashlib.sha1(f"{path}|{info.st_mtime_ns}|{info.st_size}|ffmpeg320".encode()).hexdigest()
+    key = hashlib.sha1(f"{path}|{info.st_mtime_ns}|{info.st_size}|ffmpeg{size}".encode()).hexdigest()
     cache = os.path.join(disk_browser.THUMBNAILS_DIR, key[:2], key + ".jpg")
     if os.path.exists(cache):
         return cache
@@ -263,7 +265,7 @@ def thumbnail(relative):
         with sandbox.open_input({"entry": path}) as (arguments, descriptors):
             done = sandbox.run(
                 ["ffmpeg", "-nostdin", "-hide_banner", "-v", "error", *arguments, "-frames:v", "1"]
-                + ["-vf", "scale=320:-2", "-f", "mjpeg", "-q:v", "5", "-"],
+                + ["-vf", f"scale='min({size},iw)':-2", "-f", "mjpeg", "-q:v", "5", "-"],
                 descriptors,
                 capture_output=True,
                 timeout=60,

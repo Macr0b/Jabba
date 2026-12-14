@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.23.0",
+    "date": "2026-12-14",
+    "changes": [
+      {
+        "type": "new",
+        "text": "Photos › Trier : vide « À ranger » photo par photo. La photo en grand, les dossiers en gros boutons (le dossier proposé d'après le jour d'abord, puis les récents) ; un geste range la photo et la suivante arrive. Au doigt : vers le haut = le dossier proposé, vers le bas = la corbeille, sur le côté = passer ; au clavier : 1 à 9, Entrée, Suppr, flèches. Une photo animée ou un RAW + JPEG partent toujours entiers."
+      },
+      {
+        "type": "new",
+        "text": "Trier : les rafales s'affichent ensemble (touche celles à jeter, le reste part dans le dossier), « Toute la journée » ou « Toute l'heure » range un paquet d'un coup, un nouveau dossier (ou sous-dossier) se crée sans quitter l'écran, « Annuler » revient toujours sur le dernier geste, et un compteur mène jusqu'à « Tout est rangé ! ». Ce qui part va dans la corbeille, 30 jours."
+      },
+      {
+        "type": "improved",
+        "text": "Photos s'installe comme une appli à part (Établi › menu ••• › Installer sur cet appareil) et s'ouvre directement sur Trier."
+      }
+    ]
+  },
+  {
     "version": "0.22.0",
     "date": "2026-12-14",
     "changes": [

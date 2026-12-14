@@ -1,7 +1,8 @@
 // Écran Photos (étape 1 : le socle). Tes photos sont de vrais dossiers (« Mes dossiers › Photos » de base) ;
 // l'appli Nextcloud du téléphone envoie la pellicule dans « À ranger ». Ici : comment la brancher, le bilan
 // par année (pour vérifier que rien ne manque après le rapatriement), la place, les photos sans date, les
-// doublons exacts écartés à l'arrivée (dans la corbeille), les photos abîmées, et « Copier sur une clé ».
+// doublons exacts écartés à l'arrivée (dans la corbeille), les photos abîmées, Trier, le Ménage et « Copier sur
+// une clé ». Ouvert avec ?trier (l'icône sur le téléphone) : va droit à Trier.
 // Outil de l'appli, à activer dans l'Établi. Données : services/photos.py.
 //
 // Sommaire :
@@ -47,7 +48,7 @@ function yearsHtml(data) {
 function undatedHtml(data) {
   if (!data.undated_count) return "";
   return t`<details class="card pad"><summary><h2>Sans date de prise de vue (${data.undated_count})</h2></summary>
-    <p class="note">Souvent des photos reçues par messagerie ou des captures d'écran : elles n'ont pas de date à l'intérieur. La correction par lot viendra avec l'écran Trier.</p>
+    <p class="note">Souvent des photos reçues par messagerie ou des captures d'écran : elles n'ont pas de date à l'intérieur. La correction des dates par lot viendra plus tard.</p>
     <ul class="photos-list">${data.undated.map((path) => `<li>${escapeHtml(path)}</li>`).join("")}</ul></details>`;
 }
 
@@ -76,7 +77,8 @@ async function chooseRoot() {
   }
 }
 
-pages.photos = async () => {
+pages.photos = async (params) => {
+  if (params?.has("trier")) return location.replace("#/trier"); // l'icône « Photos » du téléphone ouvre Trier
   const header = t`<div class="header"><div><h1>Photos</h1><p class="subtitle">Tes photos dans de vrais dossiers : le Finder, Nextcloud et un disque branché ailleurs les voient pareil.</p></div></div>`;
   content.innerHTML = header + loadingHtml(3);
   const data = await api("/api/photos");
@@ -95,6 +97,7 @@ pages.photos = async () => {
     yearsHtml(data) +
     undatedHtml(data) +
     discardedHtml(data) +
+    t`<section class="card pad"><h2>Trier</h2><p class="note">Vide « À ranger » photo par photo : un geste range la photo dans son dossier (proposé d'après le jour), la suivante arrive. Les rafales s'affichent ensemble, « Annuler » revient toujours en arrière.</p><div class="actions"><a class="btn btn-primary" href="#/trier">Trier ${data.inbox} photo(s)</a></div></section>` +
     t`<section class="card pad"><h2>Ménage</h2><p class="note">Les doublons exacts et la même photo en plusieurs versions : la meilleure est gardée, le choix t'est montré avant, et ce qui part reste 30 jours dans la corbeille.</p><div class="actions"><a class="btn btn-primary" href="#/menage">Ouvrir le Ménage</a></div></section>` +
     t`<section class="card pad"><h2>Copie sur une clé</h2><p class="note">Une copie de sécurité de tes photos sur une clé USB branchée au serveur. C'est un filet en plus : la vraie sauvegarde reste le second disque.</p><div id="photos-key"></div></section>`;
   renderKeyCopy($("#photos-key"), ["/" + data.root]);

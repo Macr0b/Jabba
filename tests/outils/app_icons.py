@@ -7,7 +7,7 @@ son initiale ; test_app_icons vérifie qu'aucune ne manque.
 
 Sommaire :
   DARK, LIGHT, MID, ACCENT, SIZES, SCALE
-  draw_papiers, draw_videotheque, draw_atelier, draw_courses, draw_taches, draw_initial
+  draw_papiers, draw_videotheque, draw_atelier, draw_courses, draw_taches, draw_photos, draw_initial
   make(tool_id, name)   : écrit les trois tailles
   main()                : toutes les icônes manquantes (--toutes : les refait toutes)
 """
@@ -83,6 +83,16 @@ def draw_videotheque(d, u):
     d.polygon([(226 * u, 196 * u), (226 * u, 316 * u), (326 * u, 256 * u)], fill=ACCENT)
 
 
+def draw_photos(d, u):
+    """Une photo : un cadre, des montagnes, le soleil en turquoise."""
+    d.rounded_rectangle([86 * u, 126 * u, 426 * u, 386 * u], 30 * u, fill=LIGHT)
+    d.rounded_rectangle([116 * u, 156 * u, 396 * u, 356 * u], 14 * u, fill=DARK)
+    d.polygon(
+        [(126 * u, 346 * u), (226 * u, 226 * u), (306 * u, 316 * u), (346 * u, 276 * u), (386 * u, 346 * u)], fill=MID
+    )
+    d.ellipse([316 * u, 176 * u, 366 * u, 226 * u], fill=ACCENT)
+
+
 def draw_initial(d, u, name):
     """Pas de dessin à lui : son initiale, soulignée en turquoise."""
     font = ImageFont.load_default(size=260 * u)
@@ -96,6 +106,7 @@ DRAWINGS = {
     "atelier": draw_atelier,
     "courses": draw_courses,
     "taches": draw_taches,
+    "photos": draw_photos,
 }
 
 

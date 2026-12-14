@@ -174,7 +174,8 @@ TRASH_KEEP = 30 * 86400
 
 
 def delete(path, disks, read_only):
-    """Pas de suppression définitive : l'élément part dans la corbeille du disque de données (30 jours)."""
+    """Pas de suppression définitive : l'élément part dans la corbeille du disque de données (30 jours).
+    Rend son identifiant dans la corbeille (pour « Annuler »)."""
     real_path = _writable_path(path, disks, read_only)
     if not os.path.exists(real_path):
         raise Refusal(404, "Introuvable")
@@ -190,6 +191,7 @@ def delete(path, disks, read_only):
     shutil.move(real_path, os.path.join(trash_dir, os.path.basename(real_path)))
     with open(os.path.join(trash_dir, ".jabba.json"), "w") as file:
         json.dump({"path": path, "t": int(time.time()), "folder": folder, "size": size}, file, ensure_ascii=False)
+    return identifier
 
 
 def _trash_dirs():

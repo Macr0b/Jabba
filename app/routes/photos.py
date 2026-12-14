@@ -7,10 +7,13 @@ Sommaire :
   GET  /api/photos/cleanup       cleanup_groups (Ménage : doublons exacts et quasi-doublons, la version gardée)
   POST /api/photos/cleanup       cleanup_merge ({choices: [{id, keep}]} : le reste à la corbeille, 30 jours)
   POST /api/photos/prepare       prepare_now (index et empreintes d'image tout de suite)
-  GET  /api/photos/thumb         thumb (?path= : l'aperçu d'une photo du dossier, HEIC compris)
+  GET  /api/photos/thumb         thumb (?path=&size= : l'aperçu d'une photo du dossier, HEIC compris, 320 ou 1280 px)
+  GET  /api/photos/sort          sort_queue (Trier : la file de « À ranger », les dossiers, récents d'abord)
+  POST /api/photos/sort          sort_act ({keep, folder, trash} : un geste ; ranger et/ou corbeille)
+  POST /api/photos/sort/undo     sort_undo (annule le dernier geste)
   GET  /api/photos/keys          plugged_keys (clés branchées, place, dernière copie, copie en cours)
   POST /api/photos/keys/copy     copy_to_key ({disk, folders} : copie vérifiée, rien n'est effacé de la clé)
-  interne : _ready ; _run, _body (routes/tool_helpers.py)
+  interne : _ready, _ids ; _run, _body (routes/tool_helpers.py)
 """
 
 from fastapi import APIRouter, HTTPException, Request
@@ -19,7 +22,7 @@ from fastapi.responses import FileResponse
 from routes.tool_helpers import json_body as _body
 from routes.tool_helpers import run as _run
 from security import guard, tool_access
-from services import disk_browser, photos, photos_cleanup, photos_key
+from services import disk_browser, photos, photos_cleanup, photos_key, photos_sort
 
 router = APIRouter()
 
@@ -70,14 +73,47 @@ def prepare_now(request: Request):
 
 
 @router.get("/api/photos/thumb")
-def thumb(path: str, request: Request):
+def thumb(path: str, request: Request, size: int = 320):
     _ready(request)
     try:
         return FileResponse(
-            photos_cleanup.thumbnail(path), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"}
+            photos_cleanup.thumbnail(path, size),
+            media_type="image/jpeg",
+            headers={"Cache-Control": "private, max-age=86400"},
         )
     except disk_browser.Refusal as error:
         raise HTTPException(error.code, error.message)
+
+
+def _ids(value):
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 5000 or not all(isinstance(item, str) for item in value):
+        raise HTTPException(400, "Photos refusées.")
+    return value
+
+
+@router.get("/api/photos/sort")
+def sort_queue(request: Request):
+    _ready(request)
+    return photos_sort.queue()
+
+
+@router.post("/api/photos/sort")
+async def sort_act(request: Request):
+    _ready(request)
+    body = await _body(request)
+    keep, trash = _ids(body.get("keep")), _ids(body.get("trash"))
+    try:
+        return _run(photos_sort.act, keep, body.get("folder"), trash, request.state.name)
+    except disk_browser.Refusal as error:
+        raise HTTPException(error.code, error.message)
+
+
+@router.post("/api/photos/sort/undo")
+def sort_undo(request: Request):
+    _ready(request)
+    return photos_sort.undo(request.state.name)
 
 
 @router.get("/api/photos/keys")

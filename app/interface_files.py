@@ -63,11 +63,11 @@ APPS = {
     "courses": {"name": "Courses", "start": "#/courses", "color": "#0B1514"},
     "taches": {"name": "Tâches", "start": "#/taches", "color": "#0B1514"},
     "atelier": {"name": "Atelier", "start": "#/atelier", "color": "#0B1514"},
+    "photos": {"name": "Photos", "start": "#/photos?trier", "color": "#0B1514"},
 }
 # Outils qu'on ne gagne rien à avoir en icône à part, et pourquoi.
 NOT_AS_APP = {
     "veille": "elle travaille seule et prévient par notification : on ne l'ouvre presque jamais",
-    "photos": "pour l'instant elle veille seule sur le dossier ; l'icône à part viendra avec l'écran Trier",
 }
 
 

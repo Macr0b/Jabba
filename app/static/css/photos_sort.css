@@ -1,0 +1,203 @@
+/* Écran Trier (pages/photos_sort.js) : la photo en grand, les dossiers en gros boutons, la rafale en bande. */
+.sort-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.sort-count {
+  font-size: 18px;
+}
+.sort-top #sort-undo {
+  margin-left: auto;
+}
+.sort-stage {
+  display: grid;
+  gap: 14px;
+  max-width: 900px;
+}
+.sort-photo {
+  position: relative;
+  margin: 0;
+  background: var(--carte);
+  border: 1px solid var(--bord);
+  border-radius: 18px;
+  overflow: hidden;
+  touch-action: none; /* le glissement est un geste, pas un défilement */
+  user-select: none;
+  cursor: grab;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease;
+}
+.sort-photo.dragging {
+  transition: none;
+  cursor: grabbing;
+}
+.sort-photo img {
+  display: block;
+  width: 100%;
+  height: min(62vh, 640px);
+  object-fit: contain;
+  background: var(--fond);
+  pointer-events: none;
+}
+.sort-photo.no-thumb img {
+  visibility: hidden;
+}
+.sort-photo figcaption {
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+.sort-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--sur-accent);
+  background: var(--accent);
+}
+.sort-photo.fly-up {
+  transform: translateY(-40vh) scale(0.6);
+  opacity: 0;
+}
+.sort-photo.fly-down {
+  transform: translateY(40vh) rotate(6deg);
+  opacity: 0;
+}
+.sort-burst-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.sort-burst-item {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 2px solid var(--bord);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--fond);
+  cursor: pointer;
+  position: relative;
+}
+.sort-burst-item img {
+  display: block;
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+}
+.sort-burst-item.focused {
+  border-color: var(--accent);
+}
+.sort-burst-item.rejected img {
+  opacity: 0.35;
+}
+.sort-burst-item.rejected::after {
+  content: "🗑";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+.sort-scope {
+  margin: 0;
+}
+.sort-scope .stock-chip {
+  padding: 6px 14px;
+}
+.sort-scope .stock-chip::before {
+  display: none; /* pas de pastille de couleur ici */
+}
+.sort-scope .stock-chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.sort-photo.rejected img {
+  opacity: 0.35;
+}
+.sort-photo.rejected::after {
+  content: attr(data-rejected);
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: var(--rouge);
+  background: var(--rouge-doux);
+}
+.sort-folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+.sort-folder {
+  font: inherit;
+  text-align: left;
+  color: var(--texte);
+  background: var(--carte);
+  border: 1px solid var(--bord);
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-height: 52px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.sort-folder:hover {
+  background: var(--survol);
+}
+.sort-folder.proposed {
+  border-color: var(--accent);
+  background: var(--accent-doux);
+  font-weight: 600;
+}
+.sort-up {
+  margin-left: auto;
+  color: var(--accent);
+}
+.sort-new {
+  color: var(--texte-2);
+  border-style: dashed;
+}
+.sort-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sort-actions #sort-skip {
+  margin-left: auto;
+}
+.sort-done h2 {
+  margin-top: 0;
+}
+@media (max-width: 640px) {
+  .sort-photo img {
+    height: 40vh;
+  }
+  .sort-folders {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sort-folder kbd,
+  .sort-help {
+    display: none; /* au doigt, pas de clavier */
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sort-photo {
+    transition: none;
+  }
+}
