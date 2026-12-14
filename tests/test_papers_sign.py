@@ -76,3 +76,18 @@ def test_the_signature_is_kept_per_account(tmp_path, monkeypatch):
     assert papers_sign.read_signature("serveur-test") is None
     with pytest.raises(ValueError):
         papers_sign.save_signature("serveur-test", {"ratio": 3, "strokes": "x"})
+
+
+def test_the_initials_are_kept_next_to_the_signature(tmp_path, monkeypatch):
+    """Le paraphe : gardé à côté de la signature, sans la remplacer ; oublié sans toucher à elle."""
+    monkeypatch.setattr(papers_sign, "SIGNATURES_FILE", str(tmp_path / "signatures.json"))
+    papers_sign.save_signature("serveur-test", SIGNATURE)
+    initials = {"ratio": 2, "strokes": [[[0.1, 0.5], [0.4, 0.2], [0.9, 0.6]]]}
+    papers_sign.save_signature("serveur-test", initials, "initials")
+    assert papers_sign.read_signature("serveur-test", "initials")["ratio"] == 2
+    assert papers_sign.read_signature("serveur-test")["ratio"] == 3
+    papers_sign.save_signature("serveur-test", None, "initials")
+    assert papers_sign.read_signature("serveur-test", "initials") is None
+    assert papers_sign.read_signature("serveur-test") is not None
+    with pytest.raises(ValueError):
+        papers_sign.read_signature("serveur-test", "tampon")

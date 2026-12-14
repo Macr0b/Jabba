@@ -145,3 +145,15 @@
   padding-top: 12px;
   border-top: 1px solid var(--bord-doux);
 }
+.my-marks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+.my-mark h3 {
+  margin: 4px 0 8px;
+  font-size: 15px;
+}
+.my-signature.initials {
+  max-width: 140px;
+}

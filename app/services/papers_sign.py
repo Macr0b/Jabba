@@ -4,7 +4,7 @@ et ta signature posés sur les pages, puis une copie signée qui entre dans Papi
 Seules les pages touchées sont refaites (rendues en image puis repeintes par signer_seul.py, dans le bac à
 sable) ; les autres restent telles quelles, sans perte. La copie est lue et rangée comme un dépôt, dans le
 même dossier et avec les mêmes étiquettes que l'original, qui ne bouge pas.
-Ta signature (le tracé seulement) est gardée pour la prochaine fois, une par compte, dans un fichier privé.
+Ta signature et ton paraphe (le tracé seulement) sont gardés pour la prochaine fois, par compte, dans un fichier privé.
 
 Sommaire :
   MAX_ITEMS, DPI, PREVIEW_WIDTH
@@ -12,8 +12,9 @@ Sommaire :
   page_image(id, number)     : la page en JPEG, pour poser les éléments dessus
   check_items(items, pages)  : la demande vérifiée (ValueError sinon)
   stamp(id, items, who)      : la copie signée (le nouveau document)
-  read_signature(login) / save_signature(login, value) : ta signature gardée
-  interne : _source, _number, _clean_signature, _paint
+  MARKS                      : ce qu'on garde : la signature, le paraphe (« initials »)
+  read_signature(login, mark) / save_signature(login, value, mark) : ta signature (ou ton paraphe) gardée
+  interne : _source, _number, _clean_signature, _paint, _key
 """
 
 import base64
@@ -139,17 +140,27 @@ def stamp(document_id, items, who=None):
         return papers.add_file(signed, name, who, preset)
 
 
-def read_signature(login):
-    return json_files.load(SIGNATURES_FILE).get(login)
+MARKS = ("signature", "initials")
 
 
-def save_signature(login, value):
-    """La signature dessinée, gardée pour ce compte (None : oubliée)."""
+def _key(login, mark):
+    if mark not in MARKS:
+        raise ValueError("Signature ou paraphe seulement.")
+    return login if mark == "signature" else f"paraphe:{login}"  # le paraphe, à côté de la signature
+
+
+def read_signature(login, mark="signature"):
+    return json_files.load(SIGNATURES_FILE).get(_key(login, mark))
+
+
+def save_signature(login, value, mark="signature"):
+    """La signature (ou le paraphe) dessinée, gardée pour ce compte (None : oubliée)."""
+    key = _key(login, mark)
     signature = None if value is None else _clean_signature({**value, "width": 0.3})
     state = json_files.load(SIGNATURES_FILE)
     if signature is None:
-        state.pop(login, None)
+        state.pop(key, None)
     else:
-        state[login] = {"ratio": signature["ratio"], "strokes": signature["strokes"]}
+        state[key] = {"ratio": signature["ratio"], "strokes": signature["strokes"]}
     json_files.save(SIGNATURES_FILE, state, private=True)
-    return state.get(login)
+    return state.get(key)

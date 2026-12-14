@@ -1,4 +1,4 @@
-// Remplir et signer : dessiner sa signature au doigt (ou à la souris), comme dans les applis de signature.
+// Remplir et signer : dessiner sa signature (ou son paraphe) au doigt (ou à la souris), comme dans les applis de signature.
 // Le tracé est gardé pour ce compte sur le serveur (/api/papers/signature) : on ne signe qu'une fois.
 // Une signature : {ratio: largeur / hauteur, strokes: [[[x, y], …], …]}, points de 0 à 1 dans son cadre.
 //
@@ -21,12 +21,16 @@ export function signatureSvg(signature, extra = "") {
   return `<svg viewBox="0 0 300 ${(300 / signature.ratio).toFixed(1)}" preserveAspectRatio="none"${extra}><path d="${paths}"/></svg>`;
 }
 
-function padHtml() {
-  return t`<h2>Ta signature</h2><p class="note">Signe dans le cadre avec le doigt. Elle est gardée pour la prochaine fois.</p>
+function padHtml(initials) {
+  const title = initials ? t("Ton paraphe") : t("Ta signature");
+  const note = initials
+    ? t("Tes initiales dans le cadre, avec le doigt. Il est gardé pour la prochaine fois.")
+    : t("Signe dans le cadre avec le doigt. Elle est gardée pour la prochaine fois.");
+  return t`<h2>${escapeHtml(title)}</h2><p class="note">${escapeHtml(note)}</p>
     <canvas class="sign-pad" width="900" height="300" aria-label="${escapeHtml(t("Cadre de signature"))}"></canvas>
     <div class="actions"><button class="btn" type="button" data-clear>Effacer</button>
       <button class="btn" value="no" type="submit">Annuler</button>
-      <button class="btn btn-primary" value="yes" type="submit">Utiliser cette signature</button></div>`;
+      <button class="btn btn-primary" value="yes" type="submit">${escapeHtml(initials ? t("Utiliser ce paraphe") : t("Utiliser cette signature"))}</button></div>`;
 }
 
 /** Le tracé au doigt sur le canevas ; remplit `strokes` (en points du canevas). */
@@ -78,12 +82,15 @@ function normalized(strokes) {
   };
 }
 
-/** Ouvre le cadre ; renvoie la signature dessinée, ou null si on annule ou si rien n'est tracé. */
-export function drawSignature() {
+/** Ouvre le cadre ; renvoie la signature (ou le paraphe, cadre moins large) dessinée, ou null si on annule
+ * ou si rien n'est tracé. */
+export function drawSignature(mark = "signature") {
   return new Promise((resolve) => {
-    dialogForm.innerHTML = padHtml();
+    const initials = mark === "initials";
+    dialogForm.innerHTML = padHtml(initials);
     const canvas = dialogForm.querySelector("canvas");
-    canvas.style.aspectRatio = String(RATIO);
+    if (initials) canvas.width = 600; // un cadre deux fois plus large que haut : des initiales
+    canvas.style.aspectRatio = String(initials ? 2 : RATIO);
     let strokes = [];
     trace(canvas, strokes);
     dialogForm.querySelector("[data-clear]").onclick = () => {

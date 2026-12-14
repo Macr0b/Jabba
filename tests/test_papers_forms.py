@@ -75,15 +75,21 @@ def test_a_hostile_pdf_stays_small():
 
 
 def test_signature_fields_are_found():
-    """Une case de signature du PDF (/FT /Sig), ou une case de texte nommée « Signature » : à signer."""
-    page = b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Annots [4 0 R 5 0 R] >>"
+    """Une case de signature du PDF (/FT /Sig), ou une case de texte nommée « Signature » : à signer ;
+    une case « Paraphe » : à parapher."""
+    page = b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Annots [4 0 R 5 0 R 6 0 R] >>"
     objects = {
         1: b"<< /Type /Catalog /Pages 2 0 R >>",
         2: b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         3: page,
         4: b"<< /Type /Annot /Subtype /Widget /FT /Sig /T (Sig1) /Rect [300 100 500 160] /P 3 0 R >>",
         5: b"<< /Type /Annot /Subtype /Widget /FT /Tx /T (Signature du salarie) /Rect [60 100 260 140] >>",
+        6: b"<< /Type /Annot /Subtype /Widget /FT /Tx /T (Paraphe) /Rect [540 20 580 40] >>",
     }
     out = b"%PDF-1.5\n" + b"".join(b"%d 0 obj\n" % n + body + b"\nendobj\n" for n, body in objects.items())
     found = _fields(out + b"trailer\n<< /Root 1 0 R >>\n%%EOF\n")
-    assert [(f["kind"], f["name"]) for f in found] == [("signature", "Sig1"), ("signature", "Signature du salarie")]
+    assert [(f["kind"], f["name"]) for f in found] == [
+        ("signature", "Sig1"),
+        ("signature", "Signature du salarie"),
+        ("initials", "Paraphe"),
+    ]

@@ -17,7 +17,7 @@
       },
       {
         "type": "new",
-        "text": "Ma signature (Réglages › Moi, et dans les notes de frais) : tu la dessines une fois, elle est gardée, et se cale d'un toucher dans les cases de signature. Dans « Remplir et signer », les cases de signature d'un formulaire PDF (et les cases de texte nommées « Signature ») apparaissent en « Signer ici » ; « Signer dans les cases » les remplit toutes d'un coup, à la bonne taille."
+        "text": "Signature et paraphe (Réglages › Moi, et dans les notes de frais) : tu les dessines une fois, ils sont gardés, et se calent d'un toucher. Dans « Remplir et signer », les cases de signature d'un formulaire PDF (et les cases de texte nommées « Signature ») apparaissent en « Signer ici », les cases « Paraphe » ou « Initiales » en « Paraphe ici » ; « Signer dans les cases » les remplit toutes à la bonne taille. Nouvel outil « Paraphe », et « Parapher toutes les pages » qui pose ton paraphe en bas à droite de chaque page d'un coup."
       },
       {
         "type": "new",

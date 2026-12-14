@@ -1486,7 +1486,8 @@ def test_my_signature_fits_into_the_signature_fields(page, tmp_path):
     page.evaluate(
         """async () => { const { api } = await import("/static/js/core/api.js");
             await api("/api/papers/root", { method: "PUT", json: { path: "/Films et séries/Papiers" } });
-            await api("/api/papers/signature", { method: "PUT", json: { signature: null } }); }"""
+            await api("/api/papers/signature", { method: "PUT", json: { signature: null } });
+            await api("/api/papers/signature", { method: "PUT", json: { signature: null, mark: "initials" } }); }"""
     )
     go_to(page, "reglages")
     card = page.locator("#my-signature")
@@ -1520,5 +1521,14 @@ def test_my_signature_fits_into_the_signature_fields(page, tmp_path):
     page.get_by_role("button", name="✍️ Signer dans les cases (2)").click()
     expect(page.locator(".sign-slot")).to_have_count(0)
     expect(page.locator(".sign-item svg")).to_have_count(2)
+    page.get_by_role("button", name="✒️ Parapher toutes les pages").click()  # pas encore de paraphe : on le dessine
+    pad_box = page.locator("#dialog canvas").bounding_box()
+    page.mouse.move(pad_box["x"] + 20, pad_box["y"] + pad_box["height"] * 0.7)
+    page.mouse.down()
+    for step in range(1, 6):
+        page.mouse.move(pad_box["x"] + 20 + step * 25, pad_box["y"] + pad_box["height"] * (0.3 + 0.4 * (step % 2)))
+    page.mouse.up()
+    page.get_by_role("button", name="Utiliser ce paraphe").click()
+    expect(page.locator(".sign-item svg")).to_have_count(3)  # une page : un paraphe en bas à droite
     page.get_by_role("button", name="Enregistrer une copie signée").click()
     expect(page.locator("h1")).to_have_text(f"{name} (signé)", timeout=30000)

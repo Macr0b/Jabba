@@ -4,11 +4,12 @@
 // (services/papers_sign.py) et la copie entre dans Papiers à côté de l'original, qui ne bouge pas.
 // Positions et tailles en fraction de la page : identiques à l'écran et dans le PDF. Un formulaire PDF arrive
 // avec ses cases déjà prêtes (services/papers_forms.py) : on tape dedans, on coche d'un toucher, et ta signature
-// gardée se cale d'un toucher dans les cases de signature (« Signer dans les cases » pour toutes d'un coup).
+// gardée se cale d'un toucher dans les cases de signature (« Signer dans les cases » pour toutes d'un coup) ;
+// le paraphe se pose comme la signature, ou en bas de chaque page d'un coup (« Parapher toutes les pages »).
 //
 // Sommaire :
 //   partagé : showSigner(id)
-//   interne : state, TOOLS, today, itemHtml, signerHtml, redraw, place, fillSlot, mySignature, bindItem, drag, bindSigner, formItems, save
+//   interne : state, TOOLS, today, itemHtml, signerHtml, redraw, place, fillSlot, myMark, initialAllPages, bindItem, drag, bindSigner, formItems, save
 import { toast } from "../components/dialogs.js";
 import { drawSignature, signatureSvg } from "../components/sign_pad.js";
 import { api } from "../core/api.js";
@@ -16,13 +17,23 @@ import { $, content, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { showError } from "../core/router.js";
 
-const state = { doc: null, pages: 0, items: [], tool: "text", selected: null, signature: null, next: 1 };
+const state = {
+  doc: null,
+  pages: 0,
+  items: [],
+  tool: "text",
+  selected: null,
+  signature: null,
+  initials: null,
+  next: 1,
+};
 
 const TOOLS = () => ({
   text: t("Texte"),
   check: t("✓ Coche"),
   date: t("📅 Date"),
   signature: t("✍️ Signature"),
+  initials: t("✒️ Paraphe"),
 });
 
 const today = () => new Date().toLocaleDateString("fr-FR");
@@ -33,7 +44,7 @@ function itemHtml(item) {
   const width = item.boxWidth ? `;width:${item.boxWidth * 100}cqw` : "";
   const label = item.name ? escapeHtml(item.name) : escapeHtml(t("Texte posé"));
   if (item.kind === "slot")
-    return `<div class="sign-item sign-field" data-item="${item.id}" style="${style}"><button class="sign-slot" type="button" style="width:${item.boxWidth * 100}cqw;height:${item.boxHeight * 100}cqh">${escapeHtml(t("✍️ Signer ici"))}</button></div>`;
+    return `<div class="sign-item sign-field" data-item="${item.id}" style="${style}"><button class="sign-slot" type="button" style="width:${item.boxWidth * 100}cqw;height:${item.boxHeight * 100}cqh">${escapeHtml(item.mark === "initials" ? t("✒️ Paraphe ici") : t("✍️ Signer ici"))}</button></div>`;
   const body =
     item.kind === "signature"
       ? signatureSvg(item, ` style="width:${item.width * 100}cqw"`)
@@ -69,7 +80,8 @@ function signerHtml() {
     <div class="header"><div><h1>Remplir et signer</h1><p class="subtitle">${escapeHtml(doc.title)}</p></div></div>
     <div class="sign-toolbar card pad"><div class="stock-chips" role="group" aria-label="${escapeHtml(t("Outil"))}">${chips}</div>
       <p class="note">Choisis, puis touche la page à l'endroit voulu. ${state.signature ? `<button class="link" type="button" id="sign-redo">${t("Changer ma signature")}</button>` : ""}</p>
-      ${slots ? t`<div class="actions"><button class="btn btn-primary" type="button" id="sign-slots">✍️ Signer dans les cases (${slots})</button></div>` : ""}</div>
+      <div class="actions">${slots ? t`<button class="btn btn-primary" type="button" id="sign-slots">✍️ Signer dans les cases (${slots})</button>` : ""}
+        <button class="btn" type="button" id="sign-initial-all">✒️ Parapher toutes les pages</button></div></div>
     <div class="sign-pages">${pages}</div>
     <div class="actions sign-finish"><button class="btn btn-primary" type="button" id="sign-save">Enregistrer une copie signée</button>
       <a class="btn" href="#/papiers?doc=${encodeURIComponent(doc.id)}">Annuler</a></div>`;
@@ -90,7 +102,7 @@ function redraw() {
 
 /** Une case de signature : ta signature gardée, calée dedans (aussi large que possible, sans dépasser). */
 async function fillSlot(item) {
-  const signature = await mySignature();
+  const signature = await myMark(item.mark || "signature");
   if (!signature) return;
   const image = content.querySelector(`.sign-page[data-page="${item.page}"] img`);
   const aspect = image && image.naturalHeight ? image.naturalWidth / image.naturalHeight : 0.707;
@@ -107,12 +119,31 @@ async function fillSlot(item) {
   redraw();
 }
 
-async function mySignature(fresh = false) {
-  if (state.signature && !fresh) return state.signature;
-  const drawn = await drawSignature();
+/** La signature (ou le paraphe) gardée ; dessinée sur le moment si elle n'existe pas encore (ou si `fresh`). */
+async function myMark(mark = "signature", fresh = false) {
+  if (state[mark] && !fresh) return state[mark];
+  const drawn = await drawSignature(mark);
   if (!drawn) return null;
-  state.signature = (await api("/api/papers/signature", { method: "PUT", json: { signature: drawn } })).signature;
-  return state.signature;
+  state[mark] = (await api("/api/papers/signature", { method: "PUT", json: { signature: drawn, mark } })).signature;
+  return state[mark];
+}
+
+/** Le paraphe en bas à droite de chaque page (chacun se déplace ou se retire ensuite, comme le reste). */
+async function initialAllPages() {
+  const initials = await myMark("initials");
+  if (!initials) return;
+  for (let page = 1; page <= state.pages; page++)
+    state.items.push({
+      id: state.next++,
+      page,
+      kind: "signature",
+      x: 0.86,
+      y: 0.92,
+      width: 0.08,
+      ratio: initials.ratio,
+      strokes: initials.strokes,
+    });
+  redraw();
 }
 
 /** Un toucher sur la page avec l'outil choisi : l'élément y est posé, et choisi. */
@@ -121,11 +152,12 @@ async function place(sheet, event) {
   const x = Math.min(0.95, Math.max(0, (event.clientX - box.left) / box.width));
   const y = Math.min(0.97, Math.max(0, (event.clientY - box.top) / box.height));
   const item = { id: state.next++, page: Number(sheet.dataset.page), x, y, kind: state.tool };
-  if (state.tool === "signature") {
-    const signature = await mySignature();
+  if (state.tool === "signature" || state.tool === "initials") {
+    const signature = await myMark(state.tool);
     if (!signature) return;
-    Object.assign(item, { width: 0.3, ratio: signature.ratio, strokes: signature.strokes });
-    item.x = Math.min(item.x, 0.7);
+    const width = state.tool === "initials" ? 0.08 : 0.3;
+    Object.assign(item, { kind: "signature", width, ratio: signature.ratio, strokes: signature.strokes });
+    item.x = Math.min(item.x, 1 - width);
   } else if (state.tool === "check") item.size = 0.025;
   else Object.assign(item, { kind: "text", size: 0.016, text: state.tool === "date" ? today() : "" });
   state.items.push(item);
@@ -187,8 +219,10 @@ function formItems(fields) {
   return fields.map((field) => {
     const item = { id: state.next++, page: field.page, x: field.x, y: field.y, field: true, name: field.name };
     if (field.kind === "check") return { ...item, kind: "check", off: true, size: Math.min(0.03, field.height) };
-    if (field.kind === "signature")
-      return { ...item, kind: "slot", boxWidth: field.width, boxHeight: Math.max(field.height, 0.02) };
+    if (field.kind === "signature" || field.kind === "initials") {
+      const mark = field.kind;
+      return { ...item, kind: "slot", mark, boxWidth: field.width, boxHeight: Math.max(field.height, 0.02) };
+    }
     const size = Math.min(0.02, Math.max(0.008, field.height * 0.7));
     const top = field.y + Math.max(0, (field.height - size) / 2);
     return { ...item, kind: "text", text: "", size, y: top, x: field.x + 0.003, boxWidth: field.width };
@@ -247,10 +281,11 @@ function bindSigner() {
   if (slots)
     slots.onclick = async () => {
       for (const item of state.items.filter((entry) => entry.kind === "slot")) await fillSlot(item);
-      content.querySelector("#sign-slots")?.closest(".actions")?.remove();
+      content.querySelector("#sign-slots")?.remove();
     };
   const redo = $("#sign-redo");
-  if (redo) redo.onclick = () => mySignature(true).catch(showError);
+  if (redo) redo.onclick = () => myMark("signature", true).catch(showError);
+  $("#sign-initial-all").onclick = () => initialAllPages().catch(showError);
   $("#sign-save").onclick = (event) => save(event.target);
 }
 
@@ -268,6 +303,7 @@ export async function showSigner(id) {
     tool: "text",
     selected: null,
     signature: saved.signature,
+    initials: saved.initials,
   });
   state.items = formItems(form.fields);
   content.innerHTML = signerHtml();

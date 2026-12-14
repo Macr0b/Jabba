@@ -1,8 +1,8 @@
 """API de « Remplir et signer » (Papiers) : les pages à remplir, la copie signée, ta signature gardée.
 
 Sommaire :
-  GET    /api/papers/signature                 my_signature  (le tracé gardé pour ce compte, ou null)
-  PUT    /api/papers/signature                 keep_signature ({ratio, strokes} ; null : l'oublier)
+  GET    /api/papers/signature                 my_signature  ({signature, initials} : les tracés gardés, ou null)
+  PUT    /api/papers/signature                 keep_signature ({signature: {ratio, strokes} ou null, mark: « initials » pour le paraphe})
   GET    /api/papers/{id}/pages                pages         ({pages})
   GET    /api/papers/{id}/page/{number}        page          (JPEG)
   GET    /api/papers/{id}/fields               form_fields   (les cases d'un formulaire PDF)
@@ -25,14 +25,19 @@ router = APIRouter()
 @router.get("/api/papers/signature")
 def my_signature(request: Request):
     _ready(request)
-    return {"signature": papers_sign.read_signature(papers_access.who(request))}
+    login = papers_access.who(request)
+    return {
+        "signature": papers_sign.read_signature(login),
+        "initials": papers_sign.read_signature(login, "initials"),
+    }
 
 
 @router.put("/api/papers/signature")
 async def keep_signature(request: Request):
     _ready(request)
-    value = (await _body(request)).get("signature")
-    return {"signature": _run(papers_sign.save_signature, papers_access.who(request), value)}
+    body = await _body(request)
+    mark = "initials" if body.get("mark") == "initials" else "signature"
+    return {"signature": _run(papers_sign.save_signature, papers_access.who(request), body.get("signature"), mark)}
 
 
 @router.get("/api/papers/{document_id}/pages")
