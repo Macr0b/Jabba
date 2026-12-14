@@ -3,7 +3,10 @@
 Comme hd-idle (la référence sous Linux) : Jabba voit qu'un disque ne sert pas à ses compteurs de lectures et
 d'écritures (en mémoire, /sys/block : les lire ne le réveille pas) ; après MINUTES sans mouvement, il lui
 envoie l'ordre d'arrêt ATA (hdparm -y), puis, si le boîtier l'ignore, l'ordre SCSI (sg_start, sdparm),
-que beaucoup de boîtiers USB comprennent mieux. Le prochain accès le relance (3 à 5 secondes d'attente).
+que beaucoup de boîtiers USB comprennent mieux. Après l'ordre, Jabba vérifie qu'il dort vraiment (certains
+boîtiers disent « d'accord » et laissent tourner le disque), puis toutes les 10 minutes, sans le réveiller ; un
+boîtier qui le relance tout seul 3 fois en un jour : Jabba le laisse allumé et te prévient. Si le boîtier ne sait
+pas dire s'il dort, l'écran le dit au lieu d'afficher « En veille ». Le prochain accès le relance (3 à 5 secondes).
 
 Activé de base pour chaque disque USB, sauf si tu l'as coupé. La première fois, c'est un essai : si aucun
 des deux ordres ne marche, Jabba laisse ce disque allumé, le note et te prévient (rien ne casse).
@@ -17,12 +20,12 @@ Sommaire :
   MINUTES, KEEP_WAKES
   device_of(path)       : le disque entier (/dev/sdb) qui porte ce dossier, ou None
   settings()            : {nom du disque: True} : les disques à arrêter (activés ou en essai)
-  status(name)          : {sleeps, trial, refused, asleep, idle_since, wakes}
+  status(name)          : {sleeps, trial, refused, asleep, unverified, idle_since, wakes, awake_since, listens}
   try_sleep(name, who)  : l'essai tout de suite : arrêt ; s'il dort, le réglage est gardé
   stop(name, who)       : ne plus l'arrêter
   watch(now)            : chaque minute : arrête ceux qui ne servent plus, note qui réveille
   interne : _activity, _read, _write, _SEEN, SYS_DISKS, TOOLS, LISTEN_AGAIN, _usb_disks, _who, _record_wake,
-            _listen, _kept_awake, _standby,
+            _listen, _kept_awake, _standby, _power, _give_up_after, _restarted_by_itself, CHECK_EVERY, RESTARTS_LIMIT,
             _sdparm_ready, _first_try_failed
 """
 
@@ -42,6 +45,8 @@ KEEP_WAKES = 30
 SYS_DISKS = "/sys/block"
 TOOLS = disk_trace.TOOLS  # le nom d'un conteneur -> l'outil
 LISTEN_AGAIN = 3600  # resté allumé alors qu'il devrait dormir : une écoute par heure au plus
+CHECK_EVERY = 600  # en veille : on vérifie toutes les 10 minutes qu'il dort vraiment (sans le réveiller)
+RESTARTS_LIMIT = 3  # relancé tout seul 3 fois en 24 heures : Jabba arrête d'essayer
 # disque -> {"counters": (lus, écrits), "since": dernier mouvement, "asleep": bool, "awake": réveillé depuis,
 #            "listened": dernière écoute}
 _SEEN = {}
@@ -108,6 +113,7 @@ def status(name):
         "trial": value == "essai",
         "refused": value.get("refused") if isinstance(value, dict) else None,
         "asleep": bool(seen.get("asleep")),
+        "unverified": seen.get("asleep") == "unverified",
         "idle_since": seen.get("since"),
         "wakes": json_files.load(WAKES_FILE).get(name, [])[-KEEP_WAKES:][::-1],
         "awake_since": None if seen.get("asleep") else seen.get("awake"),
@@ -123,12 +129,52 @@ def _sdparm_ready():
 
 
 def _standby(device):
-    """L'ordre d'arrêt ; renvoie vrai s'il a été compris (ATA ou SCSI)."""
+    """L'ordre d'arrêt, puis la vérification : « checked » (il dort vraiment), « unverified » (ordre accepté,
+    mais son boîtier ne sait pas dire s'il dort), ou None (refusé, ou il tourne encore)."""
     if config.DEMO:
-        return True
+        return "checked"
     _sdparm_ready()
     code, output, _ = commands.run_action("disk_standby", device=device)
-    return code == 0 and "standby" in output
+    if code != 0:
+        return None
+    if "unverified" in output:
+        return "unverified"
+    return "checked" if "standby" in output else None
+
+
+def _power(device):
+    """« standby », « active » ou « unknown », demandé sans le réveiller."""
+    code, output, _ = commands.run_action("disk_power", device=device)
+    answer = output.strip() if code == 0 else "unknown"
+    return answer if answer in ("standby", "active") else "unknown"
+
+
+def _give_up_after(name, seen, now, reason):
+    """Un arrêt qui ne tient pas : à la 3e fois en 24 heures, Jabba le laisse allumé et te prévient
+    (s'arrêter et repartir en boucle userait le disque)."""
+    seen["restarts"] = [moment for moment in seen.get("restarts", []) if now - moment < 86400] + [now]
+    if len(seen["restarts"]) < RESTARTS_LIMIT:
+        return
+    data = _read()
+    data[name] = {"refused": reason + " : il reste allumé."}
+    _write(data)
+    notifications.send(
+        "disk_health",
+        f"{name} ne reste pas en veille",
+        reason + ". Pour ne pas l'user à force de s'arrêter et de repartir, Jabba le laisse allumé.",
+        "/#/disques",
+        family="disk",
+    )
+
+
+def _restarted_by_itself(name, seen, now):
+    """Il devait dormir, rien ne l'a lu, et il tourne : son boîtier l'a relancé. Noté comme un réveil."""
+    seen.update(asleep=False, since=now, awake=now)
+    wakes = json_files.load(WAKES_FILE)
+    entry = {"t": int(now), "slept": True, "by": [], "itself": True}
+    wakes[name] = (wakes.get(name, []) + [entry])[-KEEP_WAKES:]
+    json_files.save(WAKES_FILE, wakes)
+    _give_up_after(name, seen, now, "Son boîtier relance le disque tout seul après l'arrêt")
 
 
 def try_sleep(name, who):
@@ -220,13 +266,18 @@ def watch(now=None):
         if not seen or seen["counters"] != counters:
             woke = bool(seen) and (seen["asleep"] or now - seen["since"] >= MINUTES * 60)
             if woke:
-                _record_wake(name, now, seen["asleep"])  # il dormait (ou se reposait) : qui l'a réveillé ?
+                _record_wake(name, now, bool(seen["asleep"]))  # il dormait (ou se reposait) : qui l'a réveillé ?
             awake = now if woke or not seen else seen.get("awake", now)
             _SEEN[device] = {**(seen or {}), "counters": counters, "since": now, "asleep": False, "awake": awake}
             if name in wanted and not woke and seen:
                 _kept_awake(name, _SEEN[device], now)
+        elif seen["asleep"] == "checked" and now - seen.get("checked_at", now) >= CHECK_EVERY:
+            seen["checked_at"] = now  # il devait dormir : dort-il vraiment ?
+            if _power(device) == "active":
+                _restarted_by_itself(name, seen, now)
         elif name in wanted and not seen["asleep"] and now - seen["since"] >= MINUTES * 60:
             seen["asleep"] = _standby(device)
+            seen["checked_at"] = now
             seen["counters"] = _activity(device) or counters  # l'ordre lui-même ne compte pas comme un réveil
             if data.get(name, "essai") == "essai":
                 if seen["asleep"]:
@@ -235,3 +286,8 @@ def watch(now=None):
                     activity_log.record("disk", f"{name} : se met en veille tout seul après {MINUTES} minutes")
                 else:
                     _first_try_failed(name)
+            elif not seen["asleep"]:
+                seen["since"] = now  # ordre pas pris : nouvel essai dans 20 minutes, pas chaque minute
+                _give_up_after(
+                    name, seen, now, "Son boîtier accepte l'ordre d'arrêt mais le disque continue de tourner"
+                )

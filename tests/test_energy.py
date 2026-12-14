@@ -75,9 +75,13 @@ def usb_disk(tmp_path, monkeypatch):
     sent = []
     answer = {"text": "hdparm standby", "users": "HandleLibrary jellyfin\n", "alerts": []}
 
+    answer["power"] = "standby"
+
     def run_action(name, **k):
         if name == "disk_users":
             return 0, answer["users"], ""
+        if name == "disk_power":
+            return 0, answer["power"] + "\n", ""
         sent.append(k["device"])
         return 0, answer["text"], ""
 
@@ -110,6 +114,41 @@ def test_usb_disk_sleeps_by_default_and_who_woke_it(usb_disk):
     disk_sleep.stop("R2-D2", "rob")
     disk_sleep.watch(now=99999)
     assert sent == ["/dev/sdb"] and disk_sleep.settings() == {}
+
+
+def test_a_disk_that_restarts_by_itself_is_seen_and_left_on_after_three_times(usb_disk):
+    """L'ordre d'arrêt accepté, mais le boîtier relance le disque sans que rien ne le lise : Jabba le voit (il
+    vérifie toutes les 10 minutes, sans le réveiller), le note, et à la 3e fois le laisse allumé et prévient."""
+    counters, write, sent, answer = usb_disk
+    disk_sleep.watch(now=0)
+    for round_start in (0, 3000, 6000):
+        disk_sleep.watch(now=round_start + 20 * 60)  # 20 min sans servir : arrêté
+        assert disk_sleep.status("R2-D2")["asleep"]
+        answer["power"] = "active"  # … et son boîtier le relance
+        disk_sleep.watch(now=round_start + 31 * 60)
+        answer["power"] = "standby"
+        if round_start < 6000:
+            assert not disk_sleep.status("R2-D2")["asleep"]
+    wakes = disk_sleep.status("R2-D2")["wakes"]
+    assert len(sent) == 3 and wakes[0]["itself"] and wakes[0]["by"] == []
+    assert disk_sleep.status("R2-D2")["refused"].startswith("Son boîtier relance le disque tout seul")
+    assert answer["alerts"] == ["R2-D2 ne reste pas en veille"]
+    disk_sleep.watch(now=9000 + 20 * 60)
+    assert len(sent) == 3  # plus d'essai
+
+
+def test_an_enclosure_that_cannot_tell_is_not_shown_as_asleep(usb_disk):
+    counters, write, sent, answer = usb_disk
+    answer["text"] = "scsi unverified"
+    disk_sleep.watch(now=0)
+    disk_sleep.watch(now=20 * 60)
+    state = disk_sleep.status("R2-D2")
+    assert state["asleep"] and state["unverified"]
+    answer["text"] = "none"  # l'ordre accepté mais le disque tourne encore : refusé
+    disk_sleep._SEEN.clear()
+    disk_sleep.watch(now=0)
+    disk_sleep.watch(now=20 * 60)
+    assert not disk_sleep.status("R2-D2")["asleep"]
 
 
 def test_a_disk_kept_awake_is_listened_to_once_an_hour(usb_disk):
@@ -175,13 +214,18 @@ def test_a_box_that_refuses_stays_on_and_says_so(usb_disk):
 def test_standby_action_only_for_a_disk():
     command, _ = actions.build("disk_standby", {"device": "/dev/sdb"})
     assert command[-1] == "/dev/sdb" and "hdparm -y" in command[2] and "sg_start --stop" in command[2]
+    standby = command[2]
     command, _ = actions.build("disk_users", {"path": "/srv/r2d2"})
     assert command[-1] == "/srv/r2d2" and "/proc" in command[2]
     with pytest.raises(actions.ActionError):
         actions.build("disk_users", {"path": "/etc"})
+    assert "smartctl -n standby" in standby and "unverified" in standby  # l'arrêt est vérifié
+    command, _ = actions.build("disk_power", {"device": "/dev/sdb"})
+    assert command[-1] == "/dev/sdb" and "hdparm -C" in command[2] and "hdparm -y" not in command[2]
     for wrong in ("/dev/sdb; reboot", "/etc/passwd", "sdb"):
-        with pytest.raises(actions.ActionError):
-            actions.build("disk_standby", {"device": wrong})
+        for action in ("disk_standby", "disk_power"):
+            with pytest.raises(actions.ActionError):
+                actions.build(action, {"device": wrong})
 
 
 class FakeTool:
@@ -284,3 +328,15 @@ def test_frame_answers_kept_a_day_but_not_a_failure(monkeypatch):
     assert frame_check.allows_framing(2283) is True and answers == []  # puis gardé
     frame_check.forget()
     assert frame_check._cache == {}
+
+
+def test_a_stop_order_that_does_not_hold_is_retried_every_20_minutes_then_given_up(usb_disk):
+    counters, write, sent, answer = usb_disk
+    disk_sleep._write({"R2-D2": True})
+    answer["text"] = "none"  # le boîtier dit oui, le disque tourne encore
+    disk_sleep.watch(now=0)
+    for minute in range(20, 100):
+        disk_sleep.watch(now=minute * 60)
+    assert len(sent) == 3  # à 20, 40 et 60 minutes, pas chaque minute
+    assert disk_sleep.status("R2-D2")["refused"].startswith("Son boîtier accepte l'ordre d'arrêt")
+    assert answer["alerts"] == ["R2-D2 ne reste pas en veille"]

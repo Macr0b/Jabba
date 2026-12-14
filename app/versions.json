@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.23.1",
+    "date": "2026-12-15",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "Disques : « En veille » pouvait s'afficher alors que le disque tournait encore (certains boîtiers USB acceptent l'ordre d'arrêt sans l'exécuter). Jabba vérifie maintenant qu'il dort vraiment, juste après l'ordre puis toutes les 10 minutes, sans le réveiller ; si son boîtier ne sait pas le dire, l'écran l'indique au lieu d'afficher « En veille »."
+      },
+      {
+        "type": "improved",
+        "text": "Un disque relancé tout seul par son boîtier est noté dans « Qui réveille ce disque ? » ; un arrêt qui ne tient pas est réessayé toutes les 20 minutes (plus chaque minute) et, à la 3e fois en un jour, Jabba laisse le disque allumé et te prévient, pour ne pas l'user."
+      }
+    ]
+  },
+  {
     "version": "0.23.0",
     "date": "2026-12-14",
     "changes": [

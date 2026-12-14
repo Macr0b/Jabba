@@ -25,7 +25,11 @@ const when = (timestamp) =>
   });
 
 const wakeHtml = (wake) => {
-  const who = wake.by.length ? wake.by.join(", ") : t("inconnu (une lecture courte, déjà finie)");
+  const who = wake.itself
+    ? t("relancé tout seul par son boîtier (rien ne l'a lu)")
+    : wake.by.length
+      ? wake.by.join(", ")
+      : t("inconnu (une lecture courte, déjà finie)");
   return `<li><strong>${escapeHtml(when(wake.t))}</strong> · ${escapeHtml(who)}${wake.slept ? "" : ` <span class="note">${escapeHtml(t("(il était au repos, pas arrêté)"))}</span>`}</li>`;
 };
 
@@ -53,11 +57,13 @@ export function sleepStateHtml(sleep) {
   if (!sleep) return "";
   const state = sleep.refused
     ? `⚠️ ${escapeHtml(sleep.refused)}`
-    : sleep.asleep
-      ? `🌙 ${escapeHtml(t`En veille depuis ${since(sleep.idle_since)}`)}`
-      : sleep.idle_since
-        ? `💿 ${escapeHtml(t`Tourne · dernier accès il y a ${since(sleep.idle_since)}`)}`
-        : "";
+    : sleep.asleep && sleep.unverified
+      ? `🌗 ${escapeHtml(t`Ordre d'arrêt envoyé il y a ${since(sleep.idle_since)} : son boîtier ne dit pas s'il s'est vraiment arrêté. S'il tourne encore, coupe « S'arrêter quand il ne sert pas ».`)}`
+      : sleep.asleep
+        ? `🌙 ${escapeHtml(t`En veille depuis ${since(sleep.idle_since)} (vérifié)`)}`
+        : sleep.idle_since
+          ? `💿 ${escapeHtml(t`Tourne · dernier accès il y a ${since(sleep.idle_since)}`)}`
+          : "";
   const wakes = sleep.wakes || [];
   const list = wakes.length
     ? `<details class="disk-wakes"><summary>${escapeHtml(t`Qui réveille ce disque ? (${wakes.length} derniers réveils)`)}</summary><ul>${wakes.map(wakeHtml).join("")}</ul></details>`
