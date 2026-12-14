@@ -283,3 +283,28 @@ def test_old_stack_not_down_when_a_tool_sleeps(monkeypatch):
     lines[-1] = line("immich", "immich", "running")  # l'outil tourne, son adresse non : vraie panne
     states = {tool["id"]: tool["state"] for tool in tools.list_tools()}
     assert states["adresses"] == "partial"
+
+
+def test_old_tool_machines_are_removed_but_never_a_computer(ts):
+    """Les machines d'outils retirés (ou d'un ancien serveur), hors ligne depuis une semaine : retirées.
+    L'adresse d'un outil installé, une machine vue récemment, un ordinateur ou un téléphone : jamais."""
+    tool_addresses.save_token(TOKEN)
+    now = tool_addresses._timestamp("2026-12-14T12:00:00Z")
+    old, recent = "2026-11-01T00:00:00Z", "2026-12-13T00:00:00Z"
+    ts.machines[:] = [
+        {"id": "a", "hostname": "nextcloud", "name": "nextcloud.tail1234.ts.net.", "lastSeen": old},
+        {"id": "b", "hostname": "homebox", "name": "homebox.tail1234.ts.net.", "lastSeen": old},
+        {"id": "c", "hostname": "immich", "name": "immich.tail1234.ts.net.", "lastSeen": old},
+        {"id": "d", "hostname": "immich", "name": "immich-1.tail1234.ts.net.", "lastSeen": recent},
+        {"id": "e", "hostname": "MacBook Pro", "name": "macbook-pro.tail1234.ts.net.", "lastSeen": old},
+        {"id": "f", "hostname": "jabba", "name": "jabba.tail1234.ts.net.", "lastSeen": old},
+        {"id": "g", "hostname": "vaultwarden", "name": "vaultwarden.tail1234.ts.net.", "lastSeen": old},
+    ]
+    tool_addresses.json_files.save(
+        tool_addresses.ADDRESSES_FILE,
+        {"nextcloud": "https://nextcloud.tail1234.ts.net", "vaultwarden": "https://vaultwarden.tail1234.ts.net"},
+    )
+    removed = tool_addresses.clean_old({"nextcloud", "immich"}, now)
+    deleted = [call[1] for call in ts.calls if call[0] == "DELETE"]
+    assert deleted == ["/device/b", "/device/c", "/device/g"] and sorted(removed) == ["homebox", "immich", "vaultwarden"]
+    assert tool_addresses.address("nextcloud") and tool_addresses.address("vaultwarden") is None  # Vaultwarden retiré

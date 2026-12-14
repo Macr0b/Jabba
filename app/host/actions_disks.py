@@ -5,7 +5,7 @@ Chaque action : un nom, des paramètres vérifiés, une commande construite ici 
 les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   comment_line  : le commentaire posé au-dessus de la ligne d'un disque ajouté par l'appli
   fstab_line : la ligne /etc/fstab d'un disque (lecture seule, sans bloquer le démarrage s'il manque)
-  interne : _server_name, _disk_space, _smartctl_installed, _disk_health, _is_mounted, _read_fstab, _eject, _partitions, _trim_state, _enable_trim, _measure_fragmentation, _defragment, _uuid, _disk_name, _auto_disk_path, _disk_tree, _disk_present, _disk_standby, _disk_users, _install_sdparm, _wake_disk, _rearm_disk, _declare_disk, _disk_mode, _forget_disk, _install_smartmontools, _battery_shutdown, _ups_shutdown, _cancel_battery_shutdown,
+  interne : _server_name, _disk_space, _smartctl_installed, _disk_health, _is_mounted, _read_fstab, _eject, _partitions, _trim_state, _enable_trim, _measure_fragmentation, _defragment, _uuid, _disk_name, _auto_disk_path, _disk_tree, _disk_present, _disk_standby, _disk_users, _disk_trace, _install_fatrace, _install_sdparm, _wake_disk, _rearm_disk, _declare_disk, _disk_mode, _forget_disk, _install_smartmontools, _battery_shutdown, _ups_shutdown, _cancel_battery_shutdown,
     _key_write, _data_state, _data_unlock, _data_encrypt
 """
 
@@ -158,6 +158,19 @@ def _disk_users(args):
     return ["sh", "-c", script("disk_users"), "qui", folder_path(args.get("path"))], 20
 
 
+def _disk_trace(args):
+    """60 s d'écoute des accès à un disque monté (fatrace), avec le conteneur de chaque programme."""
+    seconds = args.get("seconds")
+    if not isinstance(seconds, int) or isinstance(seconds, bool) or not 10 <= seconds <= 120:
+        raise ActionError(f"Durée refusée : {seconds!r}")
+    return ["sh", "-c", script("disk_trace"), "ecoute", folder_path(args.get("path")), str(seconds)], seconds + 40
+
+
+def _install_fatrace(args):
+    """L'outil d'écoute des accès aux disques (services/disk_trace.py), posé la première fois qu'il sert."""
+    return ["apt-get", "install", "-y", "fatrace"], 600
+
+
 def _install_sdparm(args):
     """L'outil de l'ordre d'arrêt SCSI, pour les boîtiers USB qui ignorent l'ordre ATA."""
     return ["apt-get", "install", "-y", "sdparm"], 600
@@ -253,6 +266,8 @@ ACTIONS = {
     "read_fstab": _read_fstab,
     "eject": _eject,
     "key_write": _key_write,
+    "disk_trace": _disk_trace,
+    "install_fatrace": _install_fatrace,
     "list_partitions": _partitions,
     "trim_state": _trim_state,
     "enable_trim": _enable_trim,

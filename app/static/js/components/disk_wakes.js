@@ -1,9 +1,11 @@
 // Disques : l'état d'un disque USB en direct (en veille depuis…, tourne…) et « Qui réveille ce disque ? » :
-// les derniers réveils, avec l'heure et les outils qui s'en servaient à cet instant (services/disk_sleep.py).
+// les derniers réveils, avec l'heure et les outils qui s'en servaient à cet instant (services/disk_sleep.py) ;
+// puis « Qui s'en sert vraiment ? » : les écoutes de 60 s après un réveil, ou quand il reste allumé alors qu'il
+// devrait dormir, avec par outil le nombre d'accès et les dossiers lus (services/disk_trace.py).
 //
 // Sommaire :
 //   partagé : sleepStateHtml(sleep)
-//   interne : since, wakeHtml
+//   interne : since, when, wakeHtml, listenHtml, listensHtml
 import { escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
@@ -14,16 +16,38 @@ function since(timestamp) {
   return hours < 48 ? t`${hours} h` : t`${Math.round(hours / 24)} jours`;
 }
 
-const wakeHtml = (wake) => {
-  const when = new Date(wake.t * 1000).toLocaleString("fr-FR", {
+const when = (timestamp) =>
+  new Date(timestamp * 1000).toLocaleString("fr-FR", {
     weekday: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
   });
+
+const wakeHtml = (wake) => {
   const who = wake.by.length ? wake.by.join(", ") : t("inconnu (une lecture courte, déjà finie)");
-  return `<li><strong>${escapeHtml(when)}</strong> · ${escapeHtml(who)}${wake.slept ? "" : ` <span class="note">${escapeHtml(t("(il était au repos, pas arrêté)"))}</span>`}</li>`;
+  return `<li><strong>${escapeHtml(when(wake.t))}</strong> · ${escapeHtml(who)}${wake.slept ? "" : ` <span class="note">${escapeHtml(t("(il était au repos, pas arrêté)"))}</span>`}</li>`;
 };
+
+function listenHtml(listen) {
+  const kind = listen.kind === "wake" ? t("juste après un réveil") : t("resté allumé au lieu de dormir");
+  let found;
+  if (listen.error) found = `<span class="note">${escapeHtml(listen.error)}</span>`;
+  else if (!listen.by.length) found = escapeHtml(t`rien lu pendant ${listen.seconds} s`);
+  else
+    found = listen.by
+      .map(
+        (item) =>
+          `<strong>${escapeHtml(item.who)}</strong> : ${escapeHtml(t`${item.count} accès`)}${item.folders.length ? ` <span class="note">(${escapeHtml(item.folders.join(", "))})</span>` : ""}`,
+      )
+      .join(" · ");
+  return `<li><strong>${escapeHtml(when(listen.t))}</strong> · <span class="note">${escapeHtml(kind)}</span><br>${found}</li>`;
+}
+
+function listensHtml(listens) {
+  if (!listens?.length) return "";
+  return `<details class="disk-wakes"><summary>${escapeHtml(t`Qui s'en sert vraiment ? (${listens.length} écoutes de 60 s)`)}</summary><ul>${listens.map(listenHtml).join("")}</ul></details>`;
+}
 
 export function sleepStateHtml(sleep) {
   if (!sleep) return "";
@@ -38,5 +62,5 @@ export function sleepStateHtml(sleep) {
   const list = wakes.length
     ? `<details class="disk-wakes"><summary>${escapeHtml(t`Qui réveille ce disque ? (${wakes.length} derniers réveils)`)}</summary><ul>${wakes.map(wakeHtml).join("")}</ul></details>`
     : `<p class="note">${escapeHtml(t("Qui réveille ce disque ? Rien de noté pour l'instant : chaque réveil s'affichera ici, avec l'outil qui l'a lu."))}</p>`;
-  return `${state ? `<p class="disk-sleep-state">${state}</p>` : ""}${list}`;
+  return `${state ? `<p class="disk-sleep-state">${state}</p>` : ""}${list}${listensHtml(sleep.listens)}`;
 }

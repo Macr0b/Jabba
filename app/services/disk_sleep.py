@@ -10,7 +10,8 @@ des deux ordres ne marche, Jabba laisse ce disque allumé, le note et te prévie
 
 « Qui réveille ce disque ? » : quand un disque arrêté (ou au repos depuis MINUTES) se remet à lire ou à
 écrire, Jabba note l'heure et les programmes qui s'en servent à cet instant (et leur outil : Jellyfin,
-Nextcloud, la sauvegarde…), lus dans /proc. Les 30 derniers réveils, par disque.
+Nextcloud, la sauvegarde…), lus dans /proc. Les 30 derniers réveils, par disque. Juste après un réveil, et chaque heure s'il reste allumé
+alors qu'il devrait dormir, une écoute de 60 secondes dit qui s'en sert vraiment (services/disk_trace.py).
 
 Sommaire :
   MINUTES, KEEP_WAKES
@@ -20,7 +21,8 @@ Sommaire :
   try_sleep(name, who)  : l'essai tout de suite : arrêt ; s'il dort, le réglage est gardé
   stop(name, who)       : ne plus l'arrêter
   watch(now)            : chaque minute : arrête ceux qui ne servent plus, note qui réveille
-  interne : _activity, _read, _write, _SEEN, SYS_DISKS, TOOLS, _usb_disks, _who, _record_wake, _standby,
+  interne : _activity, _read, _write, _SEEN, SYS_DISKS, TOOLS, LISTEN_AGAIN, _usb_disks, _who, _record_wake,
+            _listen, _kept_awake, _standby,
             _sdparm_ready, _first_try_failed
 """
 
@@ -29,7 +31,7 @@ import time
 
 import config
 from host import commands
-from services import activity_log, disk_activity, files_source, json_files, notifications
+from services import activity_log, disk_activity, disk_trace, files_source, json_files, notifications
 from services.service_error import ServiceError
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
@@ -38,18 +40,11 @@ WAKES_FILE = os.path.join(DATA_DIR, "disques-reveils.json")
 MINUTES = 20
 KEEP_WAKES = 30
 SYS_DISKS = "/sys/block"
-# Le nom d'un conteneur -> l'outil, pour une phrase lisible (« Jellyfin », pas « jellyfin-1 »).
-TOOLS = {
-    "jellyfin": "Jellyfin",
-    "nextcloud": "Nextcloud",
-    "immich": "Immich",
-    "jabba": "Jabba",
-    "qbittorrent": "Téléchargements",
-    "transmission": "Téléchargements",
-    "clamav": "Antivirus",
-    "restic": "Sauvegarde",
-}
-_SEEN = {}  # disque -> {"counters": (lus, écrits), "since": dernier mouvement, "asleep": bool}
+TOOLS = disk_trace.TOOLS  # le nom d'un conteneur -> l'outil
+LISTEN_AGAIN = 3600  # resté allumé alors qu'il devrait dormir : une écoute par heure au plus
+# disque -> {"counters": (lus, écrits), "since": dernier mouvement, "asleep": bool, "awake": réveillé depuis,
+#            "listened": dernière écoute}
+_SEEN = {}
 _STATE = {"sdparm": None}
 
 
@@ -115,6 +110,8 @@ def status(name):
         "asleep": bool(seen.get("asleep")),
         "idle_since": seen.get("since"),
         "wakes": json_files.load(WAKES_FILE).get(name, [])[-KEEP_WAKES:][::-1],
+        "awake_since": None if seen.get("asleep") else seen.get("awake"),
+        "listens": disk_trace.results(name),
     }
 
 
@@ -179,6 +176,22 @@ def _record_wake(name, now, slept):
     entry = {"t": int(now), "slept": slept, "by": _who(name)}
     wakes[name] = (wakes.get(name, []) + [entry])[-KEEP_WAKES:]
     json_files.save(WAKES_FILE, wakes)
+    _listen(name, now, "wake")  # ce qui continue de s'en servir, dans la minute qui suit
+
+
+def _listen(name, now, kind):
+    try:
+        disk_trace.start(name, files_source.disk_path(name), kind, now)
+    except ServiceError:
+        pass  # disque débranché entre-temps
+
+
+def _kept_awake(name, seen, now):
+    """Il devrait dormir (20 minutes de repos) mais quelque chose s'en sert encore : on écoute qui, une fois par heure."""
+    listened = seen.get("listened")
+    if now - seen.get("awake", now) >= MINUTES * 60 and (listened is None or now - listened >= LISTEN_AGAIN):
+        seen["listened"] = now
+        _listen(name, now, "awake")
 
 
 def _first_try_failed(name):
@@ -205,9 +218,13 @@ def watch(now=None):
             continue
         seen = _SEEN.get(device)
         if not seen or seen["counters"] != counters:
-            if seen and (seen["asleep"] or now - seen["since"] >= MINUTES * 60):
+            woke = bool(seen) and (seen["asleep"] or now - seen["since"] >= MINUTES * 60)
+            if woke:
                 _record_wake(name, now, seen["asleep"])  # il dormait (ou se reposait) : qui l'a réveillé ?
-            _SEEN[device] = {"counters": counters, "since": now, "asleep": False}
+            awake = now if woke or not seen else seen.get("awake", now)
+            _SEEN[device] = {**(seen or {}), "counters": counters, "since": now, "asleep": False, "awake": awake}
+            if name in wanted and not woke and seen:
+                _kept_awake(name, _SEEN[device], now)
         elif name in wanted and not seen["asleep"] and now - seen["since"] >= MINUTES * 60:
             seen["asleep"] = _standby(device)
             seen["counters"] = _activity(device) or counters  # l'ordre lui-même ne compte pas comme un réveil

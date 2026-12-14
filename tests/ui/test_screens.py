@@ -1304,10 +1304,15 @@ def test_disks_say_who_wakes_them(page):
     go_to(page, "disques")
     expect(page.locator(".disk-sleep-state").first).to_contain_text("En veille depuis 2 h")
     page.get_by_text("Qui réveille ce disque ? (3 derniers réveils)").click()
-    wakes = page.locator(".disk-wakes li")
+    wakes = page.locator(".disk-wakes", has_text="Qui réveille").locator("li")
     expect(wakes).to_have_count(3)
     expect(wakes.first).to_contain_text("Jellyfin")
     expect(wakes.nth(2)).to_contain_text("il était au repos")
+    # les écoutes de 60 s : qui s'en sert vraiment, et quels dossiers
+    page.get_by_text("Qui s'en sert vraiment ? (2 écoutes de 60 s)").click()
+    listens = page.locator(".disk-wakes", has_text="Qui s'en sert vraiment").locator("li")
+    expect(listens.first).to_contain_text("Jellyfin : 214 accès (Films › Film test, Séries)")
+    expect(listens.nth(1)).to_contain_text("rien lu pendant 60 s")
 
 
 def test_encrypt_the_data_disk_then_unlock(page):

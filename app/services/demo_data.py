@@ -238,6 +238,15 @@ DISKS = [
                             {"t": int(time.time()) - 26 * 3600, "slept": True, "by": ["Sauvegarde"]},
                             {"t": int(time.time()) - 30 * 3600, "slept": False, "by": []},
                         ],
+                        "listens": [
+                            {
+                                "t": int(time.time()) - 3 * 3600,
+                                "kind": "wake",
+                                "seconds": 60,
+                                "by": [{"who": "Jellyfin", "count": 214, "folders": ["Films › Film test", "Séries"]}],
+                            },
+                            {"t": int(time.time()) - 26 * 3600, "kind": "awake", "seconds": 60, "by": []},
+                        ],
                     },
                 },
             }

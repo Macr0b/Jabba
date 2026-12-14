@@ -32,6 +32,14 @@
         "text": "Déménager le dossier d'un outil : « terminé » s'affichait un instant avant que l'outil suive vraiment le nouveau dossier."
       },
       {
+        "type": "improved",
+        "text": "Disques › « Qui s'en sert vraiment ? » : juste après un réveil, et chaque heure quand un disque USB reste allumé au lieu de dormir, Jabba écoute ses accès pendant 60 secondes et dit quel outil le lit, combien de fois et dans quels dossiers (au lieu de « inconnu, une lecture courte »)."
+      },
+      {
+        "type": "improved",
+        "text": "Tailscale : les machines d'outils retirés (ou d'un ancien serveur), hors ligne depuis une semaine, sont retirées toutes seules. Jamais un ordinateur ou un téléphone, ni l'adresse d'un outil installé."
+      },
+      {
         "type": "fixed",
         "text": "Photos : « À ranger » était relu toutes les 2 minutes même quand rien n'avait été écrit sur le disque, ce qui pouvait l'empêcher de s'arrêter. Il n'est plus relu que si quelque chose a pu y arriver."
       }

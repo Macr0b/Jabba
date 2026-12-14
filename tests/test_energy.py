@@ -82,6 +82,9 @@ def usb_disk(tmp_path, monkeypatch):
         return 0, answer["text"], ""
 
     monkeypatch.setattr(disk_sleep.commands, "run_action", run_action)
+    listens = []
+    monkeypatch.setattr(disk_sleep.disk_trace, "start", lambda *args: listens.append(args[2]) or True)
+    answer["listens"] = listens
     return counters, write, sent, answer
 
 
@@ -101,11 +104,58 @@ def test_usb_disk_sleeps_by_default_and_who_woke_it(usb_disk):
     disk_sleep.watch(now=3000)
     wakes = disk_sleep.status("R2-D2")["wakes"]
     assert wakes[0]["by"] == ["Jellyfin"] and wakes[0]["slept"] is True
+    assert answer["listens"] == ["wake"]  # juste après le réveil : 60 s d'écoute de qui s'en sert
     disk_sleep.watch(now=3000 + disk_sleep.MINUTES * 60 - 60)
     assert sent == ["/dev/sdb"]
     disk_sleep.stop("R2-D2", "rob")
     disk_sleep.watch(now=99999)
     assert sent == ["/dev/sdb"] and disk_sleep.settings() == {}
+
+
+def test_a_disk_kept_awake_is_listened_to_once_an_hour(usb_disk):
+    counters, write, sent, answer = usb_disk
+    for minute in range(0, 90):  # quelque chose le lit toutes les minutes pendant 1 h 30 : il ne dort jamais
+        counters["read"] += 1
+        write()
+        disk_sleep.watch(now=minute * 60)
+    assert sent == [] and answer["listens"] == ["awake", "awake"]  # à 20 min, puis une heure après
+    assert disk_sleep.status("R2-D2")["awake_since"] == 0
+
+
+def test_a_listen_says_which_tool_reads_which_folders(monkeypatch, tmp_path):
+    from services import disk_trace
+
+    output = "\n".join(
+        [
+            "php-fpm(4242): RO /srv/r2d2/Films/Un film/film.mkv",
+            "php-fpm(4242): C /srv/r2d2/Films/Un film/film.mkv",
+            "php-fpm(4242): R /srv/r2d2/Séries/Une série/S01/e1.mkv",
+            "find(77): RO /srv/r2d2/Films",
+            "#PID 4242 nextcloud-app-1",
+            "#PID 77 -",
+        ]
+    )
+    summary = disk_trace.summarize(output, "/srv/r2d2")
+    assert summary[0] == {"who": "Nextcloud", "count": 3, "folders": ["Films › Un film", "Séries › Une série"]}
+    assert summary[1] == {"who": "find", "count": 1, "folders": ["(racine)"]}
+    monkeypatch.setattr(disk_trace, "FILE", str(tmp_path / "ecoutes.json"))
+    calls = []
+
+    def run_action(name, **args):
+        calls.append(name)
+        if name == "disk_trace" and calls.count("install_fatrace") == 0:
+            return 3, "", ""  # pas encore installé : installé, puis l'écoute
+        return 0, output if name == "disk_trace" else "", ""
+
+    monkeypatch.setattr(disk_trace.commands, "run_action", run_action)
+    disk_trace._listen("R2-D2", "/srv/r2d2", "wake", 1000)
+    assert calls == ["disk_trace", "install_fatrace", "disk_trace"]
+    assert disk_trace.results("R2-D2")[0]["by"][0]["who"] == "Nextcloud"
+    command, timeout = actions.build("disk_trace", {"path": "/srv/r2d2", "seconds": 60})
+    assert command[-2:] == ["/srv/r2d2", "60"] and "fatrace -c" in command[2] and timeout == 100
+    for wrong in ({"path": "/etc", "seconds": 60}, {"path": "/srv/r2d2", "seconds": 999}, {"path": "/srv/r2d2"}):
+        with pytest.raises(actions.ActionError):
+            actions.build("disk_trace", wrong)
 
 
 def test_a_box_that_refuses_stays_on_and_says_so(usb_disk):

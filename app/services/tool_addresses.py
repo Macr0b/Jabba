@@ -21,6 +21,9 @@ Sommaire :
   create_missing(installed, who) : crée, dans un fil à part, les adresses qui manquent (carte de réparation)
   after_install(tool, who) : crée l'adresse d'un outil qu'on vient d'activer (si la clé est là)
   watch()                  : au démarrage puis chaque heure, crée les adresses qui manquent (serveur déménagé…)
+                             et retire les anciennes machines d'outils (clean_old)
+  clean_old(installed, now): retire de Tailscale les machines d'outils retirés, hors ligne depuis une semaine
+  TOOL_MACHINES, OLD_AFTER
   address(tool)            : l'adresse https de l'outil, ou None
   interne : _api, _new_auth_key, _wait_for_device, _create, _timestamp
   AddressError  : ce que Tailscale ou le serveur a refusé, en clair
@@ -203,9 +206,42 @@ def watch():
     from services import tools
 
     try:
-        create_missing({tool["id"] for tool in tools.list_tools()}, "Jabba")
+        installed = {tool["id"] for tool in tools.list_tools()}
+        create_missing(installed, "Jabba")
+        clean_old(installed)
     except AddressError:
         pass
+
+
+# Les machines que Jabba a pu créer dans Tailscale : un outil du catalogue, ou un outil retiré depuis.
+TOOL_MACHINES = set(catalog.OPTIONAL_TOOLS) | {"homebox", "dockge", "paperless", "changedetection", "ntfy"}
+OLD_AFTER = 7 * 86400  # hors ligne depuis une semaine
+
+
+def clean_old(installed, now=None):
+    """Les machines Tailscale d'outils retirés (ou d'un ancien serveur) : retirées de Tailscale. Seulement une
+    machine au nom d'un outil, hors ligne depuis une semaine, qui n'est pas l'adresse d'un outil installé.
+    Jamais un ordinateur ou un téléphone. Renvoie les noms retirés."""
+    now = time.time() if now is None else now
+    kept = {address(tool).removeprefix("https://") for tool in installed if address(tool)}
+    removed = []
+    for device in (_api("GET", "/tailnet/-/devices") or {}).get("devices", []):
+        name = device.get("name", "").rstrip(".")
+        if device.get("hostname") not in TOOL_MACHINES or name in kept:
+            continue
+        if now - _timestamp(device.get("lastSeen")) < OLD_AFTER:
+            continue  # vue récemment : peut-être en service
+        _api("DELETE", f"/device/{device['id']}")
+        removed.append(device.get("hostname"))
+    for tool in set(TOOL_MACHINES) - set(installed):
+        if address(tool):  # l'outil n'est plus là : son adresse non plus (refaite s'il revient)
+            with _LOCK:
+                saved = json_files.load(ADDRESSES_FILE, {})
+                saved.pop(tool, None)
+                json_files.save(ADDRESSES_FILE, saved)
+    if removed:
+        activity_log.record("tool", "Tailscale : anciennes machines d'outils retirées : " + ", ".join(removed), "Jabba")
+    return removed
 
 
 def after_install(tool, who=None):
