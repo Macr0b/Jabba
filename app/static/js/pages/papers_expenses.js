@@ -8,6 +8,7 @@
 //   interne : euros, decimal, settingsHtml, lineHtml, invoiceHtml, draftHtml, historyHtml, readInvoice, pickPaper,
 //             bindSettings, bindInvoices, bindAdd, render
 import { dialogElement, dialogForm, toast } from "../components/dialogs.js";
+import { loadMySignature } from "../components/my_signature_card.js";
 import { tabsHtml } from "../components/papers_tabs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -33,8 +34,9 @@ function settingsHtml(settings) {
     `<label>${escapeHtml(label)}<input name="${key}" value="${escapeHtml(settings[key] || "")}"></label>`;
   return t`<details class="card pad expense-settings"${settings.name ? "" : " open"}><summary><h2>Réglages de la fiche</h2></summary>
     <form id="expense-settings" class="expense-grid">${field("name", t("Nom / Prénom"))}${field("manager", t("Le gérant"))}${field("object", t("Objet par défaut"))}
-      <label class="checkbox"><input type="checkbox" name="sign"${settings.sign ? " checked" : ""}> Signer avec ma signature (celle de « Remplir et signer »)</label>
-      <div class="actions"><button class="btn" type="submit">Enregistrer</button></div></form></details>`;
+      <label class="checkbox"><input type="checkbox" name="sign"${settings.sign ? " checked" : ""}> Signer la fiche avec ma signature</label>
+      <div class="actions"><button class="btn" type="submit">Enregistrer</button></div></form>
+    <div id="my-signature" class="expense-signature" hidden></div></details>`;
 }
 
 function lineHtml(line) {
@@ -224,6 +226,7 @@ function render(state) {
     expenseHeader("frais") +
     `<div id="expenses-page">${settingsHtml(state.settings)}${draftHtml(state)}${generateHtml(state)}${historyHtml(state.history)}</div>`;
   bindSettings();
+  loadMySignature($("#my-signature"));
   bindInvoices();
   bindAdd();
   bindGenerate(state, showExpenses);

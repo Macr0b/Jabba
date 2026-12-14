@@ -120,3 +120,28 @@
     overflow-x: auto;
   }
 }
+/* Ma signature (components/my_signature_card.js) : l'aperçu du tracé gardé. */
+.my-signature {
+  max-width: 320px;
+  padding: 8px;
+  border: 1px dashed var(--bord);
+  border-radius: 8px;
+  background: var(--fond);
+}
+.my-signature svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.my-signature path {
+  fill: none;
+  stroke: #14205c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.expense-signature {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bord-doux);
+}

@@ -5,7 +5,7 @@ d'objets » compressés), on garde les annotations « Widget », et on les repla
 Lancé sans aucun droit par services/papers_forms.py (bac à sable), comme scan_seul.py : ne voit que ce
 qu'on lui passe, n'ouvre aucun fichier et n'écrit que sur sa sortie. Un PDF chiffré ou trop tordu donne
 simplement une liste vide : on remplit alors à la main, comme avant.
-Sortie : [{"page": 1, "kind": "text"|"check", "name", "x", "y", "width", "height"}] ; positions en fraction
+Sortie : [{"page": 1, "kind": "text"|"check"|"signature", "name", "x", "y", "width", "height"}] ; positions en fraction
 de la page, depuis le haut à gauche (comme l'écran « Remplir et signer »).
 
 Sommaire :
@@ -102,12 +102,16 @@ def _pages(objects):
     return order
 
 
-def _kind(objects, number):
-    kind = _inherited(objects, number, lambda b: (re.search(rb"/FT\s*/(Tx|Btn)\b", b) or [None, None])[1])
+def _kind(objects, number, name=b""):
+    """« text », « check » ou « signature » (une case de signature du PDF, ou une case de texte qui s'appelle
+    « Signature ») ; None pour le reste."""
+    kind = _inherited(objects, number, lambda b: (re.search(rb"/FT\s*/(Tx|Btn|Sig)\b", b) or [None, None])[1])
     flags = _inherited(objects, number, lambda b: (re.search(rb"/Ff\s+(\d+)", b) or [None, None])[1])
     if kind == b"Btn" and int(flags or 0) & (1 << 16):
         return None  # un bouton-poussoir : rien à remplir
-    return {b"Tx": "text", b"Btn": "check"}.get(kind)
+    if kind == b"Tx" and re.search(rb"signat", name or b"", re.I):
+        return "signature"
+    return {b"Tx": "text", b"Btn": "check", b"Sig": "signature"}.get(kind)
 
 
 def _fields(objects):
@@ -124,11 +128,11 @@ def _fields(objects):
         for number in refs:
             widget = objects.get(number, b"")
             rect = _numbers(widget, rb"Rect")
-            kind = _kind(objects, number) if re.search(rb"/Subtype\s*/Widget", widget) else None
+            name = _inherited(objects, number, lambda b: (re.search(rb"/T\s*\(([^)]{0,80})\)", b) or [None, None])[1])
+            kind = _kind(objects, number, name) if re.search(rb"/Subtype\s*/Widget", widget) else None
             if not kind or not rect or len(rect) < 4:
                 continue
             x0, y0, x1, y1 = min(rect[0], rect[2]), min(rect[1], rect[3]), max(rect[0], rect[2]), max(rect[1], rect[3])
-            name = _inherited(objects, number, lambda b: (re.search(rb"/T\s*\(([^)]{0,80})\)", b) or [None, None])[1])
             found.append(
                 {
                     "page": page_index,

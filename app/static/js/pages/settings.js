@@ -7,6 +7,7 @@
 //   interne : SECTIONS, currentSection, sectionsHtml, loadCards, loadServerTools
 import { alertsCard } from "../components/alerts.js";
 import { appearanceCard } from "../components/appearance_card.js";
+import { loadMySignature } from "../components/my_signature_card.js";
 import { addressCardHtml, bindAddresses } from "../components/address_card.js";
 import { bindDomain, domainCardHtml } from "../components/domain_card.js";
 import { toast } from "../components/dialogs.js";
@@ -78,6 +79,7 @@ function sectionsHtml(entry) {
     <div class="grid g2" data-tab="moi">
       <section class="card pad" id="appearance"><h2>Apparence</h2></section>
       ${card("double", t("Double vérification"))}
+      <section class="card pad" id="my-signature" hidden></section>
     </div>
     <div class="grid g2" data-tab="securite">
       ${securityCardHtml(entry)}
@@ -108,6 +110,7 @@ function sectionsHtml(entry) {
 /** Chaque carte se charge seule ; une erreur ne s'affiche que dans sa carte. */
 function loadCards() {
   appearanceCard();
+  loadMySignature($("#my-signature"));
   const cards = [
     [secondFactorCard, "double", t("Double vérification")],
     [myCodesCard, "mes-codes", t("Mes codes")],

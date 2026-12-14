@@ -1450,6 +1450,7 @@ def test_expense_sheet_and_mileage_in_papers(page, tmp_path):
     page.goto(page.root + "/#/papiers?onglet=frais")
     expect(page.locator(".papers-tab.active")).to_have_text("Notes de frais")
     settings = page.locator("#expense-settings")
+    page.locator("#expenses-page").wait_for()
     if not settings.is_visible():
         page.get_by_text("Réglages de la fiche").click()  # déjà réglée : repliée
     settings.get_by_label("Nom / Prénom").fill("Nom Test")
@@ -1473,3 +1474,51 @@ def test_expense_sheet_and_mileage_in_papers(page, tmp_path):
     page.get_by_role("button", name="Générer la fiche").click()
     expect(page).to_have_url(re.compile(r"#/papiers\?doc="), timeout=30000)
     expect(page.locator("h1")).to_contain_text("Note de frais NDF-")
+
+
+def test_my_signature_fits_into_the_signature_fields(page, tmp_path):
+    """Réglages › Moi › Ma signature : dessinée une fois ; dans un formulaire, « Signer dans les cases » la cale
+    dans chaque case de signature, puis la copie signée."""
+    go_to(page, "outils")
+    page.locator('[data-enable="papiers"], [data-card="papiers"]').first.wait_for()
+    if page.locator('[data-enable="papiers"]').count():
+        page.locator('[data-enable="papiers"]').click()
+    page.evaluate(
+        """async () => { const { api } = await import("/static/js/core/api.js");
+            await api("/api/papers/root", { method: "PUT", json: { path: "/Films et séries/Papiers" } });
+            await api("/api/papers/signature", { method: "PUT", json: { signature: null } }); }"""
+    )
+    go_to(page, "reglages")
+    card = page.locator("#my-signature")
+    card.get_by_role("button", name="Dessiner ma signature").click()
+    pad = page.locator("#dialog canvas")
+    pad_box = pad.bounding_box()
+    page.mouse.move(pad_box["x"] + 30, pad_box["y"] + pad_box["height"] * 0.7)
+    page.mouse.down()
+    for step in range(1, 12):
+        page.mouse.move(pad_box["x"] + 30 + step * 20, pad_box["y"] + pad_box["height"] * (0.3 + 0.4 * (step % 2)))
+    page.mouse.up()
+    page.get_by_role("button", name="Utiliser cette signature").click()
+    expect(card.locator(".my-signature svg")).to_have_count(1)
+    name = f"bon-pour-accord-{page.viewport_size['width']}"
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Annots [4 0 R 5 0 R] >>",
+        b"<< /Type /Annot /Subtype /Widget /FT /Sig /T (Sig1) /Rect [320 100 540 160] /P 3 0 R >>",
+        b"<< /Type /Annot /Subtype /Widget /FT /Tx /T (Signature du client) /Rect [60 100 260 150] >>",
+    ]
+    data = b"%PDF-1.5\n%" + name.encode() + b"\n"
+    for number, body in enumerate(objects, 1):
+        data += b"%d 0 obj\n" % number + body + b"\nendobj\n"
+    (tmp_path / f"{name}.pdf").write_bytes(data + b"trailer\n<< /Root 1 0 R >>\n%%EOF\n")
+    go_to(page, "papiers")
+    page.locator("#papers-files").set_input_files(str(tmp_path / f"{name}.pdf"))
+    page.locator(".paper-card", has_text=name).first.click()
+    page.get_by_role("link", name="✍️ Remplir et signer").click(timeout=60000)
+    expect(page.locator(".sign-slot")).to_have_count(2)
+    page.get_by_role("button", name="✍️ Signer dans les cases (2)").click()
+    expect(page.locator(".sign-slot")).to_have_count(0)
+    expect(page.locator(".sign-item svg")).to_have_count(2)
+    page.get_by_role("button", name="Enregistrer une copie signée").click()
+    expect(page.locator("h1")).to_have_text(f"{name} (signé)", timeout=30000)

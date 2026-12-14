@@ -147,3 +147,16 @@
 .paper-deadline .note {
   margin: 4px 0 0;
 }
+/* Une case de signature du formulaire : un toucher y cale ta signature gardée. */
+.sign-slot {
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--accent);
+  border-radius: 4px;
+  background: rgb(56 214 175 / 0.12);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}

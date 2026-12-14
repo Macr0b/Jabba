@@ -17,6 +17,10 @@
       },
       {
         "type": "new",
+        "text": "Ma signature (Réglages › Moi, et dans les notes de frais) : tu la dessines une fois, elle est gardée, et se cale d'un toucher dans les cases de signature. Dans « Remplir et signer », les cases de signature d'un formulaire PDF (et les cases de texte nommées « Signature ») apparaissent en « Signer ici » ; « Signer dans les cases » les remplit toutes d'un coup, à la bonne taille."
+      },
+      {
+        "type": "new",
         "text": "Photos › Ménage : les doublons exacts (identiques octet pour octet) et les quasi-doublons (la même photo en plusieurs versions : copie reçue par messagerie, export réduit, JPEG tiré d'un HEIC). Chaque groupe montre ses versions côte à côte, celle qui est gardée et pourquoi (plus grande définition, moins compressée, format d'origine, a sa date) ; toucher une autre version la garde à la place. Rien ne bouge avant « Fusionner » (un groupe, ou « Tout fusionner » après confirmation), et ce qui part reste 30 jours dans la corbeille."
       },
       {

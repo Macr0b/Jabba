@@ -3,7 +3,7 @@ devient un endroit où taper, chaque case à cocher une case à toucher. Lu par 
 sable ; gardé en mémoire tant que le fichier ne change pas.
 
 Sommaire :
-  fields(id)    : [{page, kind ("text" | "check"), name, x, y, width, height}] (vide si ce n'est pas un formulaire)
+  fields(id)    : [{page, kind ("text" | "check" | "signature"), name, x, y, width, height}] (vide si ce n'est pas un formulaire)
   interne : _cache, _one_at_a_time, MAX_SIZE
 """
 

@@ -3,11 +3,12 @@
 // par ⠿, A− / A+, ×), puis « Enregistrer une copie signée » : le serveur pose tout sur les pages
 // (services/papers_sign.py) et la copie entre dans Papiers à côté de l'original, qui ne bouge pas.
 // Positions et tailles en fraction de la page : identiques à l'écran et dans le PDF. Un formulaire PDF arrive
-// avec ses cases déjà prêtes (services/papers_forms.py) : on tape dedans, on coche d'un toucher.
+// avec ses cases déjà prêtes (services/papers_forms.py) : on tape dedans, on coche d'un toucher, et ta signature
+// gardée se cale d'un toucher dans les cases de signature (« Signer dans les cases » pour toutes d'un coup).
 //
 // Sommaire :
 //   partagé : showSigner(id)
-//   interne : state, TOOLS, today, itemHtml, signerHtml, redraw, place, mySignature, bindItem, drag, bindSigner, formItems, save
+//   interne : state, TOOLS, today, itemHtml, signerHtml, redraw, place, fillSlot, mySignature, bindItem, drag, bindSigner, formItems, save
 import { toast } from "../components/dialogs.js";
 import { drawSignature, signatureSvg } from "../components/sign_pad.js";
 import { api } from "../core/api.js";
@@ -31,6 +32,8 @@ function itemHtml(item) {
   const style = `left:${item.x * 100}%;top:${item.y * 100}%`;
   const width = item.boxWidth ? `;width:${item.boxWidth * 100}cqw` : "";
   const label = item.name ? escapeHtml(item.name) : escapeHtml(t("Texte posé"));
+  if (item.kind === "slot")
+    return `<div class="sign-item sign-field" data-item="${item.id}" style="${style}"><button class="sign-slot" type="button" style="width:${item.boxWidth * 100}cqw;height:${item.boxHeight * 100}cqh">${escapeHtml(t("✍️ Signer ici"))}</button></div>`;
   const body =
     item.kind === "signature"
       ? signatureSvg(item, ` style="width:${item.width * 100}cqw"`)
@@ -49,6 +52,7 @@ function itemHtml(item) {
 
 function signerHtml() {
   const doc = state.doc;
+  const slots = state.items.filter((item) => item.kind === "slot").length;
   const chips = Object.entries(TOOLS())
     .map(
       ([tool, label]) =>
@@ -64,7 +68,8 @@ function signerHtml() {
   return t`<a hidden data-parent href="#/papiers?doc=${encodeURIComponent(doc.id)}">${escapeHtml(doc.title)}</a>
     <div class="header"><div><h1>Remplir et signer</h1><p class="subtitle">${escapeHtml(doc.title)}</p></div></div>
     <div class="sign-toolbar card pad"><div class="stock-chips" role="group" aria-label="${escapeHtml(t("Outil"))}">${chips}</div>
-      <p class="note">Choisis, puis touche la page à l'endroit voulu. ${state.signature ? `<button class="link" type="button" id="sign-redo">${t("Changer ma signature")}</button>` : ""}</p></div>
+      <p class="note">Choisis, puis touche la page à l'endroit voulu. ${state.signature ? `<button class="link" type="button" id="sign-redo">${t("Changer ma signature")}</button>` : ""}</p>
+      ${slots ? t`<div class="actions"><button class="btn btn-primary" type="button" id="sign-slots">✍️ Signer dans les cases (${slots})</button></div>` : ""}</div>
     <div class="sign-pages">${pages}</div>
     <div class="actions sign-finish"><button class="btn btn-primary" type="button" id="sign-save">Enregistrer une copie signée</button>
       <a class="btn" href="#/papiers?doc=${encodeURIComponent(doc.id)}">Annuler</a></div>`;
@@ -81,6 +86,25 @@ function redraw() {
       .join("");
     layer.querySelectorAll("[data-item]").forEach(bindItem);
   });
+}
+
+/** Une case de signature : ta signature gardée, calée dedans (aussi large que possible, sans dépasser). */
+async function fillSlot(item) {
+  const signature = await mySignature();
+  if (!signature) return;
+  const image = content.querySelector(`.sign-page[data-page="${item.page}"] img`);
+  const aspect = image && image.naturalHeight ? image.naturalWidth / image.naturalHeight : 0.707;
+  const width = Math.min(item.boxWidth, (item.boxHeight * signature.ratio) / aspect);
+  const height = (width * aspect) / signature.ratio;
+  Object.assign(item, {
+    kind: "signature",
+    ratio: signature.ratio,
+    strokes: signature.strokes,
+    width,
+    x: item.x + (item.boxWidth - width) / 2,
+    y: item.y + (item.boxHeight - height) / 2,
+  });
+  redraw();
 }
 
 async function mySignature(fresh = false) {
@@ -132,6 +156,7 @@ function bindItem(element) {
   const item = state.items.find((entry) => entry.id === Number(element.dataset.item));
   element.onclick = (event) => {
     event.stopPropagation(); // pas un nouveau toucher sur la page
+    if (item.kind === "slot") return fillSlot(item).catch(showError);
     if (item.kind === "check" && item.field && !event.target.closest("button")) {
       item.off = !item.off; // une case du formulaire : un toucher la coche ou la décoche
       return redraw();
@@ -162,6 +187,8 @@ function formItems(fields) {
   return fields.map((field) => {
     const item = { id: state.next++, page: field.page, x: field.x, y: field.y, field: true, name: field.name };
     if (field.kind === "check") return { ...item, kind: "check", off: true, size: Math.min(0.03, field.height) };
+    if (field.kind === "signature")
+      return { ...item, kind: "slot", boxWidth: field.width, boxHeight: Math.max(field.height, 0.02) };
     const size = Math.min(0.02, Math.max(0.008, field.height * 0.7));
     const top = field.y + Math.max(0, (field.height - size) / 2);
     return { ...item, kind: "text", text: "", size, y: top, x: field.x + 0.003, boxWidth: field.width };
@@ -170,7 +197,7 @@ function formItems(fields) {
 
 async function save(button) {
   const items = state.items
-    .filter((item) => (item.kind !== "text" || item.text.trim()) && !item.off)
+    .filter((item) => item.kind !== "slot" && (item.kind !== "text" || item.text.trim()) && !item.off)
     .map(({ kind, page, x, y, size, text, width, ratio, strokes }) => ({
       kind,
       page,
@@ -216,6 +243,12 @@ function bindSigner() {
       place(sheet, event).catch(showError);
     };
   });
+  const slots = $("#sign-slots");
+  if (slots)
+    slots.onclick = async () => {
+      for (const item of state.items.filter((entry) => entry.kind === "slot")) await fillSlot(item);
+      content.querySelector("#sign-slots")?.closest(".actions")?.remove();
+    };
   const redo = $("#sign-redo");
   if (redo) redo.onclick = () => mySignature(true).catch(showError);
   $("#sign-save").onclick = (event) => save(event.target);
