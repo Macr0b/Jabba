@@ -408,6 +408,7 @@ OCC_COMMANDS = frozenset(
         "files_external:delete",
         "user:list",
         "user:info",
+        "notification:generate",
         "user:add",
         "user:delete",
         "user:enable",

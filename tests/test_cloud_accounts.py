@@ -291,3 +291,47 @@ def test_disks_reserved_before_approval(tmp_path, monkeypatch):
 
 def test_disks_without_external_storage_app(occ):
     assert nextcloud_accounts.reserve_disks_for_admins(occ) == []  # files_external absent : rien à faire, pas d'erreur
+
+
+def test_a_full_account_is_told_why_its_sync_stops(occ, tmp_path, monkeypatch):
+    """Presque plein puis plein : une notification Nextcloud au compte (une fois par niveau), une alerte Jabba aux
+    super admins quand c'est plein ; de nouveau de la place : il pourra être prévenu une autre fois."""
+    from services import cloud_quota
+
+    monkeypatch.setattr(cloud_quota, "FILE", str(tmp_path / "nuage-espace.json"))
+    monkeypatch.setattr(cloud_quota.commands, "occ", occ)
+    alerts = []
+    monkeypatch.setattr(cloud_quota.notifications, "send", lambda *args, **kwargs: alerts.append(args[1]))
+    monkeypatch.setattr(cloud_quota.guard, "super_admin_logins", lambda: ["serveur-test"])
+    monkeypatch.setattr(cloud_quota.activity_log, "record", lambda *args, **kwargs: None)
+    used = {"rob": 1 * 1024**3, "alice": 0}
+    told = []
+
+    def with_storage(args, input_text=None, is_password=False, timeout=60):
+        if args[0] == "user:info":
+            quota = 5 * 1024**3
+            return 0, json.dumps({"storage": {"used": used.get(args[1], 0), "quota": quota}}), ""
+        if args[0] == "notification:generate":
+            told.append((args[1], args[2]))
+            return 0, "", ""
+        return occ(args, input_text, is_password, timeout)
+
+    monkeypatch.setattr(cloud_quota.commands, "occ", with_storage)
+    cloud_quota.watch()
+    assert told == [] and alerts == []
+    used["rob"] = int(4.6 * 1024**3)  # 92 % : presque plein
+    cloud_quota.watch()
+    cloud_quota.watch()  # une seule fois
+    assert told == [("rob", "Ton espace est presque plein")] and alerts == []
+    used["rob"] = 5 * 1024**3 - 10 * 1024**2  # plein : la synchronisation s'arrête
+    cloud_quota.watch()
+    assert told[-1] == ("rob", "Ton espace est plein : tes fichiers ne se synchronisent plus")
+    assert alerts == ["Compte Nextcloud plein : Rob"]
+    rob = next(item for item in nextcloud_accounts.accounts(occ) if item["id"] == "rob")
+    assert rob["level"] == "full"  # niveau aussi montré dans Comptes
+    used["rob"] = 1 * 1024**3  # de la place : remis à zéro
+    cloud_quota.watch()
+    used["rob"] = 5 * 1024**3
+    cloud_quota.watch()
+    assert len(alerts) == 2
+    assert nextcloud_accounts.space_level(None, 5) is None and nextcloud_accounts.space_level(10, None) is None

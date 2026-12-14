@@ -66,11 +66,11 @@ pages.nuage = async () => {
     const value = item.quota && item.used != null ? Math.min(100, Math.round((100 * item.used) / item.quota)) : 0;
     return `<button class="cloud-account" data-account="${escapeHtml(item.id)}">
       <span class="cloud-who"><strong>${escapeHtml(item.name)}</strong> <span class="note">${escapeHtml(item.id)}${item.email ? " · " + escapeHtml(item.email) : ""}</span>
-        <span class="cloud-badges">${item.cloud_rank ? `<span class="badge p-ok">${escapeHtml((cloud.ranks.find((rank) => rank.id === item.cloud_rank) || {}).name || "")}</span>` : ""}${item.state === "suspended" ? t('<span class="badge p-red">Suspendu</span>') : ""}${item.admin ? t('<span class="badge p-grey">Admin Nextcloud</span>') : ""}${item.groups
+        <span class="cloud-badges">${item.cloud_rank ? `<span class="badge p-ok">${escapeHtml((cloud.ranks.find((rank) => rank.id === item.cloud_rank) || {}).name || "")}</span>` : ""}${item.state === "suspended" ? t('<span class="badge p-red">Suspendu</span>') : ""}${item.level === "full" ? t('<span class="badge p-red" title="Plus rien ne se synchronise : donne-lui plus d\'espace">Plein</span>') : item.level === "near" ? t('<span class="badge p-warn" title="Un gros fichier pourrait ne plus passer">Presque plein</span>') : ""}${item.admin ? t('<span class="badge p-grey">Admin Nextcloud</span>') : ""}${item.groups
           .filter((item) => item !== cloud.all && item !== "admin" && !item.startsWith("rang-"))
           .map((item) => `<span class="badge p-grey">${escapeHtml(item)}</span>`)
           .join("")}</span></span>
-      <span class="cloud-space"><span>${item.used != null ? formatBytes(item.used) + " / " : ""}${formatGigabytes(item.quota)}</span>${item.quota ? `<span class="gauge"><span style="width:${value}%;${value >= 90 ? "background:var(--rouge)" : ""}"></span></span>` : ""}</span>
+      <span class="cloud-space"><span>${item.used != null ? formatBytes(item.used) + " / " : ""}${formatGigabytes(item.quota)}</span>${item.quota ? `<span class="gauge"><span style="width:${value}%;${item.level ? "background:var(--rouge)" : ""}"></span></span>` : ""}</span>
     </button>`;
   };
   const access = (item) =>

@@ -40,6 +40,10 @@
         "text": "Tailscale : les machines d'outils retirés (ou d'un ancien serveur), hors ligne depuis une semaine, sont retirées toutes seules. Jamais un ordinateur ou un téléphone, ni l'adresse d'un outil installé."
       },
       {
+        "type": "new",
+        "text": "Comptes Nextcloud : un compte presque plein (90 %, ou moins de 500 Mo de libre) ou plein est prévenu par une notification Nextcloud (sur l'ordinateur, le téléphone et le site), qui dit pourquoi la synchronisation va s'arrêter ou s'est arrêtée et quoi faire. Plein : les super admins reçoivent aussi une alerte dans Jabba, et Comptes affiche « Presque plein » ou « Plein »."
+      },
+      {
         "type": "fixed",
         "text": "Photos : « À ranger » était relu toutes les 2 minutes même quand rien n'avait été écrit sur le disque, ce qui pouvait l'empêcher de s'arrêter. Il n'est plus relu que si quelque chose a pu y arriver."
       }

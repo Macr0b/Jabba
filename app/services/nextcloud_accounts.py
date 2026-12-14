@@ -16,6 +16,7 @@ Sommaire :
   read                         : ce que Jabba note sur les comptes (plafond, inscriptions déjà signalées, rangs)
   write                        : enregistre ces notes
   to_bytes                     : « 5 GB », « 500 MB », « none » (illimité) → octets, ou None si illimité
+  space_level                  : « near » (presque plein), « full » (plein) ou None ; NEAR, NEAR_FREE, FULL_FREE
   quota_text                   : nombre de Go → texte pour Nextcloud (« 5 GB »), ou « none » si illimité
   overview                     : nextcloud joignable ? Applis installées ? Réglages en place ?
   accounts                     : tous les comptes, avec leur état (actif, en attente, suspendu), groupes et espace
@@ -116,6 +117,21 @@ def to_bytes(quantity):
     return int(float(match.group(1)) * 1024 ** "_KMGT".index((match.group(2) or "_").upper()))
 
 
+NEAR, NEAR_FREE, FULL_FREE = 0.90, 500 * 1024**2, 50 * 1024**2
+
+
+def space_level(used, quota):
+    """None, « near » (90 %, ou moins de 500 Mo de libre) ou « full » (moins de 50 Mo) ; illimité : None."""
+    if not quota or quota <= 0 or used is None:
+        return None
+    free = quota - used
+    if free <= FULL_FREE:
+        return "full"
+    if used >= NEAR * quota or free <= NEAR_FREE:
+        return "near"
+    return None
+
+
 def quota_text(gigabytes):
     """Nombre de Go → texte pour Nextcloud (« 5 GB »), ou « none » si illimité."""
     if gigabytes is None:
@@ -185,6 +201,7 @@ def accounts(occ):
                 "unlimited": quota is None,
                 "quota_text": user.get("quota"),
                 "used": USAGE_CACHE["v"].get(user_id),
+                "level": space_level(USAGE_CACHE["v"].get(user_id), quota),
                 "seen": None if user.get("last_seen") in (None, "never") else user.get("last_seen"),
                 "created": None if user.get("first_seen") in (None, "never") else user.get("first_seen"),
             }
