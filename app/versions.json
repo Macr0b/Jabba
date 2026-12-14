@@ -30,6 +30,10 @@
       {
         "type": "fixed",
         "text": "Déménager le dossier d'un outil : « terminé » s'affichait un instant avant que l'outil suive vraiment le nouveau dossier."
+      },
+      {
+        "type": "fixed",
+        "text": "Photos : « À ranger » était relu toutes les 2 minutes même quand rien n'avait été écrit sur le disque, ce qui pouvait l'empêcher de s'arrêter. Il n'est plus relu que si quelque chose a pu y arriver."
       }
     ]
   },

@@ -264,3 +264,12 @@ def test_a_live_photo_leaves_whole_when_merged(library, monkeypatch):
     assert [item["path"] for item in group["items"]] == ["IMG_1.HEIC", "À ranger/IMG_1.HEIC"]
     assert photos_cleanup.merge([{"id": group["id"], "keep": "IMG_1.HEIC"}]) == {"moved": 2}
     assert not (library / "À ranger" / "IMG_1.MOV").exists() and (library / "IMG_1.MOV").exists()
+
+
+def test_arrivals_do_not_read_the_disk_when_nothing_was_written(library, monkeypatch):
+    """Toutes les 2 minutes : si rien n'a été écrit sur le disque, « À ranger » n'est pas relu (le disque dort)."""
+    from services import disk_activity
+
+    monkeypatch.setattr(disk_activity, "changed", lambda key, path: False)
+    monkeypatch.setattr(photos, "_walk", lambda path: (_ for _ in ()).throw(AssertionError("disque relu")))
+    assert photos.arrivals() == 0

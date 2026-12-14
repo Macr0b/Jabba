@@ -37,6 +37,7 @@ import time
 import config
 from services import (
     activity_log,
+    disk_activity,
     disk_browser,
     files_source,
     heavy_hours,
@@ -231,6 +232,10 @@ def arrivals(now=None):
     real = root_real()
     if real is None or not os.path.isdir(os.path.join(real, INBOX)):
         return 0
+    # Rien d'écrit sur ce disque depuis la dernière fois : rien n'a pu arriver, on ne le relit pas (et on ne
+    # le réveille pas). Compteurs en mémoire (services/disk_activity.py).
+    if not disk_activity.changed("photos:inbox", os.path.join(real, INBOX)):
+        return 0
     now = now or time.time()
     index = _index()
     arrived, waiting = {}, set()
@@ -245,6 +250,8 @@ def arrivals(now=None):
             waiting.add(photos_media.group_key(relative))
     # une Live Photo dont la vidéo arrive encore : le déclic attend d'être entier
     arrived = {key: info for key, info in arrived.items() if photos_media.group_key(key) not in waiting}
+    if waiting:
+        disk_activity.forget("photos:inbox")  # des photos encore en train d'arriver : on repasse quand même
     if not arrived:
         return 0
     groups = collections.defaultdict(dict)
