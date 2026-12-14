@@ -187,3 +187,80 @@ def test_key_write_only_on_added_disks():
     for path in ("/srv/data", "/", "/srv/disques/../etc", "/srv/disques/a b;rm"):
         with pytest.raises(actions.ActionError):
             actions.build("key_write", {"path": path, "writable": True})
+
+
+def _scene(path, size=(640, 480), quality=92, when="2024:07:14 18:30:05", seed=1):
+    """Une « photo » avec des formes (pour que l'empreinte d'image ait du relief)."""
+    from PIL import ImageDraw
+
+    image = Image.new("RGB", (640, 480), (20 * seed % 255, 90, 160))
+    draw = ImageDraw.Draw(image)
+    for step in range(6):
+        top = 40 + (step * 37 * seed) % 250
+        box = (40 + step * 90, top, 120 + step * 90, top + 80 + (step * 53 * seed) % 100)
+        draw.ellipse(box, fill=((step * 40 + seed * 70) % 255, (step * 90) % 255, (seed * 30) % 255))
+    exif = Image.Exif()
+    if when:
+        exif[0x8769] = {0x9003: when}
+    image.resize(size).save(path, "JPEG", quality=quality, exif=exif)
+    _old(path)
+
+
+@pytest.mark.skipif(not __import__("shutil").which("ffmpeg"), reason="ffmpeg absent")
+def test_cleanup_finds_exact_and_near_duplicates_and_keeps_the_best(library):
+    from services import photos_cleanup
+
+    (library / "2024").mkdir()
+    _scene(library / "2024" / "plage.jpg")  # l'original, rangé
+    _scene(library / "À ranger" / "plage copie.jpg")  # le même fichier, octet pour octet
+    (library / "À ranger" / "plage copie.jpg").write_bytes((library / "2024" / "plage.jpg").read_bytes())
+    _old(library / "À ranger" / "plage copie.jpg")
+    _scene(library / "À ranger" / "WhatsApp.jpg", size=(320, 240), quality=50, when=None)  # copie réduite
+    _scene(library / "2024" / "rafale-1.jpg", seed=2)  # deux photos d'une rafale : jamais mélangées
+    _scene(library / "2024" / "rafale-2.jpg", seed=2, quality=90)
+    _scene(library / "2024" / "autre.jpg", seed=5)
+    index = photos._index()
+    photos._scan(str(library), index, time.time() + 60)
+    assert photos_cleanup.prepare(str(library), index, time.time() + 120)
+    photos._save_index(index)
+    found = photos_cleanup.groups(index)
+    assert found["prepared"] == found["photos"] == 6
+    assert len(found["exact"]) == 1
+    exact = found["exact"][0]["items"]
+    assert exact[0]["keep"] and exact[0]["path"] == "2024/plage.jpg" and exact[0]["reason"] == "déjà rangée"
+    similar = found["similar"]
+    assert len(similar) == 1, similar  # la copie réduite ; ni la rafale ni l'autre photo
+    kept = similar[0]["items"][0]
+    assert kept["keep"] and kept["path"] == "2024/plage.jpg" and kept["reason"] == "plus grande définition"
+    assert {item["path"] for item in similar[0]["items"]} == {"2024/plage.jpg", "À ranger/WhatsApp.jpg"}
+    # Fusionner : ce qui n'est pas gardé part à la corbeille ; un choix étranger au groupe est ignoré
+    result = photos_cleanup.merge(
+        [
+            {"id": found["exact"][0]["id"], "keep": "2024/plage.jpg"},
+            {"id": similar[0]["id"], "keep": "2024/autre.jpg"},
+        ]
+    )
+    assert result == {"moved": 1}
+    assert not (library / "À ranger" / "plage copie.jpg").exists() and (library / "À ranger" / "WhatsApp.jpg").exists()
+    assert photos_cleanup.thumbnail("2024/plage.jpg").endswith(".jpg")
+    with pytest.raises(disk_browser.Refusal):
+        photos_cleanup.thumbnail("../../etc/passwd")
+
+
+def test_a_live_photo_leaves_whole_when_merged(library, monkeypatch):
+    from services import photos_cleanup
+
+    _jpeg(library / "IMG_1.HEIC")
+    _mov(library / "IMG_1.MOV", 3_800_000_000)
+    (library / "À ranger" / "IMG_1.HEIC").write_bytes((library / "IMG_1.HEIC").read_bytes())
+    (library / "À ranger" / "IMG_1.MOV").write_bytes((library / "IMG_1.MOV").read_bytes())
+    for path in library.rglob("IMG_1.*"):
+        _old(path)
+    monkeypatch.setattr(photos_cleanup, "probe", lambda path: None)
+    index = photos._index()
+    photos._scan(str(library), index, time.time() + 60)
+    photos._save_index(index)
+    group = photos_cleanup.groups(index)["exact"][0]
+    assert [item["path"] for item in group["items"]] == ["IMG_1.HEIC", "À ranger/IMG_1.HEIC"]
+    assert photos_cleanup.merge([{"id": group["id"], "keep": "IMG_1.HEIC"}]) == {"moved": 2}
+    assert not (library / "À ranger" / "IMG_1.MOV").exists() and (library / "IMG_1.MOV").exists()

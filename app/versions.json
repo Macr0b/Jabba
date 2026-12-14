@@ -1,8 +1,20 @@
 [
   {
-    "version": "0.21.1",
-    "date": "2026-12-10",
+    "version": "0.22.0",
+    "date": "2026-12-14",
     "changes": [
+      {
+        "type": "new",
+        "text": "Photos › Ménage : les doublons exacts (identiques octet pour octet) et les quasi-doublons (la même photo en plusieurs versions : copie reçue par messagerie, export réduit, JPEG tiré d'un HEIC). Chaque groupe montre ses versions côte à côte, celle qui est gardée et pourquoi (plus grande définition, moins compressée, format d'origine, a sa date) ; toucher une autre version la garde à la place. Rien ne bouge avant « Fusionner » (un groupe, ou « Tout fusionner » après confirmation), et ce qui part reste 30 jours dans la corbeille."
+      },
+      {
+        "type": "new",
+        "text": "Ménage : une Live Photo part ou reste avec sa petite vidéo, et les photos d'une rafale ne sont jamais prises pour des doublons (elles iront dans Trier). Les empreintes d'image se calculent aux heures de travail, ou tout de suite avec « Préparer maintenant »."
+      },
+      {
+        "type": "improved",
+        "text": "Photos : les aperçus des photos HEIC du téléphone s'affichent aussi."
+      },
       {
         "type": "improved",
         "text": "Établi : descriptions plus claires. La Vidéothèque se présente comme ton lecteur de films et séries (tous les formats, sur tous tes écrans). Photos et Immich parlent du téléphone, pas d'une marque : les étapes de Photos valent pour iPhone comme pour Android."

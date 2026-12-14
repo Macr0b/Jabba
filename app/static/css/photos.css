@@ -57,3 +57,70 @@
 .key-failed {
   color: var(--rouge);
 }
+
+/* Ménage (pages/photos_cleanup.js) : un groupe = ses versions côte à côte, la gardée bordée d'accent */
+.dup-section {
+  margin-bottom: 26px;
+}
+.dup-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+  display: grid;
+  gap: 12px;
+}
+.dup-items {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.dup-item {
+  flex: 0 0 180px;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 8px;
+  border-radius: 12px;
+  border: 2px solid var(--bord-doux);
+  background: var(--carte);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.dup-item.kept {
+  border-color: var(--accent);
+  opacity: 1;
+}
+.dup-thumb {
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--fond);
+}
+.dup-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.dup-thumb.no-thumb img {
+  visibility: hidden;
+}
+.dup-status {
+  font-size: 12px;
+  font-weight: 600;
+}
+.dup-item.kept .dup-status {
+  color: var(--accent);
+}
+.dup-name {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.dup-group .actions {
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}

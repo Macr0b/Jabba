@@ -95,6 +95,7 @@ pages.photos = async () => {
     yearsHtml(data) +
     undatedHtml(data) +
     discardedHtml(data) +
+    t`<section class="card pad"><h2>Ménage</h2><p class="note">Les doublons exacts et la même photo en plusieurs versions : la meilleure est gardée, le choix t'est montré avant, et ce qui part reste 30 jours dans la corbeille.</p><div class="actions"><a class="btn btn-primary" href="#/menage">Ouvrir le Ménage</a></div></section>` +
     t`<section class="card pad"><h2>Copie sur une clé</h2><p class="note">Une copie de sécurité de tes photos sur une clé USB branchée au serveur. C'est un filet en plus : la vraie sauvegarde reste le second disque.</p><div id="photos-key"></div></section>`;
   renderKeyCopy($("#photos-key"), ["/" + data.root]);
 };

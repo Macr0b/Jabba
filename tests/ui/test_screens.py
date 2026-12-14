@@ -1380,3 +1380,45 @@ def test_photos_first_steps_and_copy_to_a_key(page):
     key.get_by_role("button", name="Copier").click()
     expect(key).to_contain_text("Copie vérifiée", timeout=20000)
     expect(key).to_contain_text("Dernière copie")
+
+
+def test_photos_cleanup_shows_the_choice_then_merges(page, tmp_path):
+    """Ménage : un doublon exact et une copie réduite ; la version gardée et pourquoi, un autre choix possible,
+    puis « Fusionner » met le reste à la corbeille."""
+    from PIL import Image, ImageDraw
+
+    test_photos_first_steps_and_copy_to_a_key(page)  # Photos activé, son dossier choisi
+    folder = f"/Films et séries/Photos/Vacances {page.viewport_size['width']}"
+    page.evaluate(
+        """async (path) => { await fetch("/api/files/folder", {method: "POST",
+           headers: {"X-Jabba": "1", "Content-Type": "application/json"}, body: JSON.stringify({path})}); }""",
+        folder,
+    )
+    image = Image.new("RGB", (640, 480), (page.viewport_size["width"] % 256, 90, 160))  # une par écran
+    draw = ImageDraw.Draw(image)
+    for step in range(6):
+        shift = (page.viewport_size["width"] * (step + 1)) % 120  # des formes à part pour chaque écran
+        draw.ellipse((20 + step * 95, shift, 90 + step * 95, 150 + shift), fill=(step * 40, 200, 90))
+    image.save(tmp_path / "plage.jpg", quality=92)
+    (tmp_path / "plage-copie.jpg").write_bytes((tmp_path / "plage.jpg").read_bytes())
+    image.resize((320, 240)).save(tmp_path / "plage-whatsapp.jpg", quality=50)
+    page.goto(page.root + "/#/fichiers?chemin=" + urllib.parse.quote(folder))
+    page.set_input_files(
+        "#choices", [str(tmp_path / name) for name in ("plage.jpg", "plage-copie.jpg", "plage-whatsapp.jpg")]
+    )
+    expect(page.locator(".item")).to_have_count(3)
+    go_to(page, "menage")
+    page.locator("#dup-prepare").click()  # « Préparer maintenant » ou « Relire le dossier maintenant »
+    here = folder.rsplit("/", 1)[1]
+    exact = page.locator('.dup-section[data-kind="exact"] .dup-group', has_text=here)
+    expect(exact).to_have_count(1, timeout=30000)
+    expect(exact.locator(".dup-item.kept")).to_contain_text("Gardée : la plus ancienne")
+    similar = page.locator('.dup-section[data-kind="similar"] .dup-group', has_text=here)
+    expect(similar.locator(".dup-item.kept")).to_contain_text("Gardée : plus grande définition")
+    similar.locator(".dup-item", has_text="plage-whatsapp.jpg").click()  # garder l'autre : mon choix
+    similar = page.locator('.dup-section[data-kind="similar"] .dup-group', has_text=here)
+    expect(similar.locator(".dup-item.kept")).to_contain_text("ton choix")
+    exact.get_by_role("button", name="Fusionner").click()
+    expect(page.locator(".toast").last).to_contain_text("1 fichier(s) à la corbeille")
+    gone = page.locator('.dup-section[data-kind="exact"] .dup-group', has_text=folder.rsplit("/", 1)[1])
+    expect(gone).to_have_count(0)

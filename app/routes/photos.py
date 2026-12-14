@@ -4,17 +4,22 @@ Sommaire :
   GET  /api/photos               overview (bilan par année, À ranger, sans date, écartés, abîmées, place)
   PUT  /api/photos/root          choose_root ({path} : le dossier Photos, s'il n'est pas dans « Mes dossiers »)
   POST /api/photos/arrivals      check_arrivals (regarder « À ranger » tout de suite)
+  GET  /api/photos/cleanup       cleanup_groups (Ménage : doublons exacts et quasi-doublons, la version gardée)
+  POST /api/photos/cleanup       cleanup_merge ({choices: [{id, keep}]} : le reste à la corbeille, 30 jours)
+  POST /api/photos/prepare       prepare_now (index et empreintes d'image tout de suite)
+  GET  /api/photos/thumb         thumb (?path= : l'aperçu d'une photo du dossier, HEIC compris)
   GET  /api/photos/keys          plugged_keys (clés branchées, place, dernière copie, copie en cours)
   POST /api/photos/keys/copy     copy_to_key ({disk, folders} : copie vérifiée, rien n'est effacé de la clé)
   interne : _ready ; _run, _body (routes/tool_helpers.py)
 """
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse
 
 from routes.tool_helpers import json_body as _body
 from routes.tool_helpers import run as _run
 from security import guard, tool_access
-from services import photos, photos_key
+from services import disk_browser, photos, photos_cleanup, photos_key
 
 router = APIRouter()
 
@@ -41,6 +46,38 @@ async def choose_root(request: Request):
 def check_arrivals(request: Request):
     _ready(request)
     return {"discarded": photos.arrivals()}
+
+
+@router.get("/api/photos/cleanup")
+def cleanup_groups(request: Request):
+    _ready(request)
+    return photos_cleanup.groups(photos._index()) | {"running": photos.preparing()}
+
+
+@router.post("/api/photos/cleanup")
+async def cleanup_merge(request: Request):
+    _ready(request)
+    choices = (await _body(request)).get("choices")
+    if not isinstance(choices, list) or len(choices) > 5000 or not all(isinstance(item, dict) for item in choices):
+        raise HTTPException(400, "Choix refusés.")
+    return photos_cleanup.merge(choices, request.state.name)
+
+
+@router.post("/api/photos/prepare")
+def prepare_now(request: Request):
+    _ready(request)
+    return photos.prepare_now()
+
+
+@router.get("/api/photos/thumb")
+def thumb(path: str, request: Request):
+    _ready(request)
+    try:
+        return FileResponse(
+            photos_cleanup.thumbnail(path), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"}
+        )
+    except disk_browser.Refusal as error:
+        raise HTTPException(error.code, error.message)
 
 
 @router.get("/api/photos/keys")

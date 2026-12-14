@@ -96,6 +96,7 @@ def jabba_app():
         JABBA_CORBEILLE=f"{d}/corbeille",
         DOSSIERS_DISQUE=f"Films et séries={d}/films",
         JABBA_JOURNAUX_AUTRES="",
+        JABBA_PHOTOS_ATTENTE="0",
     )
     p = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "main:app", "--port", str(port)],

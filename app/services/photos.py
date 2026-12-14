@@ -20,7 +20,9 @@ Sommaire :
   set_root(path)             : choisir le dossier Photos (tant qu'il est vide)
   rebase_root(new)           : après un déménagement (tool_folders)
   arrivals()                 : traite ce qui vient d'arriver dans « À ranger » (toutes les 2 minutes)
-  watch()                    : index et relecture aux heures de travail, en tâche de fond (chaque heure)
+  watch()                    : index, empreintes d'image (Ménage) et relecture aux heures de travail (chaque heure)
+  preparing()                : vrai pendant l'index en tâche de fond
+  prepare_now()              : la même chose tout de suite, à la demande (sans la relecture complète)
   overview()                 : ce que montre l'écran Photos (bilan par année, place, sans date, écartés…)
   interne : _read, _write, _create_root, _index, _save_index, _disks, _walk, _stable, _record, _duplicate_group,
             _discard, _scan, _verify, _background
@@ -49,12 +51,13 @@ STATE_FILE = os.path.join(DATA_DIR, "photos.json")
 INDEX_FILE = os.path.join(DATA_DIR, "photos-index.json")
 DEFAULT_ROOT = "Mes dossiers/Photos"
 INBOX = "À ranger"
-SETTLE = 120  # un fichier pas touché depuis 2 minutes est arrivé en entier
+# un fichier pas touché depuis 2 minutes est arrivé en entier (réglable pour les tests de l'interface)
+SETTLE = int(os.environ.get("JABBA_PHOTOS_ATTENTE", "120"))
 VERIFY_EVERY = 30 * 86400
 SCAN_EVERY = 86400
 KEEP_DISCARDED = 200
 _lock = threading.Lock()
-_job = {"running": False}
+_job = {"running": False, "now": False}
 
 
 def _read():
@@ -303,8 +306,11 @@ def _background(real):
     try:
         deadline = time.time() + 50 * 60  # au plus 50 minutes d'affilée : la suite au tour d'après
         index = _index()
+        from services import photos_cleanup  # le Ménage lit ce module : import à la demande
+
         scanned = _scan(real, index, deadline)
-        damaged, verified = _verify(real, index, deadline) if scanned else ([], False)
+        prepared = photos_cleanup.prepare(real, index, deadline) if scanned else False
+        damaged, verified = _verify(real, index, deadline) if prepared and not _job.get("now") else ([], False)
         _save_index(index)
         with _lock:
             state = _read()
@@ -325,7 +331,7 @@ def _background(real):
                 family="backups",
             )
     finally:
-        _job["running"] = False
+        _job.update(running=False, now=False)
 
 
 def watch():
@@ -339,6 +345,21 @@ def watch():
         return
     _job["running"] = True
     threading.Thread(target=_background, args=(real,), daemon=True).start()
+
+
+def preparing():
+    return _job["running"]
+
+
+def prepare_now():
+    """« Préparer le ménage maintenant » : l'index et les empreintes d'image tout de suite, sans attendre les heures
+    de travail (c'est toi qui le demandes) ; la relecture complète, elle, attend toujours ses heures."""
+    real = root_real()
+    if real is None or _job["running"]:
+        return {"running": _job["running"]}
+    _job.update(running=True, now=True)
+    threading.Thread(target=_background, args=(real,), daemon=True).start()
+    return {"running": True}
 
 
 # ---------------------------------------------------------------- l'écran
