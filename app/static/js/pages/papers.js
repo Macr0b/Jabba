@@ -5,7 +5,8 @@
 // Outil de l'appli, à activer dans l'Établi. Données sur le serveur (services/papers.py).
 //
 // Sommaire :
-//   partagé : pages.papiers (écran ; ?doc=… : la fiche d'un document ; ?numeriser : le scanner ; ?signer=… : remplir et signer), chipsHtml,
+//   partagé : pages.papiers (écran ; ?doc=… : la fiche d'un document ; ?numeriser : le scanner ; ?signer=… : remplir et signer ;
+//             ?onglet=frais / km : notes de frais, frais kilométriques), chipsHtml,
 //             entityName
 //   interne : view, setupHtml, filtersHtml, snippetHtml, cardHtml, pageHtml, sendFiles, bind, bindDrop, keepFresh
 import { toast } from "../components/dialogs.js";
@@ -26,6 +27,9 @@ import { loadingHtml } from "../core/tasks.js";
 import { showPaper } from "./papers_doc.js";
 import { showScanner } from "./papers_scan.js";
 import { showSigner } from "./papers_sign.js";
+import { showExpenses } from "./papers_expenses.js";
+import { showMileage } from "./papers_mileage.js";
+import { tabsHtml } from "../components/papers_tabs.js";
 
 // La recherche et les filtres (gardés pendant la visite).
 const view = { q: "", correspondent: "", type: "", tag: "", inbox: false };
@@ -106,11 +110,12 @@ function pageHtml(data) {
         ${data.ready ? t`<a class="btn" href="#/papiers?numeriser">📷 Numériser</a>` : ""}
         <label class="btn btn-primary">Déposer des papiers<input type="file" id="papers-files" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,application/pdf,image/*" hidden></label></div></div>`;
   if (!data.ready) return header + setupHtml();
+  const tabs = tabsHtml("documents");
   const cards = data.documents.map((doc) => cardHtml(doc, data)).join("");
   const empty = data.counts.all
     ? t`<p class="note">Aucun document ne correspond.</p>`
     : t`<p class="note">Pas encore de papier. Glisse des fichiers ici, ou pose-les dans « ${escapeHtml(data.root)}/À classer ».</p>`;
-  return `${header}<div id="papers-lists-panel"${settingsOpen ? "" : " hidden"}>${paperListsHtml(data)}${paperRulesHtml(data)}${paperMailHtml(data.mail || [], data.tags)}${storageHtml(data)}</div>
+  return `${header}${tabs}<div id="papers-lists-panel"${settingsOpen ? "" : " hidden"}>${paperListsHtml(data)}${paperRulesHtml(data)}${paperMailHtml(data.mail || [], data.tags)}${storageHtml(data)}</div>
     <div class="papers-drop" id="papers-drop">${filtersHtml(data)}
       <div class="papers-grid">${cards || empty}</div>
       <p class="note">${escapeHtml(t`Rangés dans ${data.root} · ${data.counts.all} documents`)}</p></div>`;
@@ -216,6 +221,8 @@ pages.papiers = async (params) => {
   if (params.get("doc")) return showPaper(params.get("doc"));
   if (params.has("numeriser")) return showScanner();
   if (params.get("signer")) return showSigner(params.get("signer"));
+  if (params.get("onglet") === "frais") return showExpenses();
+  if (params.get("onglet") === "km") return showMileage();
   if (!$("#papers-page")) content.innerHTML = t`<div class="header"><div><h1>Papiers</h1></div></div>${loadingHtml()}`;
   const query = new URLSearchParams(
     Object.entries(view)

@@ -43,6 +43,7 @@ from routes import (
     disk_health,
     disks,
     domain_access,
+    expenses,
     files,
     files_batch,
     files_viewer,
@@ -142,6 +143,7 @@ for module in (
     video_library,
     shopping,
     chores,
+    expenses,
     papers_share,  # avant papers : /api/papers/people n'est pas un document
     papers_sign,  # avant papers : /api/papers/signature n'est pas un document
     papers,

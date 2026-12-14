@@ -43,6 +43,8 @@ SENSITIVE = (
     "papiers-reserves",
     "papiers-signatures.json",
     "papiers-courriels.json",
+    "notes-de-frais.json",
+    "notes-de-frais",
 )
 MAX_TRIES, PAUSE = 5, 15 * 60
 _tries = []

@@ -5,6 +5,18 @@
     "changes": [
       {
         "type": "new",
+        "text": "Papiers a maintenant des onglets : Documents, Notes de frais, Frais kilométriques (mêmes droits que Papiers)."
+      },
+      {
+        "type": "new",
+        "text": "Notes de frais : « je donne la facture, Jabba remplit la fiche ». Dépose une facture (PDF ou photo) ou choisis-la parmi tes papiers : vendeur, numéro, date, articles, HT et TVA arrivent tout seuls, sans liste de magasins (la facture est lue à sa forme). Tout se corrige avant de générer, un avertissement dit quand les articles ne retombent pas sur le total, et un nom de vendeur corrigé est retenu. « Générer la fiche » fait le PDF au style de la fiche de remboursement (A4 paysage, TOTAL GÉNÉRAL, L'employé / Le gérant, ta signature), les factures à la suite, rangé dans Papiers et numéroté."
+      },
+      {
+        "type": "new",
+        "text": "Frais kilométriques : au barème kilométrique officiel 2026 (selon la puissance fiscale, +20 % en électrique, la tranche suit les kilomètres de l'année) ou à un prix au km. Départ et arrivée tapés : la distance est calculée sur les routes par OpenStreetMap (sans compte) ; aller-retour ; chaque trajet calculé devient un trajet habituel. Fiche à part, ou avec les achats dans le même PDF et un « Total à rembourser »."
+      },
+      {
+        "type": "new",
         "text": "Photos › Ménage : les doublons exacts (identiques octet pour octet) et les quasi-doublons (la même photo en plusieurs versions : copie reçue par messagerie, export réduit, JPEG tiré d'un HEIC). Chaque groupe montre ses versions côte à côte, celle qui est gardée et pourquoi (plus grande définition, moins compressée, format d'origine, a sa date) ; toucher une autre version la garde à la place. Rien ne bouge avant « Fusionner » (un groupe, ou « Tout fusionner » après confirmation), et ce qui part reste 30 jours dans la corbeille."
       },
       {

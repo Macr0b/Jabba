@@ -1422,3 +1422,54 @@ def test_photos_cleanup_shows_the_choice_then_merges(page, tmp_path):
     expect(page.locator(".toast").last).to_contain_text("1 fichier(s) à la corbeille")
     gone = page.locator('.dup-section[data-kind="exact"] .dup-group', has_text=folder.rsplit("/", 1)[1])
     expect(gone).to_have_count(0)
+
+
+def _invoice_pdf(path, text):
+    """Une facture inventée en PDF (une ligne de texte par ligne), comme le texte d'une photo."""
+    from services import expense_pdf
+
+    canvas = expense_pdf.Canvas()
+    for index, line in enumerate(text.strip("\n").splitlines()):
+        canvas.text(20, 560 - index * 9, re.sub(r"\s+", " ", line).strip(), 6)
+    path.write_bytes(canvas.pdf())
+
+
+def test_expense_sheet_and_mileage_in_papers(page, tmp_path):
+    """Papiers › Notes de frais : la facture déposée remplit la fiche, « Générer » la range dans Papiers ;
+    Frais kilométriques : un trajet aller-retour au barème."""
+    from test_expense_reader import SHOP
+
+    go_to(page, "outils")
+    page.locator('[data-enable="papiers"], [data-card="papiers"]').first.wait_for()
+    if page.locator('[data-enable="papiers"]').count():
+        page.locator('[data-enable="papiers"]').click()
+    page.evaluate(
+        """async () => (await import("/static/js/core/api.js")).api("/api/papers/root",
+            { method: "PUT", json: { path: "/Films et séries/Papiers" } })"""
+    )
+    page.goto(page.root + "/#/papiers?onglet=frais")
+    expect(page.locator(".papers-tab.active")).to_have_text("Notes de frais")
+    settings = page.locator("#expense-settings")
+    if not settings.is_visible():
+        page.get_by_text("Réglages de la fiche").click()  # déjà réglée : repliée
+    settings.get_by_label("Nom / Prénom").fill("Nom Test")
+    settings.get_by_label("Le gérant").fill("Gérant Test")
+    settings.get_by_role("button", name="Enregistrer").click()
+    name = f"facture-{page.viewport_size['width']}"
+    _invoice_pdf(tmp_path / f"{name}.pdf", SHOP.replace("0457700012345", f"04577000{page.viewport_size['width']}"))
+    page.locator("#expense-file").set_input_files(str(tmp_path / f"{name}.pdf"))
+    card = page.locator(".expense-invoice").first
+    expect(card.get_by_label("Vendeur")).to_have_value("Brico du Coin", timeout=30000)
+    expect(card.locator(".expense-lines tbody tr")).to_have_count(2)
+    expect(page.locator(".expense-totals")).to_contain_text("51,70 €")
+    page.get_by_role("link", name="Frais kilométriques").click()
+    trip = page.locator("#mileage-trip")
+    trip.get_by_label("Départ").fill("Ville A")
+    trip.get_by_label("Arrivée").fill("Ville B")
+    trip.get_by_label("Distance en km").fill("73")
+    trip.get_by_role("button", name="Ajouter").click()
+    expect(page.locator(".mileage-trips")).to_contain_text("146")
+    expect(page.locator("#expense-with-km")).to_be_checked()
+    page.get_by_role("button", name="Générer la fiche").click()
+    expect(page).to_have_url(re.compile(r"#/papiers\?doc="), timeout=30000)
+    expect(page.locator("h1")).to_contain_text("Note de frais NDF-")

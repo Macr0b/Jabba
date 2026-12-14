@@ -1,0 +1,122 @@
+/* Papiers : les onglets (components/papers_tabs.js), les notes de frais et les frais kilométriques. */
+.papers-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--bord-doux);
+  overflow-x: auto;
+}
+.papers-tab {
+  padding: 8px 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--texte-2);
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.papers-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.expense-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px 14px;
+  align-items: end;
+  margin: 8px 0;
+}
+.expense-grid label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--texte-2);
+}
+.expense-grid input:not([type="checkbox"]),
+.expense-grid select,
+.expense-lines input,
+#expense-search {
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bord);
+  background: var(--fond);
+  color: var(--texte);
+}
+.expense-grid .checkbox {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.expense-grid .actions {
+  grid-column: 1 / -1;
+}
+.expense-invoices {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+}
+.expense-lines {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.expense-lines th {
+  text-align: left;
+  font-size: 12px;
+  color: var(--texte-2);
+  font-weight: 500;
+  padding: 2px 4px;
+}
+.expense-lines td {
+  padding: 2px 4px;
+}
+.expense-lines input {
+  width: 100%;
+  min-width: 60px;
+}
+.expense-lines td:first-child {
+  width: 55%;
+}
+.expense-lines td:last-child {
+  width: 1%;
+}
+.expense-warning {
+  color: var(--alerte-texte);
+}
+.expense-totals {
+  font-variant-numeric: tabular-nums;
+}
+.expense-history {
+  padding-left: 20px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  border: 1px solid var(--bord-doux);
+  background: var(--carte);
+  color: inherit;
+  font: inherit;
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+#expense-search {
+  width: 100%;
+  margin-bottom: 8px;
+}
+@media (max-width: 600px) {
+  .expense-lines td:first-child input {
+    min-width: 160px;
+  }
+  .expense-lines {
+    display: block;
+    overflow-x: auto;
+  }
+}
