@@ -306,5 +306,9 @@ def test_old_tool_machines_are_removed_but_never_a_computer(ts):
     )
     removed = tool_addresses.clean_old({"nextcloud", "immich"}, now)
     deleted = [call[1] for call in ts.calls if call[0] == "DELETE"]
-    assert deleted == ["/device/b", "/device/c", "/device/g"] and sorted(removed) == ["homebox", "immich", "vaultwarden"]
+    assert deleted == ["/device/b", "/device/c", "/device/g"] and sorted(removed) == [
+        "homebox",
+        "immich",
+        "vaultwarden",
+    ]
     assert tool_addresses.address("nextcloud") and tool_addresses.address("vaultwarden") is None  # Vaultwarden retiré
