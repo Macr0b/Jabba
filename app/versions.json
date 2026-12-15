@@ -5,11 +5,11 @@
     "changes": [
       {
         "type": "new",
-        "text": "Le menu se range comme tu veux : glisse un outil à sa place (ou Alt + ↑ ↓ au clavier). C'est le même ordre que « Mes outils » sur l'Accueil : ranger l'un range l'autre."
+        "text": "Ranger en glissant, partout : les outils du menu, les tuiles de l'Accueil, les cartes de l'Établi et des Favoris. À la souris, on glisse directement, c'est enregistré au lâcher ; au doigt, un appui long fait passer en rangement et la tuile suit le doigt. Le menu et « Mes outils » de l'Accueil suivent le même ordre."
       },
       {
         "type": "improved",
-        "text": "Ranger « Mes outils » sur l'Accueil : trois pastilles rondes (← œil →) posées sur chaque tuile, qui ne débordent plus."
+        "text": "Le bouton « Ranger » sert à masquer une tuile et à ranger au clavier : trois pastilles rondes (← œil →) posées sur chaque tuile, qui ne débordent plus."
       },
       {
         "type": "improved",

@@ -72,3 +72,34 @@ def test_home_tiles_arranged_with_compact_controls(tools):
         expect(page.locator("#nav-tools a").nth(1)).to_have_text(first)
     else:
         expect(page.locator("#tab-tool")).not_to_have_text(first)
+
+
+def _center(locator):
+    box = locator.bounding_box()
+    return {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2}
+
+
+def test_tiles_dragged_directly(tools):
+    """À la souris : on glisse une tuile, sans passer par « Ranger » ; au doigt : appui long, puis glisser."""
+    page = tools
+    go_to(page, "accueil")
+    names = page.locator("#home-tools .app-tile-name")
+    expect(names).to_have_count(3)
+    first = names.first.inner_text()
+    tiles = page.locator("#home-tools .app-tile")
+    if page.device == "ordinateur":
+        tiles.first.drag_to(tiles.nth(2))
+        expect(page.locator("#arrange-home")).to_have_attribute("aria-pressed", "false")  # pas de mode à ouvrir
+    else:
+        start, end = _center(tiles.first), _center(tiles.nth(2))
+        init = {"pointerType": "touch", "pointerId": 7, "isPrimary": True}
+        tiles.first.dispatch_event("pointerdown", {**init, "clientX": start["x"], "clientY": start["y"]})
+        expect(page.locator("#arrange-home")).to_have_attribute("aria-pressed", "true")  # l'appui long range
+        tiles.first.dispatch_event("pointermove", {**init, "clientX": end["x"], "clientY": end["y"]})
+        tiles.first.dispatch_event("pointerup", {**init, "clientX": end["x"], "clientY": end["y"]})
+        expect(page).to_have_url(page.root + "/#/accueil")  # le lien sous le doigt ne s'est pas ouvert
+        page.click("#arrange-home")  # Terminé
+    expect(names.nth(2)).to_have_text(first)
+    page.wait_for_timeout(500)
+    page.reload()
+    expect(page.locator("#home-tools .app-tile-name").nth(2)).to_have_text(first)  # gardé sur le serveur

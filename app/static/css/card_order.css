@@ -97,3 +97,15 @@
 #nav-tools a.nav-dragging {
   opacity: 0.4;
 }
+
+/* À la souris, une carte se glisse directement : la main au survol suffit à le dire. */
+.drag-direct:not(.arranging) > [data-card] {
+  cursor: grab;
+}
+.card-dragging {
+  opacity: 0.4;
+}
+/* Au doigt : pas de menu « aperçu du lien » pendant l'appui long. */
+[data-card] {
+  -webkit-touch-callout: none;
+}

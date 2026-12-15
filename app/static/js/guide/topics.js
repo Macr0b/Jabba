@@ -37,8 +37,9 @@ const START = [
     steps: [
       t("Sur ordinateur, le menu est à gauche : Accueil, Fichiers, tes outils, puis la partie Serveur."),
       t("Sur téléphone, quatre onglets en bas : Accueil, Fichiers, ton premier outil, et Plus pour tout le reste."),
-      t("L'étoile d'un outil, dans l'Établi, le fait passer en tête du menu."),
-      t("Sur l'Accueil, « Ranger » choisit l'ordre et ce qui s'affiche."),
+      t(
+        "Pour changer l'ordre, glisse un outil dans le menu ou une tuile de l'Accueil (au doigt : appui long, puis glisse). « Ranger » masque ce que tu ne veux pas voir.",
+      ),
     ],
     tip: t("Le Guide est toujours en bas du menu ; sur téléphone, dans Plus."),
     show: { targets: ["#nav-tools", "nav.tabs"] },
