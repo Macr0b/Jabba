@@ -287,14 +287,18 @@ def original(document_id: str, request: Request, cherchable: bool = False):
     _seen(request, document_id)
     path = _run(papers.archive_path if cherchable else papers.real_path, document_id)
     name = os.path.basename(path)
+    media_type = TYPES.get(os.path.splitext(name)[1].lower(), "application/octet-stream")
+    # Montré dans la visionneuse de Jabba (un cadre de la même adresse), jamais par un autre site. Un PDF
+    # garde la lecture du navigateur (comme dans Fichiers) ; le reste ne peut lancer aucun script.
     headers = {
         "Content-Disposition": f"inline; filename*=UTF-8''{quote(name)}",
         "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy": "sandbox",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Content-Security-Policy": "frame-ancestors 'self'"
+        if media_type == "application/pdf"
+        else "sandbox; frame-ancestors 'self'",
     }
-    return FileResponse(
-        path, media_type=TYPES.get(os.path.splitext(name)[1].lower(), "application/octet-stream"), headers=headers
-    )
+    return FileResponse(path, media_type=media_type, headers=headers)
 
 
 @router.get("/api/papers/{document_id}/download")

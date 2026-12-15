@@ -1,7 +1,8 @@
 // Visionneuse : photos, PDF, textes, et le lien vers le lecteur vidéo ou Jellyfin.
 //
 // Sommaire :
-//   partagé : THUMBNAIL_EXTENSIONS, extensionOf, kindOf, viewUrl, downloadUrl, entryIcon, viewerElement, openViewer
+//   partagé : THUMBNAIL_EXTENSIONS, extensionOf, kindOf, viewUrl, downloadUrl, entryIcon, viewerElement, openViewer,
+//             openDocument
 //   interne : EXTENSIONS, watchInJellyfin
 import { toast } from "./dialogs.js";
 import { startVideo, activePlayer } from "./player.js";
@@ -147,4 +148,22 @@ async function watchInJellyfin(entry) {
     if (element) element.pause();
   }
   window.open(body.link, "_blank", "noopener");
+}
+
+/** Un document (Papiers…) montré dans Jabba, avec « Fermer » : une appli installée n'a pas de bouton retour,
+ * un PDF ouvert seul y laisserait coincé. « Ouvrir à part » reste là pour une fenêtre à lui. */
+export function openDocument({ url, name, download }) {
+  viewerElement.innerHTML = t`
+    <div class="viewer-bar">
+      <button class="btn btn-small" data-v="fermer">✕ Fermer</button>
+      <strong class="viewer-name">${escapeHtml(name)}</strong>
+      <span class="actions">
+        <a class="btn btn-small" href="${escapeHtml(url)}" target="_blank" rel="noopener">Ouvrir à part ↗</a>
+        <a class="btn btn-small" href="${escapeHtml(url)}" download="${escapeHtml(download || name)}">Télécharger</a>
+      </span>
+    </div>
+    <div class="viewer-body"><iframe src="${escapeHtml(url)}" title="${escapeHtml(name)}"></iframe></div>`;
+  viewerElement.querySelector('[data-v="fermer"]').onclick = () => viewerElement.close();
+  viewerElement.onkeydown = null;
+  if (!viewerElement.open) viewerElement.showModal();
 }

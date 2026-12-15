@@ -635,6 +635,19 @@ def test_fill_and_sign_a_paper(page, tmp_path):
     go_to(page, "papiers")
     page.locator("#papers-files").set_input_files(str(pdf))
     page.locator(".paper-card", has_text=name).first.click()
+    # « Ouvrir » : dans la visionneuse de Jabba, avec « Fermer » (une appli installée n'a pas de bouton retour)
+    page.get_by_role("link", name="Ouvrir", exact=True).click()
+    viewer = page.locator("#viewer")
+    expect(viewer.locator("iframe")).to_have_attribute("src", re.compile(r"/api/papers/.+/file$"))
+    headers = page.evaluate(
+        """async (src) => { const r = await fetch(src); return [r.headers.get("x-frame-options"),
+            r.headers.get("content-security-policy")]; }""",
+        viewer.locator("iframe").get_attribute("src"),
+    )
+    assert headers == ["SAMEORIGIN", "frame-ancestors 'self'"]  # montrable dans Jabba, jamais ailleurs
+    expect(viewer.get_by_role("link", name="Ouvrir à part ↗")).to_have_attribute("target", "_blank")
+    viewer.get_by_role("button", name="✕ Fermer").click()
+    expect(viewer).to_be_hidden()
     page.get_by_role("link", name="✍️ Remplir et signer").click(timeout=60000)
     expect(page.get_by_role("heading", name="Remplir et signer")).to_be_visible()
     sheet_box = page.locator(".sign-page").first
@@ -699,6 +712,19 @@ def test_fill_a_pdf_form(page, tmp_path):
     go_to(page, "papiers")
     page.locator("#papers-files").set_input_files(str(pdf))
     page.locator(".paper-card", has_text=name).first.click()
+    # « Ouvrir » : dans la visionneuse de Jabba, avec « Fermer » (une appli installée n'a pas de bouton retour)
+    page.get_by_role("link", name="Ouvrir", exact=True).click()
+    viewer = page.locator("#viewer")
+    expect(viewer.locator("iframe")).to_have_attribute("src", re.compile(r"/api/papers/.+/file$"))
+    headers = page.evaluate(
+        """async (src) => { const r = await fetch(src); return [r.headers.get("x-frame-options"),
+            r.headers.get("content-security-policy")]; }""",
+        viewer.locator("iframe").get_attribute("src"),
+    )
+    assert headers == ["SAMEORIGIN", "frame-ancestors 'self'"]  # montrable dans Jabba, jamais ailleurs
+    expect(viewer.get_by_role("link", name="Ouvrir à part ↗")).to_have_attribute("target", "_blank")
+    viewer.get_by_role("button", name="✕ Fermer").click()
+    expect(viewer).to_be_hidden()
     page.get_by_role("link", name="✍️ Remplir et signer").click(timeout=60000)
     expect(page.locator(".sign-field")).to_have_count(2)
     page.get_by_label("nom").fill("Camille Martin")
@@ -1569,6 +1595,19 @@ def test_my_signature_fits_into_the_signature_fields(page, tmp_path):
     go_to(page, "papiers")
     page.locator("#papers-files").set_input_files(str(tmp_path / f"{name}.pdf"))
     page.locator(".paper-card", has_text=name).first.click()
+    # « Ouvrir » : dans la visionneuse de Jabba, avec « Fermer » (une appli installée n'a pas de bouton retour)
+    page.get_by_role("link", name="Ouvrir", exact=True).click()
+    viewer = page.locator("#viewer")
+    expect(viewer.locator("iframe")).to_have_attribute("src", re.compile(r"/api/papers/.+/file$"))
+    headers = page.evaluate(
+        """async (src) => { const r = await fetch(src); return [r.headers.get("x-frame-options"),
+            r.headers.get("content-security-policy")]; }""",
+        viewer.locator("iframe").get_attribute("src"),
+    )
+    assert headers == ["SAMEORIGIN", "frame-ancestors 'self'"]  # montrable dans Jabba, jamais ailleurs
+    expect(viewer.get_by_role("link", name="Ouvrir à part ↗")).to_have_attribute("target", "_blank")
+    viewer.get_by_role("button", name="✕ Fermer").click()
+    expect(viewer).to_be_hidden()
     page.get_by_role("link", name="✍️ Remplir et signer").click(timeout=60000)
     expect(page.locator(".sign-slot")).to_have_count(2)
     page.get_by_role("button", name="✍️ Signer dans les cases (2)").click()

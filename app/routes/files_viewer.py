@@ -56,11 +56,15 @@ def viewer_headers(media_type, name):
         "Content-Disposition": f"inline; filename*=UTF-8''{quote(name)}",
         "X-Frame-Options": "SAMEORIGIN",
         "Cache-Control": "private, max-age=300",
+        # La visionneuse montre le fichier dans un cadre de Jabba : permis à Jabba seul (sinon la politique de
+        # la page, « frame-ancestors 'none' », le bloquerait).
+        "Content-Security-Policy": "frame-ancestors 'self'",
     }
     if media_type != "application/pdf":
         # Une image SVG ou un texte ouvert seul ne peut lancer aucun script.
         entry["Content-Security-Policy"] = (
-            "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'"
+            "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; "
+            "frame-ancestors 'self'"
         )
     return entry
 

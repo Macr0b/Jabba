@@ -382,7 +382,10 @@ def test_papers_api(client, tmp_path, monkeypatch):
     assert len(sent["added"]) == 1 and "PDF, JPEG" in sent["refused"][0]
     doc = sent["added"][0]
     response = client.get(f"/api/papers/{doc}/file", headers=H)
-    assert response.content == b"%PDF-1.4 essai" and response.headers["content-security-policy"] == "sandbox"
+    assert response.content == b"%PDF-1.4 essai"
+    # montré dans la visionneuse de Jabba seulement (cadre de la même adresse), jamais par un autre site
+    assert response.headers["content-security-policy"] == "frame-ancestors 'self'"
+    assert response.headers["x-frame-options"] == "SAMEORIGIN"
     tag = client.post("/api/papers/lists/tags", json={"name": "Maison", "color": "green"}, headers=H).json()
     edited = client.patch(f"/api/papers/{doc}", json={"title": "Facture", "tags": [tag["id"]]}, headers=H).json()
     assert edited["inbox"] is False and edited["tags"] == [tag["id"]]

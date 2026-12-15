@@ -9,6 +9,7 @@
 import { confirmAction, toast } from "../components/dialogs.js";
 import { bindVisibility, loadDeadlines, loadSimilar, visibilityHtml } from "../components/papers_doc_extras.js";
 import { bindDocTools, docFieldsHtml, docToolsHtml, readDocFields } from "../components/papers_doc_tools.js";
+import { openDocument } from "../components/viewer.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -38,13 +39,13 @@ function docHtml(doc, data) {
   }[doc.status];
   return t`<a hidden data-parent href="#/papiers">Papiers</a>
     <div class="paper-detail">
-      <a class="paper-thumb big" href="${file}" target="_blank" rel="noopener">${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb?v=${escapeHtml((doc.sha256 || "").slice(0, 12))}" alt="${escapeHtml(t("Ouvrir le document"))}" data-drop-if-missing>` : ""}</a>
+      <a class="paper-thumb big" href="${file}" target="_blank" rel="noopener" data-open-doc>${doc.status === "ready" ? `<img src="/api/papers/${encodeURIComponent(doc.id)}/thumb?v=${escapeHtml((doc.sha256 || "").slice(0, 12))}" alt="${escapeHtml(t("Ouvrir le document"))}" data-drop-if-missing>` : ""}</a>
       <div>
         <h1>${escapeHtml(doc.title)}</h1>
         <p class="subtitle">n° ${doc.asn} · ${escapeHtml(status)}${doc.inbox ? ` · <span class="badge p-warn">${escapeHtml(t("À vérifier"))}</span>` : ""}</p>
-        <div class="actions"><a class="btn btn-primary" href="${file}" target="_blank" rel="noopener">Ouvrir</a>
+        <div class="actions"><a class="btn btn-primary" href="${file}" target="_blank" rel="noopener" data-open-doc>Ouvrir</a>
           <a class="btn" href="${file}" download="${escapeHtml(doc.name)}">Télécharger</a>
-          ${doc.archive ? t`<a class="btn" href="${file}?cherchable=1" target="_blank" rel="noopener">PDF cherchable</a>` : ""}
+          ${doc.archive ? t`<a class="btn" href="${file}?cherchable=1" target="_blank" rel="noopener" data-open-doc>PDF cherchable</a>` : ""}
           ${visibilityHtml(doc)}${docToolsHtml(doc)}</div>
         <section id="paper-deadlines" class="paper-deadlines"></section>
         <form class="workshop-form" id="paper-form">
@@ -81,6 +82,14 @@ function bindDoc(doc) {
   };
   bindDocTools(doc, refresh);
   bindVisibility(doc, refresh);
+  // « Ouvrir » : dans la visionneuse de Jabba (avec « Fermer »), pas dans une fenêtre sans retour
+  content.querySelectorAll("[data-open-doc]").forEach((link) => {
+    link.onclick = (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return; // ⌘-clic : à part, comme d'habitude
+      event.preventDefault();
+      openDocument({ url: link.getAttribute("href"), name: doc.title, download: doc.name });
+    };
+  });
   loadSimilar(doc);
   loadDeadlines(doc, refresh);
   $("#paper-reprocess").onclick = () =>

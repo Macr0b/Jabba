@@ -5,6 +5,10 @@
     "changes": [
       {
         "type": "fixed",
+        "text": "Papiers : « Ouvrir » montre maintenant le document dans Jabba, avec « Fermer ». Dans l'appli installée, il s'ouvrait dans une fenêtre sans bouton retour, où l'on restait coincé. « Ouvrir à part » reste là pour une fenêtre à lui. La visionneuse de Fichiers montre aussi les PDF de nouveau."
+      },
+      {
+        "type": "fixed",
         "text": "Disques : « En veille » pouvait s'afficher alors que le disque tournait encore (certains boîtiers USB acceptent l'ordre d'arrêt sans l'exécuter). Jabba vérifie maintenant qu'il dort vraiment, juste après l'ordre puis toutes les 10 minutes, sans le réveiller ; si son boîtier ne sait pas le dire, l'écran l'indique au lieu d'afficher « En veille »."
       },
       {
