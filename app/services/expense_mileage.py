@@ -4,13 +4,14 @@
   fiscale ; +20 % pour une voiture électrique), ou un prix au km fixe. Le barème donne une somme pour
   l'année entière ; un trajet vaut ce qu'il ajoute à l'année (les kilomètres déjà comptés cette année
   dans les fiches précédentes font passer d'une tranche à l'autre, comme le veut le barème).
-  BAREME est mis à jour chaque année par une version de Jabba.
+  BAREME est mis à jour chaque année par une version de Jabba (vérifié sur service-public.gouv.fr :
+  barème 2026, non revalorisé depuis 2023).
 - Les trajets : départ et arrivée tapés, la distance calculée sur les routes par OpenStreetMap (gratuit,
   sans compte : Nominatim pour trouver les lieux, OSRM pour l'itinéraire) ; ou la distance tapée. Case
   « aller-retour ». Chaque trajet calculé devient un trajet habituel, réutilisable d'un toucher.
 
 Sommaire :
-  BAREME, SCALE_YEAR           : le barème des voitures (par puissance : jusqu'à 5 000 km, jusqu'à 20 000, au-delà)
+  BAREME, BAREME_ELECTRIC, SCALE_YEAR : le barème des voitures (thermiques ; 100 % électriques) (par puissance : jusqu'à 5 000 km, jusqu'à 20 000, au-delà)
   yearly(power, km, electric)  : la somme du barème pour `km` dans l'année
   summary(account)             : les trajets du brouillon, leurs totaux, les kilomètres de l'année
   add_trip(login, values)      : un trajet (distance donnée, ou calculée) ; ValueError si introuvable
@@ -39,6 +40,12 @@ BAREME = {
 }
 LIMITS = (5000, 20000)
 ELECTRIC = 1.2  # +20 % pour une voiture électrique
+# Le barème publié des voitures 100 % électriques : celui d'au-dessus +20 %, arrondi comme l'administration
+# (taux à 3 décimales, somme fixe à l'euro ; 5 CV : 0,763 / 0,428 + 1 674 / 0,512).
+BAREME_ELECTRIC = {
+    power: tuple((round(rate * ELECTRIC, 3), round(fixed * ELECTRIC)) for rate, fixed in tranches)
+    for power, tranches in BAREME.items()
+}
 USER_AGENT = "Jabba/1.0 (serveur maison ; frais kilometriques)"
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 OSRM = "https://router.project-osrm.org/route/v1/driving/{};{}"
@@ -47,9 +54,9 @@ _last_call = {"t": 0.0}
 
 
 def yearly(power, km, electric=False):
-    a_b = BAREME[max(3, min(int(power), 7))]
+    a_b = (BAREME_ELECTRIC if electric else BAREME)[max(3, min(int(power), 7))]
     tranche = a_b[0] if km <= LIMITS[0] else a_b[1] if km <= LIMITS[1] else a_b[2]
-    return (km * tranche[0] + tranche[1]) * (ELECTRIC if electric else 1)
+    return km * tranche[0] + tranche[1]
 
 
 def _scale_label(settings):

@@ -97,7 +97,12 @@ def test_the_official_scale_and_its_tranches():
     assert expense_mileage.yearly(5, 10000) == pytest.approx(10000 * 0.357 + 1395)
     assert expense_mileage.yearly(7, 30000) == pytest.approx(30000 * 0.470)
     assert expense_mileage.yearly(2, 100) == expense_mileage.yearly(3, 100)  # 3 CV et moins
-    assert expense_mileage.yearly(5, 100, electric=True) == pytest.approx(63.6 * 1.2)
+    # le barème électrique publié (service-public.gouv.fr), pas un simple × 1,2
+    assert expense_mileage.BAREME_ELECTRIC[5] == ((0.763, 0), (0.428, 1674), (0.512, 0))
+    assert expense_mileage.BAREME_ELECTRIC[7] == ((0.836, 0), (0.473, 1818), (0.564, 0))
+    assert expense_mileage.yearly(5, 100, electric=True) == pytest.approx(76.3)
+    assert expense_mileage.yearly(5, 10000, electric=True) == pytest.approx(5954)  # exemple officiel
+    assert expense_mileage.yearly(5, 4000) == pytest.approx(2544)  # exemple de service-public.gouv.fr
     # d'une tranche à l'autre, le barème officiel ne fait qu'un petit écart (appliqué tel quel)
     for power in range(3, 8):
         for limit in expense_mileage.LIMITS:
