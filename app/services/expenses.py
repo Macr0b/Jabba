@@ -17,10 +17,11 @@ Sommaire :
   save_settings(login, values) : nom, gérant, objet par défaut, véhicule, calcul des km
   add_invoice(login, paper_id) : lit la facture et l'ajoute au brouillon
   add_upload(login, path, name, who) : un fichier déposé : dans Papiers (ou celui qui y est déjà), puis add_invoice
+  read_card(login, path, name, kind, who) : carte grise ou pièce d'identité : dans Papiers, puis lue (card_reader)
   edit_draft(login, values)    : période, objet, factures corrigées (vendeur, numéro, date, articles)
   remove_invoice(login, id)    : retire une facture du brouillon (elle reste dans Papiers)
   generate(login, who, with_mileage) : le PDF, rangé dans Papiers ; {document, number}
-  interne : _read, _write, _account, _period, _clean_line, _clean_invoice, _totals, _vendor_name,
+  interne : _read, _write, _account, _period, _clean_line, _clean_invoice, _totals, _vendor_name, _text, _store,
             _attachment, _sheet, _render
 """
 
@@ -32,7 +33,7 @@ import shutil
 import threading
 import time
 
-from services import expense_pdf, expense_reader, json_files, papers, papers_access, papers_ocr, workshop
+from services import card_reader, expense_pdf, expense_reader, json_files, papers, papers_access, papers_ocr, workshop
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "notes-de-frais.json")
@@ -131,8 +132,8 @@ def _vendor_name(account, vendor):
     return account["vendors"].get(vendor.lower(), vendor)
 
 
-def add_invoice(login, paper_id):
-    papers.check_visible([paper_id], login)
+def _text(paper_id):
+    """Le texte d'un document de Papiers : celui qu'il a déjà lu, sinon lu tout de suite (et gardé en cache)."""
     document = papers.document(paper_id)
     text, archive = document.get("text") or "", None
     if len(text.strip()) < 20:  # pas encore lu par Papiers : on le lit tout de suite
@@ -142,6 +143,37 @@ def add_invoice(login, paper_id):
         os.makedirs(CACHE_DIR, exist_ok=True)
         with open(os.path.join(CACHE_DIR, f"{document['id']}.pdf"), "wb") as file:
             file.write(archive)
+    return document, text
+
+
+def _store(login, path, name, who):
+    """Rangé dans Papiers ; s'il y est déjà (même contenu, visible de ce compte), celui-là."""
+    with open(path, "rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    twin = next((doc for doc in papers._read()["documents"] if doc.get("sha256") == digest), None)
+    if twin and papers_access.can_see(twin, login):
+        return twin["id"]
+    return papers.add_file(path, name, who)["id"]
+
+
+def read_card(login, path, name, kind, who=None):
+    """Une carte grise (« vehicle ») ou une pièce d'identité (« identity ») : rangée dans Papiers, puis lue.
+    Renvoie ce qui a été lu, pour remplir le formulaire (rien n'est enregistré dans les réglages ici)."""
+    if kind not in ("vehicle", "identity"):
+        raise ValueError("Carte grise (« vehicle ») ou pièce d'identité (« identity »).")
+    paper_id = _store(login, path, name, who)
+    _, text = _text(paper_id)
+    read = card_reader.vehicle(text) if kind == "vehicle" else card_reader.identity(text)
+    if not any(value not in ("", None) for value in read.values()):
+        raise ValueError(
+            "Rien de lisible : reprends la photo bien à plat, nette et sans reflet (elle est dans Papiers)."
+        )
+    return {"kind": kind, "read": read, "paper": paper_id}
+
+
+def add_invoice(login, paper_id):
+    papers.check_visible([paper_id], login)
+    document, text = _text(paper_id)
     read = expense_reader.parse(text)
     with _lock:
         data = _read()
@@ -166,12 +198,7 @@ def add_invoice(login, paper_id):
 
 def add_upload(login, path, name, who=None):
     """Un fichier déposé dans l'onglet : rangé dans Papiers (ou, s'il y est déjà, celui-là), puis lu."""
-    with open(path, "rb") as file:
-        digest = hashlib.file_digest(file, "sha256").hexdigest()
-    twin = next((doc for doc in papers._read()["documents"] if doc.get("sha256") == digest), None)
-    if twin and papers_access.can_see(twin, login):
-        return add_invoice(login, twin["id"])
-    return add_invoice(login, papers.add_file(path, name, who)["id"])
+    return add_invoice(login, _store(login, path, name, who))
 
 
 def _clean_line(line):

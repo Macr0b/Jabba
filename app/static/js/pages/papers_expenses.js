@@ -7,6 +7,7 @@
 //   partagé : showExpenses(), expenseHeader(active), generateHtml(state), bindGenerate(state, again)
 //   interne : euros, decimal, settingsHtml, lineHtml, invoiceHtml, draftHtml, historyHtml, readInvoice, pickPaper,
 //             bindSettings, bindInvoices, bindAdd, render
+import { bindCardRead, cardReadHtml } from "../components/card_read.js";
 import { dialogElement, dialogForm, toast } from "../components/dialogs.js";
 import { loadMySignature } from "../components/my_signature_card.js";
 import { tabsHtml } from "../components/papers_tabs.js";
@@ -35,7 +36,7 @@ function settingsHtml(settings) {
   return t`<details class="card pad expense-settings"${settings.name ? "" : " open"}><summary><h2>Réglages de la fiche</h2></summary>
     <form id="expense-settings" class="expense-grid">${field("name", t("Nom / Prénom"))}${field("manager", t("Le gérant"))}${field("object", t("Objet par défaut"))}
       <label class="checkbox"><input type="checkbox" name="sign"${settings.sign ? " checked" : ""}> Signer la fiche avec ma signature</label>
-      <div class="actions"><button class="btn" type="submit">Enregistrer</button></div></form>
+      <div class="actions"><button class="btn" type="submit">Enregistrer</button>${cardReadHtml("identity")}</div></form>
     <div id="my-signature" class="expense-signature" hidden></div></details>`;
 }
 
@@ -143,7 +144,13 @@ async function pickPaper() {
 }
 
 function bindSettings() {
-  $("#expense-settings").onsubmit = async (event) => {
+  const settings = $("#expense-settings");
+  bindCardRead(settings, "identity", (read) => {
+    // « NOM Prénom », comme sur la fiche (form.name serait le nom du formulaire, pas le champ)
+    if (read.name) settings.elements.namedItem("name").value = read.name;
+    settings.closest("details").open = true;
+  });
+  settings.onsubmit = async (event) => {
     event.preventDefault();
     const form = new FormData(event.target);
     const values = Object.fromEntries(form);

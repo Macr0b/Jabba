@@ -1532,6 +1532,13 @@ def test_expense_sheet_and_mileage_in_papers(page, tmp_path):
     page.locator("#expenses-page").wait_for()
     if not settings.is_visible():
         page.get_by_text("Réglages de la fiche").click()  # déjà réglée : repliée
+    # « Lire ma carte d'identité » : la bande du bas remplit « NOM Prénom » (à vérifier, puis Enregistrer)
+    card_name = f"carte-id-{page.viewport_size['width']}"
+    _invoice_pdf(
+        tmp_path / f"{card_name}.pdf", f"{card_name}\nIDFRA<<<<<<<<<<<<<<<<<<<<<<<<\nTESTEUR<<CAMILLE<ANNE<<<<<<<<<"
+    )
+    settings.locator('[data-card-read="identity"]').set_input_files(str(tmp_path / f"{card_name}.pdf"))
+    expect(settings.get_by_label("Nom / Prénom")).to_have_value("TESTEUR Camille", timeout=30000)
     settings.get_by_label("Nom / Prénom").fill("Nom Test")
     settings.get_by_label("Le gérant").fill("Gérant Test")
     settings.get_by_role("button", name="Enregistrer").click()
@@ -1543,6 +1550,17 @@ def test_expense_sheet_and_mileage_in_papers(page, tmp_path):
     expect(card.locator(".expense-lines tbody tr")).to_have_count(2)
     expect(page.locator(".expense-totals")).to_contain_text("51,70 €")
     page.get_by_role("link", name="Frais kilométriques").click()
+    # « Lire la carte grise » : immatriculation, marque et modèle, puissance fiscale (P.6), électrique (P.3)
+    vehicle = page.locator("#mileage-vehicle")
+    if not vehicle.is_visible():
+        page.get_by_text("Véhicule et calcul").click()
+    grey = f"carte-grise-{page.viewport_size['width']}"
+    _invoice_pdf(tmp_path / f"{grey}.pdf", f"{grey}\nA ZZ-987-YY\nD.1 MARQUETEST\nD.3 MODELE\nP.3 EL\nP.6 4")
+    vehicle.locator('[data-card-read="vehicle"]').set_input_files(str(tmp_path / f"{grey}.pdf"))
+    expect(vehicle.get_by_label("Immatriculation")).to_have_value("ZZ-987-YY", timeout=30000)
+    expect(vehicle.get_by_label("Véhicule")).to_have_value("MARQUETEST MODELE")
+    expect(vehicle.get_by_label("Puissance fiscale (carte grise, P.6)")).to_have_value("4")
+    expect(vehicle.get_by_label("Voiture électrique (+20 % au barème)")).to_be_checked()
     trip = page.locator("#mileage-trip")
     trip.get_by_label("Départ").fill("Ville A")
     trip.get_by_label("Arrivée").fill("Ville B")

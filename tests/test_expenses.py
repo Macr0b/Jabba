@@ -165,3 +165,19 @@ def test_the_pdf_follows_the_template_and_paginates(tmp_path):
     assert "FICHE DE FRAIS KILOMÉTRIQUES" in text and "TOTAL À REMBOURSER (achats + kilomètres) : 24,72 €" in text
     assert expense_pdf.money(1234.5) == "1 234,50 €"
     assert expense_pdf.wrap("un mot", 1000, 9) == ["un mot"]
+
+
+def test_a_card_is_read_but_nothing_is_saved(monkeypatch):
+    """Carte grise ou pièce d'identité : rangée dans Papiers, lue, renvoyée pour le formulaire ; illisible : on le dit."""
+    stored = []
+    monkeypatch.setattr(expenses, "_store", lambda login, path, name, who: stored.append(name) or "doc-1")
+    text = {"doc-1": "A AB-123-CD\nD.1 MARQUE\nD.3 MODELE\nP.3 ES\nP.6 5"}
+    monkeypatch.setattr(expenses, "_text", lambda paper_id: ({"id": paper_id}, text[paper_id]))
+    result = expenses.read_card("serveur-test", "/tmp/x", "carte-grise.jpg", "vehicle", "test")
+    assert result["read"]["power"] == 5 and result["paper"] == "doc-1" and stored == ["carte-grise.jpg"]
+    assert expenses.state("serveur-test")["settings"]["plate"] == ""  # rien d'enregistré sans « Enregistrer »
+    text["doc-1"] = "flou"
+    with pytest.raises(ValueError, match="Rien de lisible"):
+        expenses.read_card("serveur-test", "/tmp/x", "photo.jpg", "identity", "test")
+    with pytest.raises(ValueError):
+        expenses.read_card("serveur-test", "/tmp/x", "photo.jpg", "autre", "test")

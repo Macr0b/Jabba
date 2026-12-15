@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.24.0",
+    "date": "2026-12-15",
+    "changes": [
+      {
+        "type": "new",
+        "text": "Frais kilométriques › « 📷 Lire la carte grise » : la photo (ou le PDF) remplit le véhicule, l'immatriculation, la puissance fiscale (case P.6) et « électrique » (case P.3). Notes de frais › « 📷 Lire ma carte d'identité » : le nom et le prénom, lus sur la bande du bas de la carte (ou du passeport). La carte est rangée dans Papiers ; rien n'est gardé dans les réglages avant « Enregistrer »."
+      },
+      {
+        "type": "fixed",
+        "text": "Frais kilométriques : le barème des voitures 100 % électriques suit maintenant exactement les taux publiés par l'administration (arrondis), au lieu d'un calcul +20 % qui pouvait différer de quelques centimes. Barème 2026 vérifié sur service-public.gouv.fr."
+      }
+    ]
+  },
+  {
     "version": "0.23.1",
     "date": "2026-12-15",
     "changes": [

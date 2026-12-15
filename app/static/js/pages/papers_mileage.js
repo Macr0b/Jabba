@@ -7,6 +7,7 @@
 // Sommaire :
 //   partagé : showMileage()
 //   interne : euros, vehicleHtml, tripFormHtml, placesHtml, tripsHtml, bindVehicle, bindTrips, render
+import { bindCardRead, cardReadHtml } from "../components/card_read.js";
 import { toast } from "../components/dialogs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -34,7 +35,7 @@ function vehicleHtml(settings, mileage) {
       <label>Puissance fiscale (carte grise, P.6)<select name="power">${powers}</select></label>
       <label>Prix au km (si fixe)<input name="per_km" inputmode="decimal" value="${settings.per_km}"></label>
       <label class="checkbox"><input type="checkbox" name="electric"${settings.electric ? " checked" : ""}> Voiture électrique (+20 % au barème)</label>
-      <div class="actions"><button class="btn" type="submit">Enregistrer</button></div></form>
+      <div class="actions"><button class="btn" type="submit">Enregistrer</button>${cardReadHtml("vehicle")}</div></form>
     <p class="note">${escapeHtml(mileage.scale)}. Déjà compté cette année : ${mileage.year_km} km (le barème change de tranche à 5 000 puis 20 000 km).</p></details>`;
 }
 
@@ -78,7 +79,16 @@ function tripsHtml(mileage) {
 }
 
 function bindVehicle() {
-  $("#mileage-vehicle").onsubmit = async (event) => {
+  const form = $("#mileage-vehicle");
+  bindCardRead(form, "vehicle", (read) => {
+    const car = [read.brand, read.model].filter(Boolean).join(" ");
+    if (car) form.vehicle.value = car;
+    if (read.plate) form.plate.value = read.plate;
+    if (read.power) form.power.value = String(Math.max(3, Math.min(read.power, 7))); // barème : de 3 à 7 CV
+    if (read.electric !== null) form.electric.checked = read.electric;
+    form.closest("details").open = true;
+  });
+  form.onsubmit = async (event) => {
     event.preventDefault();
     const form = new FormData(event.target);
     const values = Object.fromEntries(form);
