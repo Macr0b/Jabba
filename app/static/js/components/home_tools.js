@@ -22,7 +22,7 @@ function tileHtml(item) {
   const running = item.state !== "stopped";
   const [href, external] = item.page ? [item.page, false] : (running && openLink(item)) || ["#/outils", false];
   const name = running ? item.name : t`${item.name} (en pause)`;
-  return `<a class="app-tile${running ? "" : " off"}" href="${escapeHtml(href)}" data-card="${escapeHtml(item.id)}"${external ? ' target="_blank" rel="noopener"' : ""}>${toolIcon(item, 52)}<span>${escapeHtml(name)}</span>${external ? '<span class="app-tile-out" aria-hidden="true">↗</span>' : ""}</a>`;
+  return `<a class="app-tile${running ? "" : " off"}" href="${escapeHtml(href)}" data-card="${escapeHtml(item.id)}"${external ? ' target="_blank" rel="noopener"' : ""}>${toolIcon(item, 52)}<span class="app-tile-name">${escapeHtml(name)}</span>${external ? '<span class="app-tile-out" aria-hidden="true">↗</span>' : ""}</a>`;
 }
 
 /** Les tuiles : outils de l'appli (dans l'ordre du menu) puis favoris du serveur ; rien encore : l'Établi. */

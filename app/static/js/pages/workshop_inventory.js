@@ -8,7 +8,7 @@
 //   interne : euros, groupTableHtml, attentionHtml, pricesHtml, inventoryHtml, bindInventory
 import { toast } from "../components/dialogs.js";
 import { priceHtml, sinceText, sparklineHtml } from "../components/price_watch.js";
-import { workshopTabsHtml } from "../components/workshop_tabs.js";
+import { workshopTopHtml } from "../components/workshop_tabs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatDay } from "../core/format.js";
@@ -63,8 +63,7 @@ function pricesHtml(prices) {
 }
 
 function inventoryHtml(data, prices = []) {
-  return t`<div class="header"><div><h1>Mémoire d'atelier</h1><p class="subtitle">L'inventaire : ce que tu as, ce que ça vaut, ce qui demande de l'attention.</p></div></div>
-    ${workshopTabsHtml("inventory", data.low.length)}
+  return t`${workshopTopHtml("inventory", data.low.length, t("L'inventaire : ce que tu as, ce que ça vaut, ce qui demande de l'attention."))}
     <div class="inventory-totals">
       <section class="card pad"><p class="note">Articles</p><p class="inventory-big">${data.count}</p></section>
       <section class="card pad"><p class="note">Valeur d'achat</p><p class="inventory-big">${euros(data.value)}</p></section>

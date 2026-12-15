@@ -317,3 +317,16 @@ def test_leftover_flag_on_the_card():
     assert ntfy["leftover"] and not nextcloud["leftover"] and not elsewhere["leftover"]
     homebox = tools._tool("homebox", {"folder": "/opt/stacks/homebox", "containers": []})
     assert homebox["leftover"] and homebox["name"] == "Homebox" and "Mémoire d'atelier" in homebox["role"]
+
+
+def test_menu_follows_the_arranged_order(monkeypatch):
+    """Le menu suit l'ordre rangé (menu ou Accueil, c'est le même) ; les favoris puis l'ordre de Jabba ensuite."""
+    for tool_id in optional_tools.BUILT_IN:
+        monkeypatch.setitem(optional_tools.BUILT_IN[tool_id], "active", lambda: True)
+    ids = lambda tools: [tool["id"] for tool in tools]  # noqa: E731
+    default = ids(optional_tools.menu_tools([]))
+    assert default == list(optional_tools.BUILT_IN)
+    assert ids(optional_tools.menu_tools(["photos"]))[0] == "photos"
+    arranged = ids(optional_tools.menu_tools(["photos"], ["veille", "immich", "papiers"]))
+    assert arranged[:3] == ["veille", "papiers", "photos"]  # un identifiant inconnu (immich) ne gêne pas
+    assert sorted(arranged) == sorted(default)

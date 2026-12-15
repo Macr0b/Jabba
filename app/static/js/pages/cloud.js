@@ -82,7 +82,7 @@ pages.nuage = async () => {
       .join(" · ") || t("Personne");
   content.innerHTML = t`
     <div class="header"><div><h1>Comptes Nextcloud</h1><p class="subtitle">${others.length} compte${others.length > 1 ? "s" : ""} · ${formatGigabytes(cloud.promised)} promis${cloud.space ? t` · ${formatGigabytes(cloud.space.total - cloud.space.used)} libres sur le disque de données` : ""}</p></div>
-      <div class="actions"><a class="btn" href="#/utilisateurs">Admins de Jabba</a>${superAdmin ? t('<button class="btn btn-primary" id="cloud-add">Ajouter un compte</button>') : ""}</div></div>
+      <div class="actions"><a class="btn" href="#/utilisateurs">Admins de Jabba</a></div></div>
     ${
       pending.length
         ? t`<section class="card pad cloud-pending"><h2>À valider</h2>
@@ -104,7 +104,7 @@ pages.nuage = async () => {
       )
       .join("")}</nav>
     <div data-tab="comptes">
-    <section class="card pad"><h2>Comptes</h2>
+    <section class="card pad"><div class="card-header"><h2>Comptes</h2>${superAdmin ? t('<button class="btn btn-primary btn-small" id="cloud-add">Ajouter un compte</button>') : ""}</div>
       <div class="backup-list">${others.map(accountRow).join("") || t('<p class="note">Aucun compte.</p>')}</div></section>
     </div>
     <div class="grid g2" data-tab="partage">

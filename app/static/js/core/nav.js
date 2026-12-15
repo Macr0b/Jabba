@@ -2,10 +2,12 @@
 // en dessous la partie « Serveur » (Établi, Disques, Comptes…). Sur téléphone, quatre onglets : Accueil,
 // Fichiers, le premier outil (ton favori), Plus. La liste vient de /api/me (« tools ») et se refait quand on
 // ajoute ou retire un outil, ou qu'on change ses étoiles.
+// Les outils se rangent dans le menu : glisser un lien (ou Alt + ↑ ↓ au clavier). C'est le même ordre que
+// « Mes outils » sur l'Accueil : ranger l'un range l'autre.
 //
 // Sommaire :
 //   partagé : renderNav(), refreshNav(), toolOfPage(page), markActive(page)
-//   interne : SUBPAGES, GROUPS, TOOL_PAGES, toolLink
+//   interne : SUBPAGES, GROUPS, TOOL_PAGES, toolLink, canArrange, saveNavOrder, moveLink, bindNavOrder
 import { api } from "./api.js";
 import { escapeHtml } from "./dom.js";
 import { t } from "./i18n.js";
@@ -32,10 +34,81 @@ export function toolOfPage(page) {
 const toolLink = (tool) =>
   `<a href="${escapeHtml(tool.page)}" data-page="${escapeHtml(tool.id)}">${escapeHtml(tool.name)}</a>`;
 
+// Ranger demande d'être admin (le rangement est celui du serveur, pour tous les appareils).
+const canArrange = () => state.me?.mode === "admin" && Boolean(state.me?.admin);
+
+// Enregistre l'ordre du menu dans celui de « Mes outils » (les autres tuiles de l'Accueil gardent leur place, à la suite).
+async function saveNavOrder(sidebar, focusId = null) {
+  const ids = [...sidebar.querySelectorAll("a[data-page]")].map((link) => link.dataset.page);
+  try {
+    const saved = await api("/api/arrangement/home-tools");
+    const rest = saved.order.filter((id) => !ids.includes(id));
+    await api("/api/arrangement/home-tools", {
+      method: "PUT",
+      json: { order: [...ids, ...rest], hidden_items: saved.hidden_items },
+    });
+    state.me.tools = ids.map((id) => state.me.tools.find((tool) => tool.id === id)).filter(Boolean);
+    renderNav();
+    markActive(location.hash.slice(2).split("?")[0] || "accueil");
+    if (focusId) document.querySelector(`#nav-tools a[data-page="${CSS.escape(focusId)}"]`)?.focus();
+  } catch (_) {
+    refreshNav(); // le menu reprend l'ordre du serveur
+  }
+}
+
+function moveLink(sidebar, link, up) {
+  const sibling = up ? link.previousElementSibling : link.nextElementSibling;
+  if (!sibling) return;
+  sidebar.insertBefore(up ? link : sibling, up ? sibling : link);
+  link.focus();
+  saveNavOrder(sidebar, link.dataset.page);
+}
+
+function bindNavOrder(sidebar) {
+  if (!canArrange() || sidebar.dataset.bound) return;
+  sidebar.dataset.bound = "1";
+  let dragged = null;
+  sidebar.addEventListener("dragstart", (event) => {
+    dragged = event.target.closest?.("a[data-page]");
+    if (!dragged) return;
+    event.dataTransfer.effectAllowed = "move";
+    dragged.classList.add("nav-dragging");
+  });
+  sidebar.addEventListener("dragover", (event) => {
+    const over = event.target.closest?.("a[data-page]");
+    if (!dragged || !over) return;
+    event.preventDefault();
+    if (over === dragged) return;
+    const after = [...sidebar.children].indexOf(over) > [...sidebar.children].indexOf(dragged);
+    sidebar.insertBefore(dragged, after ? over.nextElementSibling : over);
+  });
+  sidebar.addEventListener("drop", (event) => event.preventDefault());
+  sidebar.addEventListener("dragend", () => {
+    if (!dragged) return;
+    dragged.classList.remove("nav-dragging");
+    dragged = null;
+    saveNavOrder(sidebar);
+  });
+  sidebar.addEventListener("keydown", (event) => {
+    const link = event.target.closest("a[data-page]");
+    if (!link || !event.altKey || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    moveLink(sidebar, link, event.key === "ArrowUp");
+  });
+}
+
 export function renderNav() {
   const tools = state.me?.tools || [];
   const sidebar = document.querySelector("#nav-tools");
-  if (sidebar) sidebar.innerHTML = tools.map(toolLink).join("");
+  if (sidebar) {
+    sidebar.innerHTML = tools.map(toolLink).join("");
+    sidebar.classList.toggle("can-arrange", canArrange() && tools.length > 1);
+    if (canArrange()) {
+      const hint = t("Glisse pour changer l'ordre (ou Alt + ↑ ↓)");
+      sidebar.querySelectorAll("a").forEach((link) => (link.title = hint));
+      bindNavOrder(sidebar);
+    }
+  }
   const tab = document.querySelector("#tab-tool");
   if (tab) {
     // le premier outil (le favori) ; sans outil ajouté : l'Établi, pour en ajouter un

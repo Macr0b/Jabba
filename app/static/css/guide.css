@@ -307,3 +307,8 @@
     text-align: left;
   }
 }
+
+/* Le « ? » seul dans un en-tête : en haut, à hauteur du titre. */
+.header > .actions:has(> .guide-q:only-child) {
+  align-self: flex-start;
+}

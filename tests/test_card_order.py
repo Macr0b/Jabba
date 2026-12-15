@@ -44,3 +44,9 @@ def test_unknown_screen():
         card_order.read("../etc")
     with pytest.raises(ValueError):
         card_order.save("systeme", [])
+
+
+def test_home_tools_can_be_arranged():
+    """« Mes outils » de l'Accueil (et le menu, qui suit le même ordre) se range comme les autres écrans."""
+    card_order.save("home-tools", ["veille", "papiers"], ["courses"])
+    assert card_order.read("home-tools") == {"order": ["veille", "papiers"], "hidden_items": ["courses"]}

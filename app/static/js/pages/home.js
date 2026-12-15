@@ -14,6 +14,7 @@ import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatDuration } from "../core/format.js";
 import { pages } from "../core/pages.js";
+import { refreshNav } from "../core/nav.js";
 import { showError } from "../core/router.js";
 import { state } from "../core/state.js";
 import { loadingHtml } from "../core/tasks.js";
@@ -38,10 +39,15 @@ pages.accueil = async () => {
       <div id="suggestions"></div>
       <div class="tiles" id="tiles"><div class="skeleton" style="height:72px"></div></div>
     </section>`;
+  const toolsGrid = $("#home-tools");
+  const tilesGrid = $("#tiles");
+  const arrange = $("#arrange-home");
   const [toolsOrder, tiles] = await Promise.all([loadArrangement("home-tools"), loadArrangement("home-tiles")]);
-  bindOrdering($("#arrange-home"), [
-    { grid: $("#home-tools"), screen: "home-tools" },
-    { grid: $("#tiles"), screen: "home-tiles" },
+  // Un autre affichage de l'Accueil a pu passer pendant l'attente : ne pas brancher deux fois ses grilles.
+  if (!toolsGrid.isConnected) return;
+  bindOrdering(arrange, [
+    { grid: toolsGrid, screen: "home-tools", onSaved: refreshNav },
+    { grid: tilesGrid, screen: "home-tiles" },
   ]);
   loadHomeTools(toolsOrder).catch(() => {});
   loadHealth().catch(() => $("#home-health")?.remove());

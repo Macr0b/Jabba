@@ -61,6 +61,7 @@ const LISTE = [
   "lifebuoy",
   "power",
   "camera",
+  "eye-off",
 ];
 
 const DOSSIER = path.join(__dirname, "node_modules/@tabler/icons/icons/outline");

@@ -98,11 +98,19 @@ BUILT_IN = {
 }
 
 
-def menu_tools(favorites):
-    """Les outils de l'appli ajoutés, pour le menu : les favoris d'abord (dans leur ordre), puis les autres."""
+def menu_tools(favorites, arranged=()):
+    """Les outils de l'appli ajoutés, pour le menu : dans l'ordre rangé (menu ou « Mes outils » de l'Accueil,
+    c'est le même), puis les favoris (dans leur ordre), puis les autres."""
+    placed = {tool_id: index for index, tool_id in enumerate(arranged)}
     order = {tool_id: index for index, tool_id in enumerate(favorites)}
     active = [tool_id for tool_id, tool in BUILT_IN.items() if tool["active"]()]
-    active.sort(key=lambda tool_id: (order.get(tool_id, len(order)), list(BUILT_IN).index(tool_id)))
+    active.sort(
+        key=lambda tool_id: (
+            placed.get(tool_id, len(placed)),
+            order.get(tool_id, len(order)),
+            list(BUILT_IN).index(tool_id),
+        )
+    )
     return [
         {"id": tool_id, "name": BUILT_IN[tool_id]["short"], "page": BUILT_IN[tool_id]["page"]} for tool_id in active
     ]

@@ -1,8 +1,10 @@
 // Mémoire d'atelier : les onglets (Mes outils, Machines, Stock, Prêts, Inventaire) et les étiquettes à QR code à imprimer.
 //
 // Sommaire :
-//   partagé : workshopTabsHtml(active), printLabel(kind, id, title, subtitle), printLabels(labels)
+//   partagé : workshopTabsHtml(active), workshopTopHtml(active, badge, note, actions), printLabel(kind, id, title,
+//             subtitle), printLabels(labels)
 import { escapeHtml } from "../core/dom.js";
+import { tabToolbarHtml } from "./tab_toolbar.js";
 import { t } from "../core/i18n.js";
 import { toast } from "./dialogs.js";
 
@@ -23,6 +25,17 @@ export function workshopTabsHtml(active, badge = 0) {
       }</a>`,
   ).join("");
   return `<nav class="subtabs workshop-tabs" aria-label="${escapeHtml(t("Mémoire d'atelier"))}">${links}</nav>`;
+}
+
+/**
+ * Le haut d'un onglet de l'atelier : le même en-tête partout, les onglets, puis ce que fait l'onglet et ses
+ * boutons (`note` déjà traduite, échappée ici ; `actions` : HTML).
+ */
+export function workshopTopHtml(active, badge, note, actions = "") {
+  return `<div class="header"><div><h1>${escapeHtml(t("Mémoire d'atelier"))}</h1><p class="subtitle">${escapeHtml(
+    t("Les outils, les machines, le stock et les prêts de l'atelier."),
+  )}</p></div></div>
+    ${workshopTabsHtml(active, badge)}${tabToolbarHtml(escapeHtml(note), actions)}`;
 }
 
 /** Une étiquette à imprimer : le QR code mène à la fiche (machine, article ou emplacement) dans Jabba. */

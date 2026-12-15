@@ -21,3 +21,79 @@
   align-items: center;
   gap: 12px;
 }
+
+/* Petites tuiles (« Mes outils » de l'Accueil) : trois pastilles rondes posées sur la tuile, sans la déborder. */
+.app-tiles.arranging > .app-tile {
+  position: relative;
+  padding-top: 46px; /* les pastilles au-dessus de l'icône, pas dessus */
+  outline: 2px dashed var(--bord-doux);
+  outline-offset: -2px;
+  cursor: grab;
+}
+.app-tiles.arranging > .card-hidden {
+  display: flex !important;
+  opacity: 0.45;
+}
+.move-compact {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  z-index: 2;
+  margin: 0;
+  justify-content: space-between;
+}
+.move-dot {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--bord);
+  border-radius: 50%;
+  background: var(--carte);
+  color: var(--texte-2);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.move-dot:hover {
+  color: var(--accent-fonce);
+  border-color: var(--accent);
+}
+@media (max-width: 760px) {
+  .move-compact {
+    top: 4px;
+    left: 4px;
+    right: 4px;
+  }
+  .move-dot {
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+  }
+  .app-tiles.arranging > .app-tile {
+    padding-top: 38px;
+  }
+}
+.move-eye[aria-pressed="true"] {
+  background: var(--fond);
+  color: var(--texte-3);
+}
+
+/* Le menu se range en glissant ses outils ; une poignée discrète apparaît au survol. */
+#nav-tools.can-arrange a {
+  position: relative;
+}
+#nav-tools.can-arrange a:hover::after {
+  content: "⠿";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--texte-3);
+  cursor: grab;
+}
+#nav-tools a.nav-dragging {
+  opacity: 0.4;
+}

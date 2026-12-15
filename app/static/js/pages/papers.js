@@ -30,6 +30,8 @@ import { showSigner } from "./papers_sign.js";
 import { showExpenses } from "./papers_expenses.js";
 import { showMileage } from "./papers_mileage.js";
 import { tabsHtml } from "../components/papers_tabs.js";
+import { tabToolbarHtml } from "../components/tab_toolbar.js";
+import { icon } from "../core/icons.js";
 
 // La recherche et les filtres (gardés pendant la visite).
 const view = { q: "", correspondent: "", type: "", tag: "", inbox: false };
@@ -105,12 +107,15 @@ function cardHtml(doc, data) {
 }
 
 function pageHtml(data) {
-  const header = t`<div class="header" id="papers-page"><div><h1>Papiers</h1><p class="subtitle">Dépose un PDF ou une photo : Jabba le lit, le date, le range, et tu le retrouves par n'importe quel mot.</p></div>
-      <div class="actions">        <button class="btn" type="button" id="papers-lists">Réglages</button>
-        ${data.ready ? t`<a class="btn" href="#/papiers?numeriser">📷 Numériser</a>` : ""}
-        <label class="btn btn-primary">Déposer des papiers<input type="file" id="papers-files" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,application/pdf,image/*" hidden></label></div></div>`;
-  if (!data.ready) return header + setupHtml();
-  const tabs = tabsHtml("documents");
+  const header = t`<div class="header" id="papers-page"><div><h1>Papiers</h1><p class="subtitle">Tes documents, tes notes de frais et tes frais kilométriques.</p></div></div>`;
+  const actions = t`<button class="btn" type="button" id="papers-lists" aria-expanded="${settingsOpen}">${icon("settings", 18)}Réglages</button>
+        ${data.ready ? t`<a class="btn" href="#/papiers?numeriser">${icon("camera", 18)}Numériser</a>` : ""}
+        <label class="btn btn-primary">Déposer des papiers<input type="file" id="papers-files" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,application/pdf,image/*" hidden></label>`;
+  const note = escapeHtml(
+    t("Dépose un PDF ou une photo : Jabba le lit, le date, le range, et tu le retrouves par n'importe quel mot."),
+  );
+  if (!data.ready) return header + tabToolbarHtml("", actions) + setupHtml();
+  const tabs = tabsHtml("documents") + tabToolbarHtml(note, actions);
   const cards = data.documents.map((doc) => cardHtml(doc, data)).join("");
   const empty = data.counts.all
     ? t`<p class="note">Aucun document ne correspond.</p>`
@@ -176,6 +181,7 @@ function bind(data) {
     const panel = $("#papers-lists-panel");
     settingsOpen = !settingsOpen;
     if (panel) panel.hidden = !settingsOpen;
+    $("#papers-lists").setAttribute("aria-expanded", String(settingsOpen));
   };
   bindPaperLists(data, refresh);
   bindPaperMail(refresh);

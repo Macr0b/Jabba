@@ -10,7 +10,7 @@
 //   interne : BADGES, shown, countersHtml, polesHtml, toolHtml, lendFormHtml, groupsHtml, toolsHtml, applyFilters,
 //             bindTools
 import { toast } from "../components/dialogs.js";
-import { workshopTabsHtml } from "../components/workshop_tabs.js";
+import { workshopTopHtml } from "../components/workshop_tabs.js";
 import { api } from "../core/api.js";
 import { content, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -90,8 +90,7 @@ function toolsHtml(data, low) {
   const list = data.tools.length
     ? groupsHtml(data)
     : t`<p>Pas encore d'outil.</p><p class="note">Tes machines apparaissent ici d'office. Pour un article du stock (perceuse, scie…), coche « C'est un outil » sur sa fiche.</p>`;
-  return t`<div class="header"><div><h1>Mémoire d'atelier</h1><p class="subtitle">Tes outils, leur état, et qui les a.</p></div></div>
-    ${workshopTabsHtml("tools", low)}
+  return t`${workshopTopHtml("tools", low, t("Tes outils, leur état, et qui les a."))}
     ${countersHtml(data)}${polesHtml(data)}
     ${data.tools.length ? list : `<section class="card pad">${list}</section>`}`;
 }

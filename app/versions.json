@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.24.1",
+    "date": "2026-12-15",
+    "changes": [
+      {
+        "type": "new",
+        "text": "Le menu se range comme tu veux : glisse un outil à sa place (ou Alt + ↑ ↓ au clavier). C'est le même ordre que « Mes outils » sur l'Accueil : ranger l'un range l'autre."
+      },
+      {
+        "type": "improved",
+        "text": "Ranger « Mes outils » sur l'Accueil : trois pastilles rondes (← œil →) posées sur chaque tuile, qui ne débordent plus."
+      },
+      {
+        "type": "improved",
+        "text": "Les boutons d'un onglet vivent sous les onglets : Numériser, Déposer des papiers et Réglages dans Papiers, Ajouter un article dans le stock de l'Atelier, Ajouter un compte dans Comptes. L'en-tête reste le même d'un onglet à l'autre."
+      },
+      {
+        "type": "fixed",
+        "text": "L'ordre de « Mes outils » sur l'Accueil n'était pas enregistré."
+      },
+      {
+        "type": "fixed",
+        "text": "Sur l'Accueil affiché deux fois de suite, une flèche de rangement pouvait déplacer une tuile de deux places."
+      }
+    ]
+  },
+  {
     "version": "0.24.0",
     "date": "2026-12-15",
     "changes": [

@@ -5,7 +5,7 @@
 //   partagé : showLoans()
 //   interne : loanHtml, returnedHtml, loansHtml, bindLoans, today
 import { confirmAction, toast } from "../components/dialogs.js";
-import { workshopTabsHtml } from "../components/workshop_tabs.js";
+import { workshopTopHtml } from "../components/workshop_tabs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatDay } from "../core/format.js";
@@ -41,8 +41,7 @@ function loansHtml(data, stock) {
   const items = stock.items
     .map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`)
     .join("");
-  return t`<div class="header"><div><h1>Mémoire d'atelier</h1><p class="subtitle">Ce qui est prêté : à qui, depuis quand. Une alerte part si ça traîne.</p></div></div>
-    ${workshopTabsHtml("loans", stock.low)}
+  return t`${workshopTopHtml("loans", stock.low, t("Ce qui est prêté : à qui, depuis quand. Une alerte part si ça traîne."))}
     <form class="card pad workshop-form" id="loan-form">
       <label class="field"><span>Quoi</span><input name="thing" maxlength="200" placeholder="Serre-joints x4"></label>
       <label class="field"><span>ou un article du stock</span><select name="item"><option value="">(aucun)</option>${items}</select></label>

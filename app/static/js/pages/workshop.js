@@ -10,7 +10,7 @@
 //             entryHtml, entryFieldsHtml, entryEditHtml, bindMachine, today
 import { confirmAction, toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
-import { printLabel, workshopTabsHtml } from "../components/workshop_tabs.js";
+import { printLabel, workshopTopHtml } from "../components/workshop_tabs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatDay } from "../core/format.js";
@@ -82,9 +82,7 @@ function poleOptions(categories, selected) {
 }
 
 function listHtml(machines, low, categories) {
-  return t`<div class="header"><div><h1>Mémoire d'atelier</h1><p class="subtitle">Le carnet de chaque machine : interventions, pannes, réglages et rappels d'entretien.</p></div>
-      <div class="actions"><button class="btn btn-primary" type="button" id="new-machine">Ajouter une machine</button></div></div>
-    ${workshopTabsHtml("machines", low)}
+  return t`${workshopTopHtml("machines", low, t("Le carnet de chaque machine : interventions, pannes, réglages et rappels d'entretien."), t`<button class="btn btn-primary" type="button" id="new-machine">Ajouter une machine</button>`)}
     <form class="card pad workshop-form" id="machine-form" hidden>
       <label class="field"><span>Nom</span><input name="name" required maxlength="80" placeholder="Découpe laser"></label>
       <label class="field"><span>Modèle</span><input name="model" maxlength="120" placeholder="Speedy 360"></label>

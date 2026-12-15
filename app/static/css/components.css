@@ -272,3 +272,20 @@
   align-items: center;
   gap: 8px;
 }
+
+/* Sous les onglets : ce que fait l'onglet, et ses boutons à droite. */
+.tab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin: 16px 0 18px;
+}
+.tab-toolbar > .note {
+  flex: 1 1 280px;
+  margin: 0;
+}
+.tab-toolbar > .actions {
+  margin: 0;
+}

@@ -8,7 +8,7 @@
 //   interne : rowHtml, groupsHtml, chipsHtml, stockHtml, bindPanels, bindStock, filterRows, openPanel
 import { toast } from "../components/dialogs.js";
 import { bindTreePanel, treeOptions, treePanelHtml } from "../components/stock_tree_panel.js";
-import { printLabels, workshopTabsHtml } from "../components/workshop_tabs.js";
+import { printLabels, workshopTopHtml } from "../components/workshop_tabs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -88,11 +88,14 @@ function chipsHtml(categories) {
 
 function stockHtml(data) {
   const units = data.units.map((unit) => `<option value="${escapeHtml(unit)}">`).join("");
-  return t`<div class="header"><div><h1>Mémoire d'atelier</h1><p class="subtitle">Le stock de l'atelier : consommables, visserie, matériaux.</p></div>
-      <div class="actions"><button class="btn" type="button" data-panel="categories">Catégories</button>
+  return t`${workshopTopHtml(
+    "stock",
+    data.low,
+    t("Le stock de l'atelier : consommables, visserie, matériaux."),
+    t`<button class="btn" type="button" data-panel="categories">Catégories</button>
         <button class="btn" type="button" data-panel="places">Emplacements</button>
-        <button class="btn btn-primary" type="button" id="new-item">Ajouter un article</button></div></div>
-    ${workshopTabsHtml("stock", data.low)}
+        <button class="btn btn-primary" type="button" id="new-item">Ajouter un article</button>`,
+  )}
     ${treePanelHtml(
       "categories",
       data,
