@@ -38,16 +38,21 @@ def localhost_page(browser, jabba_app):
     )
     p.root = jabba_app.replace("127.0.0.1", "localhost")
     yield p
-    # on retire tout, pour que les autres tests se connectent avec le seul mot de passe
-    p.evaluate(
+    # On retire tout, pour que les autres tests se connectent avec le seul mot de passe. Les clés de la réponse
+    # sont vérifiées : un nettoyage qui ne trouve rien à retirer laisserait la double vérification aux tests suivants.
+    left = p.evaluate(
         """async () => {
           const h = {"X-Jabba": "1"};
-          const etat = await (await fetch("/api/two-factor")).json();
-          for (const cle of etat.cles || []) await fetch(`/api/two-factor/key/${cle.id}/remove`, {method: "POST", headers: h});
-          if (etat.appli) await fetch("/api/two-factor/app/remove", {method: "POST", headers: h});
+          const state = await (await fetch("/api/two-factor")).json();
+          if (!("keys" in state) || !("app" in state)) return "réponse inattendue : " + Object.keys(state).join(", ");
+          for (const key of state.keys) await fetch(`/api/two-factor/key/${key.id}/remove`, {method: "POST", headers: h});
+          if (state.app) await fetch("/api/two-factor/app/remove", {method: "POST", headers: h});
+          const after = await (await fetch("/api/two-factor")).json();
+          return after.keys.length || after.app ? "encore active" : "";
         }"""
     )
     ctx.close()
+    assert not left, "Double vérification pas retirée après le test : " + left
     assert not errors, "Erreurs JavaScript : " + " | ".join(errors)
 
 

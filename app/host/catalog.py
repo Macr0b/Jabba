@@ -298,7 +298,7 @@ OPTIONAL_TOOLS = {
     },
     "vaultwarden": {
         "name": "Vaultwarden",
-        "role": "Mots de passe (applis Bitwarden sur Mac, iPhone et navigateur)",
+        "role": "Mots de passe, sur ordinateur, téléphone et navigateur",
         "memory_gb": 0.1,
         "port_https": 8222,
         "port_local": 8222,

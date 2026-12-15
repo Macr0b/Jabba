@@ -77,9 +77,15 @@ def usb_disk(tmp_path, monkeypatch):
 
     answer["power"] = "standby"
 
+    answer["watch"] = []  # l'écoute pendant la veille : les ordres reçus
+    answer["watch_output"] = ""
+
     def run_action(name, **k):
         if name == "disk_users":
             return 0, answer["users"], ""
+        if name == "disk_watch":
+            answer["watch"].append(k["mode"])
+            return 0, answer["watch_output"] if k["mode"] == "read" else "", ""
         if name == "disk_power":
             return 0, answer["power"] + "\n", ""
         sent.append(k["device"])
@@ -109,11 +115,51 @@ def test_usb_disk_sleeps_by_default_and_who_woke_it(usb_disk):
     wakes = disk_sleep.status("R2-D2")["wakes"]
     assert wakes[0]["by"] == ["Jellyfin"] and wakes[0]["slept"] is True
     assert answer["listens"] == ["wake"]  # juste après le réveil : 60 s d'écoute de qui s'en sert
+    assert answer["watch"] == ["start", "read"]  # écoute pendant la veille, relue au réveil (vide : rien de plus)
     disk_sleep.watch(now=3000 + disk_sleep.MINUTES * 60 - 60)
     assert sent == ["/dev/sdb"]
     disk_sleep.stop("R2-D2", "rob")
     disk_sleep.watch(now=99999)
     assert sent == ["/dev/sdb"] and disk_sleep.settings() == {}
+
+
+def test_a_short_read_while_asleep_is_caught_by_the_night_watch(usb_disk):
+    """Une lecture d'une seconde pendant la veille : le programme a fini quand Jabba regarde (« inconnu » avant),
+    mais l'écoute continue l'a vu : le premier venu, son heure et son dossier."""
+    counters, write, sent, answer = usb_disk
+    disk_sleep.watch(now=0)
+    disk_sleep.watch(now=disk_sleep.MINUTES * 60)
+    assert answer["watch"] == ["start"]
+    answer["users"] = ""  # plus personne quand Jabba regarde
+    answer["watch_output"] = (
+        "03:12:44.512345 ffprobe(4242): RO /srv/r2d2/Films/Un film/film.mkv\n"
+        "03:12:45.000001 smbd(77): R /srv/r2d2/Photos/2024/x.jpg\n"
+        "03:12:46.100000 ffprobe(4242): C /srv/r2d2/Films/Un film/film.mkv\n"
+        "#PID 4242 jellyfin\n#PID 77 -\n"
+    )
+    counters["read"] += 8
+    write()
+    disk_sleep.watch(now=3000)
+    wake = disk_sleep.status("R2-D2")["wakes"][0]
+    assert wake["by"] == ["Jellyfin", "smbd"]  # le premier arrivé d'abord
+    assert wake["first"][0] == {"who": "Jellyfin", "at": "03:12:44", "count": 2, "folders": ["Films › Un film"]}
+    assert answer["watch"] == ["start", "read"]
+
+
+def test_night_watch_parse_and_action_checks():
+    from services import disk_wake_watch
+
+    found = disk_wake_watch.parse("garbage\n10:00:00 restic(9): R /srv/x/a/b/c.txt\n#PID 9 restic-1", "/srv/x")
+    assert found == [{"who": "Sauvegarde", "at": "10:00:00", "count": 1, "folders": ["a › b"]}]
+    command, timeout = actions.build("disk_watch", {"mode": "start", "device": "/dev/sdb", "path": "/srv/r2d2"})
+    assert command[-4:] == ["veille", "start", "/srv/r2d2", "sdb"] and "fatrace -c -t" in command[2] and timeout == 30
+    for bad in (
+        {"mode": "rm", "device": "/dev/sdb", "path": "/srv/r2d2"},
+        {"mode": "start", "device": "/dev/sdb;reboot", "path": "/srv/r2d2"},
+        {"mode": "start", "device": "/dev/sdb", "path": "/etc"},
+    ):
+        with pytest.raises(actions.ActionError):
+            actions.build("disk_watch", bad)
 
 
 def test_a_disk_that_restarts_by_itself_is_seen_and_left_on_after_three_times(usb_disk):
@@ -131,6 +177,7 @@ def test_a_disk_that_restarts_by_itself_is_seen_and_left_on_after_three_times(us
             assert not disk_sleep.status("R2-D2")["asleep"]
     wakes = disk_sleep.status("R2-D2")["wakes"]
     assert len(sent) == 3 and wakes[0]["itself"] and wakes[0]["by"] == []
+    assert answer["watch"][:2] == ["start", "stop"]  # relancé par son boîtier : l'écoute de la veille s'arrête
     assert disk_sleep.status("R2-D2")["refused"].startswith("Son boîtier relance le disque tout seul")
     assert answer["alerts"] == ["R2-D2 ne reste pas en veille"]
     disk_sleep.watch(now=9000 + 20 * 60)

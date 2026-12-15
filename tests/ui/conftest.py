@@ -157,6 +157,9 @@ def page(request, browser, jabba_app):
     p.fill("input[name=username]", "serveur-demo")
     p.fill("input[name=password]", "demo-mot-de-passe")
     p.press("input[name=password]", "Enter")
+    # Connecté pour de bon : le compte s'affiche en bas du menu (une double vérification restée d'un autre test
+    # laisserait une fenêtre ouverte, et l'échec le dit ici plutôt que plus loin).
+    p.wait_for_selector("#who .who-text", state="attached", timeout=15000)
     wait_until(p, "!document.querySelector('dialog[open]')")
     p.wait_for_timeout(500)
     p.root = jabba_app

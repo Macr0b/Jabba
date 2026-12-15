@@ -189,7 +189,7 @@ def test_antivirus_offered_in_the_workbench(page):
     go_to(page, "outils")
     offer = page.locator("#antivirus-offer")
     expect(offer).to_contain_text("Antivirus")
-    expect(offer).to_contain_text("mis à l'écart (jamais supprimé)")
+    expect(offer).to_contain_text("mis à l'écart, jamais supprimé")
     expect(offer.locator("#install-antivirus")).to_have_text("Ajouter")
 
 

@@ -315,7 +315,16 @@ body.fullscreen main {
   margin: 14px 0 8px;
 }
 
-/* Une offre : ce qu'elle coûte en mémoire, et « Installer » sur la même ligne. */
+/* Une offre : ce qu'elle coûte en mémoire, et « Ajouter » sur la même ligne ; le détail replié au-dessus. */
+.offer-more {
+  margin-top: 8px;
+}
+.offer-more summary {
+  padding: 4px 0; /* une cible d'au moins 24 px de haut */
+  cursor: pointer;
+  color: var(--texte-3);
+  font-size: 13px;
+}
 .offer-footer {
   display: flex;
   align-items: center;

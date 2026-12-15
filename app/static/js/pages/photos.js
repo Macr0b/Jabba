@@ -24,13 +24,13 @@ const nextcloudPath = (root) => root.replaceAll("/", " › ") + t(" › À range
 
 function arrivalHtml(data) {
   return t`<details class="card pad photos-arrival"${data.files ? "" : " open"}><summary><h2>Faire arriver tes photos</h2></summary>
-    <p class="note">Depuis ton téléphone (iPhone ou Android), l'appli Nextcloud envoie toute seule les nouvelles photos sur le serveur. Rien n'est supprimé du téléphone ni de son cloud (iCloud ou autre), et tu n'as pas de dates à retenir.</p>
+    <p class="note">Depuis ton téléphone, l'appli Nextcloud envoie toute seule les nouvelles photos sur le serveur. Rien n'est supprimé du téléphone ni de son stockage en ligne.</p>
     <ol class="note">
       <li>Dans l'appli Nextcloud : réglages → « Téléversement automatique » (« Auto upload »).</li>
       <li>Comme dossier de destination, choisis <strong>${escapeHtml(nextcloudPath(data.root))}</strong>.</li>
-      <li>Active les photos <em>et</em> les vidéos (les photos animées, comme les Live Photos, partent avec leur petite vidéo), et les sous-dossiers par année et par mois.</li>
+      <li>Active les photos <em>et</em> les vidéos (une photo animée part avec sa petite vidéo), et les sous-dossiers par année et par mois.</li>
       <li>Ouvre l'appli Nextcloud de temps en temps : le téléphone limite les envois quand elle est fermée.</li></ol>
-    <p class="note">Pour le gros rapatriement du début, ton Mac ira plus vite : dépose les photos exportées dans « À ranger » (Finder › Nextcloud, ou Fichiers). Jabba écarte tout seul les doublons exacts.</p></details>`;
+    <p class="note">Pour le gros rapatriement du début, un ordinateur ira plus vite : dépose les photos exportées dans « À ranger » (dossier Nextcloud, ou Fichiers). Jabba écarte tout seul les doublons exacts.</p></details>`;
 }
 
 function yearsHtml(data) {
@@ -81,7 +81,7 @@ async function chooseRoot() {
 
 pages.photos = async (params) => {
   if (params?.has("trier")) return location.replace("#/trier"); // l'icône « Photos » du téléphone ouvre Trier
-  const header = t`<div class="header"><div><h1>Photos</h1><p class="subtitle">Tes photos dans de vrais dossiers : le Finder, Nextcloud et un disque branché ailleurs les voient pareil.</p></div></div>`;
+  const header = t`<div class="header"><div><h1>Photos</h1><p class="subtitle">Tes photos dans de vrais dossiers, lisibles partout : ordinateur, Nextcloud, ou un disque branché ailleurs.</p></div></div>`;
   content.innerHTML = header + loadingHtml(3);
   const data = await api("/api/photos");
   if (!data.root) {

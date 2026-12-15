@@ -114,7 +114,7 @@ export async function diskHealthCard() {
   const health = await api("/api/disks/health");
   if (!health.installed) {
     element.innerHTML = t`<h2>Santé des disques</h2>
-      <p class="note" style="margin:6px 0 12px">Un disque qui va lâcher prévient souvent : secteurs abîmés, chaleur, usure. Jabba peut les lire chaque jour (sans réveiller un disque endormi) et t'alerter sur l'iPhone. Il faut pour cela installer l'outil smartmontools sur le serveur.</p>
+      <p class="note" style="margin:6px 0 12px">Un disque qui va lâcher prévient souvent : secteurs abîmés, chaleur, usure. Jabba peut les lire chaque jour (sans réveiller un disque endormi) et t'alerter sur ton téléphone. Il faut pour cela installer l'outil smartmontools sur le serveur.</p>
       <button class="btn" type="button" id="enable-health">Activer la surveillance</button>
       <div id="disk-maintenance">${await maintenanceHtml().catch(() => "")}</div>`;
     bindMaintenance(() => diskHealthCard().catch((error) => toast(error.message, true)));

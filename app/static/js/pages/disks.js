@@ -29,7 +29,7 @@ function partitionsHtml(partitions) {
         ? t`<div class="disk-settings">
       <label class="setting-row"><span><strong>Écriture autorisée</strong><br><span class="note">${item.jabba_disk.writable ? t("On peut ajouter et modifier des fichiers. Éjecte avant de débrancher.") : t("Lecture seule : tu peux débrancher à tout moment.")}</span></span>
         <button class="switch" role="switch" aria-checked="${item.jabba_disk.writable}" data-mode="${escapeHtml(item.jabba_disk.name)}"><span></span></button></label>
-      <label class="setting-row"><span><strong>S'arrêter quand il ne sert pas</strong><br><span class="note">${item.jabba_disk.sleeps ? t("Il s'arrête après 20 minutes sans servir : moins de courant, moins de chaleur, moins d'usure. Le premier accès suivant attend 3 à 5 secondes.") : t("Toujours allumé. En l'activant, Jabba essaie de l'arrêter (ordre ATA, puis SCSI) : certains boîtiers refusent.")}</span></span>
+      <label class="setting-row"><span><strong>S'arrêter quand il ne sert pas</strong><br><span class="note">${item.jabba_disk.sleeps ? t("Après 20 minutes sans servir : moins de courant, de chaleur et d'usure. Le premier accès suivant attend 3 à 5 s.") : t("Toujours allumé. Certains boîtiers USB refusent l'arrêt : Jabba essaie, et te le dit.")}</span></span>
         <button class="switch" role="switch" aria-checked="${!!item.jabba_disk.sleeps}" data-sleep="${escapeHtml(item.jabba_disk.name)}"><span></span></button></label>
       ${sleepStateHtml(item.jabba_disk.sleep)}
       <div class="actions"><button class="btn" data-eject="${escapeHtml(item.jabba_disk.name)}">Éjecter</button>
@@ -83,7 +83,7 @@ pages.disques = async () => {
   }, 10000);
   content.innerHTML = t`
     <div class="header"><div><h1>Disques</h1><p class="subtitle">Ce qui est branché sur le serveur</p></div>
-      <button class="btn" id="refresh">Actualiser</button></div>
+      <div class="actions"><button class="btn" id="refresh">Actualiser</button></div></div>
     <section class="card pad" id="disk-health"><h2>Santé des disques</h2><div class="skeleton" style="margin-top:10px"></div></section>
     ${encryptionCardHtml()}
     <div class="grid g2">${disks
@@ -104,7 +104,7 @@ pages.disques = async () => {
       )
       .join("")}
     </div>
-    <p class="note">Branche un disque USB : il est ajouté tout seul en quelques secondes, en lecture seule, et apparaît dans Fichiers, Nextcloud et Jellyfin (dossier /disques). Formats lisibles : exFAT, FAT, NTFS, ext4. Le réglage « Écriture autorisée » et « Oublier » demandent le mot de passe du serveur ; « Éjecter » est toujours libre.</p>`;
+    <p class="note">Branche un disque USB : il apparaît tout seul en quelques secondes, en lecture seule, dans Fichiers, Nextcloud et Jellyfin. <a href="#/aide?f=disks">Le Guide</a> dit le reste (formats, écriture, éjection).</p>`;
   $("#refresh").onclick = () => pages.disques().catch(showError);
   loadEncryptionCard();
   diskHealthCard().catch((error) => {

@@ -112,6 +112,22 @@
   .files-actions .card-menu {
     flex: none;
   }
+  /* Dossier en lecture seule : rien à envoyer, le « ••• » rejoint le « ? » en haut à droite au lieu d'une ligne à lui. */
+  .header:has(> .files-actions:not(:has(#upload))) {
+    position: relative;
+    row-gap: 0;
+  }
+  .header:has(> .files-actions:not(:has(#upload))) > div:first-child {
+    padding-right: 84px;
+  }
+  .files-actions:not(:has(#upload)) {
+    width: auto;
+  }
+  .files-actions:not(:has(#upload)) > .card-menu {
+    position: absolute;
+    top: 0;
+    right: 36px;
+  }
   .tools-list {
     flex-wrap: nowrap;
     gap: 8px;

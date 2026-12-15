@@ -100,7 +100,7 @@ TOOLS = [
     {
         "id": "vaultwarden",
         "name": "Vaultwarden",
-        "role": "Mots de passe (applis Bitwarden sur Mac, iPhone et navigateur)",
+        "role": "Mots de passe, sur ordinateur, téléphone et navigateur",
         "state": "active",
         "link": "https://jabba.exemple.ts.net:8222",
         "folder": "/opt/stacks/vaultwarden",

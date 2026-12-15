@@ -142,6 +142,11 @@ main {
   gap: 16px;
   flex-wrap: wrap;
 }
+/* le titre prend la place qu'il lui faut, les boutons restent groupés à droite */
+.header > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
 .subtitle {
   margin: 6px 0 0;
   color: var(--texte-3);

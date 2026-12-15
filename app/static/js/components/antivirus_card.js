@@ -13,10 +13,11 @@ import { toolIcon } from "../pages/home.js";
 
 export function antivirusOfferHtml() {
   const isSuper = state.admin && state.admin.rank === "super";
-  return t`<article class="card pad tool" id="antivirus-offer">
-      <div class="top"><div class="tool-title">${toolIcon({ id: "antivirus", name: t("Antivirus") })}<div><h2>Antivirus</h2><div class="role">Analyse les fichiers qui arrivent et les disques choisis (ClamAV)</div></div></div></div>
-      <p class="note">Les dépôts des invités sont analysés dans la minute, les nouveaux fichiers du disque de données chaque heure, et les disques que tu coches chaque semaine, la nuit. Un fichier infecté est mis à l'écart (jamais supprimé) et tu reçois une alerte. Il utilise environ 1 Go de mémoire et télécharge environ 300 Mo à l'installation.</p>
-      ${isSuper ? '<div class="actions"><button class="btn btn-primary" type="button" id="install-antivirus">' + t("Ajouter") + "</button></div>" : ""}
+  return t`<article class="card pad tool offer" id="antivirus-offer">
+      <div class="top"><div class="tool-title">${toolIcon({ id: "antivirus", name: t("Antivirus") })}<div><h2>Antivirus</h2><div class="role">Analyse les fichiers qui arrivent et les disques choisis ; un fichier infecté est mis à l'écart, jamais supprimé</div></div></div></div>
+      <details class="offer-more"><summary>Comment il travaille</summary><p class="note">Les dépôts des invités sont analysés dans la minute, les nouveaux fichiers du disque de données chaque heure, et les disques que tu coches chaque semaine, la nuit. Tu reçois une alerte s'il trouve quelque chose. Il télécharge environ 300 Mo à l'installation.</p></details>
+      <div class="offer-footer"><p class="note">Prend environ 1 Go de mémoire.</p>
+      ${isSuper ? '<button class="btn btn-primary" type="button" id="install-antivirus">' + t("Ajouter") + "</button>" : ""}</div>
     </article>`;
 }
 

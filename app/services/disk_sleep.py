@@ -15,6 +15,8 @@ des deux ordres ne marche, Jabba laisse ce disque allumé, le note et te prévie
 écrire, Jabba note l'heure et les programmes qui s'en servent à cet instant (et leur outil : Jellyfin,
 Nextcloud, la sauvegarde…), lus dans /proc. Les 30 derniers réveils, par disque. Juste après un réveil, et chaque heure s'il reste allumé
 alors qu'il devrait dormir, une écoute de 60 secondes dit qui s'en sert vraiment (services/disk_trace.py).
+Pendant qu'il dort, une écoute continue (services/disk_wake_watch.py) attrape aussi les lectures très courtes :
+au réveil, Jabba sait qui l'a réveillé, à quelle heure et dans quel dossier, au lieu de noter « inconnu ».
 
 Sommaire :
   MINUTES, KEEP_WAKES
@@ -26,7 +28,7 @@ Sommaire :
   watch(now)            : chaque minute : arrête ceux qui ne servent plus, note qui réveille
   interne : _activity, _read, _write, _SEEN, SYS_DISKS, TOOLS, LISTEN_AGAIN, _usb_disks, _who, _record_wake,
             _listen, _kept_awake, _standby, _power, _give_up_after, _restarted_by_itself, CHECK_EVERY, RESTARTS_LIMIT,
-            _sdparm_ready, _first_try_failed
+            _sdparm_ready, _first_try_failed, _path, _arm_watch
 """
 
 import os
@@ -34,7 +36,15 @@ import time
 
 import config
 from host import commands
-from services import activity_log, disk_activity, disk_trace, files_source, json_files, notifications
+from services import (
+    activity_log,
+    disk_activity,
+    disk_trace,
+    disk_wake_watch,
+    files_source,
+    json_files,
+    notifications,
+)
 from services.service_error import ServiceError
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
@@ -167,8 +177,24 @@ def _give_up_after(name, seen, now, reason):
     )
 
 
-def _restarted_by_itself(name, seen, now):
+def _path(name):
+    try:
+        return files_source.disk_path(name)
+    except ServiceError:
+        return None  # débranché entre-temps
+
+
+def _arm_watch(name, device, now):
+    """Il vient de s'endormir : l'écoute continue attrapera celui qui le réveillera."""
+    path = _path(name)
+    if path:
+        disk_wake_watch.arm(device, path, now)
+
+
+def _restarted_by_itself(name, seen, now, device=None):
     """Il devait dormir, rien ne l'a lu, et il tourne : son boîtier l'a relancé. Noté comme un réveil."""
+    if device and _path(name):
+        disk_wake_watch.disarm(device, _path(name))
     seen.update(asleep=False, since=now, awake=now)
     wakes = json_files.load(WAKES_FILE)
     entry = {"t": int(now), "slept": True, "by": [], "itself": True}
@@ -217,9 +243,14 @@ def _who(name):
     return found
 
 
-def _record_wake(name, now, slept):
+def _record_wake(name, now, slept, device=None):
+    """Le premier venu d'après l'écoute de la veille (s'il y en avait une), sinon ceux qui s'en servent encore."""
+    path = _path(name)
+    first = disk_wake_watch.collect(device, path) if device and path else []
     wakes = json_files.load(WAKES_FILE)
-    entry = {"t": int(now), "slept": slept, "by": _who(name)}
+    entry = {"t": int(now), "slept": slept, "by": [item["who"] for item in first] or _who(name)}
+    if first:
+        entry["first"] = first
     wakes[name] = (wakes.get(name, []) + [entry])[-KEEP_WAKES:]
     json_files.save(WAKES_FILE, wakes)
     _listen(name, now, "wake")  # ce qui continue de s'en servir, dans la minute qui suit
@@ -266,7 +297,7 @@ def watch(now=None):
         if not seen or seen["counters"] != counters:
             woke = bool(seen) and (seen["asleep"] or now - seen["since"] >= MINUTES * 60)
             if woke:
-                _record_wake(name, now, bool(seen["asleep"]))  # il dormait (ou se reposait) : qui l'a réveillé ?
+                _record_wake(name, now, bool(seen["asleep"]), device)  # il dormait (ou se reposait) : qui ?
             awake = now if woke or not seen else seen.get("awake", now)
             _SEEN[device] = {**(seen or {}), "counters": counters, "since": now, "asleep": False, "awake": awake}
             if name in wanted and not woke and seen:
@@ -274,11 +305,13 @@ def watch(now=None):
         elif seen["asleep"] == "checked" and now - seen.get("checked_at", now) >= CHECK_EVERY:
             seen["checked_at"] = now  # il devait dormir : dort-il vraiment ?
             if _power(device) == "active":
-                _restarted_by_itself(name, seen, now)
+                _restarted_by_itself(name, seen, now, device)
         elif name in wanted and not seen["asleep"] and now - seen["since"] >= MINUTES * 60:
             seen["asleep"] = _standby(device)
             seen["checked_at"] = now
             seen["counters"] = _activity(device) or counters  # l'ordre lui-même ne compte pas comme un réveil
+            if seen["asleep"]:
+                _arm_watch(name, device, now)
             if data.get(name, "essai") == "essai":
                 if seen["asleep"]:
                     data[name] = True

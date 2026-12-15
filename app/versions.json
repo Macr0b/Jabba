@@ -22,6 +22,22 @@
       {
         "type": "fixed",
         "text": "Sur l'Accueil affiché deux fois de suite, une flèche de rangement pouvait déplacer une tuile de deux places."
+      },
+      {
+        "type": "new",
+        "text": "Qui réveille un disque, même pour une lecture d'une seconde : pendant qu'il dort, Jabba écoute ses accès (sans lire aucun fichier ni le réveiller). Au réveil, « Qui réveille ce disque ? » dit qui est arrivé le premier, à la seconde près, et dans quel dossier, au lieu de « inconnu »."
+      },
+      {
+        "type": "improved",
+        "text": "Écrans plus homogènes et moins bavards : les boutons d'un écran groupés à droite de son titre, Disques et Veille allégés (le détail est dans le Guide), l'Antivirus présenté comme les autres outils à ajouter, des noms génériques à la place des marques."
+      },
+      {
+        "type": "fixed",
+        "text": "Fichiers sur téléphone : dans un dossier en lecture seule, le bouton « ••• » rejoint le « ? » au lieu d'occuper une ligne à lui."
+      },
+      {
+        "type": "internal",
+        "text": "Les tests de la double vérification retirent bien ce qu'ils ont ajouté, et le vérifient : les tests suivants ne restent plus bloqués sur la fenêtre de deuxième preuve."
       }
     ]
   },

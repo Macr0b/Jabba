@@ -179,9 +179,12 @@ const SERVER = [
       t("Branche le disque, attends quelques secondes : il apparaît dans Disques."),
       t("« Utiliser ce disque » l'ajoute ; « Éjecter » avant de le débrancher."),
       t("« Santé des disques » lit chaque jour l'usure et la chaleur, et t'alerte avant une panne."),
+      t(
+        "Formats lisibles : exFAT, FAT, NTFS, ext4. « Écriture autorisée » et « Oublier » demandent le mot de passe du serveur ; « Éjecter » est toujours libre.",
+      ),
     ],
     tip: t(
-      "Un disque au repos se met en veille, et Jabba vérifie qu'il dort vraiment. « Qui réveille ce disque ? » montre l'outil qui l'a lu.",
+      "Un disque au repos se met en veille, et Jabba vérifie qu'il dort vraiment. « Qui réveille ce disque ? » dit qui l'a réveillé, à quelle heure et dans quel dossier.",
     ),
     show: { to: "disques", targets: ["#disk-health", "#refresh"] },
   },

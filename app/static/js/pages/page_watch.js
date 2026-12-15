@@ -136,13 +136,13 @@ function changeHtml(change) {
 
 function listHtml(data) {
   const cards = data.pages.map(cardHtml).join("");
-  const empty = t`<p class="note">Rien de surveillé pour l'instant. Colle l'adresse d'une page : une annonce, la page des nouveautés d'un logiciel, la notice d'une machine, ton site.</p>`;
+  const empty = t`<p class="note">Rien de surveillé pour l'instant : une annonce, la page des nouveautés d'un logiciel, la notice d'une machine…</p>`;
   return t`<div class="header" id="watch-page"><div><h1>Veille des pages</h1><p class="subtitle">Colle une adresse : Jabba relit la page et te prévient quand elle change, ou quand le site ne répond plus.</p></div>
-      <div class="actions"><button class="btn btn-primary" type="button" id="watch-new">Ajouter une page</button></div></div>
+      ${data.pages.length ? t`<div class="actions"><button class="btn btn-primary" type="button" id="watch-new">Ajouter une page</button></div>` : ""}</div>
     <section class="card pad" id="watch-add" ${data.pages.length ? "hidden" : ""}>${formHtml(null, data.every)}</section>
     <div class="watch-list">${cards || empty}</div>
     <details class="card pad"><summary>Exporter ou importer la liste</summary>
-      <p class="note">L'export garde toutes tes pages et leurs réglages (.json). L'import reprend un export, ou un simple fichier texte avec une adresse par ligne (la liste de changedetection.io, par exemple) ; une page déjà surveillée est passée.</p>
+      <p class="note">L'export garde toutes tes pages et leurs réglages (.json). L'import reprend un export, ou un simple fichier texte avec une adresse par ligne (une liste venue d'un autre outil de veille, par exemple) ; une page déjà surveillée est passée.</p>
       <div class="actions"><a class="btn" href="/api/page-watch/export" download>Exporter la liste</a>
         <label class="btn">Importer un fichier<input type="file" id="watch-import" accept=".json,.txt,application/json,text/plain" hidden></label></div></details>`;
 }
@@ -253,11 +253,13 @@ async function showList() {
   const refresh = () => showList().catch(showError);
   const data = await api("/api/page-watch");
   content.innerHTML = listHtml(data);
-  $("#watch-new").onclick = () => {
-    const box = $("#watch-add");
-    box.hidden = !box.hidden;
-    if (!box.hidden) box.querySelector("input[name=url]").focus();
-  };
+  const addButton = $("#watch-new");
+  if (addButton)
+    addButton.onclick = () => {
+      const box = $("#watch-add");
+      box.hidden = !box.hidden;
+      if (!box.hidden) box.querySelector("input[name=url]").focus();
+    };
   bindForm(refresh);
   bindCards(data, refresh);
   bindImport(refresh);
