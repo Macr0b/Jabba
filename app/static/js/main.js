@@ -16,6 +16,7 @@ import "./pages/files.js";
 import "./pages/guest.js";
 import "./pages/guests_admin.js";
 import "./pages/help.js";
+import "./pages/guide.js";
 import "./pages/home.js";
 import "./pages/settings.js";
 import "./pages/favorites.js";
@@ -36,7 +37,9 @@ import { showPasswordReset, chooseMyPassword, logOut } from "./core/admin_sessio
 import { api } from "./core/api.js";
 import { $, escapeHtml } from "./core/dom.js";
 import { pages } from "./core/pages.js";
-import { decorateNavigation } from "./core/icons.js";
+import { decorateNavigation, icon } from "./core/icons.js";
+import { renderNav } from "./core/nav.js";
+import { startTypography } from "./core/typography.js";
 import { showError, router } from "./core/router.js";
 import { state } from "./core/state.js";
 import { rememberedServer } from "./pages/help.js";
@@ -44,6 +47,7 @@ import { t } from "./core/i18n.js";
 
 window.addEventListener("hashchange", router);
 decorateNavigation();
+startTypography();
 
 (async () => {
   try {
@@ -58,8 +62,11 @@ decorateNavigation();
     document.body.classList.toggle("guest-mode", state.me.mode === "guest");
     $("#who").innerHTML =
       state.me.mode === "guest"
-        ? t`Mode invité · v${escapeHtml(state.me.version)}`
-        : t`${escapeHtml(state.me.admin.username)} · ${state.me.admin.rank === "super" ? t("super admin") : "admin"}<br>v${escapeHtml(state.me.version)} · <a href="#" id="sign-out">Se déconnecter</a>`;
+        ? t`<span class="who-text"><strong>Mode invité</strong><span>v${escapeHtml(state.me.version)}</span></span>`
+        : t`<span class="avatar" aria-hidden="true">${escapeHtml(state.me.admin.username.slice(0, 1).toUpperCase())}</span>
+          <span class="who-text"><strong>${escapeHtml(state.me.admin.username)}</strong><span>${state.me.admin.rank === "super" ? t("super admin") : "admin"} · v${escapeHtml(state.me.version)}</span></span>
+          <a href="#" id="sign-out" class="icon-button" title="Se déconnecter" aria-label="Se déconnecter">${icon("logout", 18)}</a>`;
+    renderNav();
     const logoutLink = $("#sign-out");
     if (logoutLink)
       logoutLink.onclick = (event) => {

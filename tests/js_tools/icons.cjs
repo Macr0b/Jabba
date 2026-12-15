@@ -39,6 +39,28 @@ const LISTE = [
   "link",
   "star",
   "server",
+  // menu, accueil et guide
+  "book",
+  "logout",
+  "chevron-right",
+  "circle-check",
+  "alert-triangle",
+  "plus",
+  "search",
+  "bulb",
+  "trash",
+  "device-mobile",
+  "map",
+  "share",
+  "bell",
+  "receipt",
+  "car",
+  "signature",
+  "rocket",
+  "sparkles",
+  "lifebuoy",
+  "power",
+  "camera",
 ];
 
 const DOSSIER = path.join(__dirname, "node_modules/@tabler/icons/icons/outline");

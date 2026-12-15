@@ -28,13 +28,15 @@ export async function loadHealth() {
   const summary = worries.length
     ? t`${worries.length} point(s) à regarder`
     : t("Tout va bien : disques, sauvegarde, mises à jour, place, outils");
-  place.innerHTML = `<details${worries.length ? " open" : ""}><summary><h2>${escapeHtml(t("Santé du serveur"))}</h2>
-      <span class="note">${escapeHtml(summary)}</span></summary>
-    <div class="health-rows">${[...worries, ...checks.filter((check) => !worries.includes(check))].map(rowHtml).join("")}</div></details>`;
+  const others = checks.filter((check) => !worries.includes(check));
+  // Un point à regarder : lui seul en clair, le reste replié (« 5 autres points en ordre »).
+  // Tout va bien : une seule ligne, qu'on ouvre si on veut le détail.
+  place.innerHTML = worries.length
+    ? `<h2>${escapeHtml(t("Santé du serveur"))} <span class="note">${escapeHtml(summary)}</span></h2>
+      <div class="health-rows">${worries.map(rowHtml).join("")}</div>
+      <details class="health-more"><summary>${escapeHtml(t`${others.length} autres points en ordre`)}</summary>
+        <div class="health-rows">${others.map(rowHtml).join("")}</div></details>`
+    : `<details><summary><h2>${escapeHtml(t("Santé du serveur"))}</h2><span class="note">${escapeHtml(summary)}</span></summary>
+      <div class="health-rows">${others.map(rowHtml).join("")}</div></details>`;
   place.hidden = false;
-  const badge = $("#home-badge"); // le badge du haut dit la même chose que la carte
-  if (badge && worries.length) {
-    badge.className = `badge ${worries.some((check) => check.level === "bad") ? "p-red" : "p-warn"}`;
-    badge.textContent = t("À vérifier");
-  }
 }

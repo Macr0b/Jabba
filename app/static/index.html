@@ -28,11 +28,13 @@
     <link rel="stylesheet" href="/static/css/card_order.css" />
     <link rel="stylesheet" href="/static/css/my_codes.css" />
     <link rel="stylesheet" href="/static/css/workbench.css" />
+    <link rel="stylesheet" href="/static/css/card_menu.css" />
     <link rel="stylesheet" href="/static/css/quick_access.css" />
     <link rel="stylesheet" href="/static/css/admin_disks.css" />
     <link rel="stylesheet" href="/static/css/files.css" />
     <link rel="stylesheet" href="/static/css/guest.css" />
     <link rel="stylesheet" href="/static/css/help.css" />
+    <link rel="stylesheet" href="/static/css/guide.css" />
     <link rel="stylesheet" href="/static/css/updates.css" />
     <link rel="stylesheet" href="/static/css/files_locations.css" />
     <link rel="stylesheet" href="/static/css/player.css" />
@@ -50,7 +52,7 @@
     <link rel="stylesheet" href="/static/css/page_watch.css" />
     <link rel="stylesheet" href="/static/css/heavy_hours.css" />
     <link rel="stylesheet" href="/static/css/invitation.css" />
-    <link rel="stylesheet" href="/static/css/favorite_strip.css" />
+    <link rel="stylesheet" href="/static/css/app_tiles.css" />
     <link rel="stylesheet" href="/static/css/papers.css" />
     <link rel="stylesheet" href="/static/css/scan_eraser.css" />
     <link rel="stylesheet" href="/static/css/papers_sign.css" />
@@ -80,17 +82,19 @@
               <path d="M3 7.5 12 12.5l9-5M12 12.5v9" /></svg></span
           ><span>Jabba</span>
         </div>
-        <a href="#/accueil" data-page="accueil">Accueil</a>
-        <a href="#/outils" data-page="outils">Établi</a>
-        <a href="#/favoris" data-page="favoris">Favoris</a>
-        <a href="#/fichiers" data-page="fichiers">Fichiers</a>
-        <a href="#/disques" data-page="disques">Disques</a>
-        <a href="#/invites" data-page="invites">Invités</a>
-        <a href="#/nuage" data-page="comptes">Comptes</a>
-        <a href="#/systeme" data-page="systeme">Système</a>
-        <a href="#/reglages" data-page="reglages">Réglages</a>
-        <div class="space"></div>
-        <a href="#/aide" data-page="aide" class="help-link">Aide</a>
+        <div class="nav-scroll">
+          <a href="#/accueil" data-page="accueil">Accueil</a>
+          <a href="#/fichiers" data-page="fichiers">Fichiers</a>
+          <div class="nav-tools" id="nav-tools"></div>
+          <p class="nav-section" id="nav-server">Serveur</p>
+          <a href="#/outils" data-page="outils">Établi</a>
+          <a href="#/disques" data-page="disques">Disques</a>
+          <a href="#/nuage" data-page="comptes">Comptes</a>
+          <a href="#/invites" data-page="invites">Invités</a>
+          <a href="#/systeme" data-page="systeme">Système</a>
+          <a href="#/reglages" data-page="reglages">Réglages</a>
+        </div>
+        <a href="#/aide" data-page="aide" class="help-link">Guide</a>
         <div class="who" id="who"></div>
       </nav>
       <div class="main-column">
@@ -99,8 +103,8 @@
       </div>
       <nav class="tabs" aria-label="Navigation">
         <a href="#/accueil" data-page="accueil">Accueil</a>
-        <a href="#/outils" data-page="outils">Établi</a>
         <a href="#/fichiers" data-page="fichiers">Fichiers</a>
+        <a href="#/outils" data-page="outils" id="tab-tool">Établi</a>
         <a href="#/plus" data-page="plus">Plus</a>
       </nav>
     </div>

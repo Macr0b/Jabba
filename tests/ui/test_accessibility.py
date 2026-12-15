@@ -86,16 +86,20 @@ def test_targets_at_least_24_px(page):
 def test_dialogs_and_dark_theme(page):
     """Les fenêtres (menu, nouveau dossier) et le thème sombre respectent aussi WCAG 2.2 AA."""
     page.goto(page.root + "/#/fichiers?chemin=" + urllib.parse.quote("/Films et séries/Films"))
-    page.locator(".btn-menu").first.click()
+    page.locator(".item .btn-menu").first.click()
     expect(page.locator("dialog[open]")).to_be_visible()
     assert not scan(page), describe("menu •••", scan(page))
     page.keyboard.press("Escape")
-    page.locator(".btn-menu").first.click()
+    page.locator(".item .btn-menu").first.click()
     page.locator("dialog[open] button", has_text="Déplacer vers…").click()
     expect(page.locator("dialog[open] .folder-row").first).to_be_visible()
     assert not scan(page), describe("sélecteur de dossier", scan(page))
     page.keyboard.press("Escape")
-    page.click("#new")
+    if page.device == "ordinateur":
+        page.click("#new")
+    else:  # sur téléphone, « Nouveau dossier » est dans « Autres actions »
+        page.get_by_role("button", name="Autres actions").click()
+        page.get_by_role("menuitem", name="Nouveau dossier").click()
     expect(page.locator("dialog[open] input")).to_be_visible()
     assert not scan(page), describe("nouveau dossier", scan(page))
     page.keyboard.press("Escape")

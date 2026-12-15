@@ -5,6 +5,9 @@
 //   interne : TITLES, START
 import { content } from "./dom.js";
 import { pages } from "./pages.js";
+import { markActive } from "./nav.js";
+import { showToolOffer } from "../components/tool_offer.js";
+import { setGuidePage } from "../components/guide_button.js";
 import { state } from "./state.js";
 import { errorHtml } from "./tasks.js";
 import { lastFailure, showUnreachable } from "../pages/help.js";
@@ -33,7 +36,7 @@ const TITLES = () => ({
   menage: t("Ménage des photos"),
   trier: t("Trier les photos"),
   accueil: t("Accueil"),
-  aide: t("Aide"),
+  aide: t("Guide"),
   corbeille: t("Corbeille"),
   connecter: t("Tes fichiers sur tes appareils"),
   disques: t("Disques"),
@@ -67,37 +70,13 @@ export async function router() {
   // Sans réponse du serveur : écran « serveur injoignable » (l'Aide reste ouverte).
   if (!state.me && page !== "aide") return showUnreachable(lastFailure);
   if (page !== "ouvrir") document.body.classList.remove("fullscreen");
-  document.querySelectorAll("[data-page]").forEach((element) => {
-    const active =
-      element.dataset.page === page ||
-      (element.dataset.page === "outils" &&
-        [
-          "ouvrir",
-          "atelier",
-          "videotheque",
-          "courses",
-          "taches",
-          "papiers",
-          "photos",
-          "menage",
-          "trier",
-          "veille",
-        ].includes(page)) ||
-      (element.dataset.page === "comptes" && ["nuage", "utilisateurs"].includes(page)) ||
-      (element.dataset.page === "plus" &&
-        ["disques", "systeme", "reglages", "journal", "corbeille", "utilisateurs", "invites", "sauvegardes"].includes(
-          page,
-        )) ||
-      (element.dataset.page === "fichiers" && ["corbeille", "connecter"].includes(page)) ||
-      (element.dataset.page === "systeme" && ["journal", "sauvegardes"].includes(page));
-    element.classList.toggle("active", active);
-    if (active) element.setAttribute("aria-current", "page");
-    else element.removeAttribute("aria-current");
-  });
+  markActive(page);
+  setGuidePage(page);
   document.title = t("Jabba · ") + (TITLES()[page] || page[0].toUpperCase() + page.slice(1));
   beforeRoute();
   try {
-    await pages[page](new URLSearchParams(query || ""));
+    // un outil pas encore ajouté : ce qu'il apporte et « Ajouter », au lieu d'une erreur
+    if (!showToolOffer(page)) await pages[page](new URLSearchParams(query || ""));
   } catch (error) {
     if (navigation === latestNavigation) showError(error);
   }

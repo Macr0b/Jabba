@@ -2,7 +2,8 @@
 //
 // Sommaire :
 //   partagé : pages.fichiers (écran)
-//   interne : openEntry, readViewPreferences, fromOldNames, saveViewPreferences, sortEntries, rowHtml, tileHtml, searchBarHtml, wireSearch, showSearchResults, filesHistory, rememberFolder, goInHistory, navigationBarHtml, locationsCache, readLocations, locationPickerHtml, checkboxHtml, nameLinkHtml, dropTarget
+//   interne : moreActions, openEntry, readViewPreferences, fromOldNames, saveViewPreferences, sortEntries, rowHtml, tileHtml, searchBarHtml, wireSearch, showSearchResults, filesHistory, rememberFolder, goInHistory, navigationBarHtml, locationsCache, readLocations, locationPickerHtml, checkboxHtml, nameLinkHtml, dropTarget
+import { bindMenus, menuHtml } from "../components/card_menu.js";
 import { confirmAction, dialogElement, toast } from "../components/dialogs.js";
 import { attachSelection, toggleAll, SHORTCUTS } from "../components/file_selection.js";
 import { publicModeOpen } from "../components/public_mode_card.js";
@@ -242,6 +243,27 @@ function tileHtml(item, index, link) {
         </div>`;
 }
 
+/** Le menu « ••• » de l'en-tête : ce qui sert moins souvent (une seule action principale reste en vue). */
+function moreActions(data, path) {
+  const mobile = "only-mobile"; // sur ordinateur, ceux-là ont leur bouton à l'écran
+  return [
+    data.writable ? { action: "new-folder", text: t("Nouveau dossier"), className: mobile } : null,
+    path !== "/"
+      ? {
+          action: "favorite",
+          text: data.favorite ? t("★ Retirer des favoris") : t("☆ Mettre en favori"),
+          className: mobile,
+        }
+      : null,
+    data.items.length ? { action: "select-all", text: t("Tout sélectionner"), className: mobile } : null,
+    data.writable ? { action: "upload-folder", text: t("Envoyer un dossier") } : null,
+    { action: "devices", text: t("Sur mes appareils") },
+    { action: "trash", text: t("Corbeille") },
+    data.nextcloud_link ? { action: "nextcloud", text: t("Ouvrir dans Nextcloud ↗") } : null,
+    { action: "keyboard", text: t("Raccourcis clavier"), className: "only-desktop" },
+  ].filter(Boolean);
+}
+
 pages.fichiers = async (params) => {
   if (params.get("q")) return showSearchResults(params.get("q"));
   const path = params.get("chemin") || "/";
@@ -273,12 +295,10 @@ pages.fichiers = async (params) => {
     <div class="header">
       <div><h1>${escapeHtml(title)}${data.writable ? "" : t('<span class="read-only">Lecture seule</span>')}</h1>
         <p class="subtitle">${data.source === "disk" ? t("Disque du serveur (Nextcloud désactivé)") : t("Ton Nextcloud · synchronisé avec ton téléphone et ton ordinateur")}</p></div>
-      <div class="actions">
+      <div class="actions files-actions">
         ${path !== "/" ? `<button class="btn" id="star" aria-pressed="${data.favorite}">${data.favorite ? t("★ Favori") : t("☆ Favori")}</button>` : ""}
-        <a class="btn" href="#/corbeille">Corbeille</a>
-        ${t`<a class="btn" href="#/connecter">Sur mes appareils</a>`}
-        ${data.nextcloud_link ? t`<a class="btn" href="${escapeHtml(data.nextcloud_link)}" target="_blank" rel="noopener">Ouvrir dans Nextcloud</a>` : ""}
-        ${data.writable ? t`<button class="btn" id="new">Nouveau dossier</button><button class="btn" id="upload-folder">Envoyer un dossier</button><button class="btn btn-primary" id="upload">Envoyer des fichiers</button>` : ""}
+        ${data.writable ? t`<button class="btn" id="new">Nouveau dossier</button><button class="btn btn-primary" id="upload">Envoyer des fichiers</button>` : ""}
+        ${menuHtml("files-more", t("Autres actions"), moreActions(data, path))}
       </div>
     </div>
     ${searchBarHtml()}
@@ -293,7 +313,6 @@ pages.fichiers = async (params) => {
         <button class="btn btn-small${grid ? " active" : ""}" type="button" data-view="grid" aria-pressed="${grid}">Grille</button>
       </div>
       ${entries.length ? t`<button class="btn btn-small" type="button" id="select-all">Tout sélectionner</button>` : ""}
-      <button class="link" type="button" id="keyboard-help" aria-expanded="false">Raccourcis clavier</button>
     </div>
     <dl class="shortcuts" id="shortcuts" hidden>${SHORTCUTS.map(([keys, label]) => `<dt><kbd>${escapeHtml(keys)}</kbd></dt><dd>${escapeHtml(label)}</dd>`).join("")}</dl>
     <section class="card table${grid ? " vue-grille" : ""}" aria-label="Contenu du dossier">
@@ -351,11 +370,15 @@ pages.fichiers = async (params) => {
   content.querySelectorAll("[data-view]").forEach((button) => {
     button.onclick = () => savePreference({ view: button.dataset.view });
   });
-  $("#keyboard-help").onclick = (event) => {
-    const list = $("#shortcuts");
-    list.hidden = !list.hidden;
-    event.target.setAttribute("aria-expanded", String(!list.hidden));
-  };
+  bindMenus(content.querySelector(".files-actions"), (action) => {
+    if (action === "upload-folder") $("#folder-choice").click();
+    else if (action === "new-folder") $("#new").click();
+    else if (action === "favorite") $("#star").click();
+    else if (action === "select-all") $("#select-all")?.click();
+    else if (action === "keyboard") $("#shortcuts").hidden = !$("#shortcuts").hidden;
+    else if (action === "nextcloud") window.open(data.nextcloud_link, "_blank", "noopener");
+    else location.hash = { trash: "#/corbeille", devices: "#/connecter" }[action];
+  });
   const star = $("#star");
   if (star)
     star.onclick = async () => {
@@ -384,7 +407,6 @@ pages.fichiers = async (params) => {
     const choices = $("#choices");
     const folderChoice = $("#folder-choice");
     $("#upload").onclick = () => choices.click();
-    $("#upload-folder").onclick = () => folderChoice.click();
     [choices, folderChoice].forEach((input) => {
       input.onchange = () => {
         send(pickedItems(input.files));

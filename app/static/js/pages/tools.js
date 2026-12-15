@@ -15,6 +15,7 @@ import { bindCustomTool, customToolHtml } from "../components/custom_tool.js";
 import { toolCardHtml } from "../components/tool_card.js";
 import { bindToolMenus, runToolAction } from "../components/tool_menu.js";
 import { formatBytes, formatWhen } from "../core/format.js";
+import { refreshNav } from "../core/nav.js";
 import { pages } from "../core/pages.js";
 import { showError } from "../core/router.js";
 import { loadingHtml, followTask } from "../core/tasks.js";
@@ -71,6 +72,7 @@ pages.outils = async () => {
     bindStars(grid); // l'étoile des outils de l'appli (Mémoire d'atelier, Vidéothèque)
     bindAntivirus(reloadPage); // l'offre de l'antivirus arrive avec les autres
     applyArrangement(grid, savedOrder, { pausedLast: true }); // les outils de l'appli arrivent après : ils prennent leur place aussi
+    refreshNav(); // un outil ajouté ou retiré : le menu suit
   });
   $("#check-versions").onclick = async (event) => {
     event.target.disabled = true;
@@ -154,7 +156,7 @@ pages.ouvrir = async (params) => {
     <p class="note help-frame">Page blanche ? Utilise « Navigateur ↗ » en haut à droite.</p>`;
 };
 
-/** L'étoile d'une carte : pleine, l'outil est dans les Favoris (sous l'Établi dans le menu). */
+/** L'étoile d'une carte : pleine, l'outil est dans les Favoris (en tête du menu et de l'accueil). */
 export function bindStars(container) {
   container.querySelectorAll("[data-favorite-tool]").forEach((button) => {
     button.onclick = async () => {
@@ -166,6 +168,7 @@ export function bindStars(container) {
         button.setAttribute("aria-pressed", String(favorite));
         button.setAttribute("aria-label", favorite ? t`Retirer ${name} des favoris` : t`Ajouter ${name} aux favoris`);
         toast(favorite ? t`${name} est dans tes favoris` : t`${name} n'est plus dans tes favoris`);
+        refreshNav(); // les favoris passent en tête du menu
       } catch (error) {
         toast(error.message, true);
       }

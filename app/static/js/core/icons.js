@@ -42,7 +42,7 @@ const SCREENS = {
   reglages: "settings",
   favoris: "star",
   videotheque: "movie",
-  aide: "help-circle",
+  aide: "book",
   plus: "dots",
 };
 
@@ -60,7 +60,8 @@ export function toolIconName(id) {
 /** Pose l'icône de chaque écran devant son nom, dans la barre latérale et les onglets du téléphone. */
 export function decorateNavigation(root = document) {
   root.querySelectorAll("nav a[data-page]").forEach((link) => {
-    if (link.querySelector(".ico") || !SCREENS[link.dataset.page]) return;
-    link.insertAdjacentHTML("afterbegin", icon(SCREENS[link.dataset.page]));
+    const name = SCREENS[link.dataset.page] || toolIconName(link.dataset.page);
+    if (link.querySelector(".ico") || !name) return;
+    link.insertAdjacentHTML("afterbegin", icon(name));
   });
 }

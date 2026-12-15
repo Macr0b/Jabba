@@ -161,6 +161,30 @@
 .shortcut-list a:hover {
   background: var(--survol);
 }
+/* Ligne avec icône (écran Plus) : icône, nom, chevron, comme les réglages d'un téléphone. */
+.shortcut-list a > .ico:first-child {
+  color: var(--accent);
+  margin-right: 14px;
+}
+.shortcut-list a:has(> .ico:first-child) {
+  justify-content: flex-start;
+  align-items: center;
+  min-height: 52px;
+}
+.shortcut-list a:has(> .ico:first-child) > span {
+  flex: 1;
+}
+.shortcut-list a > .ico:last-child {
+  color: var(--texte-4);
+}
+.list-title {
+  padding: 14px 20px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texte-3);
+}
 
 .empty {
   padding: 30px 20px;
@@ -218,4 +242,33 @@
   border-radius: 12px;
   background: var(--rouge-doux);
   color: var(--rouge);
+}
+
+/* L'écran d'un outil pas encore ajouté (components/tool_offer.js) : centré, calme, une seule action. */
+.tool-offer {
+  max-width: 460px;
+  margin: 8vh auto 0;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.tool-offer-icon {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 6px;
+}
+.tool-offer h1 {
+  margin: 0;
+}
+.tool-offer-role {
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--texte-2);
+  margin: 0 0 8px;
+}
+.tool-offer .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }

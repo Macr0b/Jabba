@@ -74,9 +74,53 @@
   .header .actions .btn {
     flex: 1;
   }
+  /* un seul petit bouton (« Ranger ») : il reste petit, à droite */
+  .header .actions:has(> .btn-small:only-child) {
+    width: auto;
+    margin-left: auto;
+  }
+  .header .actions .btn-small:only-child {
+    flex: none;
+  }
 }
 @media (min-width: 761px) {
   .mobile-detail {
     display: none;
+  }
+}
+/* Téléphone : ce qui a déjà son bouton sur ordinateur ne paraît que dans le menu « ••• ». */
+@media (min-width: 761px) {
+  .only-mobile {
+    display: none;
+  }
+}
+/* Fichiers sur téléphone : le contenu d'abord. L'envoi et « ••• » sur une ligne (Favori et Nouveau dossier
+   passent dans le menu), le chemin seul (les flèches font doublon avec la barre de retour), tri et
+   affichage sur une ligne. */
+@media (max-width: 760px) {
+  .only-desktop,
+  .files-actions #star,
+  .files-actions #new,
+  .files-nav,
+  .sort-choice > span,
+  #select-all {
+    display: none;
+  }
+  .files-actions {
+    flex-wrap: nowrap;
+  }
+  .files-actions .card-menu {
+    flex: none;
+  }
+  .tools-list {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .sort-choice {
+    flex: 1;
+    min-width: 0;
+  }
+  .sort-choice select {
+    width: 100%;
   }
 }

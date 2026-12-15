@@ -5,6 +5,34 @@
     "changes": [
       {
         "type": "new",
+        "text": "Guide : tout ce que Jabba sait faire, en fiches courtes rangées par thème (Bien démarrer, Fichiers, Mes outils, Serveur, Dépannage). Chaque fiche dit à quoi ça sert, comment faire en quelques étapes, et ce qui est bon à savoir. Une recherche sans accents trouve la bonne fiche, et « Me montrer » ouvre l'écran en faisant clignoter l'endroit."
+      },
+      {
+        "type": "new",
+        "text": "Un bouton « ? » en haut de chaque écran ouvre la fiche du Guide qui en parle."
+      },
+      {
+        "type": "improved",
+        "text": "Menu : tes outils (Papiers, Photos, Atelier…) sont juste sous Fichiers, tes favoris d'abord ; le serveur vient après. Sur téléphone, le troisième onglet est ton premier outil, et Plus rassemble le reste."
+      },
+      {
+        "type": "improved",
+        "text": "Accueil plus calme : tes outils en grandes tuiles, la santé du serveur ne détaille que ce qui demande ton attention, et les mesures passent dans Système."
+      },
+      {
+        "type": "improved",
+        "text": "Un outil pas encore ajouté ne mène plus à une erreur : son écran explique ce qu'il apporte, avec « Ajouter »."
+      },
+      {
+        "type": "improved",
+        "text": "Fichiers sur téléphone : le contenu d'abord ; les actions moins courantes sont dans « Autres actions ». « Ajouter » partout dans le catalogue de l'Établi, et la description de chaque outil sur toute la largeur de sa carte."
+      },
+      {
+        "type": "improved",
+        "text": "Typographie française : une espace fine insécable avant « ; : ! ? » et à l'intérieur des guillemets, pour que la ponctuation ne parte jamais seule en début de ligne."
+      },
+      {
+        "type": "new",
         "text": "Frais kilométriques › « 📷 Lire la carte grise » : la photo (ou le PDF) remplit le véhicule, l'immatriculation, la puissance fiscale (case P.6) et « électrique » (case P.3). Notes de frais › « 📷 Lire ma carte d'identité » : le nom et le prénom, lus sur la bande du bas de la carte (ou du passeport). La carte est rangée dans Papiers ; rien n'est gardé dans les réglages avant « Enregistrer »."
       },
       {

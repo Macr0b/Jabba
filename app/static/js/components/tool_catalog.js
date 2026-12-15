@@ -42,12 +42,13 @@ const GROUPS = [
   [t("Veille"), ["veille"]],
 ];
 
-/** Un outil pas encore installé : ce qu'il fait, ce qu'il prendrait en mémoire, et « Installer ». */
+/** Un outil pas encore installé : ce qu'il fait, ce qu'il prendrait en mémoire, et « Ajouter » (le même mot
+ * pour tous ; la ligne grise dit si c'est intégré à Jabba ou ce que ça prend en mémoire). */
 function offerCardHtml(tool, memory) {
   const remaining = memory.free - tool.memory;
   const tooMuch = !tool.built_in && remaining < LOW_MEMORY;
   const cost = tool.built_in
-    ? t("Fait partie de Jabba : ne prend rien de plus.")
+    ? t("Intégré à Jabba : ne prend rien de plus.")
     : tooMuch
       ? t`Prend environ ${formatBytes(tool.memory)} : il n'en resterait que ${formatBytes(Math.max(remaining, 0))}. Mets d'abord un autre outil en pause.`
       : t`Prend environ ${formatBytes(tool.memory)} de mémoire : il en resterait ${formatBytes(remaining)}.`;
@@ -55,7 +56,7 @@ function offerCardHtml(tool, memory) {
       <div class="top"><div class="tool-title">${toolIcon({ id: tool.id, name: tool.name })}<div><h2>${escapeHtml(tool.name)}</h2><div class="role">${escapeHtml(tool.role)}</div></div></div>
       <div class="top-right">${toolMenuHtml(tool)}</div></div>
       <div class="offer-footer"><p class="note${tooMuch ? " memory-alert" : ""}">${cost}</p>
-      <button class="btn btn-primary" type="button" data-enable="${escapeHtml(tool.id)}"${tooMuch ? " disabled" : ""}>${escapeHtml(tool.built_in ? t("Ajouter") : t("Installer"))}</button></div>
+      <button class="btn btn-primary" type="button" data-enable="${escapeHtml(tool.id)}"${tooMuch ? " disabled" : ""}>${escapeHtml(t("Ajouter"))}</button></div>
       <div class="tool-panel" data-panel="${escapeHtml(tool.id)}" hidden></div>
     </article>`;
 }
@@ -79,7 +80,7 @@ function offersHtml(off, memory, extras) {
 async function enable(tool, scope, reload) {
   const button = scope.querySelector(`[data-enable="${tool.id}"]`);
   button.disabled = true;
-  button.textContent = t("Installation…");
+  button.textContent = tool.built_in ? t("Ajout…") : t("Installation…");
   try {
     const task = await api(`/api/workbench/${encodeURIComponent(tool.id)}/install`, {
       method: "POST",
@@ -91,7 +92,7 @@ async function enable(tool, scope, reload) {
   } catch (error) {
     toast(error.message, true);
     button.disabled = false;
-    button.textContent = tool.built_in ? t("Ajouter") : t("Installer");
+    button.textContent = t("Ajouter");
   }
 }
 

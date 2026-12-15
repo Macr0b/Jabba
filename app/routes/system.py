@@ -20,11 +20,13 @@ from fastapi import APIRouter, HTTPException, Request
 
 import config
 from host import commands
-from security import accounts, guard
+from security import accounts, guard, tool_access
 from services import (
     activity_log,
     background_tasks,
+    home_data,
     measurements,
+    optional_tools,
     power,
     power_saving,
     restart_policy,
@@ -55,6 +57,13 @@ def who_am_i(request: Request):
         "server": server,
         "password_reset": accounts.pending_reset(request.state.user),
         "mode": "admin" if session and not session.get("temporary") else "guest",
+        # Le menu : les outils de l'appli ajoutés que ce compte peut ouvrir (favoris d'abord).
+        "tools": tool_access.visible(request, optional_tools.menu_tools(home_data.read()["favorite_tools"]))
+        if session and not session.get("temporary")
+        else [],
+        "offers": tool_access.visible(request, optional_tools.menu_offers())
+        if session and not session.get("temporary")
+        else [],
         "admin": {
             "username": session["username"],
             "rank": session["rank"],

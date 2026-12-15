@@ -121,7 +121,7 @@ def test_accounts_in_the_menu(page):
         expect(page.locator('.sidebar a[data-page="comptes"]')).to_have_attribute("aria-current", "page")
     else:
         go_to(page, "plus")
-        page.get_by_text("Comptes Nextcloud").click()
+        page.locator('#content a[href="#/nuage"]').click()
     expect(page).to_have_url(re.compile(r"#/nuage$"))
     go_to(page, "utilisateurs")
     expect(page.locator("#content h1").first).to_have_text("Admins de Jabba")
@@ -190,7 +190,7 @@ def test_antivirus_offered_in_the_workbench(page):
     offer = page.locator("#antivirus-offer")
     expect(offer).to_contain_text("Antivirus")
     expect(offer).to_contain_text("mis à l'écart (jamais supprimé)")
-    expect(offer.locator("#install-antivirus")).to_have_text("Installer")
+    expect(offer.locator("#install-antivirus")).to_have_text("Ajouter")
 
 
 def test_domain_access_in_settings(page):
@@ -229,7 +229,7 @@ def test_domain_access_in_settings(page):
 
 
 def test_tools_to_enable_and_memory(page):
-    """« Ajouter un outil » : rangés par usage, un bouton « Installer » et la mémoire qu'ils prendraient."""
+    """« Ajouter un outil » : rangés par usage, un bouton « Ajouter » et la mémoire qu'ils prendraient."""
     go_to(page, "outils")
     expect(page.locator("#workbench-memory")).to_contain_text("Mémoire du serveur")
     expect(page.locator("#workbench-memory")).to_contain_text("Libre")
@@ -241,7 +241,7 @@ def test_tools_to_enable_and_memory(page):
         "immich",
         "time-machine",
     ):
-        expect(page.locator(f'#add-tools [data-enable="{outil}"]')).to_have_text("Installer")
+        expect(page.locator(f'#add-tools [data-enable="{outil}"]')).to_have_text("Ajouter")
     expect(page.locator('#add-tools [data-enable="veille"]')).to_have_text("Ajouter")  # fait partie de Jabba
     expect(page.locator("#add-tools [role=switch]")).to_have_count(0)  # installer n'est pas un curseur
     group_list = page.locator("#add-tools .group-title")
@@ -1124,18 +1124,12 @@ def test_hide_a_card_and_arrange_home(page):
     page.get_by_role("button", name="Terminé").click()
     expect(grid.locator('[data-card="vaultwarden"]')).to_be_visible()
 
+    # l'accueil : tes outils en grandes tuiles, rangeables ; les mesures sont dans Système
     go_to(page, "accueil")
-    measures = page.locator("#home-measures")
-    expect(measures.locator(":scope > [data-card]").first).to_have_attribute("data-card", "processeur")
-    page.get_by_role("button", name="Ranger").click()
-    measures.locator('[data-card="processeur"]').get_by_role("button", name="Descendre Processeur").click()
-    page.get_by_role("button", name="Terminé").click()
-    page.reload()
-    expect(measures.locator(":scope > [data-card]").nth(1)).to_have_attribute("data-card", "processeur")
-    page.get_by_role("button", name="Ranger").click()
-    measures.locator('[data-card="processeur"]').get_by_role("button", name="Monter Processeur").click()
-    page.get_by_role("button", name="Terminé").click()
-    expect(measures.locator(":scope > [data-card]").first).to_have_attribute("data-card", "processeur")
+    expect(page.locator("#home-tools .app-tile").first).to_be_visible()
+    go_to(page, "systeme")
+    expect(page.locator("#system-measures [data-card]")).to_have_count(4)
+    expect(page.locator("#system-measures")).to_contain_text("Processeur")
 
 
 def test_tool_addresses(page):
@@ -1372,7 +1366,8 @@ def test_files_on_my_devices(page):
     """Fichiers → « Sur mes appareils » : les étapes de chaque appareil, à la demande ☁️ ou tout en local,
     l'adresse de ce serveur à copier, et quoi faire si l'appli vise une ancienne adresse."""
     go_to(page, "fichiers")
-    page.get_by_role("link", name="Sur mes appareils").click()
+    page.get_by_role("button", name="Autres actions").click()  # dans le menu « ••• » de l'en-tête
+    page.get_by_role("menuitem", name="Sur mes appareils").click()
     expect(page).to_have_url(page.root + "/#/connecter")
     screen = page.locator("#connect-device")
     expect(screen).to_contain_text("Sur cet appareil")

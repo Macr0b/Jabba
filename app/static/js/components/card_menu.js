@@ -5,12 +5,13 @@
 //   partagé : menuHtml, bindMenus
 //   interne : closeAll
 
-/** Le bouton et sa liste. `items` : [{ action, texte, danger? }]. */
+/** Le bouton et sa liste. `items` : [{ action, text, danger?, className? }] ; className « only-mobile » :
+ * l'entrée ne paraît que sur téléphone (ce qui, sur ordinateur, a déjà son bouton dans l'en-tête). */
 export function menuHtml(id, label, items) {
   const entries = items
     .map(
       (item) =>
-        `<li role="none"><button type="button" role="menuitem" class="${item.danger ? "danger" : ""}" data-menu-action="${item.action}">${item.text}</button></li>`,
+        `<li role="none"${item.className ? ` class="${item.className}"` : ""}><button type="button" role="menuitem" class="${item.danger ? "danger" : ""}" data-menu-action="${item.action}">${item.text}</button></li>`,
     )
     .join("");
   return `<span class="card-menu">

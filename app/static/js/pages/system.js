@@ -3,12 +3,13 @@
 //
 // Sommaire :
 //   partagé : pages.systeme (écran), pages.plus (écran)
-//   interne : powerText, consumptionText, CHANGE_KINDS, changesHtml, appUpdateCard, energyCard
+//   interne : loadMeasures, plusRow, powerText, consumptionText, CHANGE_KINDS, changesHtml, appUpdateCard, energyCard
 import { confirmAction, toast } from "../components/dialogs.js";
 import { logOut } from "../core/admin_session.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
-import { formatDuration, timeAgo } from "../core/format.js";
+import { formatBytes, formatDuration, formatPercent, timeAgo } from "../core/format.js";
+import { icon, toolIconName } from "../core/icons.js";
 import { pages } from "../core/pages.js";
 import { state } from "../core/state.js";
 import { loadingHtml } from "../core/tasks.js";
@@ -22,6 +23,7 @@ pages.systeme = async () => {
     <div class="header"><div><h1>Système</h1><p class="subtitle">${escapeHtml(item.name)} · ${escapeHtml(item.os)}</p></div>
       <div class="actions"><a class="btn" href="#/sauvegardes">Sauvegardes</a><button class="btn btn-danger" id="reboot">Redémarrer le serveur</button></div></div>
     ${item.restart_required ? `<div class="banner"><span>${item.restart && item.restart.mode === "manuel" ? t("Une mise à jour attend un redémarrage. Fais-le quand tu es devant le serveur, avec le bouton : si la machine bloque au démarrage, tu pourras agir.") : t("Une mise à jour attend un redémarrage. Il se fera seul à 4 h, ou maintenant avec le bouton.")}</span></div>` : ""}
+    <div class="grid g4" id="system-measures"><div class="skeleton" style="height:96px"></div></div>
     <div class="grid g2">
       <section class="card pad"><dl class="keys">
         <dt>Allumé depuis</dt><dd>${formatDuration(item.duration)}</dd>
@@ -54,6 +56,7 @@ pages.systeme = async () => {
     if (element) element.innerHTML = t`<h2>Appli Jabba</h2><p class="note">${escapeHtml(entry.message)}</p>`;
   });
   energyCard().catch(() => $("#energy") && $("#energy").remove());
+  loadMeasures().catch(() => $("#system-measures")?.remove());
   api("/api/log?n=8")
     .then((events) => {
       const element = $("#short-log");
@@ -80,21 +83,42 @@ pages.systeme = async () => {
   };
 };
 
+// « Plus » (téléphone) : tes outils, puis la partie Serveur, puis le reste ; comme les réglages d'un téléphone.
+const plusRow = (href, iconName, label, id = "") =>
+  `<a href="${href}"${id ? ` id="${id}"` : ""}>${icon(iconName || "dots")}<span>${escapeHtml(label)}</span>${icon("chevron-right", 18)}</a>`;
+
+/** Les mesures du moment : processeur, mémoire, température, disque de données (venues de l'accueil). */
+async function loadMeasures() {
+  const data = await api("/api/status");
+  const place = $("#system-measures");
+  if (!place) return;
+  const heat =
+    data.temperature == null
+      ? ""
+      : data.temperature < 70
+        ? t("Normale")
+        : data.temperature < 85
+          ? t("Chaude")
+          : t("Trop chaude");
+  place.innerHTML = t`
+    <div class="card pad measure" data-card="processeur"><div class="label">Processeur</div><div class="val">${data.cpu} %</div><div class="gauge"><span style="width:${data.cpu}%"></span></div></div>
+    <div class="card pad measure" data-card="memoire"><div class="label">Mémoire</div><div class="val">${formatBytes(data.memory.used)}</div><div class="detail">sur ${formatBytes(data.memory.total)}</div></div>
+    <div class="card pad measure" data-card="temperature"><div class="label">Température</div><div class="val">${data.temperature ?? "—"} °C</div><div class="detail">${heat}</div></div>
+    <div class="card pad measure" data-card="donnees"><div class="label">Disque de données</div><div class="val">${formatPercent(data.data)} %</div><div class="detail">${formatBytes(data.data?.used)} sur ${formatBytes(data.data?.total)}</div><div class="gauge"><span style="width:${formatPercent(data.data)}%"></span></div></div>`;
+}
+
 pages.plus = async () => {
+  const tools = (state.me?.tools || []).map((tool) => plusRow(tool.page, toolIconName(tool.id), tool.name)).join("");
   content.innerHTML = t`<div class="header"><div><h1>Plus</h1></div></div>
+    ${tools ? `<section class="card shortcut-list"><h2 class="list-title">${t("Mes outils")}</h2>${tools}</section>` : ""}
+    <section class="card shortcut-list"><h2 class="list-title">Serveur</h2>
+      ${plusRow("#/outils", "tools", t("Établi"))}${plusRow("#/disques", "database", t("Disques"))}
+      ${plusRow("#/nuage", "users", t("Comptes"))}${plusRow("#/invites", "wifi", t("Invités"))}
+      ${plusRow("#/systeme", "server", t("Système"))}${plusRow("#/reglages", "settings", t("Réglages"))}
+    </section>
     <section class="card shortcut-list">
-      <a href="#/disques"><span>Disques</span><span>›</span></a>
-      <a href="#/corbeille"><span>Corbeille</span><span>›</span></a>
-      <a href="#/favoris"><span>Favoris</span><span>›</span></a>
-      <a href="#/systeme"><span>Système</span><span>›</span></a>
-      <a href="#/reglages"><span>Réglages</span><span>›</span></a>
-      <a href="#/sauvegardes"><span>Sauvegardes</span><span>›</span></a>
-      <a href="#/nuage"><span>Comptes Nextcloud</span><span>›</span></a>
-      <a href="#/utilisateurs"><span>Admins de Jabba</span><span>›</span></a>
-      <a href="#/invites"><span>Invités</span><span>›</span></a>
-      <a href="#" id="sign-out-mobile"><span>Se déconnecter</span><span>›</span></a>
-      <a href="#/journal"><span>Journal</span><span>›</span></a>
-      <a href="#/aide"><span>Aide</span><span>›</span></a>
+      ${plusRow("#/favoris", "star", t("Favoris"))}${plusRow("#/corbeille", "trash", t("Corbeille"))}
+      ${plusRow("#/aide", "book", t("Guide"))}${plusRow("#", "logout", t("Se déconnecter"), "sign-out-mobile")}
     </section><p class="note" id="who-mobile"></p>`;
   if (state.me && state.me.admin)
     $("#who-mobile").textContent =

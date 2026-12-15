@@ -1,0 +1,64 @@
+/* Menu « ••• » d'une carte : une liste sous le bouton, et le panneau Aide / Informations dans la carte
+ * (Établi, Fichiers et tous les écrans qui ont un menu « Autres actions »). */
+.card-menu {
+  position: relative;
+  display: inline-flex;
+}
+.menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 200px;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background: var(--carte);
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+.menu-list button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-height: 24px;
+  font: inherit;
+  color: var(--texte);
+  cursor: pointer;
+}
+.menu-list button:hover,
+.menu-list button:focus-visible {
+  background: var(--bord-doux);
+}
+.menu-list button.danger {
+  color: var(--rouge);
+}
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tool-panel {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bord-doux);
+}
+.tool-info {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 14px;
+}
+.tool-info dt {
+  color: var(--texte-3);
+}
+.tool-info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

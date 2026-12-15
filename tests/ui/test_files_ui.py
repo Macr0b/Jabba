@@ -211,8 +211,13 @@ def test_upload_a_whole_folder(page, dossier, tmp_path):
 
 
 def test_select_all(page, dossier):
-    """Un bouton visible, en plus de ⌘A : tout le dossier est sélectionné, la barre d'actions apparaît."""
-    page.get_by_role("button", name="Tout sélectionner").first.click()
+    """Un bouton visible, en plus de ⌘A : tout le dossier est sélectionné, la barre d'actions apparaît.
+    Sur téléphone, il est dans « Autres actions » (l'en-tête garde le contenu d'abord)."""
+    if page.device == "ordinateur":
+        page.get_by_role("button", name="Tout sélectionner").first.click()
+    else:
+        page.get_by_role("button", name="Autres actions").click()
+        page.get_by_role("menuitem", name="Tout sélectionner").click()
     bar = page.locator("#selection-bar")
     expect(bar).to_be_visible()
     total = page.locator(".item").count()
@@ -222,7 +227,7 @@ def test_select_all(page, dossier):
     button_ = page.locator("#select-all")
     expect(button_).to_have_text("Tout désélectionner")
     expect(bar.get_by_role("button", name="Tout désélectionner")).to_be_visible()
-    button_.click()
+    button_.evaluate("e => e.click()")  # caché sur téléphone
     expect(bar).to_have_count(0)
     expect(button_).to_have_text("Tout sélectionner")
     page.locator(".item input[data-choice]").first.evaluate(

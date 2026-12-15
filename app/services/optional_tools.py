@@ -5,6 +5,8 @@ est installé, ce que chaque outil prendrait en mémoire, et on lance l'installa
 Retirer un outil arrête ses conteneurs mais garde ses données.
 
 Sommaire :
+  menu_tools(favorites)  : les outils de l'appli ajoutés, pour le menu (favoris d'abord), nom court
+  menu_offers()          : ceux qu'on peut encore ajouter (nom, à quoi ils servent)
   BUILT_IN               : les outils qui font partie de l'appli (mémoire d'atelier, courses, tâches, papiers, photos, veille, vidéothèque), sans conteneur
   memory_budget(usage)   : mémoire du serveur (totale, utilisée, prise par les outils, libre)
   catalog(installed)     : les outils en option, installés ou non, avec la mémoire qu'ils prendraient
@@ -38,6 +40,7 @@ GIGA = 1024**3
 # Outils de l'appli elle-même : rien à installer sur le serveur, juste un écran de plus.
 BUILT_IN = {
     "atelier": {
+        "short": "Atelier",
         "name": "Mémoire d'atelier",
         "role": "Le carnet de chaque machine, le stock (avec ce qu'il faut racheter) et les prêts",
         "page": "#/atelier",
@@ -45,6 +48,7 @@ BUILT_IN = {
         "enable": workshop.set_enabled,
     },
     "courses": {
+        "short": "Courses",
         "name": "Courses",
         "role": "La liste de courses de la maison, partagée ; ce qui manque au stock s'y ajoute tout seul",
         "page": "#/courses",
@@ -52,6 +56,7 @@ BUILT_IN = {
         "enable": shopping.set_enabled,
     },
     "taches": {
+        "short": "Tâches",
         "name": "Tâches",
         "role": "Ce qui revient à la maison et à l'atelier : qui, tous les combien, ce qui est en retard",
         "page": "#/taches",
@@ -59,6 +64,7 @@ BUILT_IN = {
         "enable": chores.set_enabled,
     },
     "papiers": {
+        "short": "Papiers",
         "name": "Papiers",
         "role": "Tes documents lus, rangés et retrouvés par n'importe quel mot (factures, contrats, notices)",
         "page": "#/papiers",
@@ -66,6 +72,7 @@ BUILT_IN = {
         "enable": papers.set_enabled,
     },
     "photos": {
+        "short": "Photos",
         "name": "Photos",
         "role": "Tes photos dans de vrais dossiers : arrivée depuis le téléphone, doublons écartés, copie sur une clé",
         "page": "#/photos",
@@ -73,6 +80,7 @@ BUILT_IN = {
         "enable": photos.set_enabled,
     },
     "veille": {
+        "short": "Veille",
         "name": "Veille des pages",
         "role": "Prévient quand une page web change (annonce, notice, page d'un site), ou quand un site ne répond plus",
         "page": "#/veille",
@@ -80,6 +88,7 @@ BUILT_IN = {
         "enable": page_watch.set_enabled,
     },
     "videotheque": {
+        "short": "Vidéothèque",
         "name": "Vidéothèque",
         "role": "Ton lecteur de films et séries : tous les formats, sur tous tes écrans",
         "page": "#/videotheque",
@@ -87,6 +96,25 @@ BUILT_IN = {
         "enable": video_library.set_enabled,
     },
 }
+
+
+def menu_tools(favorites):
+    """Les outils de l'appli ajoutés, pour le menu : les favoris d'abord (dans leur ordre), puis les autres."""
+    order = {tool_id: index for index, tool_id in enumerate(favorites)}
+    active = [tool_id for tool_id, tool in BUILT_IN.items() if tool["active"]()]
+    active.sort(key=lambda tool_id: (order.get(tool_id, len(order)), list(BUILT_IN).index(tool_id)))
+    return [
+        {"id": tool_id, "name": BUILT_IN[tool_id]["short"], "page": BUILT_IN[tool_id]["page"]} for tool_id in active
+    ]
+
+
+def menu_offers():
+    """Les outils de l'appli pas encore ajoutés : leur nom et à quoi ils servent (l'écran d'un outil absent)."""
+    return [
+        {"id": tool_id, "name": tool["name"], "role": tool["role"]}
+        for tool_id, tool in BUILT_IN.items()
+        if not tool["active"]()
+    ]
 
 
 def memory_budget(usage):
