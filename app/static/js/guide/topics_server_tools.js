@@ -32,9 +32,12 @@ const TOOLS = [
         "Sur ordinateur, « À la demande » laisse les fichiers sur le serveur tant que tu ne les ouvres pas : rien ne remplit le disque.",
       ),
       t("Conseillé : la double vérification de Nextcloud (avatar, Paramètres personnels, Sécurité)."),
+      t(
+        "L'appli dit « déconnecté » ou « identifiants invalides » ? Elle vise une ancienne adresse : retire le compte dans l'appli, puis ajoute-le avec l'adresse donnée par Jabba.",
+      ),
     ],
     tip: t(
-      "L'appli dit « déconnecté » ou « identifiants invalides » ? Elle vise peut-être une ancienne adresse : retire le compte dans l'appli, puis ajoute-le avec l'adresse donnée par Jabba. Un fichier supprimé reste 30 jours dans la corbeille de Nextcloud.",
+      "Les disques USB : Nextcloud ne les relit plus de lui-même (il les réveillerait) ; Jabba lui fait relire un disque quand il est réveillé. Un fichier copié sur le disque ailleurs apparaît donc au réveil suivant. Un fichier supprimé reste 30 jours dans la corbeille de Nextcloud.",
     ),
     show: card("nextcloud"),
   },
@@ -88,6 +91,9 @@ const TOOLS = [
     steps: [
       t("« Ouvrir » (il s'ouvre à part), puis « Créer un compte » : un e-mail et un mot de passe principal."),
       t("Le mot de passe principal ne se retrouve pas, même par le serveur : note-le sur papier, en lieu sûr."),
+      t(
+        "Ton coffre créé : menu ••• de la carte, « Réglages », ferme les inscriptions (sinon quiconque atteint le serveur peut s'en créer un).",
+      ),
       t("Dans les applis Bitwarden : choisis « Auto-hébergé » et donne l'adresse de la carte."),
       t(
         "Pour reprendre tes anciens mots de passe : exporte-les en CSV, puis Outils, « Importer des données » ; supprime le fichier ensuite.",
@@ -134,7 +140,7 @@ const TOOLS = [
       t("Laisse la première sauvegarde se faire à la maison, Mac branché : des heures selon la taille."),
     ],
     tip: t(
-      "Time Machine prend toute la place libre et efface les plus anciennes sauvegardes quand c'est plein : surveille l'alerte d'espace disque.",
+      "À l'installation, Jabba le limite à la moitié de la place libre du disque de données ; menu ••• de la carte, « Réglages », pour changer. Plein, il efface les plus anciennes sauvegardes.",
     ),
     show: card("time-machine"),
   },

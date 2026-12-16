@@ -10,6 +10,7 @@ seule (config.NC_LINK_FILE).
 
 Sommaire :
   after_install(tool, who)  : la configuration de l'outil qu'on vient d'installer ; une ligne de compte rendu
+                              (Time Machine : limité à la moitié de la place libre, services/tool_switches.py)
   after_address(tool, url)  : Nextcloud apprend sa nouvelle adresse à part (si Tailscale a dû la changer)
   JELLYFIN, NEXTCLOUD, IMMICH : leurs adresses sur le serveur
   interne : _wait, _immich, _jellyfin, _jellyfin_headers, _nextcloud, _nextcloud_installed, _external_folders, _link_jabba
@@ -30,6 +31,7 @@ from services import (
     photos,
     photos_showcase,
     tool_credentials,
+    tool_switches,
 )
 
 JELLYFIN = "http://127.0.0.1:8096"
@@ -167,8 +169,10 @@ def _immich(who):
 
 
 def after_install(tool, who=None):
-    if config.DEMO or tool not in ("jellyfin", "nextcloud", "immich"):
+    if config.DEMO or tool not in ("jellyfin", "nextcloud", "immich", "time-machine"):
         return ""
+    if tool == "time-machine":
+        return tool_switches.default_time_machine(who)  # sans limite, il remplirait le disque de données
     try:
         if tool == "immich":
             return _immich(who)

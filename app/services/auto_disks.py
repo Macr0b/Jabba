@@ -163,6 +163,9 @@ def link_to_nextcloud(occ, input_path):
     # Réservé aux admins : sans ça, chaque compte Nextcloud verrait le disque.
     occ(["files_external:applicable", "--add-group=admin", match.group(1)])
     occ(["files_external:option", match.group(1), "readonly", "true"])
+    # Ne jamais relire le disque de lui-même (il dormirait mal) : Jabba le fait relire quand il est réveillé.
+    occ(["files_external:option", match.group(1), "filesystem_check_changes", "0"])
+    nextcloud_disk_scan.rescan(input_path["folder"])  # il vient d'être branché : il est réveillé
     with _LOCK:
         data = read()
         for disk in data["disks"]:
@@ -254,7 +257,7 @@ def scan(nextcloud_running, notify, other_names):
 
 
 # Importés ici, en fin de fichier : files_source importe lui-même ce module.
-from services import disk_browser, files_source, json_files, notifications  # noqa: E402
+from services import disk_browser, files_source, json_files, nextcloud_disk_scan, notifications  # noqa: E402
 
 
 def scan_disks():

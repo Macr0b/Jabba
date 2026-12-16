@@ -11,6 +11,8 @@ Sommaire :
   GET  /api/tools/{pid}/config          tool_config_text (super admin : compose et .env, secrets cachés)
   PUT  /api/tools/{pid}/config          tool_config_save (super admin, mot de passe récent : {compose, env})
   POST /api/tools/{pid}/config/restore  tool_config_restore (super admin : la configuration d'avant)
+  GET  /api/tools/{pid}/settings        tool_settings (super admin : Vaultwarden, Time Machine)
+  PUT  /api/tools/{pid}/settings        save_tool_settings (super admin : inscriptions, place maximale)
   GET  /api/tools-usage                 usage_per_tool (mémoire et processeur de chaque outil)
   GET  /api/tools-versions              tool_versions (mise à jour disponible ?)
   POST /api/tools-versions/check     check_tool_versions
@@ -27,7 +29,8 @@ from fastapi.responses import Response
 import config
 from host import actions
 from security import guard, tool_access
-from services import background_tasks, frame_check, home_data, tool_logs, tool_updates, tool_usage, tools
+from services import background_tasks, frame_check, home_data, tool_logs, tool_switches, tool_updates, tool_usage, tools
+from services.service_error import ServiceError
 
 router = APIRouter()
 
@@ -156,3 +159,25 @@ async def tool_config_save(pid: str, request: Request):
 def tool_config_restore(pid: str, request: Request):
     guard.require_super_admin(request, strong=True)
     return {"result": tool_logs.restore_config(pid, request.state.name)}
+
+
+@router.get("/api/tools/{pid}/settings")
+def tool_settings(pid: str, request: Request):
+    guard.require_super_admin(request)
+    try:
+        return tool_switches.read(pid)
+    except ValueError as error:
+        raise HTTPException(404, str(error))
+    except ServiceError as error:
+        raise HTTPException(error.status, error.message)
+
+
+@router.put("/api/tools/{pid}/settings")
+async def save_tool_settings(pid: str, request: Request):
+    guard.require_super_admin(request)
+    try:
+        return tool_switches.save(pid, await request.json(), request.state.name)
+    except ValueError as error:
+        raise HTTPException(400, str(error))
+    except ServiceError as error:
+        raise HTTPException(error.status, error.message)

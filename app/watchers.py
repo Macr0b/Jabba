@@ -30,6 +30,7 @@ Sommaire :
   page_watch.watch : la veille des pages (chaque page à son rythme, de 5 min à 1 jour)
   chores.watch : l'alerte du matin des Tâches (une fois par jour, après 8 h)
   morning.watch : le résumé du matin (la nuit du serveur, ce qui attend aujourd'hui), une fois par jour
+  nextcloud_disk_scan.quiet_mounts : les dossiers de Nextcloud sur un disque USB ne le réveillent plus (une fois par heure)
   price_watch.watch : prix et stock des liens fournisseurs, chaque lien une fois par jour (quelques-uns à la fois)
   server_screen.watch : l'écran du serveur s'éteint après 1 minute (au démarrage, puis chaque jour)
   power_saving.watch : économies d'énergie du système remises en place (au démarrage, puis chaque jour)
@@ -82,6 +83,7 @@ from services import (
     measurements,
     morning,
     nextcloud_accounts,
+    nextcloud_disk_scan,
     nextcloud_my_folders,
     nextcloud_settings,
     notifications,
@@ -281,6 +283,7 @@ SCHEDULE = {
     8: [nextcloud_accounts.watch_signups, photos.arrivals, photos_showcase.watch],
     40: [
         auto_disks.link_disks_to_nextcloud,
+        nextcloud_disk_scan.quiet_mounts,
         disk_health.watch_disk_health,
         antivirus.install_by_default,
         workshop.watch_reminders,

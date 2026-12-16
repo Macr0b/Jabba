@@ -10,6 +10,18 @@
       {
         "type": "improved",
         "text": "Guide : une fiche « Changer d'ordinateur », pour déménager le serveur sur une autre machine sans rien perdre."
+      },
+      {
+        "type": "improved",
+        "text": "Nextcloud laisse dormir les disques USB : il ne relit plus un disque chaque fois qu'un appareil ou l'écran Fichiers ouvre un de ses dossiers (c'est ce qui le réveillait). Jabba lui fait relire le disque quand celui-ci est réveillé de toute façon, au plus toutes les 6 heures, et juste après son branchement. Un fichier copié sur le disque depuis un autre ordinateur apparaît donc au réveil suivant."
+      },
+      {
+        "type": "new",
+        "text": "Vaultwarden : menu ••• › Réglages, un interrupteur pour fermer les inscriptions une fois ton coffre créé (sinon quiconque atteint le serveur par Tailscale peut s'en créer un), et les rouvrir le temps d'ajouter quelqu'un."
+      },
+      {
+        "type": "new",
+        "text": "Time Machine : menu ••• › Réglages, la place maximale des sauvegardes des Mac. À l'installation, Jabba la limite à la moitié de la place libre du disque de données, pour qu'elles ne le remplissent jamais en entier."
       }
     ]
   },

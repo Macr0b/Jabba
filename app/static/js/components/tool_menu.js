@@ -7,7 +7,8 @@
 // AdGuard Home a en plus « Appareils » : le bloqueur de pubs, appareil par appareil (adblock_devices.js).
 // Les outils dont Jabba a créé le compte ont « Identifiants » (tool_login.js) ; pour le super admin,
 // « Accès » dit quels statuts et quels comptes peuvent ouvrir l'outil (tool_access.js). « Journaux » et
-// « Configuration » montrent ce que Dockge montrait (tool_logs.js).
+// « Configuration » montrent ce que Dockge montrait (tool_logs.js). Vaultwarden et Time Machine ont « Réglages »
+// (inscriptions, place maximale : tool_settings.js).
 // Ceux qui ont une page ont « Installer sur cet appareil » (install_as_app.js) ; Nextcloud a
 // « Connecter un ordinateur ou un téléphone » (connect_device.js), son dossier synchronisé façon cloud de fichiers.
 import { renderAdblockDevices } from "./adblock_devices.js";
@@ -15,6 +16,7 @@ import { renderConnectDevice } from "./connect_device.js";
 import { bindMenus, menuHtml } from "./card_menu.js";
 import { renderInstallAsApp } from "./install_as_app.js";
 import { renderToolAccess } from "./tool_access.js";
+import { renderToolSettings } from "./tool_settings.js";
 import { renderToolLogin } from "./tool_login.js";
 import { renderToolConfig, renderToolLogs } from "./tool_logs.js";
 import { confirmAction, toast } from "./dialogs.js";
@@ -42,6 +44,9 @@ export function toolMenuHtml(item) {
     entries.push({ action: "logs", text: t("Journaux") });
     if (state.admin?.rank === "super") entries.push({ action: "config", text: t("Configuration") });
   }
+  // Réglages simples (inscriptions de Vaultwarden, place de Time Machine) : super admin (tool_settings.js).
+  if (state.admin?.rank === "super" && item.state && ["vaultwarden", "time-machine"].includes(item.id))
+    entries.push({ action: "settings", text: t("Réglages") });
   // Qui y a accès : super admin, pour un outil installé (ou un outil de l'appli ajouté).
   if (state.admin?.rank === "super" && (item.state || (item.built_in && item.installed)))
     entries.push({ action: "access", text: t("Accès") });
@@ -122,6 +127,7 @@ const PANELS = {
   credentials: renderToolLogin,
   logs: renderToolLogs,
   config: renderToolConfig,
+  settings: renderToolSettings,
 };
 
 /** `items` : les outils affichés (ceux du serveur, ou ceux du catalogue), pour retrouver chaque carte. */

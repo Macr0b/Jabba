@@ -44,6 +44,7 @@ from services import (
     disk_wake_watch,
     files_source,
     json_files,
+    nextcloud_disk_scan,
     notifications,
 )
 from services.service_error import ServiceError
@@ -259,6 +260,8 @@ def _record_wake(name, now, slept, device=None):
     wakes[name] = (wakes.get(name, []) + [entry])[-STORE_WAKES:]
     if slept:
         disk_report.woke(name, now)
+        if path:  # réveillé de toute façon : Nextcloud en profite pour relire ce disque (il ne le réveille plus)
+            nextcloud_disk_scan.rescan(os.path.basename(path), now)
     json_files.save(WAKES_FILE, wakes)
     _listen(name, now, "wake")  # ce qui continue de s'en servir, dans la minute qui suit
 
