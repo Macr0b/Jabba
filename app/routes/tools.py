@@ -59,8 +59,9 @@ TOOL_TASKS = {
 
 
 def _tool_task(request, pid, gesture):
-    """Un geste sur un outil, par la liste fermée (action « outil »), suivi comme tâche longue."""
-    guard.require_admin(request)
+    """Un geste sur un outil, par la liste fermée (action « outil »), suivi comme tâche longue. Seulement pour
+    qui a accès à cet outil (Accès, menu ••• de sa carte) : sinon, on pourrait arrêter un outil qu'on ne voit pas."""
+    tool_access.require(request, pid)
     tool = tools.find_tool(pid)
     args = {"folder": tool["folder"], "gesture": gesture, "address": tools.ADRESSES.get(pid, "")}
     frame_check.forget()  # après un redémarrage ou une mise à jour, l'outil peut répondre autrement
@@ -132,7 +133,7 @@ async def set_favorite_tool(request: Request):
 
 @router.get("/api/tools/{pid}/logs")
 def tool_logs_text(pid: str, request: Request, lines: int = 200):
-    guard.require_admin(request)
+    tool_access.require(request, pid)  # les journaux d'un outil réservé restent à ceux qui y ont accès
     return {"text": tool_logs.logs(pid, max(10, min(lines, 2000)))}
 
 

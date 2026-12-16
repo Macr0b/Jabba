@@ -47,6 +47,7 @@ from routes import (
     files,
     files_batch,
     files_viewer,
+    find,
     guests_admin,
     heartbeat,
     heavy_hours,
@@ -168,6 +169,7 @@ for module in (
     server_move,
     heartbeat,
     invitations,
+    find,
 ):
     app.include_router(module.router)
 

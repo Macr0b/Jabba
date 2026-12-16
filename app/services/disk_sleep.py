@@ -19,7 +19,7 @@ Pendant qu'il dort, une écoute continue (services/disk_wake_watch.py) attrape a
 au réveil, Jabba sait qui l'a réveillé, à quelle heure et dans quel dossier, au lieu de noter « inconnu ».
 
 Sommaire :
-  MINUTES, KEEP_WAKES
+  MINUTES, KEEP_WAKES, STORE_WAKES
   device_of(path)       : le disque entier (/dev/sdb) qui porte ce dossier, ou None
   settings()            : {nom du disque: True} : les disques à arrêter (activés ou en essai)
   status(name)          : {sleeps, trial, refused, asleep, unverified, idle_since, wakes, awake_since, listens}
@@ -39,6 +39,7 @@ from host import commands
 from services import (
     activity_log,
     disk_activity,
+    disk_report,
     disk_trace,
     disk_wake_watch,
     files_source,
@@ -51,7 +52,8 @@ DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 FILE = os.path.join(DATA_DIR, "disques-arret.json")
 WAKES_FILE = os.path.join(DATA_DIR, "disques-reveils.json")
 MINUTES = 20
-KEEP_WAKES = 30
+KEEP_WAKES = 30  # affichés dans « Qui réveille ce disque ? »
+STORE_WAKES = 600  # gardés pour le bilan sur 30 jours (services/disk_report.py)
 SYS_DISKS = "/sys/block"
 TOOLS = disk_trace.TOOLS  # le nom d'un conteneur -> l'outil
 LISTEN_AGAIN = 3600  # resté allumé alors qu'il devrait dormir : une écoute par heure au plus
@@ -118,6 +120,7 @@ def status(name):
     except ServiceError:
         pass
     seen = _SEEN.get(device) or {}
+    wakes = json_files.load(WAKES_FILE).get(name, [])
     return {
         "sleeps": value in (True, "essai"),
         "trial": value == "essai",
@@ -125,7 +128,8 @@ def status(name):
         "asleep": bool(seen.get("asleep")),
         "unverified": seen.get("asleep") == "unverified",
         "idle_since": seen.get("since"),
-        "wakes": json_files.load(WAKES_FILE).get(name, [])[-KEEP_WAKES:][::-1],
+        "wakes": wakes[-KEEP_WAKES:][::-1],
+        "report": disk_report.summary(name, wakes),
         "awake_since": None if seen.get("asleep") else seen.get("awake"),
         "listens": disk_trace.results(name),
     }
@@ -198,7 +202,8 @@ def _restarted_by_itself(name, seen, now, device=None):
     seen.update(asleep=False, since=now, awake=now)
     wakes = json_files.load(WAKES_FILE)
     entry = {"t": int(now), "slept": True, "by": [], "itself": True}
-    wakes[name] = (wakes.get(name, []) + [entry])[-KEEP_WAKES:]
+    wakes[name] = (wakes.get(name, []) + [entry])[-STORE_WAKES:]
+    disk_report.woke(name, now)
     json_files.save(WAKES_FILE, wakes)
     _give_up_after(name, seen, now, "Son boîtier relance le disque tout seul après l'arrêt")
 
@@ -251,7 +256,9 @@ def _record_wake(name, now, slept, device=None):
     entry = {"t": int(now), "slept": slept, "by": [item["who"] for item in first] or _who(name)}
     if first:
         entry["first"] = first
-    wakes[name] = (wakes.get(name, []) + [entry])[-KEEP_WAKES:]
+    wakes[name] = (wakes.get(name, []) + [entry])[-STORE_WAKES:]
+    if slept:
+        disk_report.woke(name, now)
     json_files.save(WAKES_FILE, wakes)
     _listen(name, now, "wake")  # ce qui continue de s'en servir, dans la minute qui suit
 
@@ -312,6 +319,7 @@ def watch(now=None):
             seen["counters"] = _activity(device) or counters  # l'ordre lui-même ne compte pas comme un réveil
             if seen["asleep"]:
                 _arm_watch(name, device, now)
+                disk_report.slept(name, now)
             if data.get(name, "essai") == "essai":
                 if seen["asleep"]:
                     data[name] = True

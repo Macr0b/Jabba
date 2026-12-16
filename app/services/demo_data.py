@@ -3,9 +3,32 @@
 Sommaire :
   folder_listing : le contenu d'un dossier de démonstration
   search_results : la recherche dans les dossiers de démonstration
+  interne : _demo_disk_report (le bilan d'un disque sur 30 jours)
 """
 
 import time
+
+
+def _demo_disk_report():
+    """Un bilan de disque sur 30 jours, pour la démo : il dort la plupart du temps, la sauvegarde le réveille."""
+    days = [time.strftime("%Y-%m-%d", time.localtime(time.time() - offset * 86400)) for offset in range(29, -1, -1)]
+    return {
+        "days": [{"day": day, "hours": 17 + (index * 7) % 6, "wakes": 1 + index % 3} for index, day in enumerate(days)],
+        "measured_days": 30,
+        "hours_per_day": 19.4,
+        "wakes_per_day": 2.0,
+        "top": [{"who": "Sauvegarde", "count": 30}, {"who": "Jellyfin", "count": 21}, {"who": "inconnu", "count": 9}],
+        "habits": [
+            {"who": "Sauvegarde", "time": "04:31", "days": 30, "advice": "C'est la sauvegarde de la nuit : normal."},
+            {
+                "who": "Jellyfin",
+                "time": "02:15",
+                "days": 18,
+                "advice": "Sa relecture des médiathèques : place-la dans tes heures de travail (Réglages › Serveur).",
+            },
+        ],
+    }
+
 
 G = 1024**3
 
@@ -234,7 +257,12 @@ DISKS = [
                         "asleep": True,
                         "idle_since": time.time() - 2 * 3600,
                         "wakes": [
-                            {"t": int(time.time()) - 3 * 3600, "slept": True, "by": ["Jellyfin"]},
+                            {
+                                "t": int(time.time()) - 3 * 3600,
+                                "slept": True,
+                                "by": ["Jellyfin"],
+                                "first": [{"who": "Jellyfin", "at": int(time.time()) - 3 * 3600 - 2, "count": 12}],
+                            },
                             {"t": int(time.time()) - 26 * 3600, "slept": True, "by": ["Sauvegarde"]},
                             {"t": int(time.time()) - 30 * 3600, "slept": False, "by": []},
                         ],
@@ -247,6 +275,7 @@ DISKS = [
                             },
                             {"t": int(time.time()) - 26 * 3600, "kind": "awake", "seconds": 60, "by": []},
                         ],
+                        "report": _demo_disk_report(),
                     },
                 },
             }

@@ -23,7 +23,8 @@ Sommaire :
   guest_cookie          : le cookie signé d'un invité qui a donné le bon code
   cookie_is_valid       : vrai si le cookie est signé, à jour (code inchangé) et pas expiré
   record_failure        : un code faux de plus pour cette adresse
-  is_blocked            : vrai après 8 mauvais codes en 10 minutes depuis cette adresse
+  is_blocked            : vrai après 8 mauvais codes en 10 minutes depuis cette adresse, ou 30 en tout
+  GLOBAL_LIMIT          : le plafond, toutes adresses confondues
   interne : _give_to_guest_account, _sign, _move_guest_folder
 
 Les pages des invités (routes) sont dans routes/guests.py.
@@ -55,6 +56,7 @@ KEEP_FREE_BYTES = int(float(os.environ.get("JABBA_INVITES_LIBRE_GO", "5")) * 102
 COOKIE_LIFETIME = 7 * 86400
 STATIC_DIR = config.STATIC_DIR
 _lock = threading.RLock()
+GLOBAL_LIMIT = 30  # mauvais codes en 10 minutes, toutes adresses confondues
 _failures = {}  # ip -> [horodatages]
 
 
@@ -179,6 +181,13 @@ def record_failure(address):
 
 
 def is_blocked(address):
+    """8 mauvais codes en 10 minutes depuis cette adresse ; ou 30 depuis toutes les adresses ensemble (quelqu'un
+    qui change d'adresse pour essayer les 10 000 codes) : tout le monde attend alors 10 minutes."""
     now = time.time()
-    _failures[address] = [attempts for attempts in _failures.get(address, []) if attempts > now - 600]
-    return len(_failures[address]) >= 8
+    for key in list(_failures):
+        _failures[key] = [attempts for attempts in _failures[key] if attempts > now - 600]
+        if not _failures[key]:
+            del _failures[key]
+    if sum(len(attempts) for attempts in _failures.values()) >= GLOBAL_LIMIT:
+        return True
+    return len(_failures.get(address, [])) >= 8

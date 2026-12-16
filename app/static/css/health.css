@@ -94,3 +94,33 @@
   border: 2px solid var(--rouge);
   margin: 12px 0;
 }
+
+/* Bilan d'un disque sur 30 jours (components/disk_report.js) : une barre par jour, les heures de veille sur 24. */
+.disk-report {
+  width: 100%;
+}
+.report-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 64px;
+  margin: 8px 0 2px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--fond);
+}
+.report-bar {
+  flex: 1;
+  min-width: 3px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
+}
+.report-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.report-habit {
+  margin: 6px 0;
+}

@@ -40,6 +40,7 @@ import { pages } from "./core/pages.js";
 import { decorateNavigation, icon } from "./core/icons.js";
 import { renderNav } from "./core/nav.js";
 import { startTypography } from "./core/typography.js";
+import { bindCommandPalette } from "./components/command_palette.js";
 import { showError, router } from "./core/router.js";
 import { state } from "./core/state.js";
 import { rememberedServer } from "./pages/help.js";
@@ -48,6 +49,13 @@ import { t } from "./core/i18n.js";
 window.addEventListener("hashchange", router);
 decorateNavigation();
 startTypography();
+bindCommandPalette();
+// Le bouton « Rechercher » du menu : la loupe, et le raccourci de cet ordinateur (⌘K sur Mac, Ctrl K ailleurs).
+document.querySelector(".nav-search")?.insertAdjacentHTML("afterbegin", icon("search", 18));
+if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+  const keys = document.querySelector(".nav-search-keys");
+  if (keys) keys.textContent = t("Ctrl K");
+}
 
 (async () => {
   try {

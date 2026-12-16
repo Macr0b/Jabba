@@ -110,6 +110,7 @@ async function loadMeasures() {
 pages.plus = async () => {
   const tools = (state.me?.tools || []).map((tool) => plusRow(tool.page, toolIconName(tool.id), tool.name)).join("");
   content.innerHTML = t`<div class="header"><div><h1>Plus</h1></div></div>
+    <button class="palette-open" type="button" data-palette>${icon("search", 20)}<span>Chercher partout…</span></button>
     ${tools ? `<section class="card shortcut-list"><h2 class="list-title">${t("Mes outils")}</h2>${tools}</section>` : ""}
     <section class="card shortcut-list"><h2 class="list-title">Serveur</h2>
       ${plusRow("#/outils", "tools", t("Établi"))}${plusRow("#/disques", "database", t("Disques"))}

@@ -19,7 +19,8 @@ Sommaire :
   add(fields, who) / update(id, fields) / delete(id)
   done(id, who, today) / undo(id)       : c'est fait / annuler le dernier « fait »
   add_starter(who)                      : la liste de départ, si rien n'existe encore
-  watch(now)                            : l'alerte du matin (une fois par jour, après 8 h)
+  watch(now)                            : l'alerte du matin (une fois par jour, après 8 h), sauf si le
+                                          résumé du matin (services/morning.py) est activé : il la contient
   interne : _read, _write, _fields, _people, _next_due, _view, _stats, _date, _days
 """
 
@@ -251,6 +252,8 @@ def watch(now=None):
             return None
         state["told"] = today
         _write(state)
+    if notifications.enabled("morning"):
+        return None  # le résumé du matin (services/morning.py) le dit déjà
     due = [view for view in overview(today=today)["tasks"] if view["status"] in ("late", "today")]
     if not due:
         return None

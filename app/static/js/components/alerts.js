@@ -2,13 +2,26 @@
 //
 // Sommaire :
 //   partagé : alertsCard
-//   interne : keyToBytes, pushSupported, isIOS, currentSubscription, enableAlerts
+//   interne : sendOnClick, keyToBytes, pushSupported, isIOS, currentSubscription, enableAlerts
 import { toast } from "./dialogs.js";
 import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
+import { state } from "../core/state.js";
 
 // ------------------------------------------------------------ alertes (notifications)
+// Un bouton qui envoie une alerte tout de suite (essai, résumé du matin) ; `said` : le message à afficher.
+function sendOnClick(button, path, said) {
+  if (!button) return;
+  button.onclick = async () => {
+    try {
+      toast(said(await api(path, { method: "POST" })));
+    } catch (error) {
+      toast(error.message, true);
+    }
+  };
+}
+
 function keyToBytes(base64) {
   const value = atob(base64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((base64.length + 3) % 4));
   return Uint8Array.from(value, (item) => item.charCodeAt(0));
@@ -48,6 +61,7 @@ export async function alertsCard() {
   const element = $("#alertes");
   if (!element) return;
   const data = await api("/api/alerts");
+  const superAdmin = state.admin?.rank === "super"; // les types valent pour tous : réservés au super admin
   let here = false;
   let reason = "";
   if (!pushSupported())
@@ -69,16 +83,17 @@ export async function alertsCard() {
     <div class="actions" style="margin-bottom:14px">
       ${reason ? "" : here ? t`<button class="btn" id="alerts-off">Ne plus les recevoir ici</button>` : t`<button class="btn btn-primary" id="alerts-on">Recevoir les alertes sur cet appareil</button>`}
       ${data.devices ? t`<button class="btn" id="alerts-test">Envoyer une alerte d'essai</button>` : ""}
+      ${data.devices ? t`<button class="btn" id="alerts-morning">Recevoir le résumé du matin maintenant</button>` : ""}
     </div>
     <div class="alert-types">${data.types
       .map(
         (
           item,
         ) => `<label class="setting-row"><span><strong>${escapeHtml(item.name)}</strong><br><span class="note">${escapeHtml(item.detail)}</span></span>
-      <button class="switch" role="switch" aria-checked="${item.active}" data-type="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}"><span></span></button></label>`,
+      <button class="switch" role="switch" aria-checked="${item.active}" data-type="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}"${superAdmin ? "" : " disabled"}><span></span></button></label>`,
       )
       .join("")}</div>
-    <p class="note">Ces réglages valent pour tous tes appareils. Tout est aussi noté dans le journal, même ce qui ne t'est pas envoyé.</p>`;
+    <p class="note">Ces réglages valent pour tous les appareils${superAdmin ? "" : t(" ; seul un super admin peut les changer")}. Tout est aussi noté dans le journal, même ce qui ne t'est pas envoyé.</p>`;
   const on = $("#alerts-on");
   const off = $("#alerts-off");
   const attempt = $("#alerts-test");
@@ -107,15 +122,8 @@ export async function alertsCard() {
       }
       alertsCard().catch(() => {});
     };
-  if (attempt)
-    attempt.onclick = async () => {
-      try {
-        await api("/api/alerts/test", { method: "POST" });
-        toast(t("Alerte d'essai envoyée : elle arrive dans quelques secondes"));
-      } catch (error) {
-        toast(error.message, true);
-      }
-    };
+  sendOnClick(attempt, "/api/alerts/test", () => t("Alerte d'essai envoyée : elle arrive dans quelques secondes"));
+  sendOnClick($("#alerts-morning"), "/api/alerts/morning", (report) => report.title);
   element.querySelectorAll("[data-type]").forEach((element) =>
     element.addEventListener("click", async () => {
       const active = element.getAttribute("aria-checked") !== "true";

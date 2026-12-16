@@ -1,4 +1,4 @@
-"""Alertes sur l'iPhone et le Mac (Web Push), réglables type par type.
+"""Alertes sur le téléphone et l'ordinateur (Web Push), réglables type par type.
 
 Les clés (VAPID) sont créées sur le serveur au premier lancement et ne le
 quittent jamais. Les appareils abonnés et les réglages restent dans /data.
@@ -9,6 +9,7 @@ Sommaire :
   subscribe      : abonne un appareil aux alertes (abonnement vérifié)
   unsubscribe    : désabonne un appareil
   set_types      : active ou coupe un type d'alerte
+  enabled        : vrai si ce type d'alerte est activé
   send           : note l'événement au journal, puis l'envoie aux appareils si ce type est activé
   valid_contact  : adresse de contact acceptée par la signature des alertes : https://hôte (sans port) ou mailto:
   interne : _read, _write, _b64, _push
@@ -31,6 +32,10 @@ SUBSCRIPTIONS_FILE = os.path.join(DATA_DIR, "notifs.json")
 _LOCK = threading.Lock()
 
 TYPES = {
+    "morning": (
+        "Résumé du matin",
+        "Chaque matin vers 8 h, une seule alerte : la nuit du serveur et ce qui t'attend aujourd'hui.",
+    ),
     "power": ("Coupure de courant", "Coupure, retour du courant, batterie faible et arrêt propre."),
     "disk_full": ("Disque presque plein", "Quand un disque dépasse 90 %."),
     "tool_down": ("Outil en panne", "Quand un outil plante, puis quand il repart."),
@@ -147,6 +152,10 @@ def set_types(media_type, active):
         data = _read()
         data["types"][media_type] = bool(active)
         _write(data)
+
+
+def enabled(media_type):
+    return _read()["types"].get(media_type, True)
 
 
 def send(media_type, title, text, url="/", force=False, family="alert", recipients=None, log=True):

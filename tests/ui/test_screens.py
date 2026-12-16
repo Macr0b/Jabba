@@ -1333,6 +1333,13 @@ def test_disks_say_who_wakes_them(page):
     listens = page.locator(".disk-wakes", has_text="Qui s'en sert vraiment").locator("li")
     expect(listens.first).to_contain_text("Jellyfin : 214 accès (Films › Film test, Séries)")
     expect(listens.nth(1)).to_contain_text("rien lu pendant 60 s")
+    # le bilan sur 30 jours : une barre par jour, qui réveille le plus, les habitudes et quoi en faire
+    report = page.locator(".disk-report").first
+    expect(report.locator("summary")).to_contain_text("Bilan sur 30 jours · en veille 19,4 h par jour")
+    report.locator("summary").click()
+    expect(report.locator(".report-bar")).to_have_count(30)
+    expect(report).to_contain_text("Qui le réveille le plus : Sauvegarde (30)")
+    expect(report.locator(".report-habit").nth(1)).to_contain_text("heures de travail")
 
 
 def test_encrypt_the_data_disk_then_unlock(page):

@@ -49,6 +49,21 @@ const START = [
     show: { targets: ["#nav-tools", "nav.tabs"] },
   },
   {
+    id: "search",
+    icon: "search",
+    title: t("Chercher partout"),
+    intro: t(
+      "Une seule barre pour trouver un écran, un réglage, une fiche du Guide, un papier, un article de l'atelier, un film ou un fichier.",
+    ),
+    steps: [
+      t("Sur ordinateur : ⌘K (Mac) ou Ctrl K, ou « Rechercher » en haut du menu."),
+      t("Sur téléphone : Plus, « Chercher partout »."),
+      t("Tape quelques lettres, sans te soucier des accents ; ↑ ↓ pour choisir, Entrée pour ouvrir."),
+    ],
+    tip: t("Chaque outil ne répond que pour ce que ton compte a le droit de voir."),
+    show: { targets: [".nav-search", "nav.tabs"] },
+  },
+  {
     id: "app",
     icon: "device-mobile",
     title: t("Mettre Jabba sur ton téléphone"),
@@ -77,7 +92,9 @@ const START = [
       t("Choisis les types d'alertes que tu veux recevoir, avec leurs interrupteurs."),
       t("Sur téléphone, l'appli doit être installée sur l'écran d'accueil (fiche « Mettre Jabba sur ton téléphone »)."),
     ],
-    tip: t("Rien n'arrive ? Vérifie aussi les notifications de Jabba dans les réglages de l'appareil."),
+    tip: t(
+      "Le « Résumé du matin » rassemble chaque jour vers 8 h la nuit du serveur et ce qui t'attend (tâches, prêts, entretiens), en une seule alerte. Rien n'arrive ? Vérifie les notifications de Jabba dans les réglages de l'appareil.",
+    ),
     show: { to: "reglages?r=alertes", targets: ["#content .subtabs"] },
   },
 ];
@@ -185,6 +202,7 @@ const SERVER = [
       t("Branche le disque, attends quelques secondes : il apparaît dans Disques."),
       t("« Utiliser ce disque » l'ajoute ; « Éjecter » avant de le débrancher."),
       t("« Santé des disques » lit chaque jour l'usure et la chaleur, et t'alerte avant une panne."),
+      t("« Bilan sur 30 jours » : les heures de veille par jour, qui réveille le disque le plus, et ses habitudes."),
       t(
         "Formats lisibles : exFAT, FAT, NTFS, ext4. « Écriture autorisée » et « Oublier » demandent le mot de passe du serveur ; « Éjecter » est toujours libre.",
       ),

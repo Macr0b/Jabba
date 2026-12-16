@@ -8,6 +8,7 @@
 // Sommaire :
 //   partagé : sleepStateHtml(sleep)
 //   interne : since, when, firstHtml, wakeHtml, listenHtml, listensHtml
+import { diskReportHtml } from "./disk_report.js";
 import { escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
@@ -82,5 +83,5 @@ export function sleepStateHtml(sleep) {
     ? `<details class="disk-wakes"><summary>${escapeHtml(t`Qui réveille ce disque ? (${wakes.length} derniers réveils)`)}</summary><ul>${wakes.map(wakeHtml).join("")}</ul></details>`
     : `<p class="note">${escapeHtml(t("Qui réveille ce disque ? Rien de noté pour l'instant : chaque réveil s'affichera ici, avec l'outil qui l'a lu."))}</p>`;
   // un bloc à lui, sur toute la largeur : l'état, puis « Qui réveille… », puis « Qui s'en sert… », l'un sous l'autre
-  return `<div class="disk-sleep">${state ? `<p class="disk-sleep-state">${state}</p>` : ""}${list}${listensHtml(sleep.listens)}</div>`;
+  return `<div class="disk-sleep">${state ? `<p class="disk-sleep-state">${state}</p>` : ""}${list}${listensHtml(sleep.listens)}${diskReportHtml(sleep.report)}</div>`;
 }

@@ -29,6 +29,7 @@ Sommaire :
   photos.watch : index et relecture des photos aux heures de travail (chaque heure)
   page_watch.watch : la veille des pages (chaque page à son rythme, de 5 min à 1 jour)
   chores.watch : l'alerte du matin des Tâches (une fois par jour, après 8 h)
+  morning.watch : le résumé du matin (la nuit du serveur, ce qui attend aujourd'hui), une fois par jour
   price_watch.watch : prix et stock des liens fournisseurs, chaque lien une fois par jour (quelques-uns à la fois)
   server_screen.watch : l'écran du serveur s'éteint après 1 minute (au démarrage, puis chaque jour)
   power_saving.watch : économies d'énergie du système remises en place (au démarrage, puis chaque jour)
@@ -79,6 +80,7 @@ from services import (
     heavy_hours_jellyfin,
     mass_deletion,
     measurements,
+    morning,
     nextcloud_accounts,
     nextcloud_my_folders,
     nextcloud_settings,
@@ -289,6 +291,7 @@ SCHEDULE = {
         price_watch.watch,
         papers_mail.watch,
         chores.watch,
+        morning.watch,
         video_library.watch,
         dns_update.watch,
         disk_maintenance.watch_fragmentation,

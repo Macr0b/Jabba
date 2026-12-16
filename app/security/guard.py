@@ -8,6 +8,7 @@ Trois verrous, dans l'ordre :
 
 Sommaire :
   guard : le contrôle lui-même (branché dans main.py)
+  is_public : un chemin d'API ouvert sans connexion admin (PUBLIC_PATHS)
   allowed_logins, device_of, record_visit, record_refusal : qui ouvre l'appli
   require_admin, require_super_admin, require_server_account, require_admin_space :
       à appeler au début des routes réservées
@@ -56,7 +57,7 @@ async def guard(request: Request, call_next):
     session = sessions.read(token)
     request.state.session, request.state.token = session, token
     path = request.url.path
-    if path.startswith("/api/") and not path.startswith(PUBLIC_PATHS):
+    if path.startswith("/api/") and not is_public(path):
         if not session:
             return JSONResponse({"detail": {"admin": True, "message": "Connexion admin demandée."}}, status_code=401)
         if session.get("temporary") and path not in ALLOWED_WITH_TEMPORARY_PASSWORD:
@@ -148,7 +149,8 @@ PAGE_POLICY = (
     "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 )
 
-# Ce qui reste ouvert sans connexion admin (pages invités, connexion, mot de passe oublié).
+# Ce qui reste ouvert sans connexion admin (pages invités, connexion, mot de passe oublié). Un chemin qui finit
+# par « / » ouvre tout ce qui est dessous ; les autres seulement eux-mêmes (« /api/me » n'ouvre pas « /api/media »).
 PUBLIC_PATHS = (
     "/api/me",
     "/api/guest/",
@@ -164,6 +166,12 @@ PUBLIC_PATHS = (
 # Ce qu'ouvre quelqu'un qui n'a pas encore de compte, avec un lien d'invitation (routes/invitations.py) :
 # la page d'arrivée et sa demande, rien d'autre (le reste de l'interface est public : ni données ni code secret).
 NEWCOMER_PATHS = {"/invitation", "/api/invitation"}
+
+
+def is_public(path):
+    return any(path.startswith(entry) if entry.endswith("/") else path == entry for entry in PUBLIC_PATHS)
+
+
 ALLOWED_WITH_TEMPORARY_PASSWORD = {"/api/my-account/password", "/api/admin/logout"}
 
 
