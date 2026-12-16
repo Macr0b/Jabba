@@ -253,6 +253,31 @@ const SERVER = [
     tip: t("Chaque version est signée : Jabba refuse une mise à jour qui ne vient pas de toi."),
     show: { to: "systeme", targets: ["#system-measures", "#content .header"] },
   },
+  {
+    id: "move",
+    icon: "server",
+    title: t("Changer d'ordinateur"),
+    intro: t(
+      "Passer le serveur sur une autre machine sans rien perdre : comptes, outils, Nextcloud et ses fichiers, réglages de Jabba.",
+    ),
+    steps: [
+      t(
+        "Réglages, Serveur, « Déménager vers un nouvel ordinateur » : choisis le disque de données (que tu mettras dans le nouvel ordinateur) ou un disque USB qui a la place pour tout.",
+      ),
+      t(
+        "« Préparer le déménagement » : les outils s'arrêtent, puis la copie se fait (de quelques minutes à quelques heures).",
+      ),
+      t("Copie prête : « Éteindre l'ancien serveur ». Il libère ses noms dans Tailscale, que le nouveau reprendra."),
+      t(
+        "Sur le nouvel ordinateur, suis la méthode d'installation avec le même nom de serveur et le même compte ; le script trouve le déménagement et propose de le reprendre.",
+      ),
+      t("Dans la box, donne au nouvel ordinateur l'adresse réservée de l'ancien."),
+    ],
+    tip: t(
+      "« Annuler » relance les outils et efface la copie. Si la reprise coince, rallume l'ancien serveur : ses données n'ont pas bougé.",
+    ),
+    show: { to: "reglages?r=serveur", targets: ["#content .subtabs"] },
+  },
 ];
 
 export const GUIDE_CATEGORIES = [

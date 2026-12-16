@@ -1,20 +1,20 @@
 """La santé du serveur en un coup d'œil (Accueil) : une ligne par sujet, verte, orange ou rouge, et un lien vers
 la page où agir. Rien de neuf n'est mesuré ici : on relit ce que les autres pages savent déjà.
 
-Sujets : disque de données (chiffré, fermé ?), disques (santé SMART), sauvegarde (dernière réussie et exercice de restauration), mises à jour
+Sujets : disque de données (chiffré, fermé ?), disques (santé SMART), veille des disques (réveillés trop souvent ?), sauvegarde (dernière réussie et exercice de restauration), mises à jour
 (Jabba et le système, redémarrage en attente), place libre, outils arrêtés, Nextcloud.
 
 Sommaire :
   LEVELS                  : ok, warn, bad, off (pas en place)
   checks()                : [{id, label, level, text, link}], gardé une minute
-  interne : _cache, _data_disk, _disks, _backup, _updates, _space, _tools, _nextcloud, _days
+  interne : _cache, _data_disk, _disks, _sleep, WAKES_TOO_MANY, _backup, _updates, _space, _tools, _nextcloud, _days
 """
 
 import time
 
 import config
 from host import commands
-from services import backup_drill, backups, data_lock, disk_health, measurements, tools
+from services import backup_drill, backups, data_lock, disk_health, disk_sleep, measurements, tools
 from services.app_update import is_newer, latest_release
 from version import VERSION
 
@@ -100,6 +100,26 @@ def _data_disk():
     return {"level": "off", "text": "Pas chiffré (Disques › Chiffrement)."}
 
 
+WAKES_TOO_MANY = 6  # réveils par jour, en moyenne : au-delà, le disque s'use pour rien
+
+
+def _sleep():
+    """Les disques USB qui devraient dormir : l'un d'eux est-il réveillé trop souvent (bilan sur 30 jours) ?"""
+    names = list(disk_sleep.settings())
+    if not names:
+        return {"level": "off", "text": "Aucun disque à mettre en veille."}
+    for name in names:
+        report = disk_sleep.status(name).get("report") or {}
+        if (report.get("wakes_per_day") or 0) > WAKES_TOO_MANY:
+            top = (report.get("top") or [{}])[0].get("who")
+            per_day = str(report["wakes_per_day"]).replace(".", ",")
+            return {
+                "level": "warn",
+                "text": f"{name} se réveille {per_day} fois par jour" + (f", surtout {top}." if top else "."),
+            }
+    return {"level": "ok", "text": "Les disques dorment comme prévu."}
+
+
 def checks():
     if time.time() - _cache["t"] < 60 and _cache["v"] is not None:
         return _cache["v"]
@@ -107,6 +127,7 @@ def checks():
     rows = [
         ("donnees", "Disque de données", _data_disk, "#/accueil"),
         ("disques", "Disques", _disks, "#/disques"),
+        ("veille", "Veille des disques", _sleep, "#/disques"),
         ("sauvegarde", "Sauvegarde", _backup, "#/sauvegardes"),
         ("mises-a-jour", "Mises à jour", _updates, "#/systeme"),
         ("place", "Place libre", _space, "#/disques"),

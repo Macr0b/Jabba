@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.24.4",
+    "date": "2026-12-16",
+    "changes": [
+      {
+        "type": "new",
+        "text": "Santé du serveur : une ligne « Veille des disques » prévient quand un disque USB se réveille plus de 6 fois par jour en moyenne, avec ce qui le réveille le plus. Elle s'affiche sur l'Accueil et dans le résumé du matin seulement s'il y a quelque chose à voir."
+      },
+      {
+        "type": "improved",
+        "text": "Guide : une fiche « Changer d'ordinateur », pour déménager le serveur sur une autre machine sans rien perdre."
+      }
+    ]
+  },
+  {
     "version": "0.24.3",
     "date": "2026-12-16",
     "changes": [
