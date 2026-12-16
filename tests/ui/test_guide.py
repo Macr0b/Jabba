@@ -40,10 +40,10 @@ def test_guide_search(page):
     search.fill("zzz introuvable")
     expect(page.locator("#guide-none")).to_be_visible()
     expect(page.locator(".guide-cat:visible")).to_have_count(0)
-    search.fill("disque veille")
+    search.fill("qui reveille disque")
     search.press("Enter")
     expect(page).to_have_url(page.root + "/#/aide?f=disks")
-    expect(page.locator("#guide-search")).to_have_value("disque veille")  # la recherche reste
+    expect(page.locator("#guide-search")).to_have_value("qui reveille disque")  # la recherche reste
 
 
 def test_guide_show_me(page):

@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.24.2",
+    "date": "2026-12-16",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "Le Guide de l'appli passe à 58 fiches : deux nouveaux thèmes, « Outils du serveur » (Nextcloud, Jellyfin, AdGuard Home, Vaultwarden, Immich, Time Machine, l'antivirus, qui a accès, les adresses, la configuration, désinstaller) et « Sécurité et réglages » (double vérification, Mes codes, être prévenu si le serveur se tait, chiffrement, accès par le domaine, onduleur, heures de travail, inviter un admin, apparence). Les fiches Papiers, Atelier, Vidéothèque, Courses, Tâches, Veille et Sauvegardes sont plus complètes."
+      },
+      {
+        "type": "internal",
+        "text": "La méthode d'installation s'allège : elle garde l'installation, la vérification finale, le changement d'ordinateur et le dépannage ; l'usage de chaque écran est dans le Guide de l'appli, qui suit chaque version."
+      }
+    ]
+  },
+  {
     "version": "0.24.1",
     "date": "2026-12-15",
     "changes": [

@@ -7,6 +7,8 @@
 //   partagé : GUIDE_CATEGORIES, PAGE_TOPIC, topicOrder, findTopic
 //   interne : START, FILES, SERVER
 import { t } from "../core/i18n.js";
+import { SERVER_TOOL_TOPICS } from "./topics_server_tools.js";
+import { SETTINGS_TOPICS } from "./topics_settings.js";
 import { TOOL_TOPICS } from "./topics_tools.js";
 import { TROUBLE_TOPICS } from "./topics_trouble.js";
 
@@ -41,7 +43,9 @@ const START = [
         "Pour changer l'ordre, glisse un outil dans le menu ou une tuile de l'Accueil (au doigt : appui long, puis glisse). « Ranger » masque ce que tu ne veux pas voir.",
       ),
     ],
-    tip: t("Le Guide est toujours en bas du menu ; sur téléphone, dans Plus."),
+    tip: t(
+      "Dans un écran intérieur (une fiche, un document), la barre du haut ‹ ramène là où tu étais, et › repart en avant. Le Guide est toujours en bas du menu ; sur téléphone, dans Plus.",
+    ),
     show: { targets: ["#nav-tools", "nav.tabs"] },
   },
   {
@@ -147,7 +151,9 @@ const FILES = [
       t("Range la phrase de passe ailleurs que sur le serveur : sans elle, la sauvegarde est illisible."),
       t("Un fichier perdu : « Retrouver un fichier », choisis la date, puis « Récupérer »."),
     ],
-    tip: t("« Sauvegarder maintenant » lance une copie tout de suite, avant un gros changement par exemple."),
+    tip: t(
+      "On garde 7 jours, 4 semaines et 6 mois ; un fichier récupéré revient dans « Mes dossiers › Restaurations », sans rien écraser. Chaque mois, Jabba fait seul un exercice de restauration et t'alerte s'il rate.",
+    ),
     show: { to: "sauvegardes", targets: ["#content .header"] },
   },
 ];
@@ -235,7 +241,9 @@ export const GUIDE_CATEGORIES = [
   { id: "start", icon: "rocket", title: t("Bien démarrer"), topics: START },
   { id: "files", icon: "folder", title: t("Fichiers"), topics: FILES },
   { id: "tools", icon: "sparkles", title: t("Mes outils"), topics: TOOL_TOPICS },
+  { id: "server-tools", icon: "tools", title: t("Outils du serveur"), topics: SERVER_TOOL_TOPICS },
   { id: "server", icon: "server", title: t("Serveur"), topics: SERVER },
+  { id: "settings", icon: "key", title: t("Sécurité et réglages"), topics: SETTINGS_TOPICS },
   { id: "trouble", icon: "lifebuoy", title: t("Dépannage"), topics: TROUBLE_TOPICS },
 ];
 
@@ -252,6 +260,7 @@ export const PAGE_TOPIC = {
   nuage: "accounts",
   invites: "guests",
   systeme: "system",
+  utilisateurs: "invite-admin",
   reglages: "alerts",
   papiers: "papers",
   photos: "photos",

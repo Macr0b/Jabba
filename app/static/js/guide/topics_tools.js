@@ -20,7 +20,9 @@ const PAPERS = [
       t("Jabba propose un nom, une date et un dossier ; « À vérifier » liste ce qu'il te demande de confirmer."),
       t("Cherche avec un mot du document : un nom, un numéro, une année."),
     ],
-    tip: t("Les papiers sont de vrais fichiers, dans un dossier que tu choisis : rien n'est enfermé dans Jabba."),
+    tip: t(
+      "Réglages (sous les onglets) : expéditeurs, types et étiquettes, champs à toi (échéance avec rappel), règles « quand le texte contient… », boîtes courriel dont les pièces jointes entrent seules, et « Tout exporter ». Tout fichier posé dans « À classer » entre aussi tout seul.",
+    ),
     show: { to: "papiers", targets: ["#papers-search"] },
   },
   {
@@ -162,7 +164,9 @@ const HOUSE = [
       t("Stock : ce qui manque passe tout seul dans les Courses."),
       t("Prêts : à qui, depuis quand ; une alerte part si ça traîne."),
     ],
-    tip: t("« Étiquette QR » : colle-la sur la machine, le téléphone ouvre son carnet d'un coup."),
+    tip: t(
+      "Chaque article a un numéro d'inventaire (tape #000-001 dans la recherche) et une étiquette QR ; les emplacements se rangent sur trois niveaux (Atelier › Étagère › Bac). Inventaire : la valeur par catégorie, et l'export ou l'import en tableur.",
+    ),
     show: { to: "atelier", targets: ["#content .header"] },
   },
   {
@@ -176,7 +180,9 @@ const HOUSE = [
       t("La liste se range par magasin."),
       t("En magasin, « Acheté » met l'article dans le caddie ; « Vider le caddie » en rentrant."),
     ],
-    tip: t("Ce qui manque au stock de l'atelier s'ajoute tout seul."),
+    tip: t(
+      "Tape plusieurs articles d'un coup (« lait, œufs, pain »). Ce qui manque au stock de l'atelier s'ajoute tout seul, avec le fournisseur le moins cher.",
+    ),
     show: { to: "courses", targets: ["#shop-add"] },
   },
   {
@@ -190,7 +196,9 @@ const HOUSE = [
       t("La jauge se remplit jusqu'au jour prévu."),
       t("« Fait » la vide, et retient qui l'a fait."),
     ],
-    tip: t("« Ces 30 derniers jours » montre ce qui a été fait, et par qui."),
+    tip: t(
+      "Une tâche revient N jours après la dernière fois ou à date fixe, pour quelqu'un ou à tour de rôle ; une pause pour les tâches de saison, et une alerte chaque matin.",
+    ),
     show: { to: "taches", targets: ["#new-chore", "#chore-starter"] },
   },
   {
@@ -204,7 +212,9 @@ const HOUSE = [
       t("Choisis tous les combien Jabba la relit."),
       t("Un changement, ou un site qui ne répond plus : une alerte part."),
     ],
-    tip: t("« Pause » arrête une veille sans la perdre ; la liste s'exporte et s'importe."),
+    tip: t(
+      "« Si le site répond » mesure le temps de réponse et alerte après deux échecs de suite. Une page qui ne se remplit qu'avec JavaScript peut sembler vide : vise une autre page du site. « Pause » arrête une veille sans la perdre.",
+    ),
     show: { to: "veille", targets: ["#watch-new"] },
   },
   {
@@ -218,7 +228,9 @@ const HOUSE = [
       t("Cherche un titre, un réalisateur, un acteur ; filtre par genre."),
       t("« Au hasard » quand tu ne sais pas quoi regarder."),
     ],
-    tip: t("« Synchroniser » relit les dossiers après avoir ajouté des films."),
+    tip: t(
+      "Affiches, résumés et acteurs arrivent seuls depuis Wikipédia, sans compte. « Pas la bonne fiche ? Corriger » choisit la bonne page. « Synchroniser » relit les dossiers après avoir ajouté des films.",
+    ),
     show: { to: "videotheque", targets: ["#video-search", "#show-folders"] },
   },
 ];
