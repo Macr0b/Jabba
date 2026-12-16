@@ -9,6 +9,7 @@ autres programmes y font), et s'arrête au réveil (ou au bout de 2 jours, ou de
 Sommaire :
   arm(device, path, now)   : lance l'écoute juste après la mise en veille ; vrai si elle tourne
   collect(device, path)    : au réveil : [{who, at, count, folders}], le premier arrivé d'abord ; l'écoute s'arrête
+                             (relue même si elle a été lancée avant un redémarrage de Jabba)
   disarm(device, path)     : arrête l'écoute (veille refusée, disque relancé par son boîtier)
   parse(output, mount)     : la sortie de l'écoute -> la liste ci-dessus
   interne : LINE, _armed, _run
@@ -76,8 +77,8 @@ def parse(output, mount):
 
 def collect(device, path):
     """Au réveil : ce que l'écoute a noté (vide si elle ne tournait pas) ; l'écoute s'arrête."""
-    if device not in _armed:
-        return []
+    # Pas de test sur _armed : après un redémarrage de Jabba (une mise à jour), l'écoute lancée avant tourne
+    # encore sur le serveur ; la relire coûte peu (rien si aucune écoute).
     _armed.discard(device)
     try:
         code, output, _ = _run("read", device, path)

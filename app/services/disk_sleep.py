@@ -246,7 +246,7 @@ def _who(name):
 def _record_wake(name, now, slept, device=None):
     """Le premier venu d'après l'écoute de la veille (s'il y en avait une), sinon ceux qui s'en servent encore."""
     path = _path(name)
-    first = disk_wake_watch.collect(device, path) if device and path else []
+    first = disk_wake_watch.collect(device, path) if slept and device and path else []
     wakes = json_files.load(WAKES_FILE)
     entry = {"t": int(now), "slept": slept, "by": [item["who"] for item in first] or _who(name)}
     if first:

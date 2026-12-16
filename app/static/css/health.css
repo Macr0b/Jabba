@@ -70,6 +70,13 @@
   outline: 1px solid var(--bord);
 }
 /* Disques : l'état en direct et les réveils (components/disk_wakes.js). */
+.disk-sleep {
+  flex: 1 1 100%;
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
 .disk-sleep-state {
   margin: 4px 0;
 }

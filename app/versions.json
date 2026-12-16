@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.24.3",
+    "date": "2026-12-16",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "Disques : l'état de veille, « Qui réveille ce disque ? » et « Qui s'en sert vraiment ? » s'affichent l'un sous l'autre, sur toute la largeur de la carte, quel que soit le style."
+      },
+      {
+        "type": "fixed",
+        "text": "Qui réveille un disque : l'écoute lancée pendant la veille est relue au réveil même si Jabba a redémarré entre-temps (après une mise à jour, par exemple)."
+      }
+    ]
+  },
+  {
     "version": "0.24.2",
     "date": "2026-12-16",
     "changes": [
