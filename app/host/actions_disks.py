@@ -172,7 +172,7 @@ def _disk_trace(args):
 
 
 def _disk_watch(args):
-    """Pendant qu'un disque dort : écoute continue de ses accès (start), ce qu'elle a noté (read), ou arrêt (stop)."""
+    """Pendant qu'un disque dort : le noyau note ses demandes (start), Jabba les relit (read), ou arrête (stop)."""
     mode = args.get("mode")
     if mode not in ("start", "read", "stop"):
         raise ActionError(f"Mode refusé : {mode!r}")

@@ -190,7 +190,7 @@ const SERVER = [
       ),
     ],
     tip: t(
-      "Un disque au repos se met en veille, et Jabba vérifie qu'il dort vraiment. « Qui réveille ce disque ? » dit qui l'a réveillé, à quelle heure et dans quel dossier.",
+      "Un disque au repos se met en veille, et Jabba vérifie qu'il dort vraiment. « Qui réveille ce disque ? » dit quel programme l'a réveillé, à la seconde près.",
     ),
     show: { to: "disques", targets: ["#disk-health", "#refresh"] },
   },

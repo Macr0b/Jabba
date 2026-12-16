@@ -1,30 +1,34 @@
-"""Qui réveille un disque, même pour une lecture très courte : pendant qu'il dort, une écoute continue (fatrace,
-host/scripts/disk_watch.sh) note chaque accès au disque. Au réveil, le premier programme de la liste est celui
-qui l'a réveillé ; Jabba le dit avec l'heure exacte et le dossier touché.
+"""Qui réveille un disque, même pour une lecture très courte : pendant qu'il dort, le noyau note chaque demande
+envoyée à ce disque, avec le programme qui la fait (host/scripts/disk_watch.sh, événement block_rq_issue). Au
+réveil, Jabba relit ces notes : le premier programme de la liste est celui qui l'a réveillé, à la seconde près.
 
-Sans cette écoute, un réveil pour une lecture d'une seconde était noté « inconnu » : le programme avait déjà fini
-quand Jabba regardait. L'écoute ne lit aucun fichier, ne réveille pas le disque (elle ne voit que ce que les
-autres programmes y font), et s'arrête au réveil (ou au bout de 2 jours, ou de 300 accès).
+Ça marche quel que soit le format du disque (exFAT compris, que fatrace ne sait pas écouter), sans rien installer
+et sans programme qui tourne pendant la veille. Aucun fichier n'est lu ; on ne voit pas le dossier touché, mais
+on voit ce qui a vraiment fait tourner le disque (une lecture servie depuis la mémoire ne compte pas).
 
 Sommaire :
-  arm(device, path, now)   : lance l'écoute juste après la mise en veille ; vrai si elle tourne
-  collect(device, path)    : au réveil : [{who, at, count, folders}], le premier arrivé d'abord ; l'écoute s'arrête
-                             (relue même si elle a été lancée avant un redémarrage de Jabba)
+  OWN, HINTS, LINE
+  arm(device, path, now)   : commence à noter, juste après la mise en veille ; vrai si le noyau le permet
+  collect(device, path)    : au réveil : [{who, at, count}], le premier arrivé d'abord (at : secondes epoch) ;
+                             l'écoute s'arrête (relue même si elle a été lancée avant un redémarrage de Jabba)
   disarm(device, path)     : arrête l'écoute (veille refusée, disque relancé par son boîtier)
-  parse(output, mount)     : la sortie de l'écoute -> la liste ci-dessus
-  interne : LINE, _armed, _run
+  parse(output)            : la sortie de la lecture -> la liste ci-dessus
+  interne : _armed, _run, _label
 """
 
-import collections
-import os
 import re
-import time
 
 from host import commands
 from services import disk_trace
 
-# « 03:12:44.512345 jellyfin(1234): RO /srv/r2d2/Films/x.mkv »
-LINE = re.compile(r"^(?P<at>\d{2}:\d{2}:\d{2})(?:\.\d+)? (?P<name>.+?)\((?P<pid>\d+)\): \S+ (?P<path>/.*)$")
+# Les ordres de Jabba lui-même (mise en veille, « dort-il ? ») : jamais le réveilleur.
+OWN = {"hdparm", "smartctl", "sg_start", "sdparm", "sg_raw"}
+# Un programme sûr -> son outil, quand son conteneur n'est plus là pour le dire.
+HINTS = {"restic": "Sauvegarde", "clamd": "Antivirus", "clamscan": "Antivirus", "smbd": "Partage réseau"}
+# « dd-1901713 [000] ..... 556179.406545: block_rq_issue: 8,32 RS 4096 () 0 + 8 be,0,4 [dd] »
+LINE = re.compile(
+    r"^\s*(?P<task>.+?)-(?P<pid>\d+)\s+\[\d+\]\s+\S+\s+(?P<ts>\d+\.\d+): block_rq_issue: .*\[(?P<comm>[^\]]*)\]\s*$"
+)
 _armed = set()
 
 
@@ -32,16 +36,18 @@ def _run(mode, device, path):
     return commands.run_action("disk_watch", mode=mode, device=device, path=path)
 
 
+def _label(comm, container):
+    if comm.startswith("kworker"):
+        return "le système (écriture en attente)"
+    if container not in ("", "-", None):
+        return disk_trace._label(comm, container)
+    return HINTS.get(comm, comm)
+
+
 def arm(device, path, now=None):
-    """Après la mise en veille. fatrace est installé la première fois (une fois par jour au plus s'il échoue)."""
-    now = time.time() if now is None else now
+    """Après la mise en veille. Faux si le noyau ne le permet pas (le réveil est alors noté comme avant)."""
     try:
         code = _run("start", device, path)[0]
-        if code == 3 and now - disk_trace._state["install_failed"] >= disk_trace.RETRY_INSTALL:
-            if commands.run_action("install_fatrace")[0] == 0:
-                code = _run("start", device, path)[0]
-            else:
-                disk_trace._state["install_failed"] = now
     except Exception:  # noqa: BLE001 — sans écoute, le réveil est noté comme avant
         return False
     if code == 0:
@@ -49,42 +55,40 @@ def arm(device, path, now=None):
     return code == 0
 
 
-def parse(output, mount):
-    """Par programme (ou outil), dans l'ordre du premier accès : l'heure, le nombre d'accès, les dossiers."""
-    containers, first, counts = {}, {}, collections.Counter()
-    folders = collections.defaultdict(collections.Counter)
-    lines = output.splitlines()
-    for line in lines:
-        if line.startswith("#PID "):
+def parse(output):
+    """Par programme (ou outil), dans l'ordre de sa première demande : l'heure (epoch) et le nombre de demandes."""
+    clock = None  # (secondes depuis le démarrage, secondes epoch) au moment de la lecture
+    containers = {}
+    events = []
+    for line in output.splitlines():
+        if line.startswith("#NOW "):
+            parts = line.split()
+            clock = (float(parts[1]), float(parts[2]))
+        elif line.startswith("#PID "):
             _, pid, container = (line.split(" ", 2) + ["-"])[:3]
             containers[pid] = container.strip()
-    for line in lines:
-        found = LINE.match(line.strip())
-        if not found:
-            continue
-        who = disk_trace._label(found["name"], containers.get(found["pid"]))
-        first.setdefault(who, found["at"])
-        counts[who] += 1
-        path = found["path"]
-        relative = os.path.relpath(path, mount) if path.startswith(mount + "/") else path
-        parts = [part for part in relative.split("/")[:-1] if part][:2]
-        folders[who][" › ".join(parts) or "(racine)"] += 1
-    return [
-        {"who": who, "at": first[who], "count": counts[who], "folders": [n for n, _ in folders[who].most_common(3)]}
-        for who in list(first)[:6]
-    ]
+        else:
+            found = LINE.match(line)
+            if found and found["comm"] not in OWN:
+                events.append(found)
+    found_by = {}
+    for event in events:
+        who = _label(event["comm"], containers.get(event["pid"]))
+        entry = found_by.setdefault(who, {"who": who, "at": None, "count": 0})
+        entry["count"] += 1
+        if entry["at"] is None and clock:
+            entry["at"] = int(clock[1] - (clock[0] - float(event["ts"])))
+    return list(found_by.values())[:6]
 
 
 def collect(device, path):
-    """Au réveil : ce que l'écoute a noté (vide si elle ne tournait pas) ; l'écoute s'arrête."""
-    # Pas de test sur _armed : après un redémarrage de Jabba (une mise à jour), l'écoute lancée avant tourne
-    # encore sur le serveur ; la relire coûte peu (rien si aucune écoute).
+    """Au réveil : ce que le noyau a noté (vide si rien ne l'écoutait) ; l'écoute s'arrête."""
     _armed.discard(device)
     try:
         code, output, _ = _run("read", device, path)
     except Exception:  # noqa: BLE001
         return []
-    return parse(output, path) if code == 0 else []
+    return parse(output) if code == 0 else []
 
 
 def disarm(device, path):
@@ -93,5 +97,5 @@ def disarm(device, path):
     _armed.discard(device)
     try:
         _run("stop", device, path)
-    except Exception:  # noqa: BLE001 — l'écoute s'arrêtera seule au bout de 2 jours
+    except Exception:  # noqa: BLE001 — l'écoute se refera à la prochaine mise en veille
         pass

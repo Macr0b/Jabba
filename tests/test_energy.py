@@ -131,28 +131,35 @@ def test_a_short_read_while_asleep_is_caught_by_the_night_watch(usb_disk):
     disk_sleep.watch(now=disk_sleep.MINUTES * 60)
     assert answer["watch"] == ["start"]
     answer["users"] = ""  # plus personne quand Jabba regarde
-    answer["watch_output"] = (
-        "03:12:44.512345 ffprobe(4242): RO /srv/r2d2/Films/Un film/film.mkv\n"
-        "03:12:45.000001 smbd(77): R /srv/r2d2/Photos/2024/x.jpg\n"
-        "03:12:46.100000 ffprobe(4242): C /srv/r2d2/Films/Un film/film.mkv\n"
-        "#PID 4242 jellyfin\n#PID 77 -\n"
+    answer["watch_output"] = (  # ce que le noyau a noté pendant la veille (lectures de Jellyfin, puis un partage)
+        "#NOW 1000.0 1700000000\n"
+        "          ffprobe-4242    [001] ..... 940.250000: block_rq_issue: 8,32 R 4096 () 0 + 8 be,0,4 [ffprobe]\n"
+        "           hdparm-11      [000] ..... 941.000000: block_rq_issue: 8,32 N 0 () 0 + 0 be,0,4 [hdparm]\n"
+        "             smbd-77      [000] ..... 950.000000: block_rq_issue: 8,32 R 4096 () 8 + 8 be,0,4 [smbd]\n"
+        "          ffprobe-4242    [001] ..... 951.000000: block_rq_issue: 8,32 R 4096 () 16 + 8 be,0,4 [ffprobe]\n"
+        "#PID 4242 jellyfin\n"
     )
     counters["read"] += 8
     write()
     disk_sleep.watch(now=3000)
     wake = disk_sleep.status("R2-D2")["wakes"][0]
-    assert wake["by"] == ["Jellyfin", "smbd"]  # le premier arrivé d'abord
-    assert wake["first"][0] == {"who": "Jellyfin", "at": "03:12:44", "count": 2, "folders": ["Films › Un film"]}
+    assert wake["by"] == ["Jellyfin", "Partage réseau"]  # le premier arrivé d'abord ; hdparm (Jabba) écarté
+    assert wake["first"][0] == {"who": "Jellyfin", "at": 1700000000 - 60, "count": 2}
     assert answer["watch"] == ["start", "read"]
 
 
 def test_night_watch_parse_and_action_checks():
-    from services import disk_wake_watch
+    from services import disk_trace, disk_wake_watch
 
-    found = disk_wake_watch.parse("garbage\n10:00:00 restic(9): R /srv/x/a/b/c.txt\n#PID 9 restic-1", "/srv/x")
-    assert found == [{"who": "Sauvegarde", "at": "10:00:00", "count": 1, "folders": ["a › b"]}]
+    found = disk_wake_watch.parse(
+        "garbage\n#NOW 100.0 2000\n kworker/u8:2-9 [000] ..... 90.0: block_rq_issue: 8,32 W 4096 () 0 + 8 [kworker/u8:2]"
+    )
+    assert found == [{"who": "le système (écriture en attente)", "at": 1990, "count": 1}]
+    assert disk_trace.summarize(
+        " restic-5 [000] ..... 9.0: block_rq_issue: 8,32 R 4096 () 0 + 8 [restic]\n#PID 5 -", "/srv/r2d2"
+    ) == [{"who": "Sauvegarde", "at": None, "count": 1, "folders": []}]  # disque exFAT : pas de dossiers
     command, timeout = actions.build("disk_watch", {"mode": "start", "device": "/dev/sdb", "path": "/srv/r2d2"})
-    assert command[-4:] == ["veille", "start", "/srv/r2d2", "sdb"] and "fatrace -c -t" in command[2] and timeout == 30
+    assert command[-4:] == ["veille", "start", "/srv/r2d2", "sdb"] and "block_rq_issue" in command[2] and timeout == 30
     for bad in (
         {"mode": "rm", "device": "/dev/sdb", "path": "/srv/r2d2"},
         {"mode": "start", "device": "/dev/sdb;reboot", "path": "/srv/r2d2"},

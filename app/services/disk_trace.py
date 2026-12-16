@@ -11,7 +11,8 @@ Sommaire :
   SECONDS, KEEP, TOOLS
   start(name, path, kind, now) : lance une écoute en fond (une à la fois par disque) ; kind « wake » ou « awake »
   results(name)                : les dernières écoutes, la plus récente d'abord
-  summarize(output, mount)     : la sortie de l'écoute -> [{who, count, folders}]
+  summarize(output, mount)     : la sortie de l'écoute -> [{who, count, folders}] (sans dossiers pour un disque
+                                 que fatrace refuse, comme l'exFAT : les demandes notées par le noyau)
   interne : FILE, _running, _state, _listen, _label, _save
 """
 
@@ -53,6 +54,10 @@ def _label(program, container):
 
 def summarize(output, mount):
     """Les lignes « programme(pid): R /chemin » et « #PID pid conteneur » -> par outil : accès et dossiers."""
+    if "block_rq_issue" in output:  # disque que fatrace refuse (exFAT) : les demandes notées par le noyau
+        from services import disk_wake_watch  # import ici : disk_wake_watch se sert de _label
+
+        return [{**item, "folders": []} for item in disk_wake_watch.parse(output)]
     containers, events = {}, []
     for line in output.splitlines():
         if line.startswith("#PID "):

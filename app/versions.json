@@ -4,12 +4,16 @@
     "date": "2026-12-16",
     "changes": [
       {
-        "type": "improved",
-        "text": "Disques : l'état de veille, « Qui réveille ce disque ? » et « Qui s'en sert vraiment ? » s'affichent l'un sous l'autre, sur toute la largeur de la carte, quel que soit le style."
+        "type": "fixed",
+        "text": "Qui réveille un disque : sur un disque en exFAT (le format des disques USB partagés avec un ordinateur), l'outil d'écoute utilisé jusqu'ici ne voyait rien, d'où les réveils « inconnu ». Jabba demande maintenant au noyau de noter chaque demande envoyée au disque pendant sa veille, avec le programme qui la fait : rien à installer, aucun programme qui tourne pendant la veille, et ça marche quel que soit le format. Au réveil, le premier programme est affiché à la seconde près."
       },
       {
         "type": "fixed",
-        "text": "Qui réveille un disque : l'écoute lancée pendant la veille est relue au réveil même si Jabba a redémarré entre-temps (après une mise à jour, par exemple)."
+        "text": "« Qui s'en sert vraiment ? » (les écoutes de 60 s) marche aussi sur un disque exFAT : les programmes et leur nombre de demandes, sans les dossiers."
+      },
+      {
+        "type": "improved",
+        "text": "Disques : l'état de veille, « Qui réveille ce disque ? » et « Qui s'en sert vraiment ? » s'affichent l'un sous l'autre, sur toute la largeur de la carte, quel que soit le style."
       }
     ]
   },

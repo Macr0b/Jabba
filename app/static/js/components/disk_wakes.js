@@ -3,7 +3,7 @@
 // puis « Qui s'en sert vraiment ? » : les écoutes de 60 s après un réveil, ou quand il reste allumé alors qu'il
 // devrait dormir, avec par outil le nombre d'accès et les dossiers lus (services/disk_trace.py).
 // Un réveil attrapé par l'écoute de la veille (services/disk_wake_watch.py) dit qui est arrivé le premier,
-// à la seconde près, et dans quel dossier.
+// à la seconde près.
 //
 // Sommaire :
 //   partagé : sleepStateHtml(sleep)
@@ -26,14 +26,14 @@ const when = (timestamp) =>
     minute: "2-digit",
   });
 
-// « Jellyfin à 03:12:44 (Films › Un film) », puis les suivants.
+// « Jellyfin à 03:12:44 », puis les suivants (at : secondes epoch, notées par le noyau au moment de la demande).
 function firstHtml(first) {
   const [opener, ...others] = first;
-  const where = opener.folders.length ? ` <span class="note">(${escapeHtml(opener.folders.join(", "))})</span>` : "";
+  const at = opener.at ? escapeHtml(t`à ${new Date(opener.at * 1000).toLocaleTimeString("fr-FR")}`) : "";
   const then = others.length
     ? ` <span class="note">${escapeHtml(t`puis ${others.map((item) => item.who).join(", ")}`)}</span>`
     : "";
-  return `<strong>${escapeHtml(opener.who)}</strong> ${escapeHtml(t`à ${opener.at}`)}${where}${then}`;
+  return `<strong>${escapeHtml(opener.who)}</strong> ${at}${then}`;
 }
 
 const wakeHtml = (wake) => {
