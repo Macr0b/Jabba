@@ -28,7 +28,7 @@ Sommaire :
   watch(now)            : chaque minute : arrête ceux qui ne servent plus, note qui réveille
   interne : _activity, _read, _write, _SEEN, SYS_DISKS, TOOLS, LISTEN_AGAIN, _usb_disks, _who, _record_wake,
             _listen, _kept_awake, _standby, _power, _give_up_after, _restarted_by_itself, CHECK_EVERY, RESTARTS_LIMIT,
-            _sdparm_ready, _first_try_failed, _path, _arm_watch
+            _sdparm_ready, _first_try_failed, _path, _arm_watch, _plugged
 """
 
 import os
@@ -63,7 +63,7 @@ RESTARTS_LIMIT = 3  # relancé tout seul 3 fois en 24 heures : Jabba arrête d'e
 # disque -> {"counters": (lus, écrits), "since": dernier mouvement, "asleep": bool, "awake": réveillé depuis,
 #            "listened": dernière écoute}
 _SEEN = {}
-_STATE = {"sdparm": None}
+_STATE = {"sdparm": None, "present": None}  # present : les disques vus au passage précédent
 
 
 def _read():
@@ -294,12 +294,25 @@ def _first_try_failed(name):
     )
 
 
+def _plugged(disks):
+    """Un disque qui vient d'être (re)branché tourne : Nextcloud relit tout de suite ce qui a pu y être copié
+    ailleurs. Rien au premier passage après un démarrage de Jabba (le disque peut dormir)."""
+    previous = _STATE["present"]
+    _STATE["present"] = set(disks)
+    for name in set(disks) - (previous if previous is not None else set(disks)):
+        path = _path(name)
+        if path:
+            nextcloud_disk_scan.rescan(os.path.basename(path), force=True)
+
+
 def watch(now=None):
     now = time.time() if now is None else now
     if config.DEMO:
         return
     wanted, data = settings(), _read()
-    for name, device in _usb_disks().items():
+    disks = _usb_disks()
+    _plugged(disks)
+    for name, device in disks.items():
         counters = _activity(device)
         if not counters:
             continue

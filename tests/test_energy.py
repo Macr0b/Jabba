@@ -70,7 +70,7 @@ def usb_disk(tmp_path, monkeypatch):
     monkeypatch.setattr(disk_sleep.config, "DEMO", False)
     monkeypatch.setattr(disk_sleep, "WAKES_FILE", str(tmp_path / "reveils.json"))
     monkeypatch.setattr(disk_sleep.files_source, "known_disks", lambda: {"R2-D2": "/srv/r2d2"})
-    monkeypatch.setattr(disk_sleep, "_STATE", {"sdparm": True})
+    monkeypatch.setattr(disk_sleep, "_STATE", {"sdparm": True, "present": None})
     monkeypatch.setattr(disk_sleep.notifications, "send", lambda *a, **k: answer["alerts"].append(a[1]))
     sent = []
     answer = {"text": "hdparm standby", "users": "HandleLibrary jellyfin\n", "alerts": []}
@@ -394,3 +394,19 @@ def test_a_stop_order_that_does_not_hold_is_retried_every_20_minutes_then_given_
     assert len(sent) == 3  # à 20, 40 et 60 minutes, pas chaque minute
     assert disk_sleep.status("R2-D2")["refused"].startswith("Son boîtier accepte l'ordre d'arrêt")
     assert answer["alerts"] == ["R2-D2 ne reste pas en veille"]
+
+
+def test_a_replugged_disk_is_rescanned_by_nextcloud(usb_disk, monkeypatch):
+    """Rebranché (des fichiers ont pu y être copiés ailleurs) : Nextcloud le relit tout de suite ; pas au premier
+    passage après un démarrage de Jabba, où le disque peut dormir."""
+    rescans = []
+    monkeypatch.setattr(
+        disk_sleep.nextcloud_disk_scan, "rescan", lambda folder, now=None, force=False: rescans.append((folder, force))
+    )
+    disk_sleep.watch(now=0)  # premier passage : rien
+    known = disk_sleep.files_source.known_disks
+    monkeypatch.setattr(disk_sleep.files_source, "known_disks", lambda: {})
+    disk_sleep.watch(now=60)  # débranché
+    monkeypatch.setattr(disk_sleep.files_source, "known_disks", known)
+    disk_sleep.watch(now=120)  # rebranché
+    assert rescans == [("r2d2", True)]

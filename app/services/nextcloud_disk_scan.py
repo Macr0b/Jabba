@@ -4,14 +4,14 @@ de Nextcloud qui sont sur un disque USB (/mnt/disques/…) ne vérifient plus ri
 (filesystem_check_changes = 0) : Nextcloud se fie à ce qu'il sait déjà.
 
 Pour que ce qu'il sait reste juste, Jabba lui fait relire le disque quand celui-ci est réveillé de toute façon
-(services/disk_sleep.py), au plus une fois toutes les RESCAN_EVERY secondes, et juste après son branchement. Un fichier
+(services/disk_sleep.py), au plus une fois toutes les RESCAN_EVERY secondes, et à chaque fois qu'il est rebranché. Un fichier
 ajouté au disque ailleurs (sur un autre ordinateur) apparaît donc au plus tard au réveil suivant.
 
 Sommaire :
   RESCAN_EVERY, CHECK_EVERY
   mounts()                 : les dossiers de Nextcloud (files_external:list), [] si Nextcloud ne répond pas
   quiet_mounts(now)        : passe les dossiers sur un disque USB en « ne jamais vérifier » (une fois par heure)
-  rescan(folder, now)      : relit en tâche de fond les dossiers de Nextcloud sur ce disque (/srv/disques/<folder>)
+  rescan(folder, now, force) : relit en tâche de fond les dossiers de Nextcloud sur ce disque (/srv/disques/<folder>)
   interne : DISKS, _last_quiet, _last_scan, _lock, _on_disk, _scan_path, _scan
 """
 
@@ -75,11 +75,12 @@ def _scan(paths):
         commands.occ(["files:scan", f"--path={path}"], timeout=3600)
 
 
-def rescan(folder, now=None):
-    """En fond, sans attendre ; rien si ce disque a été relu il y a moins de RESCAN_EVERY secondes."""
+def rescan(folder, now=None, force=False):
+    """En fond, sans attendre ; rien si ce disque a été relu il y a moins de RESCAN_EVERY secondes (sauf `force` :
+    il vient d'être rebranché, des fichiers ont pu y être copiés sur un autre ordinateur)."""
     now = time.time() if now is None else now
     with _lock:
-        if now - _last_scan.get(folder, 0) < RESCAN_EVERY:
+        if not force and now - _last_scan.get(folder, 0) < RESCAN_EVERY:
             return False
         _last_scan[folder] = now
     paths = [path for path in (_scan_path(mount) for mount in mounts() if _on_disk(mount, folder)) if path]
