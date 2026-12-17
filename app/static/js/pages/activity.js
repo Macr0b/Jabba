@@ -2,7 +2,7 @@
 //
 // Sommaire :
 //   partagé : activityLine, pages.journal (écran)
-//   interne : FAMILIES
+//   interne : FAMILIES, WORRY
 import { api } from "../core/api.js";
 import { content, escapeHtml } from "../core/dom.js";
 import { formatWhen } from "../core/format.js";
@@ -23,7 +23,11 @@ const FAMILIES = {
   cloud: t("Nextcloud"),
   system: t("Système"),
 };
-export const activityLine = (event) => `<div class="event f-${escapeHtml(event.family)}">
+// Ce qui inquiète, quelle que soit la famille : en rouge dans le journal.
+const WORRY = /refus|raté|échou|échec|bloqu|suppression massive|inconnu|panne|plante/i;
+export const activityLine = (
+  event,
+) => `<div class="event f-${escapeHtml(event.family)}${WORRY.test(event.text) ? " worry" : ""}">
     <span class="family">${FAMILIES[event.family] || t("Système")}</span>
     <span class="event-text">${escapeHtml(event.text)}${event.who ? ` <span class="note">· ${escapeHtml(event.who)}</span>` : ""}</span>
     <span class="note event-when">${formatWhen(new Date(event.t * 1000).toISOString())}</span></div>`;

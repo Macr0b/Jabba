@@ -6,7 +6,7 @@ Sommaire :
   GET  /api/two-factor/app/qr.svg         app_qr_code
   POST /api/two-factor/app/end            finish_app (code tapé)
   POST /api/two-factor/app/remove        remove_app
-  POST /api/two-factor/key/begin            start_key (Face ID, Touch ID…)
+  POST /api/two-factor/key/begin            start_key (visage, empreinte, clé)
   POST /api/two-factor/key/end              finish_key
   POST /api/two-factor/key/{kid}/remove    remove_key
   POST /api/two-factor/codes                new_recovery_codes

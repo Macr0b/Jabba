@@ -107,7 +107,7 @@ function pageHtml(data) {
   const empty = !data.items.some((line) => !line.checked) && !data.stock.length;
   const linked = data.stock_linked
     ? t`Ce qui manque au stock de l'atelier s'ajoute tout seul.`
-    : t`Active la Mémoire d'atelier pour que ce qui manque au stock s'ajoute tout seul.`;
+    : t`Active l'Atelier pour que ce qui manque au stock s'ajoute tout seul.`;
   return t`<div class="header" id="shopping-page"><div><h1>Courses</h1><p class="subtitle">La liste de la maison, partagée. ${linked}</p></div></div>
     ${quickHtml(data)}
     ${empty ? t`<p class="note shop-empty">Rien à acheter pour l'instant.</p>` : groupsHtml(data)}

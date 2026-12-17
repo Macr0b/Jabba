@@ -156,7 +156,7 @@ const HOUSE = [
     id: "workshop",
     icon: "tool",
     tool: "atelier",
-    title: t("Mémoire d'atelier"),
+    title: t("Atelier"),
     intro: t("Le carnet de chaque machine, l'inventaire, le stock et les prêts."),
     steps: [
       t("Machines : « Ajouter une machine », puis note interventions, pannes et réglages dans son journal."),

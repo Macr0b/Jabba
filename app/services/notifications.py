@@ -44,7 +44,7 @@ TYPES = {
     ),
     "backups": ("Sauvegardes", "Sauvegarde échouée, incomplète, ou en attente du disque."),
     "accounts": ("Comptes", "Demande de mot de passe oublié, compte ajouté ou retiré, rang changé."),
-    "workshop": ("Entretien des machines", "Quand un rappel d'entretien de la mémoire d'atelier arrive à échéance."),
+    "workshop": ("Entretien des machines", "Quand un rappel d'entretien de l'Atelier arrive à échéance."),
     "papers": ("Échéances des papiers", "Une date de tes papiers approche (champ « prévenir avant »)."),
     "files": ("Dossiers des outils", "Le déménagement du dossier d'un outil a raté (rien n'est perdu)."),
     "pages": ("Veille des pages", "Une page que tu surveilles a changé, ou un site ne répond plus (ou de nouveau)."),

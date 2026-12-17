@@ -1,4 +1,4 @@
-"""Double vérification dans le navigateur : Face ID simulé (authentificateur virtuel de Chromium) et appli d'authentification."""
+"""Double vérification dans le navigateur : visage simulé (authentificateur virtuel de Chromium) et appli d'authentification."""
 
 import os
 import sys
@@ -14,7 +14,7 @@ from security import totp  # noqa: E402
 
 @pytest.fixture
 def localhost_page(browser, jabba_app):
-    """Une page sur « localhost » (une clé d'accès refuse une adresse IP), avec un Face ID simulé."""
+    """Une page sur « localhost » (une clé d'accès refuse une adresse IP), avec un visage simulé."""
     pw, b = browser
     ctx = b.new_context(viewport={"width": 1280, "height": 800}, permissions=["clipboard-read", "clipboard-write"])
     p = ctx.new_page()
@@ -57,7 +57,7 @@ def localhost_page(browser, jabba_app):
 
 
 def log_in(p):
-    p.goto(f"{p.root}/?r={time.time()}#/reglages?r=moi")  # vraie recharge, même après une déconnexion
+    p.goto(f"{p.root}/?r={time.time()}#/reglages?r=securite")  # vraie recharge, même après une déconnexion
     p.wait_for_selector("#login", state="attached")
     p.evaluate("document.querySelector('#login').click()")
     window = p.locator("dialog[open]")
@@ -76,10 +76,10 @@ def test_face_id_and_app(localhost_page):
     p = localhost_page
     log_in(p)
     wait_until(p, "!document.querySelector('dialog[open]')")
-    p.goto(p.root + "/#/reglages?r=moi")
+    p.goto(p.root + "/#/reglages?r=securite")
     expect(p.locator("#double h2")).to_have_text("Double vérification")
 
-    # Face ID
+    # visage simulé
     p.click("#add-key")
     expect(p.locator("dialog[open] input[name=name]")).to_have_value(
         "Mac" if "Macintosh" in p.evaluate("navigator.userAgent") else "Clé d'accès"
@@ -105,7 +105,7 @@ def test_face_id_and_app(localhost_page):
     expect(p.locator("#double")).to_contain_text("Appli d'authentification")
     expect(p.locator("#add-app")).to_have_count(0)
 
-    # déconnexion, puis connexion avec Face ID
+    # déconnexion, puis connexion avec le visage simulé
     p.evaluate("fetch('/api/admin/logout', {method: 'POST', headers: {'X-Jabba': '1'}})")
     p.wait_for_timeout(300)
     log_in(p)
@@ -114,7 +114,7 @@ def test_face_id_and_app(localhost_page):
     p.click("#with-key")
     wait_until(p, "!document.querySelector('dialog[open]')")
     p.wait_for_timeout(500)
-    p.goto(p.root + "/#/reglages?r=moi")
+    p.goto(p.root + "/#/reglages?r=securite")
     expect(p.locator("#who")).to_contain_text("serveur-demo")
 
     # puis avec l'appli : le code du créneau suivant (celui d'avant a servi)
@@ -126,5 +126,5 @@ def test_face_id_and_app(localhost_page):
     p.click("dialog[open] button[value=yes]")
     wait_until(p, "!document.querySelector('dialog[open]')")
     p.wait_for_timeout(500)
-    p.goto(p.root + "/#/reglages?r=moi")
+    p.goto(p.root + "/#/reglages?r=securite")
     expect(p.locator("#double")).to_contain_text("Active")

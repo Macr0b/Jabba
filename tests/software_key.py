@@ -1,4 +1,4 @@
-"""Une fausse clé d'accès (comme Face ID), pour tester la double vérification sans téléphone.
+"""Une fausse clé d'accès (comme le visage d'un téléphone), pour tester la double vérification sans téléphone.
 
 Elle fabrique les réponses que le navigateur renvoie (format « none », algorithme ES256).
 """

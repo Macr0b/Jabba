@@ -61,8 +61,7 @@ function toolsHtml(data) {
 function homeHtml(data) {
   const empty = !data.movies.length && !data.shows.length;
   return t`<div class="header"><div><h1>Vidéothèque</h1><p class="subtitle">Tes films et séries, là où tu t'étais arrêté.</p></div>
-      <div class="actions"><button class="btn" type="button" id="show-folders">Dossiers</button>
-        <button class="btn" type="button" id="rescan">Synchroniser</button></div></div>
+      ${data.folders.length ? t`<div class="actions"><button class="btn" type="button" id="show-folders">Dossiers</button><button class="btn" type="button" id="rescan">Synchroniser</button></div>` : ""}</div>
     ${foldersHtml(data.folders)}
     ${
       empty
@@ -174,20 +173,23 @@ async function chooseFolders(folders, kind) {
 
 function bindHome(data) {
   const refresh = () => pages.videotheque(new URLSearchParams()).catch(showError);
-  $("#show-folders").onclick = () => ($("#video-folders").hidden = !$("#video-folders").hidden);
+  const showFolders = $("#show-folders");
+  if (showFolders) showFolders.onclick = () => ($("#video-folders").hidden = !$("#video-folders").hidden);
   // Chaque heure, Jabba ne relit que les disques qui ont changé (les autres dorment) : ici, tout est relu.
-  $("#rescan").onclick = async (event) => {
-    event.currentTarget.disabled = true;
-    event.currentTarget.textContent = t("Synchronisation…");
-    try {
-      const result = await api("/api/videos/scan", { method: "POST" });
-      toast(t`Synchronisé : ${result.videos} vidéos`);
-      refresh();
-    } catch (error) {
-      toast(error.message, true);
-      refresh();
-    }
-  };
+  const rescan = $("#rescan");
+  if (rescan)
+    rescan.onclick = async (event) => {
+      event.currentTarget.disabled = true;
+      event.currentTarget.textContent = t("Synchronisation…");
+      try {
+        const result = await api("/api/videos/scan", { method: "POST" });
+        toast(t`Synchronisé : ${result.videos} vidéos`);
+        refresh();
+      } catch (error) {
+        toast(error.message, true);
+        refresh();
+      }
+    };
   content.querySelectorAll("[data-add-folder]").forEach((button) => {
     button.onclick = () =>
       chooseFolders(data.folders, button.dataset.addFolder)

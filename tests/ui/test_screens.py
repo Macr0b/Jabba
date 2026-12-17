@@ -303,12 +303,12 @@ def test_workshop_log(page):
     page.locator("#history-bar .history-back").click()
     expect(page.locator(".workshop-machine", has_text=machine)).to_contain_text("Speedy 360")
     go_to(page, "outils")  # l'étoile la met dans les Favoris, comme les autres outils
-    page.get_by_role("button", name="Ajouter Mémoire d'atelier aux favoris").click()
+    page.get_by_role("button", name="Ajouter Atelier aux favoris").click()
     go_to(page, "favoris")
     page.locator('.tool-tile[data-card="atelier"]').click()
     expect(page.locator(".tool-row", has_text=machine)).to_contain_text("Machine")  # Mes outils, avec son état
     go_to(page, "outils")
-    page.get_by_role("button", name="Retirer Mémoire d'atelier des favoris").click()
+    page.get_by_role("button", name="Retirer Atelier des favoris").click()
     # désinstallée par le menu « ••• », elle garde tout ; rallumée, elle le retrouve
     page.locator('[data-menu="atelier"]').click()
     page.get_by_role("menuitem", name="Désinstaller").click()
@@ -431,11 +431,10 @@ def test_video_library_first_steps(page):
     if page.locator('[data-enable="videotheque"]').count():
         page.locator('[data-enable="videotheque"]').click()
     page.locator('[data-card="videotheque"]').get_by_role("link", name="Ouvrir").click()
-    expect(page.get_by_role("button", name="Synchroniser")).to_be_visible()  # l'écran est chargé
     folders = page.locator("#video-folders")
-    if folders.is_hidden():
-        page.get_by_role("button", name="Dossiers").click()
     expect(folders.get_by_role("button", name="Ajouter un dossier de films")).to_be_visible()
+    # Sans dossier, rien à synchroniser : le bouton n'apparaît qu'avec le premier dossier.
+    expect(page.get_by_role("button", name="Synchroniser")).to_have_count(0)
 
 
 def test_shopping_list(page):
@@ -522,7 +521,9 @@ def test_papers_first_steps(page):
     page.locator('[data-card="papiers"]').get_by_role("link", name="Ouvrir").click()
     expect(page.get_by_role("heading", name="Où ranger tes papiers ?")).to_be_visible()
     expect(page.get_by_role("button", name="Utiliser « Mes dossiers › Papiers »")).to_be_visible()
-    page.get_by_role("button", name="Réglages").click()  # pas encore de dossier : rien ne casse
+    # Pas encore de dossier : ni dépôt ni réglages, seulement le choix du dossier.
+    expect(page.get_by_role("button", name="Réglages")).to_have_count(0)
+    expect(page.get_by_text("Déposer des papiers")).to_have_count(0)
 
 
 def test_back_forward_and_scroll(page):

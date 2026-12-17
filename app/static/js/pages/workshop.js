@@ -44,7 +44,7 @@ const day = formatDay;
 const today = () => new Date().toISOString().slice(0, 10);
 
 pages.atelier = async (params) => {
-  content.innerHTML = t`<div class="header"><div><h1>Mémoire d'atelier</h1></div></div>${loadingHtml()}`;
+  content.innerHTML = t`<div class="header"><div><h1>Atelier</h1></div></div>${loadingHtml()}`;
   if (params.get("machine")) return showMachine(params.get("machine"));
   if (params.get("article")) return showItem(params.get("article"));
   if (params.get("lieu")) return showPlace(params.get("lieu"));

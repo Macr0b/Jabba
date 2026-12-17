@@ -1,4 +1,4 @@
-"""Clés d'accès (passkeys : Face ID, Touch ID, clé USB), par la bibliothèque « webauthn ».
+"""Clés d'accès (passkeys : visage, empreinte, clé USB), par la bibliothèque « webauthn ».
 
 Sommaire
 - relying_party(host_header) : le domaine et les origines acceptées, d'après l'adresse ouverte.

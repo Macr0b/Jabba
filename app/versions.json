@@ -10,6 +10,26 @@
       {
         "type": "fixed",
         "text": "Qui réveille ce disque : le contrôle de santé (smartd) ne passe plus pour le réveilleur. Il demande seulement au disque s'il dort, sans le faire tourner ; le vrai réveilleur (la sauvegarde, Nextcloud, la vidéothèque…) est maintenant nommé en premier."
+      },
+      {
+        "type": "improved",
+        "text": "Écrans vides plus calmes : l'Atelier et les Tâches n'affichent leurs compteurs qu'à partir du premier élément ; Papiers propose de déposer et de régler une fois le dossier choisi ; la Vidéothèque montre « Synchroniser » une fois un dossier ajouté."
+      },
+      {
+        "type": "improved",
+        "text": "Un seul nom, « Atelier », partout (menu, titre, Établi, Guide)."
+      },
+      {
+        "type": "improved",
+        "text": "Réglages : la double vérification passe dans l'onglet Sécurité, et ses textes parlent du visage ou de l'empreinte plutôt que de marques."
+      },
+      {
+        "type": "improved",
+        "text": "Journal : les connexions ordinaires ne sont plus en rouge ; le rouge reste pour ce qui inquiète (refus, échec, panne)."
+      },
+      {
+        "type": "fixed",
+        "text": "La tuile « Ajouter un outil » de l'Accueil n'est plus coupée, la légende mémoire de l'Établi retrouve ses couleurs, et sur téléphone les onglets qui dépassent s'effacent à droite pour montrer qu'on peut les faire glisser."
       }
     ]
   },

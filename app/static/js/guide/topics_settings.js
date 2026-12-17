@@ -13,14 +13,14 @@ const SECURITY = [
     title: t("La double vérification"),
     intro: t("Après ton mot de passe, Jabba demande une deuxième preuve : un mot de passe volé ne suffit plus."),
     steps: [
-      t("Réglages, Moi, carte « Double vérification »."),
+      t("Réglages, Sécurité, carte « Double vérification »."),
       t(
         "Une clé d'accès (l'empreinte ou le visage de l'appareil), ou une appli d'authentification (codes à 6 chiffres).",
       ),
       t("Range les 10 codes de secours dans ton gestionnaire : chacun sert une fois, si tu n'as plus ton téléphone."),
     ],
     tip: t("Chaque admin active la sienne. Nextcloud a la sienne aussi, dans ses Paramètres personnels."),
-    show: { to: "reglages?r=moi", targets: ["#double", "#content .subtabs"] },
+    show: { to: "reglages?r=securite", targets: ["#double", "#content .subtabs"] },
   },
   {
     id: "my-codes",

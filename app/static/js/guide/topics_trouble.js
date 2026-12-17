@@ -29,7 +29,7 @@ export const TROUBLE_TOPICS = [
         "À la connexion, touche « Utiliser un code de secours » et tape l'un des 10 codes reçus à l'activation (chaque code sert une fois).",
       ),
       t(
-        "Plus de codes ni de téléphone : un autre super admin ouvre Réglages, Moi, carte Double vérification, « Téléphone perdu (autre compte) ».",
+        "Plus de codes ni de téléphone : un autre super admin ouvre Réglages, Sécurité, carte Double vérification, « Téléphone perdu (autre compte) ».",
       ),
       t("Une fois reconnecté, ajoute ton nouveau téléphone et crée de nouveaux codes de secours."),
     ],

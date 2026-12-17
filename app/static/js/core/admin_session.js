@@ -102,7 +102,7 @@ export async function adminLogin() {
       );
       saveIdentifier(identifier);
       if (data.step) {
-        // Double vérification : Face ID, appli d'authentification ou code de secours.
+        // Double vérification : visage ou empreinte, appli d'authentification ou code de secours.
         const opened = await secondLoginStep(data);
         if (!opened) return false;
         rememberLogin(opened);

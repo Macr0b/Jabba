@@ -26,7 +26,7 @@ const TITLES = () => ({
   outils: t("Établi"),
   ouvrir: t("Outil"),
   nuage: t("Comptes Nextcloud"),
-  atelier: t("Mémoire d'atelier"),
+  atelier: t("Atelier"),
   videotheque: t("Vidéothèque"),
   courses: t("Courses"),
   taches: t("Tâches"),

@@ -78,11 +78,11 @@ function sectionsHtml(entry) {
   return t`
     <div class="grid g2" data-tab="moi">
       <section class="card pad" id="appearance"><h2>Apparence</h2></section>
-      ${card("double", t("Double vérification"))}
       <section class="card pad" id="my-signature" hidden></section>
     </div>
     <div class="grid g2" data-tab="securite">
       ${securityCardHtml(entry)}
+      ${card("double", t("Double vérification"))}
       ${superAdmin ? card("mes-codes", t("Mes codes")) : ""}
     </div>
     <div class="grid g2" data-tab="alertes">

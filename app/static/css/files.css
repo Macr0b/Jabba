@@ -193,7 +193,12 @@ dialog.viewer::backdrop {
   background: var(--accent-doux);
   color: var(--accent-fonce);
 }
+/* Les comptes : couleur calme ; le rouge seulement pour ce qui inquiète (refus, échec, suppression…). */
 .f-admin .family {
+  background: var(--accent-doux);
+  color: var(--accent-fonce);
+}
+.event.worry .family {
   background: var(--rouge-doux);
   color: var(--rouge);
 }

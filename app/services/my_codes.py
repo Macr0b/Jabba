@@ -38,7 +38,7 @@ def _tool_entries(installed):
                 f"Te connecter à {name}.",
                 "jabba",
                 present=bool(login),
-                note=note + " Safari peut aussi le retenir, à l'adresse de l'outil.",
+                note=note + " Le navigateur peut aussi le retenir, à l'adresse de l'outil.",
             )
         )
     return entries
@@ -81,7 +81,7 @@ def _tools_to_keep(installed):
         codes.append(
             _entry(
                 "Mot de passe Nextcloud",
-                "Tes fichiers, sur le web et dans les applis Nextcloud (avec le code de ton appli Authenticator).",
+                "Tes fichiers, sur le web et dans les applis Nextcloud (avec le code de ton appli d'authentification).",
                 "keychain",
             )
         )

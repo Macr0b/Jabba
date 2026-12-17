@@ -316,7 +316,7 @@ def test_leftover_flag_on_the_card():
     elsewhere = tools._tool("essai", {"folder": "/home/rob/essai", "containers": []})
     assert ntfy["leftover"] and not nextcloud["leftover"] and not elsewhere["leftover"]
     homebox = tools._tool("homebox", {"folder": "/opt/stacks/homebox", "containers": []})
-    assert homebox["leftover"] and homebox["name"] == "Homebox" and "Mémoire d'atelier" in homebox["role"]
+    assert homebox["leftover"] and homebox["name"] == "Homebox" and "Atelier" in homebox["role"]
 
 
 def test_menu_follows_the_arranged_order(monkeypatch):

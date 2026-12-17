@@ -24,7 +24,7 @@ export function workshopTabsHtml(active, badge = 0) {
         key === "stock" && badge ? ` <span class="counter">${badge}</span>` : ""
       }</a>`,
   ).join("");
-  return `<nav class="subtabs workshop-tabs" aria-label="${escapeHtml(t("Mémoire d'atelier"))}">${links}</nav>`;
+  return `<nav class="subtabs workshop-tabs" aria-label="${escapeHtml(t("Atelier"))}">${links}</nav>`;
 }
 
 /**
@@ -32,7 +32,7 @@ export function workshopTabsHtml(active, badge = 0) {
  * boutons (`note` déjà traduite, échappée ici ; `actions` : HTML).
  */
 export function workshopTopHtml(active, badge, note, actions = "") {
-  return `<div class="header"><div><h1>${escapeHtml(t("Mémoire d'atelier"))}</h1><p class="subtitle">${escapeHtml(
+  return `<div class="header"><div><h1>${escapeHtml(t("Atelier"))}</h1><p class="subtitle">${escapeHtml(
     t("Les outils, les machines, le stock et les prêts de l'atelier."),
   )}</p></div></div>
     ${workshopTabsHtml(active, badge)}${tabToolbarHtml(escapeHtml(note), actions)}`;

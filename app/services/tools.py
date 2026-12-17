@@ -33,7 +33,7 @@ NAMES = {
 # dit par quoi ils sont remplacés, et « Désinstaller » les retire en entier (outil d'une ancienne version).
 RETIRED = {
     "ntfy": ("ntfy", "Retiré de Jabba (les alertes passent par l'appli elle-même) : à désinstaller"),
-    "homebox": ("Homebox", "Remplacé par la Mémoire d'atelier (outils, stock, prêts) : à désinstaller"),
+    "homebox": ("Homebox", "Remplacé par l'Atelier de Jabba (outils, stock, prêts) : à désinstaller"),
     "paperless": ("Paperless", "Remplacé par Papiers, intégré à Jabba : à désinstaller"),
     "changedetection": ("changedetection.io", "Remplacé par la Veille des pages, intégrée à Jabba : à désinstaller"),
     "dockge": (

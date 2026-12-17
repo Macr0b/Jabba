@@ -107,7 +107,7 @@ function pageHtml(data) {
         <button class="btn" type="button" id="chore-starter">Commencer avec une liste type</button></section>`;
   return t`<div class="header" id="chores-page"><div><h1>Tâches</h1><p class="subtitle">Ce qui revient à la maison et à l'atelier. La jauge se remplit jusqu'au jour prévu ; « Fait » la vide.</p></div>
       <div class="actions"><button class="btn btn-primary" type="button" id="new-chore">Ajouter une tâche</button></div></div>
-    <div class="tool-counters">${counter("late", t("En retard"))}${counter("today", t("Aujourd'hui"))}${counter("soon", t("Bientôt"))}</div>
+    ${data.tasks.length ? `<div class="tool-counters">${counter("late", t("En retard"))}${counter("today", t("Aujourd'hui"))}${counter("soon", t("Bientôt"))}</div>` : ""}
     <div class="card pad" id="chore-new" hidden>${formHtml(null, data)}</div>
     ${zones}${body}`;
 }

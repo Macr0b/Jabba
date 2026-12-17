@@ -77,3 +77,9 @@
     transition: none;
   }
 }
+
+/* « Ajouter un outil » : sur deux lignes plutôt que coupé. */
+.app-tile-add > span:not(.icon) {
+  white-space: normal;
+  text-align: center;
+}

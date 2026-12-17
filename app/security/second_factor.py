@@ -1,7 +1,7 @@
 """Double vérification des admins : après le mot de passe, une deuxième preuve.
 
 Chaque admin choisit sa ou ses méthodes :
-- « cle »    : clé d'accès (Face ID, Touch ID, clé USB) ;
+- « cle »    : clé d'accès (visage, empreinte, clé USB) ;
 - « appli »  : appli d'authentification (code à 6 chiffres) ;
 - « secours »: 10 codes de secours à usage unique, créés avec la première méthode.
 
@@ -135,7 +135,7 @@ def new_recovery_codes(identifier):
         data = _read()
         entry = _entry(data, identifier)
         if not _has_method(entry):
-            raise SecondFactorError(400, "Active d'abord Face ID ou une appli d'authentification.")
+            raise SecondFactorError(400, "Active d'abord le visage, l'empreinte ou une appli d'authentification.")
         codes = _store_new_codes(entry)
         _write(data)
         return codes

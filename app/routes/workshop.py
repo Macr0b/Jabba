@@ -31,7 +31,7 @@ router = APIRouter()
 def _ready(request):
     tool_access.require(request, "atelier")
     if not workshop.is_enabled():
-        raise HTTPException(404, "La mémoire d'atelier n'est pas activée (Établi).")
+        raise HTTPException(404, "L'Atelier n'est pas activé (Établi).")
 
 
 @router.get("/api/workshop")

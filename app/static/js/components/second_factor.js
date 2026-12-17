@@ -73,8 +73,8 @@ export function secondLoginStep(data) {
     let result = null;
     const withKey = methods.includes("passkey") && passkeysAvailable();
     dialogForm.innerHTML = t`<h2>Deuxième vérification</h2>
-      <p>Ton mot de passe est bon. Prouve maintenant que c'est bien toi${withKey ? t(" avec Face ID, Touch ID ou ta clé") : t(" avec un code")}.</p>
-      ${withKey ? t('<button class="btn btn-primary wide-button" type="button" id="with-key">Utiliser Face ID ou Touch ID</button>') : ""}
+      <p>Ton mot de passe est bon. Prouve maintenant que c'est bien toi${withKey ? t(" avec ton visage, ton empreinte ou ta clé") : t(" avec un code")}.</p>
+      ${withKey ? t('<button class="btn btn-primary wide-button" type="button" id="with-key">Utiliser le visage ou l\'empreinte</button>') : ""}
       <label class="field"><span id="code-label">${METHOD_LABELS[codeMethod]}</span>
         <input type="text" name="code" id="two-factor-code" autocomplete="one-time-code" inputmode="${codeMethod === "app" ? "numeric" : "text"}" autocapitalize="off" spellcheck="false"></label>
       ${methods.includes("app") && methods.includes("recovery") ? t('<button class="link" type="button" id="other-code">Utiliser un code de secours</button>') : ""}
@@ -150,7 +150,7 @@ async function showRecoveryCodes(codes) {
 
 async function addPasskey() {
   const name = await formBody({
-    title: t("Ajouter Face ID ou Touch ID"),
+    title: t("Ajouter le visage ou l'empreinte"),
     text: t(
       "Ton appareil va te demander ton visage, ton doigt ou son code. Seule une clé publique est envoyée au serveur : ton visage et ton empreinte ne quittent jamais l'appareil.",
     ),
@@ -183,7 +183,7 @@ async function addAuthenticatorApp() {
   const codes = await new Promise((resolve) => {
     let result = null;
     dialogForm.innerHTML = t`<h2>Ajouter une appli d'authentification</h2>
-      <p>Dans ton appli (Mots de passe d'Apple, Google Authenticator, Microsoft Authenticator…), ajoute un compte en scannant ce QR code. Sur ce même téléphone : touche « Copier la clé » et colle-la dans l'appli.</p>
+      <p>Dans ton appli de codes (celle des mots de passe de ton téléphone, ou une appli d'authentification), ajoute un compte en scannant ce QR code. Sur ce même téléphone : touche « Copier la clé » et colle-la dans l'appli.</p>
       <img class="qr-two-factor" src="/api/two-factor/app/qr.svg?t=${Date.now()}" alt="QR code à scanner avec l'appli d'authentification" width="220" height="220">
       <p class="note">Clé : <code class="key-text">${escapeHtml(spaced)}</code> <button class="link" type="button" id="copy-key">Copier la clé</button></p>
       <label class="field"><span>Code à 6 chiffres affiché par l'appli</span>
@@ -252,7 +252,7 @@ export async function secondFactorCard() {
     ...summary.keys.map(
       (
         key,
-      ) => t`<div class="device"><span>${escapeHtml(key.name)} <span class="note">· Face ID, Touch ID ou clé</span></span>
+      ) => t`<div class="device"><span>${escapeHtml(key.name)} <span class="note">· visage, empreinte ou clé</span></span>
         <button class="btn btn-small" type="button" data-remove-key="${escapeHtml(key.id)}">Retirer</button></div>`,
     ),
     summary.app
@@ -268,13 +268,13 @@ export async function secondFactorCard() {
       summary.active
         ? t("Active : après ton mot de passe, Jabba demande une deuxième preuve.")
         : t(
-            "Après ton mot de passe, Jabba demandera une deuxième preuve : Face ID, Touch ID, ou le code d'une appli d'authentification. Un mot de passe volé ne suffira plus.",
+            "Après ton mot de passe, Jabba demandera une deuxième preuve : ton visage, ton empreinte, ou le code d'une appli d'authentification. Un mot de passe volé ne suffira plus.",
           )
     }</p>
     ${summary.active && summary.codes_left < 3 ? t('<div class="banner" style="margin-bottom:12px"><span>Il te reste peu de codes de secours : crées-en de nouveaux.</span></div>') : ""}
     <div class="device-list">${lines}</div>
     <div class="actions" style="margin-top:12px">
-      ${passkeysAvailable() ? t('<button class="btn" type="button" id="add-key">Ajouter Face ID ou Touch ID</button>') : ""}
+      ${passkeysAvailable() ? t('<button class="btn" type="button" id="add-key">Ajouter le visage ou l\'empreinte</button>') : ""}
       ${summary.app ? "" : t('<button class="btn" type="button" id="add-app">Ajouter une appli d\'authentification</button>')}
       ${state.admin && state.admin.rank === "super" ? t('<button class="link" type="button" id="clear-other">Téléphone perdu (autre compte)</button>') : ""}
     </div>`;

@@ -82,7 +82,7 @@ function checklistHtml(settings, isSuper) {
               ),
       )}
     </ol>
-    <p class="note">${t("Double vérification : Jabba l'a installée dans Nextcloud. Chacun l'active pour son compte (Paramètres personnels → Sécurité → TOTP), avec une appli de codes comme Authenticator, et garde ses codes de secours.")}</p>
+    <p class="note">${t("Double vérification : Jabba l'a installée dans Nextcloud. Chacun l'active pour son compte (Paramètres personnels → Sécurité → TOTP), avec une appli de codes, et garde ses codes de secours.")}</p>
     ${isSuper ? dnsHtml(settings) : ""}
     <div class="actions">
       <button class="btn" type="button" id="domain-check">Revérifier</button>

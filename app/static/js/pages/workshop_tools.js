@@ -91,8 +91,7 @@ function toolsHtml(data, low) {
     ? groupsHtml(data)
     : t`<p>Pas encore d'outil.</p><p class="note">Tes machines apparaissent ici d'office. Pour un article du stock (perceuse, scie…), coche « C'est un outil » sur sa fiche.</p>`;
   return t`${workshopTopHtml("tools", low, t("Tes outils, leur état, et qui les a."))}
-    ${countersHtml(data)}${polesHtml(data)}
-    ${data.tools.length ? list : `<section class="card pad">${list}</section>`}`;
+    ${data.tools.length ? countersHtml(data) + polesHtml(data) + list : `<section class="card pad">${list}</section>`}`;
 }
 
 /** Statut et pôle choisis : les lignes et les blocs qui n'y sont pas se cachent. */

@@ -235,6 +235,12 @@ body.fullscreen main {
   border-radius: 3px;
   background: var(--bord-doux);
 }
+.memory-legend i.tools-part {
+  background: var(--accent);
+}
+.memory-legend i.system-part {
+  background: var(--texte-3);
+}
 .memory-alert {
   color: var(--rouge);
 }

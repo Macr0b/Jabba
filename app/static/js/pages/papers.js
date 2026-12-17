@@ -114,7 +114,7 @@ function pageHtml(data) {
   const note = escapeHtml(
     t("Dépose un PDF ou une photo : Jabba le lit, le date, le range, et tu le retrouves par n'importe quel mot."),
   );
-  if (!data.ready) return header + tabToolbarHtml("", actions) + setupHtml();
+  if (!data.ready) return header + setupHtml(); // déposer ou régler n'a de sens qu'une fois le dossier choisi
   const tabs = tabsHtml("documents") + tabToolbarHtml(note, actions);
   const cards = data.documents.map((doc) => cardHtml(doc, data)).join("");
   const empty = data.counts.all
@@ -167,7 +167,8 @@ document.addEventListener(
 
 function bind(data) {
   const refresh = () => pages.papiers(new URLSearchParams()).catch(showError);
-  $("#papers-files").onchange = (event) => sendFiles(event.target.files);
+  const files = $("#papers-files");
+  if (files) files.onchange = (event) => sendFiles(event.target.files);
   const setRoot = (path) =>
     api("/api/papers/root", { method: "PUT", json: { path } }).then(refresh, (error) => toast(error.message, true));
   content.querySelectorAll("[data-root]").forEach((button) => (button.onclick = () => setRoot(button.dataset.root)));
@@ -177,12 +178,14 @@ function bind(data) {
       const path = await pickFolder({ title: t("Le dossier de tes papiers"), confirmLabel: t("Choisir ce dossier") });
       if (path) setRoot(path);
     };
-  $("#papers-lists").onclick = () => {
-    const panel = $("#papers-lists-panel");
-    settingsOpen = !settingsOpen;
-    if (panel) panel.hidden = !settingsOpen;
-    $("#papers-lists").setAttribute("aria-expanded", String(settingsOpen));
-  };
+  const lists = $("#papers-lists");
+  if (lists)
+    lists.onclick = () => {
+      const panel = $("#papers-lists-panel");
+      settingsOpen = !settingsOpen;
+      if (panel) panel.hidden = !settingsOpen;
+      $("#papers-lists").setAttribute("aria-expanded", String(settingsOpen));
+    };
   bindPaperLists(data, refresh);
   bindPaperMail(refresh);
   bindPaperRules(refresh);

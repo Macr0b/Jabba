@@ -1,4 +1,4 @@
-"""Double vérification des admins : appli d'authentification, clé d'accès (Face ID), codes de secours."""
+"""Double vérification des admins : appli d'authentification, clé d'accès (visage, empreinte), codes de secours."""
 
 import time
 
