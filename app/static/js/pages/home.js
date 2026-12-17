@@ -1,4 +1,4 @@
-// Écran Accueil : tes outils en grandes tuiles, la santé en une ligne (seul ce qui demande ton attention
+// Écran Accueil : tes outils en grandes tuiles, ce qui t'attend aujourd'hui, la santé en une ligne (seul ce qui demande ton attention
 // est déplié), tes dossiers en accès rapide. Les mesures (processeur, mémoire…) sont dans Système.
 //
 // Sommaire :
@@ -7,7 +7,7 @@
 import { applyArrangement, bindOrdering, loadArrangement } from "../components/card_order.js";
 import { toast } from "../components/dialogs.js";
 import { enableDrop } from "../components/drop_targets.js";
-import { healthHtml, loadHealth } from "../components/health_card.js";
+import { healthHtml, loadHealth, loadToday, todayHtml } from "../components/health_card.js";
 import { homeToolsHtml, loadHomeTools } from "../components/home_tools.js";
 import { loadUnlockCard, unlockCardHtml } from "../components/data_lock_card.js";
 import { api } from "../core/api.js";
@@ -33,6 +33,7 @@ pages.accueil = async () => {
     ${data.restart_required ? t`<a class="banner" href="#/systeme"><span>Une mise à jour attend un <strong>redémarrage</strong> (${data.auto_restart === false ? t("redémarre quand tu es devant") : t("il se fera seul à 4 h")}).</span><strong>Voir</strong></a>` : ""}
     ${unlockCardHtml()}
     ${homeToolsHtml()}
+    ${todayHtml()}
     ${healthHtml()}
     <section aria-label="Accès rapide">
       <h2 class="section-title">Accès rapide</h2>
@@ -50,6 +51,7 @@ pages.accueil = async () => {
     { grid: tilesGrid, screen: "home-tiles" },
   ]);
   loadHomeTools(toolsOrder).catch(() => {});
+  loadToday().catch(() => $("#home-today")?.remove());
   loadHealth().catch(() => $("#home-health")?.remove());
   loadUnlockCard(() => pages.accueil().catch(showError));
   loadQuickAccess(tiles).catch((error) => {

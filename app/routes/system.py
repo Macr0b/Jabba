@@ -5,6 +5,7 @@ Sommaire :
   GET  /api/me                     who_am_i
   GET  /api/status                    home_state
   GET  /api/health                    health (la santé du serveur en quelques lignes, Accueil)
+  GET  /api/today                     today_lines (ce qui attend aujourd'hui : tâches, prêts, entretiens, Accueil)
   GET  /api/system                 system_state
   GET  /api/system/energy           energy_state (économies en place, consommation du processeur)
   GET  /api/system/restart-policy     restart_policy_state
@@ -32,6 +33,7 @@ from services import (
     power_saving,
     restart_policy,
     server_health,
+    today,
     tools,
 )
 from version import VERSION
@@ -116,6 +118,16 @@ def health():
 
         return {"checks": HEALTH}
     return {"checks": server_health.checks()}
+
+
+@router.get("/api/today")
+def today_lines(request: Request):
+    """Ce qui attend aujourd'hui, pour les outils que ce compte peut ouvrir (Accueil)."""
+    if config.DEMO:
+        from services.demo_data import TODAY
+
+        return {"lines": TODAY}
+    return {"lines": today.lines(session=getattr(request.state, "session", None))}
 
 
 @router.get("/api/system")

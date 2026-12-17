@@ -10,7 +10,7 @@ import { t } from "../core/i18n.js";
 import { state } from "../core/state.js";
 
 // ------------------------------------------------------------ alertes (notifications)
-// Un bouton qui envoie une alerte tout de suite (essai, résumé du matin) ; `said` : le message à afficher.
+// Un bouton qui envoie une alerte tout de suite (l'essai) ; `said` : le message à afficher.
 function sendOnClick(button, path, said) {
   if (!button) return;
   button.onclick = async () => {
@@ -83,7 +83,6 @@ export async function alertsCard() {
     <div class="actions" style="margin-bottom:14px">
       ${reason ? "" : here ? t`<button class="btn" id="alerts-off">Ne plus les recevoir ici</button>` : t`<button class="btn btn-primary" id="alerts-on">Recevoir les alertes sur cet appareil</button>`}
       ${data.devices ? t`<button class="btn" id="alerts-test">Envoyer une alerte d'essai</button>` : ""}
-      ${data.devices ? t`<button class="btn" id="alerts-morning">Recevoir le résumé du matin maintenant</button>` : ""}
     </div>
     <div class="alert-types">${data.types
       .map(
@@ -123,7 +122,6 @@ export async function alertsCard() {
       alertsCard().catch(() => {});
     };
   sendOnClick(attempt, "/api/alerts/test", () => t("Alerte d'essai envoyée : elle arrive dans quelques secondes"));
-  sendOnClick($("#alerts-morning"), "/api/alerts/morning", (report) => report.title);
   element.querySelectorAll("[data-type]").forEach((element) =>
     element.addEventListener("click", async () => {
       const active = element.getAttribute("aria-checked") !== "true";

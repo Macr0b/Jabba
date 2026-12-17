@@ -1,9 +1,10 @@
 // Accueil : la santé du serveur en un coup d'œil (services/server_health.py). Une ligne par sujet — disques,
 // sauvegarde, mises à jour, place libre, outils, Nextcloud — verte, orange ou rouge, et un toucher mène à
-// la page où agir. Tout va bien : une seule ligne repliée, qu'on ouvre si on veut le détail.
+// la page où agir. Au-dessus, « Aujourd'hui » : ce qui t'attend (tâches, prêts, entretiens), seulement s'il y a
+// quelque chose. Tout va bien : une seule ligne repliée, qu'on ouvre si on veut le détail.
 //
 // Sommaire :
-//   partagé : healthHtml(), loadHealth()
+//   partagé : healthHtml(), loadHealth(), todayHtml(), loadToday()
 //   interne : DOTS, rowHtml
 import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
@@ -38,5 +39,23 @@ export async function loadHealth() {
         <div class="health-rows">${others.map(rowHtml).join("")}</div></details>`
     : `<details><summary><h2>${escapeHtml(t("Santé du serveur"))}</h2><span class="note">${escapeHtml(summary)}</span></summary>
       <div class="health-rows">${others.map(rowHtml).join("")}</div></details>`;
+  place.hidden = false;
+}
+
+export function todayHtml() {
+  return `<section class="card pad health-card" id="home-today" aria-label="${escapeHtml(t("Aujourd'hui"))}" hidden></section>`;
+}
+
+export async function loadToday() {
+  const place = $("#home-today");
+  if (!place) return;
+  const { lines } = await api("/api/today");
+  if (!place.isConnected || !lines.length) return;
+  place.innerHTML = `<h2>${escapeHtml(t("Aujourd'hui"))}</h2><div class="health-rows">${lines
+    .map(
+      (line) =>
+        `<a class="health-row" href="${escapeHtml(line.url)}"><span class="health-dot dot-warn" aria-hidden="true"></span><span>${escapeHtml(line.text)}</span></a>`,
+    )
+    .join("")}</div>`;
   place.hidden = false;
 }

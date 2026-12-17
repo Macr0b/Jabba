@@ -65,6 +65,11 @@ HEALTH = [
     },
 ]
 
+TODAY = [
+    {"text": "2 tâches : Sortir les poubelles, Arroser les plantes", "url": "#/taches"},
+    {"text": "1 prêt à récupérer : Perceuse", "url": "#/atelier"},
+]
+
 HOME_STATE = {
     "cpu": 4,
     "memory": {"total": 8 * G, "used": int(2.0 * G)},

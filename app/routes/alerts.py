@@ -7,13 +7,12 @@ Sommaire :
   POST /api/alerts/subscription/status     this_device_state
   POST /api/alerts/types               set_alert_types (super admin)
   POST /api/alerts/test               send_test_alert
-  POST /api/alerts/morning            send_morning_now (le résumé du matin, tout de suite, pour le voir)
 """
 
 from fastapi import APIRouter, HTTPException, Request
 
 from security import guard
-from services import activity_log, measurements, morning, notifications
+from services import activity_log, measurements, notifications
 
 router = APIRouter()
 
@@ -74,11 +73,3 @@ def send_test_alert(request: Request):
         force=True,
     )
     return {"ok": True, "devices": sent_count}
-
-
-@router.post("/api/alerts/morning")
-def send_morning_now(request: Request):
-    report = morning.summary()
-    text = " · ".join(report["lines"]) or "Rien à faire aujourd'hui."
-    sent_count = notifications.send("morning", report["title"], text, report["url"], force=True, log=False)
-    return {"ok": True, "devices": sent_count, **report}

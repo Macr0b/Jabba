@@ -13,7 +13,6 @@ def taches(tmp_path, monkeypatch):
     chores.set_enabled(True)
     sent = []
     monkeypatch.setattr(chores.notifications, "send", lambda *a, **k: sent.append(a))
-    monkeypatch.setattr(chores.notifications, "enabled", lambda kind: kind != "morning")  # alerte à part
     return sent
 
 

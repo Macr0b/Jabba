@@ -158,6 +158,12 @@ def test_night_watch_parse_and_action_checks():
     assert disk_trace.summarize(
         " restic-5 [000] ..... 9.0: block_rq_issue: 8,32 R 4096 () 0 + 8 [restic]\n#PID 5 -", "/srv/r2d2"
     ) == [{"who": "Sauvegarde", "at": None, "count": 1, "folders": []}]  # disque exFAT : pas de dossiers
+    # smartd demande seulement « dors-tu ? » (des heures avant) : ce n'est pas lui qui l'a réveillé
+    found = disk_wake_watch.parse(
+        "#NOW 100.0 2000\n smartd-7 [000] ..... 10.0: block_rq_issue: 8,32 N 0 () 0 + 0 [smartd]\n"
+        " restic-5 [000] ..... 90.0: block_rq_issue: 8,32 R 4096 () 0 + 8 [restic]\n#PID 5 -"
+    )
+    assert [entry["who"] for entry in found] == ["Sauvegarde", "le contrôle de santé (smartd)"]
     command, timeout = actions.build("disk_watch", {"mode": "start", "device": "/dev/sdb", "path": "/srv/r2d2"})
     assert command[-4:] == ["veille", "start", "/srv/r2d2", "sdb"] and "block_rq_issue" in command[2] and timeout == 30
     for bad in (

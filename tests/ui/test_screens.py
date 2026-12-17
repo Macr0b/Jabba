@@ -1273,6 +1273,16 @@ def test_tool_folders_move_like_a_dropbox_folder(page, tmp_path):
     expect(page.get_by_text(f"Rangés dans Films et séries/Rangement/{name}")).to_be_visible()
 
 
+def test_home_shows_what_waits_today(page):
+    """Accueil : « Aujourd'hui » dit ce qui attend (tâches, prêts) et mène au bon écran."""
+    go_to(page, "accueil")
+    card = page.locator("#home-today")
+    expect(card).to_contain_text("Aujourd'hui")
+    expect(card.locator(".health-row")).to_have_count(2)
+    card.locator(".health-row").first.click()
+    expect(page).to_have_url(page.root + "/#/taches")
+
+
 def test_home_shows_server_health(page):
     """Accueil : la santé du serveur ; ce qui est à regarder passe en premier, et mène à la bonne page."""
     go_to(page, "accueil")

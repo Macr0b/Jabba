@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.24.5",
+    "date": "2026-12-17",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "Accueil : un bloc « Aujourd'hui » dit ce qui t'attend (tâches de la maison, prêts à récupérer, entretiens des machines), seulement s'il y a quelque chose, et un toucher mène au bon écran. Il remplace l'alerte « résumé du matin », retirée ; l'alerte des Tâches de la maison repart comme avant."
+      },
+      {
+        "type": "fixed",
+        "text": "Qui réveille ce disque : le contrôle de santé (smartd) ne passe plus pour le réveilleur. Il demande seulement au disque s'il dort, sans le faire tourner ; le vrai réveilleur (la sauvegarde, Nextcloud, la vidéothèque…) est maintenant nommé en premier."
+      }
+    ]
+  },
+  {
     "version": "0.24.4",
     "date": "2026-12-16",
     "changes": [

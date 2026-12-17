@@ -7,12 +7,12 @@ et sans programme qui tourne pendant la veille. Aucun fichier n'est lu ; on ne v
 on voit ce qui a vraiment fait tourner le disque (une lecture servie depuis la mémoire ne compte pas).
 
 Sommaire :
-  OWN, HINTS, LINE
+  OWN, CHECKS, HINTS, LINE
   arm(device, path, now)   : commence à noter, juste après la mise en veille ; vrai si le noyau le permet
   collect(device, path)    : au réveil : [{who, at, count}], le premier arrivé d'abord (at : secondes epoch) ;
                              l'écoute s'arrête (relue même si elle a été lancée avant un redémarrage de Jabba)
   disarm(device, path)     : arrête l'écoute (veille refusée, disque relancé par son boîtier)
-  parse(output)            : la sortie de la lecture -> la liste ci-dessus
+  parse(output)            : la sortie de la lecture -> la liste ci-dessus (les simples contrôles en dernier)
   interne : _armed, _run, _label
 """
 
@@ -23,6 +23,9 @@ from services import disk_trace
 
 # Les ordres de Jabba lui-même (mise en veille, « dort-il ? ») : jamais le réveilleur.
 OWN = {"hdparm", "smartctl", "sg_start", "sdparm", "sg_raw"}
+# Ceux qui demandent seulement « dors-tu ? » ou l'état de santé (sans faire tourner le disque, et sans compter
+# comme une lecture) : jamais le réveilleur quand un autre programme suit ; mis en fin de liste.
+CHECKS = {"smartd": "le contrôle de santé (smartd)"}
 # Un programme sûr -> son outil, quand son conteneur n'est plus là pour le dire.
 HINTS = {"restic": "Sauvegarde", "clamd": "Antivirus", "clamscan": "Antivirus", "smbd": "Partage réseau"}
 # « dd-1901713 [000] ..... 556179.406545: block_rq_issue: 8,32 RS 4096 () 0 + 8 be,0,4 [dd] »
@@ -37,6 +40,8 @@ def _run(mode, device, path):
 
 
 def _label(comm, container):
+    if comm in CHECKS:
+        return CHECKS[comm]
     if comm.startswith("kworker"):
         return "le système (écriture en attente)"
     if container not in ("", "-", None):
@@ -78,7 +83,8 @@ def parse(output):
         entry["count"] += 1
         if entry["at"] is None and clock:
             entry["at"] = int(clock[1] - (clock[0] - float(event["ts"])))
-    return list(found_by.values())[:6]
+    checks = set(CHECKS.values())
+    return sorted(found_by.values(), key=lambda entry: entry["who"] in checks)[:6]
 
 
 def collect(device, path):

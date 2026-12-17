@@ -92,9 +92,7 @@ const START = [
       t("Choisis les types d'alertes que tu veux recevoir, avec leurs interrupteurs."),
       t("Sur téléphone, l'appli doit être installée sur l'écran d'accueil (fiche « Mettre Jabba sur ton téléphone »)."),
     ],
-    tip: t(
-      "Le « Résumé du matin » rassemble chaque jour vers 8 h la nuit du serveur et ce qui t'attend (tâches, prêts, entretiens), en une seule alerte. Rien n'arrive ? Vérifie les notifications de Jabba dans les réglages de l'appareil.",
-    ),
+    tip: t("Rien n'arrive ? Vérifie les notifications de Jabba dans les réglages de l'appareil."),
     show: { to: "reglages?r=alertes", targets: ["#content .subtabs"] },
   },
 ];

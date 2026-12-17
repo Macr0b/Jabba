@@ -32,10 +32,6 @@ SUBSCRIPTIONS_FILE = os.path.join(DATA_DIR, "notifs.json")
 _LOCK = threading.Lock()
 
 TYPES = {
-    "morning": (
-        "Résumé du matin",
-        "Chaque matin vers 8 h, une seule alerte : la nuit du serveur et ce qui t'attend aujourd'hui.",
-    ),
     "power": ("Coupure de courant", "Coupure, retour du courant, batterie faible et arrêt propre."),
     "disk_full": ("Disque presque plein", "Quand un disque dépasse 90 %."),
     "tool_down": ("Outil en panne", "Quand un outil plante, puis quand il repart."),
