@@ -141,7 +141,7 @@ const SERVER_SETTINGS = [
       "Un message à envoyer, avec deux liens : l'accès au serveur par Tailscale, puis la création de son compte Jabba.",
     ),
     steps: [
-      t("Système, « Admins de Jabba », « Inviter quelqu'un »."),
+      t("Comptes, « Admins de Jabba », onglet Admins, « Inviter quelqu'un »."),
       t(
         "Le premier lien partage seulement ce serveur dans Tailscale ; la personne garde son compte gratuit et ne voit pas tes autres appareils.",
       ),
@@ -152,7 +152,7 @@ const SERVER_SETTINGS = [
     tip: t(
       "Il faut la clé Tailscale (Réglages, Internet). Sans elle, partage le serveur à la main dans la console Tailscale.",
     ),
-    show: { to: "utilisateurs", targets: ["#content .header"] },
+    show: { to: "utilisateurs", targets: ["#invite"] },
   },
   {
     id: "appearance",

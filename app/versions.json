@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.24.6",
+    "date": "2026-12-21",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "Admins de Jabba en trois onglets : les admins (avec « Ajouter un admin » et « Inviter quelqu'un » sous l'onglet), qui se connecte (avec les accès refusés, comptés sur l'onglet), les appareils connectés. L'écran est bien plus court sur téléphone ; les demandes de mot de passe restent au-dessus."
+      },
+      {
+        "type": "improved",
+        "text": "Comptes : « Ajouter un compte » passe sous l'onglet, comme partout ailleurs : dans un écran à onglets, les boutons d'un onglet vivent sous les onglets ; sans onglets, dans l'en-tête."
+      },
+      {
+        "type": "improved",
+        "text": "Fichiers : le tri, Liste/Grille et « Tout sélectionner » rejoignent la ligne du chemin ; une rangée de commandes en moins avant les fichiers."
+      },
+      {
+        "type": "internal",
+        "text": "Onglets d'écran : une seule fonction partagée pour les dessiner et passer de l'un à l'autre (Comptes, Admins)."
+      }
+    ]
+  },
+  {
     "version": "0.24.5",
     "date": "2026-12-17",
     "changes": [

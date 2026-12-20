@@ -304,7 +304,7 @@ pages.fichiers = async (params) => {
     ${searchBarHtml()}
     ${locationPickerHtml(locations, path, link)}
     <div class="nav-row">${navigationBarHtml(path, link, data.source === "disk" ? t("Serveur") : t("Nextcloud"))}
-    <nav class="breadcrumb" aria-label="Emplacement">${thread}</nav></div>
+    <nav class="breadcrumb" aria-label="Emplacement">${thread}</nav>
     <div class="tools-list">
       <label class="sort-choice"><span>Trier par</span>
         <select id="sort" aria-label="Trier par">${SORT_OPTIONS.map(([key, sens, label]) => `<option value="${key}:${sens}"${preferences.sort === key && preferences.direction === sens ? " selected" : ""}>${label}</option>`).join("")}</select></label>
@@ -313,7 +313,7 @@ pages.fichiers = async (params) => {
         <button class="btn btn-small${grid ? " active" : ""}" type="button" data-view="grid" aria-pressed="${grid}">Grille</button>
       </div>
       ${entries.length ? t`<button class="btn btn-small" type="button" id="select-all">Tout sélectionner</button>` : ""}
-    </div>
+    </div></div>
     <dl class="shortcuts" id="shortcuts" hidden>${SHORTCUTS.map(([keys, label]) => `<dt><kbd>${escapeHtml(keys)}</kbd></dt><dd>${escapeHtml(label)}</dd>`).join("")}</dl>
     <section class="card table${grid ? " vue-grille" : ""}" aria-label="Contenu du dossier">
       ${grid ? "" : `<div class="row titles">${sortHeader("name", t("Nom"))}${sortHeader("size", t("Taille"), "col-wide")}${sortHeader("modified", t("Modifié"), "col-wide")}<span></span></div>`}

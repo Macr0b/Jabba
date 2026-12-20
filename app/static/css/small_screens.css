@@ -131,6 +131,8 @@
   .tools-list {
     flex-wrap: nowrap;
     gap: 8px;
+    flex-basis: 100%;
+    margin-left: 0;
   }
   .sort-choice {
     flex: 1;

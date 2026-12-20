@@ -1,8 +1,9 @@
-// Écran Admins de Jabba : comptes admin, appareils connectés, rangs.
+// Écran Admins de Jabba, en trois onglets : les admins (et les invitations), qui se connecte (et les accès
+// refusés), les appareils connectés. Les demandes de mot de passe restent au-dessus : elles attendent une réponse.
 //
 // Sommaire :
 //   partagé : pages.utilisateurs (écran)
-//   interne : ROLE_NAMES, showTemporaryPassword
+//   interne : ROLE_NAMES, ADMIN_TABS, adminTab, showTemporaryPassword
 import { confirmAction, dialogForm, dialogElement, chooseFromMenu, toast } from "../components/dialogs.js";
 import { bindInvitations, invitationsHtml, inviteSomeone } from "../components/invite_dialog.js";
 import { api, formBody } from "../core/api.js";
@@ -12,9 +13,17 @@ import { pages } from "../core/pages.js";
 import { showError } from "../core/router.js";
 import { loadingHtml } from "../core/tasks.js";
 import { t } from "../core/i18n.js";
+import { tabToolbarHtml } from "../components/tab_toolbar.js";
+import { bindTabs, tabsHtml } from "../components/tabs.js";
 
 // ------------------------------------------------------------ utilisateurs
 const ROLE_NAMES = { super: t("Super admin"), admin: t("Admin") };
+const ADMIN_TABS = [
+  ["admins", t("Admins")],
+  ["connexions", t("Qui se connecte")],
+  ["appareils", t("Appareils")],
+];
+let adminTab = "admins";
 
 pages.utilisateurs = async () => {
   content.innerHTML = t`<div class="header"><div><h1>Admins de Jabba</h1></div></div>${loadingHtml(4)}`;
@@ -27,8 +36,7 @@ pages.utilisateurs = async () => {
     data.accounts.filter((item) => item.tailscale).map((item) => [item.tailscale, item]),
   );
   content.innerHTML = t`
-    <div class="header"><div><h1>Admins de Jabba</h1><p class="subtitle">Les admins de l'appli, et qui se connecte. Tu es <strong>${escapeHtml(data.me.username)}</strong> · ${ROLE_NAMES[data.me.rank]}.</p></div>
-      <div class="actions"><a class="btn" href="#/nuage">Comptes Nextcloud</a><button class="btn" id="add">Ajouter un admin</button><button class="btn btn-primary" id="invite">Inviter quelqu'un</button></div></div>
+    <div class="header"><div><h1>Admins de Jabba</h1><p class="subtitle">Les admins de l'appli, et qui se connecte. Tu es <strong>${escapeHtml(data.me.username)}</strong> · ${ROLE_NAMES[data.me.rank]}.</p></div></div>
     ${data.requests
       .map(
         (
@@ -38,6 +46,15 @@ pages.utilisateurs = async () => {
       )
       .join("")}
     ${!superAdmin && data.request_count ? t`<div class="banner"><span>${data.request_count} demande${data.request_count > 1 ? "s" : ""} de mot de passe en attente : seul un super admin peut y répondre.</span></div>` : ""}
+    ${tabsHtml(
+      ADMIN_TABS.map(([key, name]) => [key, name, key === "connexions" ? data.refusals.length : 0]),
+      adminTab,
+    )}
+    <div data-tab="admins">
+    ${tabToolbarHtml(
+      escapeHtml(t("Les comptes Nextcloud sont à part, dans Comptes.")),
+      t`<button class="btn" id="add">Ajouter un admin</button><button class="btn btn-primary" id="invite">Inviter quelqu'un</button>`,
+    )}
     <section class="card table" aria-label="Comptes admin">
       <div class="row titles"><span>Compte</span><span class="col-wide">Rang</span><span class="col-wide">Dernière connexion</span><span></span></div>
       ${data.accounts
@@ -59,7 +76,8 @@ pages.utilisateurs = async () => {
       <label class="setting-row"><span><strong>Espace ouvert à tous les admins</strong><br><span class="note">${data.settings.admin_space ? t("Tous les admins peuvent ajouter des comptes. Seul un super admin peut nommer ou retirer un super admin.") : t("Seul un super admin peut ouvrir cet espace.")}${superAdmin ? "" : t(" Réglé par le super admin.")}</span></span>
         <button class="switch" role="switch" aria-checked="${data.settings.admin_space}" id="space"${superAdmin ? "" : " disabled"}><span></span></button></label>
     </section>
-    <section class="card pad">
+    </div>
+    <section class="card pad" data-tab="connexions">
       <h2>Qui se connecte</h2>
       <p class="note" style="margin:6px 0 10px">Rempli tout seul par Tailscale : chaque personne qui ouvre l'appli, depuis quel appareil.</p>
       <div class="log">${
@@ -84,7 +102,7 @@ pages.utilisateurs = async () => {
       }
       <p class="note" style="margin-top:10px">Pour donner l'accès à quelqu'un : ajoute-le comme admin avec son compte Tailscale. Les propriétaires sont ceux du fichier de réglages du serveur.</p>
     </section>
-    <section class="card pad"><h2>Appareils connectés</h2>
+    <section class="card pad" data-tab="appareils"><h2>Appareils connectés</h2>
       <p class="note" style="margin:6px 0 10px">Chaque appareil reste connecté 30 jours. Déconnecte celui que tu as perdu ou prêté.${superAdmin ? "" : t(" Tu vois tes propres appareils.")}</p>
       <div class="log" id="devices"><div class="skeleton"></div></div></section>`;
   api("/api/sessions")
@@ -113,6 +131,7 @@ pages.utilisateurs = async () => {
     })
     .catch(() => {});
 
+  bindTabs(content, adminTab, (key) => (adminTab = key));
   const reload = () => pages.utilisateurs().catch(showError);
   content.querySelectorAll("[data-accept],[data-refuse]").forEach((element) =>
     element.addEventListener("click", async () => {

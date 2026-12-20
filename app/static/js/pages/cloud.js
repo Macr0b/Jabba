@@ -5,6 +5,8 @@
 //   interne : CLOUD_TABS, cloudTab
 //   (comptes : components/cloud_accounts.js ; dossiers, rangs, groupes : components/cloud_sharing.js)
 import { toast } from "../components/dialogs.js";
+import { tabToolbarHtml } from "../components/tab_toolbar.js";
+import { bindTabs, tabsHtml } from "../components/tabs.js";
 import { api } from "../core/api.js";
 import { groupLabel } from "../components/share.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -97,14 +99,17 @@ pages.nuage = async () => {
     </section>`
         : ""
     }
-    <nav class="subtabs" role="tablist">${CLOUD_TABS.filter(([key]) => key !== "reglages" || superAdmin)
-      .map(
-        ([key, name]) =>
-          `<button type="button" role="tab" data-tab-btn="${key}" aria-selected="${key === cloudTab}">${name}${key === "comptes" && pending.length ? ` <span class="counter">${pending.length}</span>` : ""}</button>`,
-      )
-      .join("")}</nav>
+    ${tabsHtml(
+      CLOUD_TABS.filter(([key]) => key !== "reglages" || superAdmin).map(([key, name]) => [
+        key,
+        name,
+        key === "comptes" ? pending.length : 0,
+      ]),
+      cloudTab,
+    )}
     <div data-tab="comptes">
-    <section class="card pad"><div class="card-header"><h2>Comptes</h2>${superAdmin ? t('<button class="btn btn-primary btn-small" id="cloud-add">Ajouter un compte</button>') : ""}</div>
+    ${tabToolbarHtml(escapeHtml(t("Chaque personne a son Nextcloud, avec son espace et ses dossiers communs.")), superAdmin ? t('<button class="btn btn-primary" id="cloud-add">Ajouter un compte</button>') : "")}
+    <section class="card pad"><div class="card-header"><h2>Comptes</h2></div>
       <div class="backup-list">${others.map(accountRow).join("") || t('<p class="note">Aucun compte.</p>')}</div></section>
     </div>
     <div class="grid g2" data-tab="partage">
@@ -160,19 +165,7 @@ pages.nuage = async () => {
       }
     </div>`;
   // Onglets : un seul visible à la fois, et on revient sur le même après une action.
-  const showTab = (key) => {
-    cloudTab = key;
-    content.querySelectorAll("[data-tab]").forEach((element) => {
-      element.hidden = element.dataset.tab !== key;
-    });
-    content
-      .querySelectorAll("[data-tab-btn]")
-      .forEach((element) => element.setAttribute("aria-selected", String(element.dataset.tabBtn === key)));
-  };
-  content
-    .querySelectorAll("[data-tab-btn]")
-    .forEach((element) => element.addEventListener("click", () => showTab(element.dataset.tabBtn)));
-  showTab(content.querySelector(`[data-tab-btn="${cloudTab}"]`) ? cloudTab : "comptes");
+  bindTabs(content, cloudTab, (key) => (cloudTab = key));
   const choice = $("#charter-save");
   if (choice) {
     choice.onclick = async () => {

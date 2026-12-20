@@ -114,7 +114,7 @@ def test_nextcloud_accounts_without_nextcloud(page):
 
 
 def test_accounts_in_the_menu(page):
-    """Les comptes ont leur entrée dans le menu de gauche (ordinateur) et dans Plus (iPhone)."""
+    """Les comptes ont leur entrée dans le menu de gauche (ordinateur) et dans Plus (téléphone)."""
     go_to(page, "")
     if page.device == "ordinateur":
         page.locator('.sidebar a[data-page="comptes"]').click()
@@ -125,6 +125,20 @@ def test_accounts_in_the_menu(page):
     expect(page).to_have_url(re.compile(r"#/nuage$"))
     go_to(page, "utilisateurs")
     expect(page.locator("#content h1").first).to_have_text("Admins de Jabba")
+
+
+def test_admins_in_tabs(page):
+    """Admins de Jabba : trois onglets ; les boutons des admins vivent sous leur onglet."""
+    go_to(page, "utilisateurs")
+    tabs = page.locator(".subtabs [role=tab]")
+    expect(tabs).to_have_count(3)
+    expect(page.locator("#invite")).to_be_visible()
+    tabs.nth(2).click()
+    expect(page.locator("#devices")).to_be_visible()
+    expect(page.locator("#invite")).to_be_hidden()
+    tabs.nth(1).click()
+    expect(page.get_by_role("heading", name="Qui se connecte")).to_be_visible()
+    tabs.nth(0).click()
 
 
 def test_workbench(page):

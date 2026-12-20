@@ -1,12 +1,16 @@
 /* Écran Fichiers : tri, grille, sélection multiple, barre d'actions, envois, raccourcis. */
+/* Tri, affichage et sélection : au bout de la ligne du chemin, pas sur une rangée à eux. */
 .tools-list {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  margin: 0 0 10px;
+  margin: 0 0 0 auto;
   font-size: 14px;
   color: var(--texte-3);
+}
+.sort-choice > span {
+  display: none; /* le menu se lit seul (« Nom A → Z »…) ; son nom reste pour les lecteurs d'écran */
 }
 .sort-choice {
   white-space: nowrap;
