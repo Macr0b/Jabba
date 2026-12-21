@@ -11,13 +11,14 @@ Sommaire :
   pending(id)                   : celles d'un document, sans les ignorées ni celles déjà en champ
   accept(id, kind, date)        : le champ date (créé au besoin, avec son rappel) reçoit cette date
   dismiss(id, kind, date)       : ne plus la proposer
+  remind()                      : les échéances des champs date (« prévenir N jours avant ») : une alerte chacune
   interne : MONTHS, DATE, CUES, DURATION, _dates, _kind_before, _guarantee, _field_for
 """
 
 import datetime
 import re
 
-from services import papers, papers_match, workshop
+from services import notifications, papers, papers_access, papers_match, papers_rules, workshop
 
 KINDS = {
     "garantie": ("Fin de garantie", 30),
@@ -146,3 +147,26 @@ def dismiss(document_id, kind, date):
         document = workshop._find(state["documents"], document_id, "document")
         document["deadlines_dismissed"] = sorted({*(document.get("deadlines_dismissed") or []), key})[-50:]
         papers._write(state)
+
+
+def remind():
+    """Les échéances des champs date (« prévenir N jours avant ») : une alerte chacune, une seule fois."""
+    with papers._lock:
+        state = papers._read()
+        due = papers_rules.due_soon(state)
+        for document, field, value in due:
+            document.setdefault("announced", []).append(f"{field['id']}:{value}")
+        if due:
+            papers._write(state)
+    for document, field, value in due:
+        day = f"{value[8:10]}/{value[5:7]}/{value[:4]}"
+        private = document.get("visible_to")  # réservé : l'alerte ne va qu'à leurs appareils, hors du journal
+        notifications.send(
+            "papers",
+            f"{field['name']} le {day}",
+            document["title"],
+            f"/#/papiers?doc={document['id']}",
+            family="file",
+            recipients=papers_access.devices(private) if private else None,
+            log=not private,
+        )

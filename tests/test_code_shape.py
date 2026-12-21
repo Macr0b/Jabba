@@ -32,8 +32,6 @@ REPEAT_LINES = 8
 
 # À redécouper (décembre 2026) : la taille d'aujourd'hui, qui ne doit pas grandir.
 DEBT = {
-    "services/papers.py": 693,
-    "services/workshop_stock.py": 604,
     "components/player.js › openPlayer": 399,
     "pages/admins.js › pages.utilisateurs": 237,
     "components/cloud_sharing.js › bindSharing": 217,

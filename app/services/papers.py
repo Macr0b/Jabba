@@ -13,7 +13,7 @@ papiers-apercus/<id>.jpg ; papiers-cherchables/<id>.pdf (la version cherchable d
 Sommaire :
   INBOX, ENTITY_KINDS, LIST_KINDS (+ champs à toi, règles, vues : services/papers_rules.py)
   is_enabled() / set_enabled(on) / set_root(path) / rebase_root(new) (le dossier a déménagé : tool_folders)
-  overview(query, filters, viewer)           : documents (filtrés, du plus récent), expéditeurs, types, étiquettes
+  overview(query, filters, viewer)   : documents (filtrés, du plus récent), expéditeurs… (services/papers_search.py)
   document(id)                       : un document, avec son texte
   add_file(real_path, name, who, known) : range un fichier et le met dans la file de lecture (ValueError si déjà là)
   update(id, fields) / delete(id)    : modifier (le marque vérifié) / mettre à la corbeille
@@ -23,11 +23,11 @@ Sommaire :
   reprocess(id)                      : relire son texte
   replace_file(id, path)             : son fichier remplacé (tourné), puis relu
   real_path(id) / thumbnail_path(id) / archive_path(id) (un papier déplacé depuis Fichiers est retrouvé)
-  add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes
-  watch()                            : relève le dossier « À classer » (si le disque a été écrit), relance ce qui attend
+  add_entity / update_entity / delete_entity(kind, …) : expéditeurs, types, étiquettes… (services/papers_lists.py)
+  watch()                            : relève le dossier « À classer » (si le disque a été écrit), relance ce qui attend,
+                                       puis les rappels d'échéance (services/papers_deadlines.py)
   interne : _read, _write, _disks, _root_real, _virtual, _store, _relocate, _store_private, _to_private, _to_shared, _queue, _work, _set_status, _process, _text,
-            _learning, _guess, _clean, _remind, _file_away,
-            _search_text, _entity_fields
+            _learning, _guess, _file_away
 """
 
 import datetime
@@ -43,15 +43,16 @@ from services import (
     disk_browser,
     files_source,
     json_files,
-    notifications,
     papers_access,
+    papers_deadlines,
     papers_learn,
+    papers_lists,
     papers_match,
     papers_ocr,
     papers_paths,
     papers_relocate,
     papers_rules,
-    papers_snippet,
+    papers_search,
     tool_folders,
     tool_switch,
     workshop,
@@ -66,8 +67,6 @@ INBOX = papers_paths.INBOX  # « À classer »
 ENTITY_KINDS = ("correspondents", "types", "tags")
 # Les autres listes des réglages (services/papers_rules.py) : champs à toi, règles, vues enregistrées.
 LIST_KINDS = (*ENTITY_KINDS, "fields", "rules", "views")
-CLEANERS = {"fields": papers_rules.clean_field, "rules": papers_rules.clean_rule, "views": papers_rules.clean_view}
-MODES = ("auto", "any", "all", "exact", "none")
 MAX_SIZE = 200 * 1024**2
 _lock = threading.RLock()
 _jobs = queue.Queue()
@@ -403,49 +402,6 @@ def _text(document_id):
         return ""
 
 
-def _search_text(document, names, text=None):
-    text = _text(document["id"]) if text is None else text
-    parts = [document["title"], document["note"], str(document["asn"]), document["name"], text]
-    parts += [names.get(document["correspondent"], ""), names.get(document["type"], "")]
-    parts += [names.get(tag, "") for tag in document["tags"]]
-    return papers_match.plain(" ".join(parts))
-
-
-def overview(query="", filters=None, viewer=None):
-    """Les documents qui contiennent tous les mots cherchés (titre, texte, expéditeur…), du plus récent.
-    `viewer` : seulement ceux que ce compte voit (papers_access)."""
-    filters = filters or {}
-    state = _read()
-    if viewer is not None:
-        state["documents"] = [d for d in state["documents"] if papers_access.can_see(d, viewer)]
-    names = {entry["id"]: entry["name"] for kind in ENTITY_KINDS for entry in state[kind]}
-    words = papers_match.plain(query).split()
-    documents = []
-    for document in state["documents"]:
-        if any(document.get(key) != value for key, value in filters.items() if key in ("correspondent", "type")):
-            continue
-        if filters.get("tag") and filters["tag"] not in document["tags"]:
-            continue
-        if filters.get("inbox") and not document["inbox"]:
-            continue
-        text = _text(document["id"]) if words else ""
-        if words and not all(word in _search_text(document, names, text) for word in words):
-            continue
-        # Le passage où sont les mots, surlignés (papers_snippet), pour voir d'un coup d'œil pourquoi.
-        documents.append({**document, "snippet": papers_snippet.snippet(text, words)} if words else document)
-    documents.sort(key=lambda d: (d["date"] or "", d["added"]), reverse=True)
-    counts = {"all": len(state["documents"]), "inbox": sum(1 for d in state["documents"] if d["inbox"])}
-    entities = {kind: state[kind] for kind in LIST_KINDS}
-    return {
-        "root": state.get("root", ""),
-        "ready": bool(_root_real(state)),
-        "documents": documents,
-        "counts": counts,
-        "path_template": state.get("path_template") or papers_paths.DEFAULT,
-        **entities,
-    }
-
-
 def _file_away(document_id):
     """Range le fichier selon le modèle ; s'il ne peut pas bouger (disque en lecture seule…), il reste où il est."""
     try:
@@ -569,73 +525,6 @@ def reprocess(document_id):
     _queue(document_id)
 
 
-def _entity_fields(kind, fields, current=None):
-    result = {}
-    if current is None or "name" in fields:
-        result["name"] = workshop._text(fields.get("name"), "name", required=True)
-    if current is None or "match" in fields:
-        result["match"] = workshop._text(fields.get("match"), "title")
-    if current is None or "mode" in fields:
-        mode = fields.get("mode") or "auto"
-        if mode not in MODES:
-            raise ValueError("Mode inconnu.")
-        result["mode"] = mode
-    if kind == "tags" and (current is None or "color" in fields):
-        color = fields.get("color") or "grey"
-        if color not in ("green", "blue", "orange", "purple", "red", "yellow", "grey"):
-            raise ValueError("Couleur inconnue.")
-        result["color"] = color
-    return result
-
-
-def _clean(kind, fields, current=None):
-    if kind not in LIST_KINDS:
-        raise ValueError("Liste inconnue.")
-    if kind in CLEANERS:  # champ, règle, vue : remplacés en entier
-        return CLEANERS[kind]({**(current or {}), **fields})
-    return _entity_fields(kind, fields, current)
-
-
-def add_entity(kind, fields):
-    with _lock:
-        state = _read()
-        entry = {"id": workshop._new_id(), **_clean(kind, fields)}
-        if any(e["name"].lower() == entry["name"].lower() for e in state[kind]):
-            raise ValueError(f"« {entry['name']} » existe déjà.")
-        state[kind].append(entry)
-        if kind in ENTITY_KINDS or kind == "fields":  # les règles et les vues gardent leur ordre
-            state[kind].sort(key=lambda e: papers_match.plain(e["name"]))
-        _write(state)
-    return entry
-
-
-def update_entity(kind, entry_id, fields):
-    with _lock:
-        state = _read()
-        entry = workshop._find(state.get(kind, []), entry_id, "élément")
-        entry.update(_clean(kind, fields, entry))
-        _write(state)
-    return entry
-
-
-def delete_entity(kind, entry_id):
-    if kind not in LIST_KINDS:
-        raise ValueError("Liste inconnue.")
-    with _lock:
-        state = _read()
-        workshop._find(state[kind], entry_id, "élément")
-        state[kind] = [e for e in state[kind] if e["id"] != entry_id]
-        key = {"correspondents": "correspondent", "types": "type"}.get(kind)
-        for document in state["documents"]:
-            if key and document[key] == entry_id:
-                document[key] = None
-            if kind == "tags" and entry_id in document["tags"]:
-                document["tags"].remove(entry_id)
-            if kind == "fields":
-                document.get("fields", {}).pop(entry_id, None)
-        _write(state)
-
-
 def watch():
     """Chaque minute : les fichiers posés dans « À classer » (scanner, Nextcloud, Fichiers) entrent ; ce qui
     attend encore d'être lu (après un redémarrage) repart dans la file."""
@@ -666,28 +555,13 @@ def watch():
         for document in state["documents"]:
             if document["status"] == "pending":
                 _queue(document["id"])
-    _remind()
+    papers_deadlines.remind()
     return added
 
 
-def _remind():
-    """Les échéances des champs date (« prévenir N jours avant ») : une alerte chacune, une seule fois."""
-    with _lock:
-        state = _read()
-        due = papers_rules.due_soon(state)
-        for document, field, value in due:
-            document.setdefault("announced", []).append(f"{field['id']}:{value}")
-        if due:
-            _write(state)
-    for document, field, value in due:
-        day = f"{value[8:10]}/{value[5:7]}/{value[:4]}"
-        private = document.get("visible_to")  # réservé : l'alerte ne va qu'à leurs appareils, hors du journal
-        notifications.send(
-            "papers",
-            f"{field['name']} le {day}",
-            document["title"],
-            f"/#/papiers?doc={document['id']}",
-            family="file",
-            recipients=papers_access.devices(private) if private else None,
-            log=not private,
-        )
+# La recherche vit dans services/papers_search.py ; les listes (expéditeurs, types, étiquettes, champs, règles,
+# vues) dans services/papers_lists.py.
+overview = papers_search.overview
+add_entity = papers_lists.add
+update_entity = papers_lists.update
+delete_entity = papers_lists.delete

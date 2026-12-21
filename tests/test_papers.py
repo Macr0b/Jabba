@@ -7,7 +7,7 @@ import time
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from services import disk_browser, papers, papers_match, papers_ocr
+from services import disk_browser, papers, papers_deadlines, papers_match, papers_ocr
 
 needs_ocr = pytest.mark.skipif(not (shutil.which("tesseract") and shutil.which("pdftotext")), reason="tesseract absent")
 
@@ -412,10 +412,10 @@ def test_rules_fields_and_views(shelf, monkeypatch):
         papers.update(document["id"], {"fields": {amount["id"]: "beaucoup"}})
     papers.update(document["id"], {"fields": {amount["id"]: "84,20", due["id"]: "2026-12-10"}})
     sent = []
-    monkeypatch.setattr(papers.notifications, "send", lambda *args, **kwargs: sent.append(args))
+    monkeypatch.setattr(papers_deadlines.notifications, "send", lambda *args, **kwargs: sent.append(args))
     monkeypatch.setattr(papers_rules.workshop, "_today", lambda: "2026-12-02")
-    papers._remind()
-    papers._remind()  # une seule alerte par échéance
+    papers_deadlines.remind()
+    papers_deadlines.remind()  # une seule alerte par échéance
     assert len(sent) == 1 and sent[0][1] == "Echeance le 10/12/2026"
     view = papers.add_entity("views", {"name": "ELEC", "q": "facture", "filters": {"tag": energie["id"], "pirate": 1}})
     assert view["filters"] == {"tag": energie["id"]} and papers.overview()["views"][0]["name"] == "ELEC"

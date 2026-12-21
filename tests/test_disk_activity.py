@@ -94,7 +94,7 @@ def test_papers_inbox_waits_for_a_write(fake_linux, monkeypatch, tmp_path):
     monkeypatch.setattr(papers, "is_enabled", lambda: True)
     monkeypatch.setattr(papers, "_read", lambda: {"documents": []})
     monkeypatch.setattr(papers, "_root_real", lambda state: "/srv/r2d2/Papiers")
-    monkeypatch.setattr(papers, "_remind", lambda: None)
+    monkeypatch.setattr(papers.papers_deadlines, "remind", lambda: None)
     monkeypatch.setattr(papers, "_worker", type("W", (), {"is_alive": lambda self: True})())
     papers.watch()
     papers.watch()

@@ -9,6 +9,7 @@ factures) dans Fichiers.
 Alertes : sous le seuil (une fois ; elle repart si le stock remonte puis redescend), et un mois
 avant la fin de la garantie.
 Catégories et emplacements, sur trois niveaux chacun : services/workshop_categories.py.
+Chaque champ saisi est vérifié par services/workshop_stock_fields.py.
 Un article coché « C'est un outil » a aussi un état (CONDITIONS) : il apparaît dans Mes outils
 (services/workshop_tools.py).
 
@@ -27,8 +28,7 @@ Sommaire :
   watch_warranty(today)                : une alerte un mois avant la fin d'une garantie
   maintenance_done(id, task_id)        : entretien d'un outil fait, le prochain se recale
   watch_maintenance(today)             : une alerte par entretien d'outil arrivé à échéance
-  interne : _read, _write, _assign_assets, _asset, _number, _optional_date, _suppliers, _url, _ids,
-            _tags, _custom_fields, _maintenance, _list_fields, _tool_fields, _life_fields,
+  interne : _read, _write, _assign_assets, _asset, _ids, _list_fields, _tool_fields, _life_fields,
             _low, _warranty_soon, _view, _places, _machine_names, _fields, _locked
 """
 
@@ -36,12 +36,10 @@ import datetime
 import os
 import threading
 
-from services import json_files, notifications, workshop, workshop_categories
+from services import json_files, notifications, workshop, workshop_categories, workshop_stock_fields
 
 STATE_FILE = os.path.join(workshop.DATA_DIR, "atelier-stock.json")
 UNITS = ("pièces", "m", "cm", "mm", "kg", "g", "L", "mL", "m²", "boîtes", "rouleaux", "paquets", "plaques")
-MAX_SUPPLIERS = 10
-MAX_TAGS = 20
 WARRANTY_NOTICE_DAYS = 30
 _lock = threading.RLock()  # _read peut écrire (numéros manquants) pendant une modification
 
@@ -77,133 +75,6 @@ def _write(state):
     json_files.save(STATE_FILE, state)
 
 
-def _number(value, field, allow_empty=False):
-    """Une quantité ou un seuil : nombre positif, à virgule possible (2,5 m) ; vide → None si permis."""
-    text = str(value if value is not None else "").strip().replace(",", ".")
-    if not text:
-        if allow_empty:
-            return None
-        raise ValueError(f"« {field} » : un nombre est attendu.")
-    try:
-        number = float(text)
-    except ValueError:
-        raise ValueError(f"« {field} » : un nombre est attendu.")
-    if not 0 <= number <= 1_000_000:
-        raise ValueError(f"« {field} » : entre 0 et 1 000 000.")
-    return int(number) if number == int(number) else round(number, 3)
-
-
-def _optional_date(value, field):
-    text = str(value or "").strip()
-    if not text:
-        return ""
-    try:
-        return datetime.date.fromisoformat(text).isoformat()
-    except ValueError:
-        raise ValueError(f"« {field} » : date attendue (AAAA-MM-JJ).")
-
-
-def _tags(value):
-    """Étiquettes transversales (« À réparer », « Valeur élevée ») : 20 au plus, sans doublon."""
-    if isinstance(value, str):
-        value = value.split(",")
-    if not isinstance(value, list):
-        raise ValueError("Étiquettes : une liste est attendue.")
-    tags = []
-    for tag in value:
-        text = " ".join(str(tag).split())[:40]
-        if text and text.lower() not in (t.lower() for t in tags):
-            tags.append(text)
-    if len(tags) > MAX_TAGS:
-        raise ValueError(f"{MAX_TAGS} étiquettes au plus.")
-    return tags
-
-
-def _custom_fields(value):
-    """Champs libres : un nom et une valeur (un lien https:// s'affiche cliquable) ; 20 au plus."""
-    if not isinstance(value, list):
-        raise ValueError("Champs libres : une liste est attendue.")
-    result = []
-    for entry in value:
-        if not isinstance(entry, dict):
-            raise ValueError("Champ libre illisible.")
-        label = workshop._text(entry.get("label"), "name")
-        text = workshop._text(entry.get("value"), "folder")
-        if label or text:
-            result.append({"label": label, "value": text})
-    if len(result) > MAX_TAGS:
-        raise ValueError(f"{MAX_TAGS} champs libres au plus.")
-    return result
-
-
-def _maintenance(value, previous):
-    """Entretiens qui reviennent (batterie, lame, graissage) : quoi, tous les combien de jours, prochain.
-
-    Un entretien déjà là garde son id et son état d'alerte tant que sa date ne change pas.
-    """
-    if not isinstance(value, list) or len(value) > MAX_TAGS:
-        raise ValueError(f"Entretiens : {MAX_TAGS} au plus.")
-    known = {entry["id"]: entry for entry in previous}
-    result = []
-    for entry in value:
-        if not isinstance(entry, dict):
-            raise ValueError("Entretien illisible.")
-        title = workshop._text(entry.get("title"), "title")
-        if not title:
-            continue
-        try:
-            every = int(entry.get("every_days") or 0)
-        except (TypeError, ValueError):
-            every = 0
-        if not 1 <= every <= 3650:
-            raise ValueError("Entretien : tous les 1 à 3650 jours.")
-        next_date = _optional_date(entry.get("next"), "Prochain entretien") or workshop._today()
-        old = known.get(entry.get("id"), {})
-        result.append(
-            {
-                "id": old.get("id") or workshop._new_id(),
-                "title": title,
-                "every_days": every,
-                "next": next_date,
-                "alerted": old.get("alerted", False) and old.get("next") == next_date,
-            }
-        )
-    return result
-
-
-def _url(value):
-    """Un lien de fournisseur : http ou https seulement (jamais javascript: ni autre)."""
-    text = str(value or "").strip()
-    if text and not text.lower().startswith(("https://", "http://")):
-        raise ValueError("Le lien doit commencer par https://")
-    if len(text) > 1000:
-        raise ValueError("Lien trop long.")
-    return text
-
-
-def _suppliers(value):
-    if not isinstance(value, list):
-        raise ValueError("Fournisseurs : une liste est attendue.")
-    if len(value) > MAX_SUPPLIERS:
-        raise ValueError(f"{MAX_SUPPLIERS} fournisseurs au plus.")
-    result = []
-    for entry in value:
-        if not isinstance(entry, dict):
-            raise ValueError("Fournisseur illisible.")
-        supplier = {
-            "name": workshop._text(entry.get("name"), "name"),
-            "url": _url(entry.get("url")),
-            "price": workshop._text(entry.get("price"), "location"),
-            "ref": workshop._text(entry.get("ref"), "location"),
-            # Prix voulu : la veille des prix alerte quand il est atteint (services/price_watch.py).
-            "target": workshop._text(entry.get("target"), "location"),
-        }
-        if supplier["name"] or supplier["url"]:
-            result.append(supplier)
-    return result
-
-
-# L'état d'un outil (machine ou article) : comme les « status labels » de Snipe-IT.
 CONDITIONS = {"ok": "Prêt à servir", "repair": "À réparer", "maintenance": "En entretien", "out": "Hors service"}
 
 
@@ -397,13 +268,13 @@ def _fields(fields, state, current=None):
             result[field] = workshop._text(fields.get(field), limit)
     for field, label in (("purchase_date", "Date d'achat"), ("warranty_until", "Fin de garantie")):
         if current is None or field in fields:
-            result[field] = _optional_date(fields.get(field), label)
+            result[field] = workshop_stock_fields.optional_date(fields.get(field), label)
     if current is None or "quantity" in fields:
-        result["quantity"] = _number(fields.get("quantity") or 0, "Quantité")
+        result["quantity"] = workshop_stock_fields.number(fields.get("quantity") or 0, "Quantité")
     if current is None or "unit" in fields:
         result["unit"] = workshop._text(fields.get("unit") or "pièces", "location")
     if current is None or "threshold" in fields:
-        result["threshold"] = _number(fields.get("threshold"), "Seuil", allow_empty=True)
+        result["threshold"] = workshop_stock_fields.number(fields.get("threshold"), "Seuil", allow_empty=True)
     for field, limit_field in (("location", "location"), ("note", "text")):
         if current is None or field in fields:
             result[field] = workshop._text(fields.get(field), limit_field)
@@ -420,13 +291,15 @@ def _list_fields(fields, current):
             raise KeyError("machine")
         result["machines"] = list(dict.fromkeys(machines))
     if current is None or "suppliers" in fields:
-        result["suppliers"] = _suppliers(fields.get("suppliers") or [])
+        result["suppliers"] = workshop_stock_fields.suppliers(fields.get("suppliers") or [])
     if current is None or "tags" in fields:
-        result["tags"] = _tags(fields.get("tags") or [])
+        result["tags"] = workshop_stock_fields.tags(fields.get("tags") or [])
     if current is None or "custom_fields" in fields:
-        result["custom_fields"] = _custom_fields(fields.get("custom_fields") or [])
+        result["custom_fields"] = workshop_stock_fields.custom_fields(fields.get("custom_fields") or [])
     if current is None or "maintenance" in fields:
-        result["maintenance"] = _maintenance(fields.get("maintenance") or [], (current or {}).get("maintenance", []))
+        result["maintenance"] = workshop_stock_fields.maintenance(
+            fields.get("maintenance") or [], (current or {}).get("maintenance", [])
+        )
     return result
 
 
@@ -444,7 +317,7 @@ def _life_fields(fields, current):
         if current is None or field in fields:
             result[field] = workshop._text(fields.get(field), limit)
     if current is None or "gone_date" in fields:
-        result["gone_date"] = _optional_date(fields.get("gone_date"), "Sorti le")
+        result["gone_date"] = workshop_stock_fields.optional_date(fields.get("gone_date"), "Sorti le")
     if current is None or "gone_reason" in fields:
         reason = fields.get("gone_reason") or ""
         if reason and reason not in GONE_REASONS:
@@ -507,7 +380,7 @@ def delete_item(item_id):
 
 def adjust(item_id, delta):
     """+1 / −1 (ou plus) ; jamais sous zéro."""
-    step = _number(abs(float(delta or 0)), "Quantité") * (1 if float(delta or 0) >= 0 else -1)
+    step = workshop_stock_fields.number(abs(float(delta or 0)), "Quantité") * (1 if float(delta or 0) >= 0 else -1)
     with _lock:
         state = _read()
         entry = workshop._find(state["items"], item_id, "article")
