@@ -142,10 +142,11 @@ def record_refusal(login, request):
 
 # Politique de sécurité des pages : seuls les scripts de l'appli elle-même peuvent tourner
 # (aucun script venu d'ailleurs, aucun script écrit dans la page). Les outils ouverts dans
-# l'appli (Jellyfin…) s'affichent dans un cadre : seulement en https.
+# l'appli (Jellyfin…) s'affichent dans un cadre : seulement en https. La page ne parle qu'à son serveur, et aux
+# autres appareils du réseau Tailscale (*.ts.net) pour « Mes serveurs » : demander à un autre Jabba son nom.
 PAGE_POLICY = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-    "media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' https:; "
+    "media-src 'self' blob:; connect-src 'self' https://*.ts.net; worker-src 'self' blob:; frame-src 'self' https:; "
     "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 )
 
@@ -161,6 +162,7 @@ PUBLIC_PATHS = (
     "/api/account-forgotten",
     "/api/account-reset",
     "/api/icon/",
+    "/api/hello",  # « es-tu un Jabba ? » : le nom et la couleur du serveur, pour le sélecteur des autres serveurs
     "/api/invitation",  # la page d'arrivée d'un invité (/api/invitations : require_admin_space dedans)
 )
 # Ce qu'ouvre quelqu'un qui n'a pas encore de compte, avec un lien d'invitation (routes/invitations.py) :

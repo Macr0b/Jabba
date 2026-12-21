@@ -45,6 +45,7 @@ import { showError, router } from "./core/router.js";
 import { state } from "./core/state.js";
 import { rememberedServer } from "./pages/help.js";
 import { t } from "./core/i18n.js";
+import { renderServerSwitcher } from "./components/server_switcher.js";
 
 window.addEventListener("hashchange", router);
 decorateNavigation();
@@ -75,6 +76,7 @@ if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
           <span class="who-text"><strong>${escapeHtml(state.me.admin.username)}</strong><span>${state.me.admin.rank === "super" ? t("super admin") : "admin"} · v${escapeHtml(state.me.version)}</span></span>
           <a href="#" id="sign-out" class="icon-button" title="Se déconnecter" aria-label="Se déconnecter">${icon("logout", 18)}</a>`;
     renderNav();
+    if (state.admin) renderServerSwitcher();
     const logoutLink = $("#sign-out");
     if (logoutLink)
       logoutLink.onclick = (event) => {

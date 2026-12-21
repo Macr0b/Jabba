@@ -20,6 +20,7 @@ import { restartPolicyCard } from "../components/restart_policy_card.js";
 import { secondFactorCard } from "../components/second_factor.js";
 import { bindSecurityCard, securityCardHtml } from "../components/security_card.js";
 import { serverMoveCard } from "../components/server_move_card.js";
+import { serversCard } from "../components/server_switcher.js";
 import { toolCardHtml } from "../components/tool_card.js";
 import { bindToolMenus, runToolAction } from "../components/tool_menu.js";
 import { api } from "../core/api.js";
@@ -91,6 +92,7 @@ function sectionsHtml(entry) {
     </div>
     <div data-tab="serveur">
       <div class="grid g2">
+        ${card("mes-serveurs", t("Mes serveurs"))}
         ${card("heures-travail", t("Heures de travail"))}
         ${card("dossiers-outils", t("Dossiers des outils"))}
         ${card("redem", t("Redémarrage après une mise à jour"))}
@@ -116,6 +118,7 @@ function loadCards() {
     [myCodesCard, "mes-codes", t("Mes codes")],
     [alertsCard, "alertes", t("Alertes")],
     [heartbeatCard, "surveillance", t("Si le serveur ne répond plus")],
+    [serversCard, "mes-serveurs", t("Mes serveurs")],
     [heavyHoursCard, "heures-travail", t("Heures de travail")],
     [toolFoldersCard, "dossiers-outils", t("Dossiers des outils")],
     [restartPolicyCard, "redem", t("Redémarrage après une mise à jour")],

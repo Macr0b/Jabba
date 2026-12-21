@@ -5,6 +5,7 @@
 //   partagé : pages.systeme (écran), pages.plus (écran)
 //   interne : loadMeasures, plusRow, powerText, consumptionText, CHANGE_KINDS, changesHtml, appUpdateCard, energyCard
 import { confirmAction, toast } from "../components/dialogs.js";
+import { renderServerSwitcher, serverSwitchButtonHtml } from "../components/server_switcher.js";
 import { logOut } from "../core/admin_session.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -109,7 +110,7 @@ async function loadMeasures() {
 
 pages.plus = async () => {
   const tools = (state.me?.tools || []).map((tool) => plusRow(tool.page, toolIconName(tool.id), tool.name)).join("");
-  content.innerHTML = t`<div class="header"><div><h1>Plus</h1></div></div>
+  content.innerHTML = t`<div class="header"><div><h1>Plus</h1>${serverSwitchButtonHtml()}</div></div>
     <button class="palette-open" type="button" data-palette>${icon("search", 20)}<span>Chercher partout…</span></button>
     ${tools ? `<section class="card shortcut-list"><h2 class="list-title">${t("Mes outils")}</h2>${tools}</section>` : ""}
     <section class="card shortcut-list"><h2 class="list-title">Serveur</h2>
@@ -124,6 +125,7 @@ pages.plus = async () => {
   if (state.me && state.me.admin)
     $("#who-mobile").textContent =
       t`Connecté en ${state.me.admin.rank === "super" ? t("super admin") : "admin"} : ${state.me.admin.username} · version ${state.me.version}`;
+  renderServerSwitcher(); // le bouton du serveur, en haut de Plus (téléphone)
   $("#sign-out-mobile").onclick = (event) => {
     event.preventDefault();
     logOut();

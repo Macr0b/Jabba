@@ -22,10 +22,11 @@ const HEALTH = {
 };
 const ROLES = { active: t("en service"), faulty: t("en panne"), spare: t("en attente"), unknown: "?" };
 
-function memberHtml(member, array, canAct, bays) {
+function memberHtml(member, array, canAct, bays, weakening = false) {
   const broken = member.role === "faulty";
+  // « Retirer » : en vue seulement pour un disque en panne ; un disque sain se retire depuis « Un disque faiblit ? ».
   const retire =
-    canAct && array.members.length > 1
+    canAct && array.members.length > 1 && (broken || weakening)
       ? `<button class="btn btn-small" type="button" data-retire="${escapeHtml(member.partition)}" data-array="${escapeHtml(array.name)}">${escapeHtml(t("Retirer"))}</button>`
       : "";
   const bay = bays[member.disk] ? ` · ${t`baie ${bays[member.disk]}`}` : "";
@@ -74,7 +75,14 @@ function arrayHtml(array, candidates, canAct, bays) {
     ${progressHtml(array)}
     <ul class="mirror-members">${array.members.map((member) => memberHtml(member, array, canAct, bays)).join("")}</ul>
     ${array.health === "ok" || array.health === "checking" ? checkHtml(array.check) : ""}
-    ${replaceHtml(array, candidates, canAct)}</div>`;
+    ${replaceHtml(array, candidates, canAct)}
+    ${
+      canAct && array.health === "ok"
+        ? t`<details class="mirror-weak"><summary class="note">Un disque faiblit (Santé des disques) ? Le remplacer</summary>
+      <p class="note">Retire-le du miroir, sors-le de sa baie, puis ajoute le neuf : la carte te guide.</p>
+      <ul class="mirror-members">${array.members.map((member) => memberHtml(member, array, canAct, bays, true)).join("")}</ul></details>`
+        : ""
+    }</div>`;
 }
 
 function bindMirror(place) {
