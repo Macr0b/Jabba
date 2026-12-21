@@ -148,3 +148,19 @@ def test_the_installer_passes_shellcheck():
         ["shellcheck", "-s", "bash", os.path.join(ROOT, "installer.sh")], capture_output=True, text=True
     )
     assert result.returncode == 0, result.stdout
+
+
+def test_mirror_offered_for_two_identical_disks_and_never_erased_by_surprise():
+    """Disque de données : deux disques identiques → le miroir est proposé ; un miroir déjà là est réassemblé et
+    gardé ; un disque déjà dans un miroir n'est jamais proposé seul ; rien n'est effacé sans « EFFACER »."""
+    section = SCRIPT.split("6. disque de données")[1].split("mkdir -p /srv/data/media")[0]
+    assert "mdadm --assemble --scan" in section.split("MIROIR=")[0]  # avant de regarder les disques
+    assert "grep -q linux_raid_member" in section  # les disques d'un miroir ne sont pas proposés seuls
+    assert "--level=1 --raid-devices=2" in section and "--bitmap=internal" in section
+    assert "lazy_itable_init=0,lazy_journal_init=0" in section  # pas d'initialisation en fond pendant des heures
+    assert "mkpart miroir 1MiB -1GiB" in section  # de la marge pour un disque de remplacement un peu plus petit
+    assert "update-initramfs -u" in section and "mdadm --detail --scan" in section
+    for erase in ('creer_miroir "$D1"', 'lancer parted "$D"'):
+        before = section.split(erase)[0].rsplit("read -rp", 1)[1]
+        assert "EFFACER" in before
+    assert "mdadm" in SCRIPT.split("apt-get install -y curl", 1)[1].split("\n")[0]

@@ -2,11 +2,14 @@
 //
 // Sommaire :
 //   partagé : pages.disques (écran)
-//   interne : partitionsHtml, bindSleep, disksRefresh (la carte Santé des disques : components/disk_health_card.js)
+//   interne : partitionsHtml, bindSleep, disksRefresh, followChanges, diskCardHtml, bindDiskButtons, changeMode,
+//             forgetDisk, ejectDisk (la carte Santé des disques : components/disk_health_card.js ; le miroir :
+//             components/mirror_card.js)
 import { encryptionCardHtml, loadEncryptionCard } from "../components/data_lock_card.js";
 import { sleepStateHtml } from "../components/disk_wakes.js";
 import { confirmAction, dialogElement, toast } from "../components/dialogs.js";
 import { diskHealthCard } from "../components/disk_health_card.js";
+import { loadMirrorCard, mirrorCardHtml } from "../components/mirror_card.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatBytes, formatPercent } from "../core/format.js";
@@ -64,13 +67,9 @@ function bindSleep() {
 }
 
 let disksRefresh = 0;
-pages.disques = async () => {
-  const tick = ++disksRefresh;
-  if (!content.querySelector(".disk"))
-    content.innerHTML = t`<div class="header"><div><h1>Disques</h1></div></div>${loadingHtml()}`;
-  const disks = await api("/api/disks");
-  // Un disque qu'on branche apparaît tout seul : on regarde toutes les 10 secondes.
-  const fingerprint = JSON.stringify(disks);
+
+/** Un disque qu'on branche apparaît tout seul : on regarde toutes les 10 secondes si la liste a changé. */
+function followChanges(tick, fingerprint) {
   setTimeout(async function follow() {
     if (tick !== disksRefresh || !location.hash.startsWith("#/disques")) return;
     if (dialogElement.open) return setTimeout(follow, 10000);
@@ -81,85 +80,107 @@ pages.disques = async () => {
     }
     setTimeout(follow, 10000);
   }, 10000);
+}
+
+function diskCardHtml(item) {
+  const visible = item.partitions.filter((part) => !part.technical);
+  const technical = item.partitions.filter((part) => part.technical);
+  const parts = item.partitions.length
+    ? partitionsHtml(visible) +
+      (technical.length
+        ? t`<details class="technical-parts"><summary class="note">Partitions techniques (${technical.length}) : on n'y touche pas</summary>${partitionsHtml(technical)}</details>`
+        : "")
+    : t`<div class="note section-part">Aucune partition lisible</div>`;
+  return `<article class="card pad disk">
+        <div class="header"><div><h2>${escapeHtml(item.title || item.model || item.name)}</h2><div class="note">${escapeHtml(item.genre || "")} · ${formatBytes(item.size)}${item.model ? " · " + escapeHtml(item.model) : ""}</div></div></div>
+        <div class="section-parts">${parts}</div>
+      </article>`;
+}
+
+/** Un bouton de disque : son geste (qui renvoie false si on a dit non), puis l'écran se redessine. */
+function bindDiskButtons(selector, act) {
+  content.querySelectorAll(selector).forEach((element) =>
+    element.addEventListener("click", async () => {
+      try {
+        if ((await act(element)) === false) return;
+      } catch (error) {
+        toast(error.message, true);
+      }
+      pages.disques().catch(showError);
+    }),
+  );
+}
+
+async function changeMode(element) {
+  const name = element.dataset.mode;
+  const writable = element.getAttribute("aria-checked") !== "true";
+  const asked =
+    !writable ||
+    (await confirmAction({
+      title: t`Autoriser l'écriture sur ${name} ?`,
+      text: t(
+        "Tu pourras ajouter et modifier des fichiers depuis l'appli, Nextcloud et ton ordinateur. Avant de débrancher le disque, il faudra cliquer sur « Éjecter ». Jellyfin, lui, reste en lecture seule.",
+      ),
+      confirmLabel: t("Autoriser"),
+    }));
+  if (!asked) return false;
+  element.disabled = true;
+  await api(`/api/disks/${encodeURIComponent(name)}/mode`, { method: "POST", json: { writable } });
+  toast(writable ? t`${name} : écriture autorisée` : t`${name} : lecture seule`);
+}
+
+async function forgetDisk(element) {
+  const name = element.dataset.forget;
+  const asked = await confirmAction({
+    title: t`Oublier ${name} ?`,
+    text: t(
+      "Il disparaît de l'appli, de Nextcloud et de Jellyfin, et ne sera plus ajouté tout seul quand tu le branches. Son contenu n'est pas touché.",
+    ),
+    confirmLabel: t("Oublier"),
+    danger: true,
+  });
+  if (!asked) return false;
+  await api(`/api/disks/${encodeURIComponent(name)}/forget`, { method: "POST" });
+  toast(t`${name} oublié`);
+}
+
+async function ejectDisk(element) {
+  const name = element.dataset.eject;
+  element.disabled = true;
+  element.textContent = t("Éjection…");
+  await api(`/api/disks/${encodeURIComponent(name)}/eject`, { method: "POST" });
+  await confirmAction({
+    title: t`Tu peux débrancher ${name}`,
+    text: t("Toutes les copies sont terminées. Rebranché, il reviendra tout seul."),
+    confirmLabel: "OK",
+  });
+}
+
+pages.disques = async () => {
+  const tick = ++disksRefresh;
+  if (!content.querySelector(".disk"))
+    content.innerHTML = t`<div class="header"><div><h1>Disques</h1></div></div>${loadingHtml()}`;
+  const disks = await api("/api/disks");
+  followChanges(tick, JSON.stringify(disks));
   content.innerHTML = t`
     <div class="header"><div><h1>Disques</h1><p class="subtitle">Ce qui est branché sur le serveur</p></div>
       <div class="actions"><button class="btn" id="refresh">Actualiser</button></div></div>
     <section class="card pad" id="disk-health"><h2>Santé des disques</h2><div class="skeleton" style="margin-top:10px"></div></section>
+    ${mirrorCardHtml()}
     ${encryptionCardHtml()}
-    <div class="grid g2">${disks
-      .map(
-        (item) => `
-      <article class="card pad disk">
-        <div class="header"><div><h2>${escapeHtml(item.title || item.model || item.name)}</h2><div class="note">${escapeHtml(item.genre || "")} · ${formatBytes(item.size)}${item.model ? " · " + escapeHtml(item.model) : ""}</div></div></div>
-        <div class="section-parts">${
-          item.partitions.length
-            ? partitionsHtml(item.partitions.filter((part) => !part.technical)) +
-              (item.partitions.some((part) => part.technical)
-                ? t`<details class="technical-parts"><summary class="note">Partitions techniques (${item.partitions.filter((part) => part.technical).length}) : on n'y touche pas</summary>${partitionsHtml(item.partitions.filter((part) => part.technical))}</details>`
-                : "")
-            : t`<div class="note section-part">Aucune partition lisible</div>`
-        }
-        </div>
-      </article>`,
-      )
-      .join("")}
-    </div>
+    <div class="grid g2">${disks.map(diskCardHtml).join("")}</div>
     <p class="note">Branche un disque USB : il apparaît tout seul en quelques secondes, en lecture seule, dans Fichiers, Nextcloud et Jellyfin. <a href="#/aide?f=disks">Le Guide</a> dit le reste (formats, écriture, éjection).</p>`;
   $("#refresh").onclick = () => pages.disques().catch(showError);
   loadEncryptionCard();
+  loadMirrorCard().catch(() => $("#mirror-card")?.remove());
   diskHealthCard().catch((error) => {
     const element = $("#disk-health");
     if (element) element.innerHTML = t`<h2>Santé des disques</h2><p class="note">${escapeHtml(error.message)}</p>`;
   });
-  content.querySelectorAll("[data-mode]").forEach((element) =>
-    element.addEventListener("click", async () => {
-      const name = element.dataset.mode;
-      const writable = element.getAttribute("aria-checked") !== "true";
-      if (
-        writable &&
-        !(await confirmAction({
-          title: t`Autoriser l'écriture sur ${name} ?`,
-          text: t(
-            "Tu pourras ajouter et modifier des fichiers depuis l'appli, Nextcloud et ton ordinateur. Avant de débrancher le disque, il faudra cliquer sur « Éjecter ». Jellyfin, lui, reste en lecture seule.",
-          ),
-          confirmLabel: t("Autoriser"),
-        }))
-      )
-        return;
-      element.disabled = true;
-      try {
-        await api(`/api/disks/${encodeURIComponent(name)}/mode`, { method: "POST", json: { writable } });
-        toast(writable ? t`${name} : écriture autorisée` : t`${name} : lecture seule`);
-      } catch (error) {
-        toast(error.message, true);
-      }
-      pages.disques().catch(showError);
-    }),
-  );
   bindSleep();
-  content.querySelectorAll("[data-forget]").forEach((element) =>
-    element.addEventListener("click", async () => {
-      const name = element.dataset.forget;
-      if (
-        !(await confirmAction({
-          title: t`Oublier ${name} ?`,
-          text: t(
-            "Il disparaît de l'appli, de Nextcloud et de Jellyfin, et ne sera plus ajouté tout seul quand tu le branches. Son contenu n'est pas touché.",
-          ),
-          confirmLabel: t("Oublier"),
-          danger: true,
-        }))
-      )
-        return;
-      try {
-        await api(`/api/disks/${encodeURIComponent(name)}/forget`, { method: "POST" });
-        toast(t`${name} oublié`);
-      } catch (error) {
-        toast(error.message, true);
-      }
-      pages.disques().catch(showError);
-    }),
-  );
+  bindDiskButtons("[data-mode]", changeMode);
+  bindDiskButtons("[data-forget]", forgetDisk);
+  bindDiskButtons("[data-eject]", ejectDisk);
   content.querySelectorAll("[data-resume]").forEach((element) =>
     element.addEventListener("click", async () => {
       try {
@@ -169,24 +190,6 @@ pages.disques = async () => {
         toast(error.message, true);
       }
       setTimeout(() => pages.disques().catch(showError), 4000);
-    }),
-  );
-  content.querySelectorAll("[data-eject]").forEach((element) =>
-    element.addEventListener("click", async () => {
-      const name = element.dataset.eject;
-      element.disabled = true;
-      element.textContent = t("Éjection…");
-      try {
-        await api(`/api/disks/${encodeURIComponent(name)}/eject`, { method: "POST" });
-        await confirmAction({
-          title: t`Tu peux débrancher ${name}`,
-          text: t("Toutes les copies sont terminées. Rebranché, il reviendra tout seul."),
-          confirmLabel: "OK",
-        });
-      } catch (error) {
-        toast(error.message, true);
-      }
-      pages.disques().catch(showError);
     }),
   );
 };

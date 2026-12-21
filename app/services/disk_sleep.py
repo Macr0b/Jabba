@@ -8,7 +8,7 @@ boîtiers disent « d'accord » et laissent tourner le disque), puis toutes les 
 boîtier qui le relance tout seul 3 fois en un jour : Jabba le laisse allumé et te prévient. Si le boîtier ne sait
 pas dire s'il dort, l'écran le dit au lieu d'afficher « En veille ». Le prochain accès le relance (3 à 5 secondes).
 
-Activé de base pour chaque disque USB, sauf si tu l'as coupé. La première fois, c'est un essai : si aucun
+Activé de base pour chaque disque USB et chaque disque d'un miroir (services/raid.py), sauf si tu l'as coupé. La première fois, c'est un essai : si aucun
 des deux ordres ne marche, Jabba laisse ce disque allumé, le note et te prévient (rien ne casse).
 
 « Qui réveille ce disque ? » : quand un disque arrêté (ou au repos depuis MINUTES) se remet à lire ou à
@@ -28,7 +28,8 @@ Sommaire :
   watch(now)            : chaque minute : arrête ceux qui ne servent plus, note qui réveille
   interne : _activity, _read, _write, _SEEN, SYS_DISKS, TOOLS, LISTEN_AGAIN, _usb_disks, _who, _record_wake,
             _listen, _kept_awake, _standby, _power, _give_up_after, _restarted_by_itself, CHECK_EVERY, RESTARTS_LIMIT,
-            _sdparm_ready, _first_try_failed, _path, _arm_watch, _plugged
+            _sdparm_ready, _first_try_failed, _path, _device_for, _mirror_disks, MIRROR, MIRROR_MOUNT, _arm_watch,
+            _plugged
 """
 
 import os
@@ -46,6 +47,7 @@ from services import (
     json_files,
     nextcloud_disk_scan,
     notifications,
+    raid,
 )
 from services.service_error import ServiceError
 
@@ -53,6 +55,8 @@ DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 FILE = os.path.join(DATA_DIR, "disques-arret.json")
 WAKES_FILE = os.path.join(DATA_DIR, "disques-reveils.json")
 MINUTES = 20
+MIRROR = "Miroir"  # « Miroir md0 · sdb » : un disque d'un miroir (services/raid.py)
+MIRROR_MOUNT = "/srv/data"
 KEEP_WAKES = 30  # affichés dans « Qui réveille ce disque ? »
 STORE_WAKES = 600  # gardés pour le bilan sur 30 jours (services/disk_report.py)
 SYS_DISKS = "/sys/block"
@@ -74,6 +78,11 @@ def _write(data):
     json_files.save(FILE, data)
 
 
+def _mirror_disks():
+    """{« Miroir md0 · sdb »: /dev/sdb} : les disques d'un miroir s'endorment aussi, chacun de son côté."""
+    return {f"{MIRROR} {array} · {disk}": f"/dev/{disk}" for disk, array in raid.member_disks().items()}
+
+
 def _usb_disks():
     """{nom: /dev/sdX} des disques externes branchés et montés."""
     found = {}
@@ -87,7 +96,7 @@ def _usb_disks():
 def settings():
     """Les disques à arrêter : activés (True), ou jamais réglés (l'essai se fera tout seul)."""
     data = _read()
-    names = set(files_source.known_disks()) if not config.DEMO else set(data)
+    names = (set(files_source.known_disks()) if not config.DEMO else set(data)) | set(_mirror_disks())
     return {name: True for name in names if data.get(name, "essai") in (True, "essai")}
 
 
@@ -115,11 +124,7 @@ def _activity(device):
 def status(name):
     data = _read()
     value = data.get(name, "essai")
-    device = None
-    try:
-        device = device_of(files_source.disk_path(name))
-    except ServiceError:
-        pass
+    device = _device_for(name)
     seen = _SEEN.get(device) or {}
     wakes = json_files.load(WAKES_FILE).get(name, [])
     return {
@@ -183,10 +188,20 @@ def _give_up_after(name, seen, now, reason):
 
 
 def _path(name):
+    if name.startswith(MIRROR):
+        return MIRROR_MOUNT  # ce que le miroir porte : le disque de données
     try:
         return files_source.disk_path(name)
     except ServiceError:
         return None  # débranché entre-temps
+
+
+def _device_for(name):
+    """Le disque entier (/dev/sdb) d'un nom de disque, ou None s'il n'est pas là."""
+    if name.startswith(MIRROR):
+        return _mirror_disks().get(name)
+    path = _path(name)
+    return device_of(path) if path else None
 
 
 def _arm_watch(name, device, now):
@@ -210,7 +225,7 @@ def _restarted_by_itself(name, seen, now, device=None):
 
 
 def try_sleep(name, who):
-    device = device_of(files_source.disk_path(name))
+    device = _device_for(name)
     if config.DEMO:
         device = device or "/dev/sdb"
     if not device:
@@ -236,7 +251,7 @@ def stop(name, who):
 def _who(name):
     """Les outils (ou programmes) qui se servent du disque à cet instant."""
     try:
-        code, output, _ = commands.run_action("disk_users", path=files_source.disk_path(name))
+        code, output, _ = commands.run_action("disk_users", path=_path(name))
     except Exception:  # noqa: BLE001 — sans réponse, le réveil est noté quand même
         return []
     found = []
@@ -268,7 +283,7 @@ def _record_wake(name, now, slept, device=None):
 
 def _listen(name, now, kind):
     try:
-        disk_trace.start(name, files_source.disk_path(name), kind, now)
+        disk_trace.start(name, _path(name), kind, now)
     except ServiceError:
         pass  # disque débranché entre-temps
 
@@ -312,7 +327,7 @@ def watch(now=None):
     wanted, data = settings(), _read()
     disks = _usb_disks()
     _plugged(disks)
-    for name, device in disks.items():
+    for name, device in {**disks, **_mirror_disks()}.items():
         counters = _activity(device)
         if not counters:
             continue

@@ -91,3 +91,34 @@
 .technical-parts[open] summary {
   margin-bottom: 4px;
 }
+
+/* Disques › Miroir (components/mirror_card.js) : les disques du miroir, le remplacement guidé. */
+.mirror-members,
+.mirror-candidates {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.mirror-members li,
+.mirror-candidates li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--bord-doux);
+  border-radius: 10px;
+}
+.mirror-member.broken {
+  border-color: var(--rouge);
+  background: var(--rouge-doux);
+}
+.mirror-replace {
+  margin-top: 12px;
+}
+.mirror-replace .steps {
+  margin: 6px 0 10px;
+  padding-left: 20px;
+}

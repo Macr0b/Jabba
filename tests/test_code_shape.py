@@ -42,7 +42,6 @@ DEBT = {
     "pages/backups.js › pages.sauvegardes": 159,
     "pages/cloud.js › pages.nuage": 156,
     "pages/guests_admin.js › pages.invites": 129,
-    "pages/disks.js › pages.disques": 126,
     "components/player.js › from": 113,
     "pages/system.js › appUpdateCard": 106,
     "pages/trash.js › pages.corbeille": 99,

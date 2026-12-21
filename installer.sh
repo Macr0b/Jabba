@@ -57,7 +57,7 @@ etape "Outils de base et mises à jour"
 export DEBIAN_FRONTEND=noninteractive
 lancer apt-get update || echec "apt-get update a échoué."
 lancer apt-get full-upgrade -y || echec "La mise à jour du système a échoué."
-lancer apt-get install -y curl git htop nano jq unattended-upgrades apt-listchanges avahi-daemon ca-certificates parted restic \
+lancer apt-get install -y curl git htop nano jq unattended-upgrades apt-listchanges avahi-daemon ca-certificates parted gdisk mdadm restic \
   || echec "Installation des outils de base impossible."
 ok "Système à jour, outils installés"
 
@@ -301,25 +301,81 @@ if [ -d /etc/nut ]; then
 fi
 
 # ------------------------------------------------------------ 6. disque de données
+# Les données vont sur un disque à part (ou, avec deux disques identiques, sur un miroir : chaque fichier est
+# écrit sur les deux, le serveur continue si l'un lâche). Un miroir déjà là (réinstallation, déménagement) est
+# réassemblé et gardé tel quel. Rien n'est jamais effacé sans « EFFACER » tapé en toutes lettres.
 etape "Disque de données"
 mkdir -p /srv/data /srv/disques
+
+monter_donnees() {   # $1 : la partition (ou le miroir) en ext4 à monter sur /srv/data à chaque démarrage
+  UUID=$(blkid -s UUID -o value "$1")
+  grep -q "$UUID" /etc/fstab || echo "UUID=$UUID /srv/data ext4 defaults,nofail,x-systemd.device-timeout=30s 0 2" >> /etc/fstab
+  lancer systemctl daemon-reload
+  mount /srv/data || echec "Montage de /srv/data impossible."
+  ok "$1 monté sur /srv/data, à chaque démarrage"
+}
+
+garder_miroir_config() {   # le miroir se réassemble seul au démarrage, sous le même nom
+  mdadm --detail --scan > /etc/mdadm/mdadm.conf.jabba && mv /etc/mdadm/mdadm.conf.jabba /etc/mdadm/mdadm.conf
+  lancer update-initramfs -u
+}
+
+creer_miroir() {   # $1 $2 : deux disques identiques ; tout leur contenu est effacé
+  for d in "$1" "$2"; do
+    lancer wipefs -a "$d"
+    # 1 Go laissé libre au bout : un disque de remplacement « de même taille » est parfois un peu plus petit
+    lancer parted "$d" --script mklabel gpt mkpart miroir 1MiB -1GiB set 1 raid on || echec "Partitionnement de $d impossible."
+  done
+  sleep 2
+  P1=$(lsblk -lnpo NAME,TYPE "$1" | awk '$2=="part"{print $1; exit}')
+  P2=$(lsblk -lnpo NAME,TYPE "$2" | awk '$2=="part"{print $1; exit}')
+  lancer mdadm --create /dev/md0 --level=1 --raid-devices=2 --metadata=1.2 --bitmap=internal --run "$P1" "$P2" \
+    || echec "Création du miroir impossible."
+  # Tout initialisé tout de suite : sinon le système finirait de préparer le disque pendant des heures, en fond,
+  # et les disques ne pourraient pas s'endormir.
+  lancer mkfs.ext4 -F -L data -E lazy_itable_init=0,lazy_journal_init=0 /dev/md0 || echec "Formatage impossible."
+  garder_miroir_config
+  ok "Miroir créé ($1 + $2). Il se recopie une première fois en fond (quelques heures) : rien à faire."
+}
+
 if findmnt -n /srv/data >/dev/null; then
   ok "Déjà monté : $(findmnt -n -o SOURCE /srv/data) sur /srv/data"
 else
+  lancer mdadm --assemble --scan   # un miroir déjà là (réinstallation, déménagement) : réassemblé, jamais effacé
+  MIROIR=$(lsblk -lnpo NAME,TYPE,FSTYPE | awk '$2 ~ /^raid/ && $3=="ext4" {print $1; exit}')
   SYSTEME=$(lsblk -no PKNAME "$(findmnt -n -o SOURCE /)" | head -1)
-  mapfile -t DISQUES < <(lsblk -dnpo NAME,TYPE,TRAN | awk '$2=="disk" && $3!="usb"{print $1}' | grep -v "/dev/$SYSTEME$")
-  if [ ${#DISQUES[@]} -eq 0 ]; then
+  # Les disques internes libres : ni le système, ni l'USB, ni un disque déjà dans un miroir.
+  mapfile -t DISQUES < <(lsblk -dnpo NAME,TYPE,TRAN | awk '$2=="disk" && $3!="usb"{print $1}' | grep -v "/dev/$SYSTEME$" \
+    | while read -r d; do lsblk -no FSTYPE "$d" | grep -q linux_raid_member || echo "$d"; done)
+  if [ -n "$MIROIR" ]; then
+    read -rp "  Un miroir de disques est déjà là ($MIROIR, $(lsblk -dno SIZE "$MIROIR" | xargs)). Le garder tel quel, sans rien effacer ? (o/n) " garder </dev/tty
+    if [ "${garder:-o}" = o ]; then
+      garder_miroir_config
+      monter_donnees "$MIROIR"
+      DISQUES=()
+    fi
+  fi
+  if [ -z "$MIROIR" ] && [ ${#DISQUES[@]} -eq 0 ]; then
     note "Pas de deuxième disque interne : les données iront sur le disque système (/srv/data)."
-  else
+  elif [ ${#DISQUES[@]} -gt 0 ]; then
     echo "  Disques disponibles (le disque du système, $SYSTEME, n'est pas proposé) :"
     i=1
     for d in "${DISQUES[@]}"; do
       echo "    $i) $d — $(lsblk -dno SIZE,MODEL "$d" | xargs) — contient : $(lsblk -no FSTYPE,LABEL "$d" | xargs | sed 's/^$/rien/')"
       i=$((i + 1))
     done
+    PAIRE=$(for d in "${DISQUES[@]}"; do echo "$(lsblk -bdno SIZE "$d") $d"; done | sort -n | awk 'prev && $1==prev {print p, $2; exit} {prev=$1; p=$2}')
+    [ -n "$PAIRE" ] && echo "    m) ${gras}les deux disques identiques en miroir${fin} ($PAIRE) — conseillé : si l'un lâche, rien n'est perdu"
     echo "    0) aucun (les données restent sur le disque système)"
-    read -rp "  Numéro du disque de données : " choix </dev/tty
-    if [[ "$choix" =~ ^[1-9][0-9]*$ ]] && [ "$choix" -le ${#DISQUES[@]} ]; then
+    read -rp "  Ton choix : " choix </dev/tty
+    if [ "$choix" = m ] && [ -n "$PAIRE" ]; then
+      read -r D1 D2 <<< "$PAIRE"
+      echo "  ${rouge}Tout le contenu de $D1 et de $D2 va être effacé.${fin}"
+      read -rp "  Pour confirmer, tape EFFACER : " conf </dev/tty
+      [ "$conf" = EFFACER ] || echec "Disques non confirmés. Rien n'a été effacé."
+      creer_miroir "$D1" "$D2"
+      monter_donnees /dev/md0
+    elif [[ "$choix" =~ ^[1-9][0-9]*$ ]] && [ "$choix" -le ${#DISQUES[@]} ]; then
       D=${DISQUES[$((choix - 1))]}
       PART=$(lsblk -lnpo NAME,FSTYPE "$D" | awk '$2=="ext4"{print $1; exit}')
       if [ -n "$PART" ]; then
@@ -335,11 +391,7 @@ else
         lancer mkfs.ext4 -F -L data "$PART" || echec "Formatage impossible."
         ok "$D préparé"
       fi
-      UUID=$(blkid -s UUID -o value "$PART")
-      grep -q "$UUID" /etc/fstab || echo "UUID=$UUID /srv/data ext4 defaults,nofail,x-systemd.device-timeout=30s 0 2" >> /etc/fstab
-      lancer systemctl daemon-reload
-      mount /srv/data || echec "Montage de /srv/data impossible."
-      ok "$PART monté sur /srv/data, à chaque démarrage"
+      monter_donnees "$PART"
     else
       note "Aucun disque choisi : les données restent sur le disque système."
     fi

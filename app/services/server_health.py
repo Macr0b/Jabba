@@ -1,20 +1,20 @@
 """La santé du serveur en un coup d'œil (Accueil) : une ligne par sujet, verte, orange ou rouge, et un lien vers
 la page où agir. Rien de neuf n'est mesuré ici : on relit ce que les autres pages savent déjà.
 
-Sujets : disque de données (chiffré, fermé ?), disques (santé SMART), veille des disques (réveillés trop souvent ?), sauvegarde (dernière réussie et exercice de restauration), mises à jour
+Sujets : disque de données (chiffré, fermé ?), disques (santé SMART), miroir (s'il y en a un), veille des disques (réveillés trop souvent ?), sauvegarde (dernière réussie et exercice de restauration), mises à jour
 (Jabba et le système, redémarrage en attente), place libre, outils arrêtés, Nextcloud.
 
 Sommaire :
   LEVELS                  : ok, warn, bad, off (pas en place)
   checks()                : [{id, label, level, text, link}], gardé une minute
-  interne : _cache, _data_disk, _disks, _sleep, WAKES_TOO_MANY, _backup, _updates, _space, _tools, _nextcloud, _days
+  interne : _cache, _data_disk, _disks, MIRROR_TEXTS, _mirror, _sleep, WAKES_TOO_MANY, _backup, _updates, _space, _tools, _nextcloud, _days
 """
 
 import time
 
 import config
 from host import commands
-from services import backup_drill, backups, data_lock, disk_health, disk_sleep, measurements, tools
+from services import backup_drill, backups, data_lock, disk_health, disk_sleep, measurements, raid, tools
 from services.app_update import is_newer, latest_release
 from version import VERSION
 
@@ -120,6 +120,23 @@ def _sleep():
     return {"level": "ok", "text": "Les disques dorment comme prévu."}
 
 
+MIRROR_TEXTS = {
+    "ok": ("ok", "Chaque fichier est sur deux disques."),
+    "checking": ("ok", "Vérification du mois en cours."),
+    "rebuilding": ("warn", "Le disque neuf se remplit : le miroir est fragile jusqu'à la fin."),
+    "degraded": ("bad", "Un disque manque : plus de secours. Remplace-le."),
+    "failed": ("bad", "Plus aucun disque sain."),
+}
+
+
+def _mirror(found):
+    """Le plus mal en point des miroirs (un serveur sans miroir n'a pas cette ligne)."""
+    order = list(MIRROR_TEXTS)
+    worst = max(found, key=lambda array: order.index(array["health"]))
+    level, text = MIRROR_TEXTS[worst["health"]]
+    return {"level": level, "text": text}
+
+
 def checks():
     if time.time() - _cache["t"] < 60 and _cache["v"] is not None:
         return _cache["v"]
@@ -134,6 +151,9 @@ def checks():
         ("outils", "Outils", lambda: _tools(tool_list), "#/outils"),
         ("nextcloud", "Nextcloud", lambda: _nextcloud(tool_list), "#/outils"),
     ]
+    mirrors = raid.arrays()
+    if mirrors:
+        rows.insert(2, ("miroir", "Miroir des disques", lambda: _mirror(mirrors), "#/disques"))
     found = []
     for check_id, label, measure, link in rows:
         try:

@@ -3,7 +3,7 @@ disque externe de Jabba…), leur place et leurs réglages.
 
 Sommaire :
   list_disks()  : la liste des disques (lsblk), prête pour l'écran
-  interne : _context, _role, _partition, _device
+  interne : _mounts, _context, _role, _mirror_mount, _partition, _device
 """
 
 import json
@@ -16,14 +16,19 @@ from services.service_error import ServiceError
 ROLES = {"/": "Système", "/boot/efi": "Démarrage", "/srv/data": "Données"}
 
 
+def _mounts(nodes):
+    """Tous les points de montage, à toutes les profondeurs (un miroir, chiffré ou non, est sous ses disques)."""
+    found = []
+    for node in nodes or []:
+        if node.get("mountpoint"):
+            found.append(node["mountpoint"])
+        found += _mounts(node.get("children"))
+    return found
+
+
 def _context(tree):
     """Ce qu'il faut savoir pour chaque partition : leur place, les disques de Jabba, les disques oubliés."""
-    mounted = [
-        partition["mountpoint"]
-        for device in tree
-        for partition in device.get("children") or []
-        if partition.get("mountpoint")
-    ]
+    mounted = sorted(set(_mounts(tree)))
     known = {path: name for name, path in files_source.known_disks().items()}
     # Un disque de Jabba garde ses réglages même pendant qu'il se rouvre (juste après « Écriture autorisée »).
     by_uuid = {(files_source.disk_uuid(path) or "").lower(): path for path in known}
@@ -46,8 +51,31 @@ def _role(mountpoint, jabba_path, context):
     return ROLES.get(mountpoint, "Non utilisé" if not mountpoint else mountpoint)
 
 
+def _mirror_mount(partition):
+    """Pour un disque d'un miroir : le miroir (« md0 ») et là où il est ouvert (« /srv/data »), même chiffré."""
+    array = next((child for child in partition.get("children") or [] if child.get("type", "").startswith("raid")), {})
+    mounts = _mounts([array])
+    return array.get("name"), mounts[0] if mounts else None
+
+
 def _partition(partition, context):
     """Une partition à montrer, ou None (vide, mémoire d'échange, morceau de /boot)."""
+    if partition.get("fstype") == "linux_raid_member":
+        array, mount = _mirror_mount(partition)
+        return {
+            "name": partition["name"],
+            "size": partition["size"],
+            "type": "miroir",
+            "label": array,
+            "mount": mount,
+            "role": f"Miroir {array or ''} · {ROLES.get(mount, mount or 'pas ouvert')}".replace("  ", " "),
+            "usage": context["usage"].get(mount),
+            "mirror": array,
+            "jabba_disk": None,
+            "forgotten": None,
+            "unreadable": None,
+            "technical": False,
+        }
     mountpoint = partition.get("mountpoint")
     if partition.get("fstype") in (None, "swap") and not mountpoint:
         return None

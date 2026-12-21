@@ -32,6 +32,24 @@ def _demo_disk_report():
 
 G = 1024**3
 
+RAID = [
+    {
+        "name": "md0",
+        "level": "raid1",
+        "devices": 2,
+        "uuid": "demo-miroir",
+        "members": [
+            {"partition": "/dev/sdb1", "disk": "sdb", "role": "active"},
+            {"partition": "/dev/sdc1", "disk": "sdc", "role": "active"},
+        ],
+        "degraded": False,
+        "mismatch": 0,
+        "sync": {"action": "idle", "progress": None},
+        "missing": 0,
+        "health": "ok",
+    }
+]
+
 HEALTH = [
     {"id": "disques", "label": "Disques", "link": "#/disques", "level": "ok", "text": "3 disque(s) en bonne santé."},
     {
