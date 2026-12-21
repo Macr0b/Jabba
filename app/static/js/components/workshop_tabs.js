@@ -1,7 +1,8 @@
 // Mémoire d'atelier : les onglets (Mes outils, Machines, Stock, Prêts, Inventaire) et les étiquettes à QR code à imprimer.
 //
 // Sommaire :
-//   partagé : workshopTabsHtml(active), workshopTopHtml(active, badge, note, actions), printLabel(kind, id, title,
+//   partagé :  workshopTopHtml(active, badge, note, actions), printLabel(kind, id, title
+//   interne : workshopTabsHtml
 //             subtitle), printLabels(labels)
 import { escapeHtml } from "../core/dom.js";
 import { tabToolbarHtml } from "./tab_toolbar.js";
@@ -17,7 +18,7 @@ const TABS = [
 ];
 
 /** L'en-tête commun : titre et onglets ; `active` : tools, machines, stock, loans ou inventory. `badge` : à racheter. */
-export function workshopTabsHtml(active, badge = 0) {
+function workshopTabsHtml(active, badge = 0) {
   const links = TABS.map(
     ([key, href, label]) =>
       `<a href="${href}"${key === active ? ' aria-current="page"' : ""}>${escapeHtml(label)}${

@@ -1,4 +1,4 @@
-// « Installer sur cet appareil » : faire d'un outil une vraie appli (Dock du Mac, écran d'accueil de l'iPhone).
+// « Installer sur cet appareil » : faire d'un outil une vraie appli (Dock de l'ordinateur, écran d'accueil du téléphone).
 // Un site ne peut pas installer un autre site : Jabba ouvre l'outil et dit les deux clics à faire,
 // selon le navigateur utilisé.
 //

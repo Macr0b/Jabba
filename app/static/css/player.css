@@ -187,7 +187,7 @@
   .commands input.volume {
     display: none;
   }
-} /* iPhone : le volume se règle avec les boutons du téléphone */
+} /* Téléphone : le volume se règle avec les boutons du téléphone */
 /* Menu son / sous-titres, au-dessus du bouton ⚙ */
 .player-menu {
   position: absolute;
@@ -253,7 +253,7 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-/* Plein écran (y compris notre plein écran à nous sur iPhone) */
+/* Plein écran (y compris notre plein écran à nous sur téléphone) */
 .player.full {
   position: fixed;
   inset: 0;

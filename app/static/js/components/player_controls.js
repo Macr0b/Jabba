@@ -60,7 +60,7 @@ export function setupSound(video) {
 
 // Renvoie isFullscreen(), dont l'image dans l'image a besoin.
 export function setupFullscreen(area, wakeControls) {
-  // Plein écran avec NOS commandes. Sur iPhone, le plein écran du système reprendrait la vidéo
+  // Plein écran avec NOS commandes. Sur téléphone, le plein écran du système reprendrait la vidéo
   // dans son propre lecteur (marqué « direct », barre fausse) : on remplit l'écran nous-mêmes.
   const isFullscreen = () =>
     document.fullscreenElement === area || document.webkitFullscreenElement === area || area.classList.contains("full");
@@ -86,7 +86,7 @@ export function setupFullscreen(area, wakeControls) {
 
 export function setupPictureInPicture(video, isFullscreen) {
   // Image dans l'image : la vidéo continue dans une petite fenêtre flottante (autre appli, autre fenêtre).
-  // Coupé par défaut (sinon l'iPhone pourrait la sortir tout seul de nos commandes) ; activé sur demande.
+  // Coupé par défaut (sinon le téléphone pourrait la sortir tout seul de nos commandes) ; activé sur demande.
   const pipButton = $("#player-pip");
   const pipSupported =
     (document.pictureInPictureEnabled && video.requestPictureInPicture) ||

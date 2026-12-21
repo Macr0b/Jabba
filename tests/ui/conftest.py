@@ -1,4 +1,4 @@
-"""Tests de l'interface : l'appli en démo, ouverte dans un vrai navigateur (Chromium), sur ordinateur et sur iPhone."""
+"""Tests de l'interface : l'appli en démo, ouverte dans un vrai navigateur (Chromium), sur ordinateur et sur téléphone."""
 
 import os
 import shutil
@@ -124,7 +124,7 @@ def jabba_app():
 @pytest.fixture(scope="session")
 def browser():
     with playwright.sync_playwright() as pw:
-        # Google Chrome sur GitHub (le Chromium de Playwright ne lit pas le H.264) ; ailleurs, celui qui est là.
+        # Sur GitHub, le navigateur complet (le Chromium de Playwright ne lit pas le H.264) ; ailleurs, celui qui est là.
         channel = os.environ.get("JABBA_UI_NAVIGATEUR")
         # Une fausse caméra (une mire qui bouge) : pour tester Numériser sans appareil.
         fake_camera = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
@@ -138,7 +138,7 @@ DEVICES = {"ordinateur": {"viewport": {"width": 1280, "height": 800}}, "iphone":
 
 @pytest.fixture(params=list(DEVICES))
 def page(request, browser, jabba_app):
-    """Une page connectée en admin, sur ordinateur puis sur iPhone. Toute erreur JavaScript fait échouer le test."""
+    """Une page connectée en admin, sur ordinateur puis sur téléphone. Toute erreur JavaScript fait échouer le test."""
     pw, b = browser
     opts = DEVICES[request.param]
     ctx = b.new_context(

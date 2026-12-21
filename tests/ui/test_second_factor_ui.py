@@ -84,11 +84,11 @@ def test_face_id_and_app(localhost_page):
     expect(p.locator("dialog[open] input[name=name]")).to_have_value(
         "Mac" if "Macintosh" in p.evaluate("navigator.userAgent") else "Clé d'accès"
     )
-    p.fill("dialog[open] input[name=name]", "Mac de test")
+    p.fill("dialog[open] input[name=name]", "Ordinateur de test")
     p.click("dialog[open] button.btn-primary")
     expect(p.locator("dialog[open] .recovery-codes li")).to_have_count(10)
     p.click("dialog[open] button.btn-primary")
-    expect(p.locator("#double")).to_contain_text("Mac de test")
+    expect(p.locator("#double")).to_contain_text("Ordinateur de test")
     expect(p.locator("#double")).to_contain_text("10 restants")
 
     # appli d'authentification

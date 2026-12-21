@@ -1,5 +1,5 @@
 // Les dossiers des outils (Réglages › Serveur, et la carte Rangement de Papiers) : où chacun range ses
-// fichiers, et « Déplacer… » qui emmène tout le dossier ailleurs, comme on déplace le dossier Dropbox.
+// fichiers, et « Déplacer… » qui emmène tout le dossier ailleurs, comme on déplace le dossier d'un service de fichiers en ligne.
 // Jabba copie, vérifie, puis l'ancien part à la corbeille ; l'outil suit tout seul (services/tool_folders.py).
 //
 // Sommaire :

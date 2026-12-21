@@ -1,8 +1,8 @@
 // Sélection de plusieurs fichiers, barre d'actions, clic droit et raccourcis clavier de l'écran Fichiers.
 //
 // Sommaire :
-//   partagé : attachSelection, selectAll, toggleAll, SHORTCUTS
-//   interne : current, items, setSelected, refresh, renderBar, openMenu, moveFocus, columnCount, onKey, selectedEntries, allSelected, runOnSelection
+//   partagé : attachSelection,  toggleAll, SHORTCUTS
+//   interne : current, items, setSelected, refresh, renderBar, openMenu, moveFocus, columnCount, onKey, selectedEntries, allSelected, runOnSelection, selectAll
 //
 // Souris : case à cocher, ⌘/Ctrl + clic pour ajouter, Maj + clic pour une plage, clic droit = menu,
 // glisser sur un dossier (de la liste ou du fil d'Ariane) pour déplacer.
@@ -60,7 +60,7 @@ function allSelected() {
 }
 
 /** Tout sélectionner (bouton de l'écran Fichiers, ⌘A / Ctrl+A). */
-export function selectAll() {
+function selectAll() {
   if (!current) return;
   current.entries.forEach((_, index) => current.selected.add(index));
   refresh();

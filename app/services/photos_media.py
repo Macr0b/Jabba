@@ -1,7 +1,7 @@
 """Photos : ce qu'est un fichier (photo, vidéo, RAW), sa date de prise de vue et son empreinte, sans
 programme extérieur. La date est lue dans le fichier lui-même, sans jamais l'exécuter ni le décoder :
-- photos (JPEG, HEIC de l'iPhone, RAW de type TIFF : DNG, CR2, NEF, ARW…) : l'EXIF « DateTimeOriginal » ;
-- vidéos (MOV de l'iPhone, MP4) : la date de création de l'en-tête « mvhd ».
+- photos (JPEG, HEIC des téléphones, RAW de type TIFF : DNG, CR2, NEF, ARW…) : l'EXIF « DateTimeOriginal » ;
+- vidéos (MOV des téléphones, MP4) : la date de création de l'en-tête « mvhd ».
 Les fichiers qui vont ensemble (Live Photo : IMG_1234.HEIC + IMG_1234.MOV ; RAW + JPEG du même déclic)
 portent le même nom sans extension, dans le même dossier : ils ne sont jamais séparés.
 
@@ -22,7 +22,7 @@ import struct
 PHOTO = {".jpg", ".jpeg", ".heic", ".heif", ".png", ".gif", ".webp", ".tif", ".tiff", ".avif"}
 RAW = {".dng", ".cr2", ".cr3", ".nef", ".arw", ".raf", ".orf", ".rw2", ".pef", ".srw"}
 VIDEO = {".mov", ".mp4", ".m4v", ".3gp", ".avi", ".mkv", ".mts", ".m2ts"}
-HEAD = 512 * 1024  # l'EXIF est au début du fichier (JPEG, HEIC de l'iPhone, RAW) : on n'en lit pas plus
+HEAD = 512 * 1024  # l'EXIF est au début du fichier (JPEG, HEIC des téléphones, RAW) : on n'en lit pas plus
 EPOCH_1904 = datetime.datetime(1904, 1, 1)
 
 

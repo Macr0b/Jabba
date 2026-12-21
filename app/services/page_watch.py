@@ -1,7 +1,7 @@
 """Veille des pages (outil de l'appli, à activer dans l'Établi) : être prévenu quand une page web change,
 ou quand un site ne répond plus. Remplace changedetection.io, sans conteneur.
 
-Inspirée de Visualping et changedetection.io (une adresse, un morceau de la page si on veut, ce qui a été
+Inspirée des outils de veille web, dont changedetection.io (une adresse, un morceau de la page si on veut, ce qui a été
 ajouté en vert et retiré en rouge, des mots qui déclenchent l'alerte, des lignes à ignorer : date du jour,
 compteur de visites) et d'Uptime Kuma (le site répond-il, en combien de temps, sa disponibilité sur
 24 heures, une alerte quand il tombe et quand il revient).

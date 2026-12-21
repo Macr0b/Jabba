@@ -1,4 +1,4 @@
-// Navigation comme une appli de téléphone (le bouton retour d'iOS, l'historique de Safari) :
+// Navigation comme une appli de téléphone (le geste retour du téléphone, l'historique du navigateur) :
 // - une barre en haut des écrans « intérieurs » : « ‹ l'écran d'avant » (son vrai titre), et « › » quand on
 //   est revenu en arrière ; sans écran d'avant (lien ouvert directement), « ‹ » mène à l'écran parent ;
 // - le défilement : un nouvel écran s'ouvre en haut ; en revenant, on retrouve l'endroit où on était.

@@ -405,7 +405,7 @@ def test_usb_disk_added_automatically(tmp_path, monkeypatch):
                 "children": [
                     {"uuid": "c12a-0001", "fstype": "vfat", "label": "EFI", "size": 10**9},
                     {"uuid": "5e5e-0002", "fstype": "exfat", "label": "Vacances", "size": 10**11, "path": "/dev/sdb2"},
-                    {"uuid": "dead-0003", "fstype": "apfs", "label": "Mac", "size": 10**11},
+                    {"uuid": "dead-0003", "fstype": "apfs", "label": "Ancien", "size": 10**11},
                 ],
             },
         ]
@@ -576,7 +576,7 @@ def test_screen_sleep_action_and_once_a_day(monkeypatch):
     monkeypatch.setattr(
         commands, "run_action", lambda name, **a: asked.append(name) or (0, "consoleblank=60 printk=3\n", "")
     )
-    monkeypatch.setattr(server_screen.config, "DEMO", False)
+    monkeypatch.setattr(server_screen.daily.config, "DEMO", False)
     monkeypatch.setitem(server_screen.STATE, "last", 0.0)
     server_screen.watch()
     server_screen.watch()  # pas deux fois le même jour

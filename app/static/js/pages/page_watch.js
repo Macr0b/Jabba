@@ -1,5 +1,5 @@
 // Écran Veille des pages : être prévenu quand une page web change, ou quand un site ne répond plus.
-// Inspiré de Visualping et changedetection.io (une adresse, un morceau de la page si on veut, ce qui a été
+// Inspiré des outils de veille web, dont changedetection.io (une adresse, un morceau de la page si on veut, ce qui a été
 // ajouté en vert et retiré en rouge, des mots qui déclenchent l'alerte) et d'Uptime Kuma (une barre de
 // petites mesures vertes ou rouges, le temps de réponse, la disponibilité sur 24 h).
 // Outil de l'appli, à activer dans l'Établi. Serveur : services/page_watch.py.

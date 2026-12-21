@@ -117,7 +117,7 @@ DB_USERNAME=postgres
 DB_DATABASE_NAME=immich
 """
 
-# Time Machine par le partage de fichiers Mac (SMB) ; le serveur s'annonce sur le réseau (Bonjour).
+# Time Machine par le partage de fichiers (SMB) ; le serveur s'annonce sur le réseau (Bonjour).
 TIME_MACHINE_COMPOSE = """services:
   time-machine:
     image: mbentley/timemachine:smb

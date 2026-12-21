@@ -9,6 +9,7 @@ import { api, formBody } from "./api.js";
 import { $, escapeHtml } from "./dom.js";
 import { state } from "./state.js";
 import { t } from "./i18n.js";
+import { newPasswordFields } from "../components/account_fields.js";
 
 state.serverAccount = "serveur"; // nom du serveur = identifiant du super admin principal
 state.admin = null; // {identifiant, rang, compte_serveur}
@@ -246,18 +247,7 @@ async function recoverPassword() {
     fields: [
       { name: "code", label: t("Code de secours") },
       { name: "username", cache: true, value: state.serverAccount, autocomplete: "username" },
-      {
-        name: "new",
-        type: "password",
-        label: t("Nouveau mot de passe (15 caractères minimum, une phrase de quelques mots convient)"),
-        autocomplete: "new-password",
-      },
-      {
-        name: "confirmation",
-        type: "password",
-        label: t("Nouveau mot de passe, encore une fois"),
-        autocomplete: "new-password",
-      },
+      ...newPasswordFields(),
     ],
     confirmLabel: t("Changer le mot de passe"),
   });

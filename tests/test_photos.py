@@ -33,7 +33,7 @@ def _old(path):
 def test_dates_read_in_photos_and_videos(tmp_path):
     _jpeg(tmp_path / "a.jpg")
     assert photos_media.taken(str(tmp_path / "a.jpg")) == datetime.datetime(2024, 7, 14, 18, 30, 5)
-    # HEIC de l'iPhone : l'EXIF est un bloc « Exif\0\0 » + TIFF au milieu du fichier
+    # HEIC des téléphones : l'EXIF est un bloc « Exif\0\0 » + TIFF au milieu du fichier
     exif = Image.Exif()
     exif[0x8769] = {0x9003: "2023:01:02 03:04:05"}
     (tmp_path / "b.heic").write_bytes(
@@ -112,11 +112,11 @@ def test_a_live_photo_is_never_split(library):
 
 def test_photos_without_date_are_listed(library):
     inbox = library / "À ranger"
-    Image.new("RGB", (8, 8), (1, 2, 3)).save(inbox / "WhatsApp Image.jpeg")
-    _old(inbox / "WhatsApp Image.jpeg")
+    Image.new("RGB", (8, 8), (1, 2, 3)).save(inbox / "Image reçue.jpeg")
+    _old(inbox / "Image reçue.jpeg")
     photos.arrivals()
     seen = photos.overview()
-    assert seen["undated"] == ["À ranger/WhatsApp Image.jpeg"] and seen["undated_count"] == 1
+    assert seen["undated"] == ["À ranger/Image reçue.jpeg"] and seen["undated_count"] == 1
 
 
 def test_a_damaged_photo_is_found(library):
@@ -215,7 +215,7 @@ def test_cleanup_finds_exact_and_near_duplicates_and_keeps_the_best(library):
     _scene(library / "À ranger" / "plage copie.jpg")  # le même fichier, octet pour octet
     (library / "À ranger" / "plage copie.jpg").write_bytes((library / "2024" / "plage.jpg").read_bytes())
     _old(library / "À ranger" / "plage copie.jpg")
-    _scene(library / "À ranger" / "WhatsApp.jpg", size=(320, 240), quality=50, when=None)  # copie réduite
+    _scene(library / "À ranger" / "reçue.jpg", size=(320, 240), quality=50, when=None)  # copie réduite
     _scene(library / "2024" / "rafale-1.jpg", seed=2)  # deux photos d'une rafale : jamais mélangées
     _scene(library / "2024" / "rafale-2.jpg", seed=2, quality=90)
     _scene(library / "2024" / "autre.jpg", seed=5)
@@ -232,7 +232,7 @@ def test_cleanup_finds_exact_and_near_duplicates_and_keeps_the_best(library):
     assert len(similar) == 1, similar  # la copie réduite ; ni la rafale ni l'autre photo
     kept = similar[0]["items"][0]
     assert kept["keep"] and kept["path"] == "2024/plage.jpg" and kept["reason"] == "plus grande définition"
-    assert {item["path"] for item in similar[0]["items"]} == {"2024/plage.jpg", "À ranger/WhatsApp.jpg"}
+    assert {item["path"] for item in similar[0]["items"]} == {"2024/plage.jpg", "À ranger/reçue.jpg"}
     # Fusionner : ce qui n'est pas gardé part à la corbeille ; un choix étranger au groupe est ignoré
     result = photos_cleanup.merge(
         [
@@ -241,7 +241,7 @@ def test_cleanup_finds_exact_and_near_duplicates_and_keeps_the_best(library):
         ]
     )
     assert result == {"moved": 1}
-    assert not (library / "À ranger" / "plage copie.jpg").exists() and (library / "À ranger" / "WhatsApp.jpg").exists()
+    assert not (library / "À ranger" / "plage copie.jpg").exists() and (library / "À ranger" / "reçue.jpg").exists()
     assert photos_cleanup.thumbnail("2024/plage.jpg").endswith(".jpg")
     with pytest.raises(disk_browser.Refusal):
         photos_cleanup.thumbnail("../../etc/passwd")

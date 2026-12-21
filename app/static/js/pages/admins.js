@@ -13,6 +13,7 @@ import { pages } from "../core/pages.js";
 import { showError } from "../core/router.js";
 import { loadingHtml } from "../core/tasks.js";
 import { t } from "../core/i18n.js";
+import { rankFields } from "../components/account_fields.js";
 import { tabToolbarHtml } from "../components/tab_toolbar.js";
 import { bindTabs, tabsHtml } from "../components/tabs.js";
 
@@ -175,19 +176,7 @@ pages.utilisateurs = async () => {
           label: t("Compte Tailscale (facultatif)"),
           hint: t("adresse avec laquelle elle se connecte à Tailscale"),
         },
-        ...(superAdmin
-          ? [
-              {
-                name: "rank",
-                label: t("Rang"),
-                options: [
-                  ["admin", t("Admin")],
-                  ["super", t("Super admin")],
-                ],
-                value: "admin",
-              },
-            ]
-          : []),
+        ...rankFields(superAdmin),
       ],
       confirmLabel: t("Ajouter"),
     });

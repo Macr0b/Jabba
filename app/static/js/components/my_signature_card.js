@@ -17,7 +17,7 @@ function markHtml(mark, value) {
   const draw = mark === "initials" ? t("Dessiner mon paraphe") : t("Dessiner ma signature");
   return `<div class="my-mark" data-mark="${mark}"><h3>${escapeHtml(name)}</h3>
     ${value ? `<div class="my-signature${mark === "initials" ? " initials" : ""}">${signatureSvg(value)}</div>` : `<p class="note">${escapeHtml(t("Pas encore dessiné."))}</p>`}
-    <div class="actions"><button class="btn${value ? "" : " btn-primary"}" type="button" data-sign-draw>${escapeHtml(value ? t("Changer") : draw)}</button>
+    <div class="actions"><button class="btn" type="button" data-sign-draw>${escapeHtml(value ? t("Changer") : draw)}</button>
       ${value ? `<button class="btn" type="button" data-sign-forget>${escapeHtml(t("Oublier"))}</button>` : ""}</div></div>`;
 }
 

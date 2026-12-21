@@ -50,7 +50,7 @@ window.addEventListener("hashchange", router);
 decorateNavigation();
 startTypography();
 bindCommandPalette();
-// Le bouton « Rechercher » du menu : la loupe, et le raccourci de cet ordinateur (⌘K sur Mac, Ctrl K ailleurs).
+// Le bouton « Rechercher » du menu : la loupe, et le raccourci de cet ordinateur (⌘K avec une touche Commande, Ctrl K ailleurs).
 document.querySelector(".nav-search")?.insertAdjacentHTML("afterbegin", icon("search", 18));
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
   const keys = document.querySelector(".nav-search-keys");

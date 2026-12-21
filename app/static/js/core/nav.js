@@ -6,8 +6,8 @@
 // « Mes outils » sur l'Accueil : ranger l'un range l'autre.
 //
 // Sommaire :
-//   partagé : renderNav(), refreshNav(), toolOfPage(page), markActive(page)
-//   interne : SUBPAGES, GROUPS, TOOL_PAGES, toolLink, canArrange, saveNavOrder, moveLink, bindNavOrder
+//   partagé : renderNav(), refreshNav(), markActive(page)
+//   interne : SUBPAGES, GROUPS, TOOL_PAGES, toolLink, canArrange, saveNavOrder, moveLink, bindNavOrder, toolOfPage
 import { api } from "./api.js";
 import { escapeHtml } from "./dom.js";
 import { t } from "./i18n.js";
@@ -27,7 +27,7 @@ const GROUPS = {
 // Les écrans d'outils : un outil absent du menu (pas ajouté, ou pas d'accès) allume l'Établi.
 const TOOL_PAGES = ["atelier", "videotheque", "courses", "taches", "papiers", "photos", "menage", "trier", "veille"];
 
-export function toolOfPage(page) {
+function toolOfPage(page) {
   return (state.me?.tools || []).find((tool) => tool.id === page || (SUBPAGES[tool.id] || []).includes(page))?.id;
 }
 

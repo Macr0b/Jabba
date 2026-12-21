@@ -8,7 +8,7 @@ arrivent dans « À ranger » (l'appli Nextcloud du téléphone y envoie la pell
 - prend son empreinte et sa date de prise de vue (photos_media) ;
 - écarte les doublons exacts d'une photo déjà là (corbeille de 30 jours, jamais effacé), mais jamais une
   moitié de Live Photo ou de RAW + JPEG : un déclic part entier ou reste entier ;
-- note les photos sans date (WhatsApp, captures d'écran…) pour les corriger plus tard.
+- note les photos sans date (reçues par messagerie, captures d'écran…) pour les corriger plus tard.
 Aux heures de travail : l'index de tout le dossier se met à jour (fichiers ajoutés à la main), et une fois
 par mois chaque fichier est relu et comparé à son empreinte. Un fichier qui a changé sans que sa taille ni
 sa date bougent est abîmé : alerte.

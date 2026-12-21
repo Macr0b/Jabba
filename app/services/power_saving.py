@@ -17,7 +17,8 @@ Sommaire :
 import time
 
 import config
-from host import actions, commands
+from host import commands
+from services import daily
 
 LABELS = {
     "cache": "disques moins souvent relus et réveillés",
@@ -41,13 +42,7 @@ def apply():
 
 
 def watch():
-    if config.DEMO or time.time() - STATE["last"] < EVERY:
-        return
-    STATE["last"] = time.time()
-    try:
-        apply()
-    except actions.ActionError:
-        pass
+    daily.run_every(STATE, EVERY, apply)
 
 
 def cpu_watts():

@@ -1,4 +1,4 @@
-"""Déménager le dossier d'un outil (comme le dossier Dropbox) : tout part au nouvel endroit, l'outil suit,
+"""Déménager le dossier d'un outil (comme le dossier d'un service de fichiers en ligne) : tout part au nouvel endroit, l'outil suit,
 l'ancien va à la corbeille après vérification ; pendant ce temps, l'outil n'écrit rien."""
 
 import os

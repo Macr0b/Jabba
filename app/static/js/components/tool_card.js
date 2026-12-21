@@ -4,8 +4,8 @@
 // le menu « ••• » (tool_menu.js). L'étoile le met dans les Favoris (pages/favorites.js).
 //
 // Sommaire :
-//   partagé : toolCardHtml, statusHtml, starHtml, openLink
-//   interne : openButtonsHtml, toolHint, STATUS
+//   partagé : toolCardHtml, statusHtml,  openLink
+//   interne : openButtonsHtml, toolHint, STATUS, starHtml
 import { escapeHtml } from "../core/dom.js";
 import { icon } from "../core/icons.js";
 import { t } from "../core/i18n.js";
@@ -41,19 +41,19 @@ export function openLink(item) {
 }
 
 /** L'étoile : vide, l'outil n'est pas dans les Favoris ; pleine, il y est. */
-export function starHtml(item, favorite) {
+function starHtml(item, favorite) {
   const label = favorite ? t`Retirer ${item.name} des favoris` : t`Ajouter ${item.name} aux favoris`;
   return `<button class="tool-star" type="button" aria-pressed="${favorite}" aria-label="${escapeHtml(label)}" data-favorite-tool="${escapeHtml(item.id)}">${icon("star", 20)}</button>`;
 }
 
 /** « Ouvrir » (dans l'appli si l'outil l'accepte) ; Nextcloud a ses fichiers et sa gestion des comptes. */
 function openButtonsHtml(item) {
-  if (item.page) return t`<a class="btn btn-primary" href="${escapeHtml(item.page)}">Ouvrir</a>`;
+  if (item.page) return t`<a class="btn" href="${escapeHtml(item.page)}">Ouvrir</a>`;
   if (!item.link) return "";
   if (item.id === "nextcloud")
-    return t`<a class="btn btn-primary" href="#/fichiers">Mes fichiers</a><a class="btn" href="#/nuage">Comptes<span class="counter" id="cloud-pending-list" hidden></span></a><a class="btn" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">Nextcloud ↗</a>`;
-  if (item.in_app) return t`<a class="btn btn-primary" href="#/ouvrir?outil=${encodeURIComponent(item.id)}">Ouvrir</a>`;
-  return t`<a class="btn btn-primary" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">Ouvrir</a>`;
+    return t`<a class="btn" href="#/fichiers">Mes fichiers</a><a class="btn" href="#/nuage">Comptes<span class="counter" id="cloud-pending-list" hidden></span></a><a class="btn" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">Nextcloud ↗</a>`;
+  if (item.in_app) return t`<a class="btn" href="#/ouvrir?outil=${encodeURIComponent(item.id)}">Ouvrir</a>`;
+  return t`<a class="btn" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">Ouvrir</a>`;
 }
 
 /** `update` : une version plus récente existe. `favorite` : true / false pour montrer l'étoile. */

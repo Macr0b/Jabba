@@ -144,7 +144,7 @@ def test_style_sheets_one_responsibility_each():
 
 
 def test_touch_screens_never_zoom_on_a_field():
-    """Sur iPhone, un champ en moins de 16 px fait zoomer la page quand on le touche (et elle reste
+    """Sur téléphone, un champ en moins de 16 px fait zoomer la page quand on le touche (et elle reste
     zoomée après une mise à jour) : sur écran tactile, toute saisie est en 16 px au moins."""
     base = open(os.path.join(APP, "static", "css", "base.css")).read()
     rule = base[base.index("@media (pointer: coarse)") :]

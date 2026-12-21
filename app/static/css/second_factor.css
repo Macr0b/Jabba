@@ -1,4 +1,4 @@
-/* Double vérification : codes de secours, QR code de l'appli, bouton Face ID. */
+/* Double vérification : codes de secours, QR code de l'appli, bouton visage ou empreinte. */
 .recovery-codes {
   columns: 2;
   margin: 0 0 14px;

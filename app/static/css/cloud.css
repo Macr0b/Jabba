@@ -113,7 +113,8 @@
 
 /* Téléphone : des onglets qui dépassent s'effacent à droite, pour montrer qu'on peut les faire glisser. */
 @media (max-width: 760px) {
-  .subtabs {
+  .subtabs,
+  .papers-tabs {
     padding-right: 32px;
     mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   }

@@ -3,8 +3,8 @@
 // Puis l'ouverture d'un outil dans l'appli.
 //
 // Sommaire :
-//   partagé : pages.outils (écran), pages.ouvrir (écran), bindStars
-//   interne : toggleTool
+//   partagé : pages.outils (écran), pages.ouvrir (écran)
+//   interne : toggleTool, bindStars
 import { confirmAction, toast } from "../components/dialogs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -157,7 +157,7 @@ pages.ouvrir = async (params) => {
 };
 
 /** L'étoile d'une carte : pleine, l'outil est dans les Favoris (en tête du menu et de l'accueil). */
-export function bindStars(container) {
+function bindStars(container) {
   container.querySelectorAll("[data-favorite-tool]").forEach((button) => {
     button.onclick = async () => {
       const favorite = button.getAttribute("aria-pressed") !== "true";

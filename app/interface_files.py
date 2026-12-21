@@ -77,7 +77,7 @@ def app_page(static_dir, name):
     html = index_page(static_dir).body.decode()
     html = html.replace('href="/static/manifest.webmanifest"', f'href="/appli/{name}/manifest.webmanifest"')
     html = html.replace('href="/static/icone-180.png"', f'href="/static/icone-{name}-180.png"')
-    html = html.replace('content="Jabba" />', f'content="{item["name"]}" />', 1)  # nom sous l'icône (iPhone)
+    html = html.replace('content="Jabba" />', f'content="{item["name"]}" />', 1)  # nom sous l'icône (téléphone)
     html = html.replace("<title>Jabba</title>", f"<title>{item['name']}</title>")
     # Ouverte directement à /appli/papiers (pour l'installer), la page montre l'outil tout de suite
     # (core/router.js lit cette balise quand l'adresse n'a pas d'écran).

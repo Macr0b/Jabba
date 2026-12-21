@@ -17,7 +17,7 @@ export function antivirusOfferHtml() {
       <div class="top"><div class="tool-title">${toolIcon({ id: "antivirus", name: t("Antivirus") })}<div><h2>Antivirus</h2><div class="role">Analyse les fichiers qui arrivent et les disques choisis ; un fichier infecté est mis à l'écart, jamais supprimé</div></div></div></div>
       <details class="offer-more"><summary>Comment il travaille</summary><p class="note">Les dépôts des invités sont analysés dans la minute, les nouveaux fichiers du disque de données chaque heure, et les disques que tu coches chaque semaine, la nuit. Tu reçois une alerte s'il trouve quelque chose. Il télécharge environ 300 Mo à l'installation.</p></details>
       <div class="offer-footer"><p class="note">Prend environ 1 Go de mémoire.</p>
-      ${isSuper ? '<button class="btn btn-primary" type="button" id="install-antivirus">' + t("Ajouter") + "</button>" : ""}</div>
+      ${isSuper ? '<button class="btn" type="button" id="install-antivirus">' + t("Ajouter") + "</button>" : ""}</div>
     </article>`;
 }
 

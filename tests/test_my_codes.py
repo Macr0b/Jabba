@@ -32,7 +32,9 @@ def test_list_depends_on_what_is_installed(serveur):
     assert names["Mot de passe du serveur"]["arrangement"] == "keychain"
     assert "7 codes de secours" in names["Double vérification de Jabba"]["note"]
     assert names["Mot de passe Nextcloud"]["arrangement"] == "keychain"
-    assert names["Mot de passe Time Machine (partage Samba)"]["arrangement"] == "keychain"  # le Mac en a besoin
+    assert (
+        names["Mot de passe Time Machine (partage Samba)"]["arrangement"] == "keychain"
+    )  # l'ordinateur sauvegardé en a besoin
     assert names["Compte AdGuard Home"]["note"].startswith("Créé par Jabba")
     assert names["Compte Vaultwarden"]["note"].startswith("Noté dans Jabba")
     assert names["Compte Immich"]["present"] is False and "Pas encore noté" in names["Compte Immich"]["note"]

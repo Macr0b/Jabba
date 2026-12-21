@@ -156,12 +156,12 @@ def test_passkey_face_id(client):
     assert options["rp"]["id"] == "testserver" and options["authenticatorSelection"]["userVerification"] == "required"
     r = client.post(
         "/api/two-factor/key/end",
-        json={"credential": key.create_item(options, "https://testserver"), "name": "iPhone de Rob"},
+        json={"credential": key.create_item(options, "https://testserver"), "name": "Téléphone de Camille"},
         headers=H,
     )
     assert r.status_code == 200 and len(r.json()["codes"]) == 10
     etat = client.get("/api/two-factor").json()
-    assert [k["name"] for k in etat["keys"]] == ["iPhone de Rob"]
+    assert [k["name"] for k in etat["keys"]] == ["Téléphone de Camille"]
 
     step = login(client)
     assert step["methods"] == ["passkey", "recovery"]

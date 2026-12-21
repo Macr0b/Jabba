@@ -1,4 +1,4 @@
-"""Accessibilité (WCAG 2.2 niveau AA) de chaque écran, vérifiée par axe, sur ordinateur et sur iPhone.
+"""Accessibilité (WCAG 2.2 niveau AA) de chaque écran, vérifiée par axe, sur ordinateur et sur téléphone.
 
 axe est lu dans tests/js_tools/node_modules (npm ci --prefix tests/js_tools). Il est injecté
 par le protocole du navigateur : la politique de sécurité de la page n'est pas affaiblie pour le test.

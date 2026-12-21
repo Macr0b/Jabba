@@ -7,6 +7,7 @@ import { chooseMyPassword, showRecoveryCode } from "../core/admin_session.js";
 import { api, formBody } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
+import { newPasswordFields } from "./account_fields.js";
 import { state } from "../core/state.js";
 import { confirmAction, toast } from "./dialogs.js";
 
@@ -34,18 +35,7 @@ export function bindSecurityCard(entry, reload) {
       fields: [
         { name: "username", cache: true, value: state.serverAccount, autocomplete: "username" },
         { name: "old", type: "password", label: t("Mot de passe actuel"), autocomplete: "current-password" },
-        {
-          name: "new",
-          type: "password",
-          label: t("Nouveau mot de passe (15 caractères minimum, une phrase de quelques mots convient)"),
-          autocomplete: "new-password",
-        },
-        {
-          name: "confirmation",
-          type: "password",
-          label: t("Nouveau mot de passe, encore une fois"),
-          autocomplete: "new-password",
-        },
+        ...newPasswordFields(),
       ],
       confirmLabel: t("Changer"),
     });

@@ -59,7 +59,7 @@ def clean_folder(text):
 
 
 def _clean_part(text):
-    """Un morceau de chemin sans caractère interdit, ni point ni espace au bout (Windows, Nextcloud)."""
+    """Un morceau de chemin sans caractère interdit, ni point ni espace au bout (certains systèmes, Nextcloud)."""
     cleaned = " ".join(FORBIDDEN.sub("-", text).split()).strip(" .")
     return cleaned[:120] or "Sans nom"
 

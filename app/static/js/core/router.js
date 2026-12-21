@@ -49,7 +49,7 @@ const TITLES = () => ({
   reglages: t("Réglages"),
   sauvegardes: t("Sauvegardes"),
   systeme: t("Système"),
-  utilisateurs: t("Utilisateurs"),
+  utilisateurs: t("Admins de Jabba"),
 });
 
 // Chaque navigation a un numéro. Un écran lent qui finit après qu'on soit passé à un autre

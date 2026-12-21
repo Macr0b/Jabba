@@ -3,12 +3,12 @@
 //   - des éléments glissés depuis la liste de Jabba → déplacement.
 //
 // Sommaire :
-//   partagé : enableDrop, startDrag, JABBA_DRAG
-//   interne : accepts
+//   partagé : enableDrop, startDrag
+//   interne : accepts, JABBA_DRAG
 import { moveEntries } from "./file_actions.js";
 import { droppedItems, uploadItems } from "./folder_upload.js";
 
-export const JABBA_DRAG = "application/x-jabba-elements";
+const JABBA_DRAG = "application/x-jabba-elements";
 let dragged = []; // les éléments en cours de glisser (dataTransfer n'est lisible qu'au dépôt)
 
 const accepts = (event) => event.dataTransfer.types.includes("Files") || event.dataTransfer.types.includes(JABBA_DRAG);

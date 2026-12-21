@@ -50,7 +50,7 @@ PUBLIC_IP_SERVICE = "https://api.ipify.org"
 # Les demandes arrivent de Caddy (sur le serveur) ou d'un pont Docker : Nextcloud peut alors lire
 # la vraie adresse de chaque visiteur (sa protection contre les essais en rafale en dépend).
 LOCAL_PROXIES = ["127.0.0.1", "172.16.0.0/12"]
-# Nextcloud ouvert sur Internet : l'appli officielle des codes à 6 chiffres (Authenticator, Mots de passe d'Apple…).
+# Nextcloud ouvert sur Internet : l'appli officielle des codes à 6 chiffres (une appli d'authentification, le gestionnaire de mots de passe du téléphone…).
 TWO_FACTOR_APP = "twofactor_totp"
 
 

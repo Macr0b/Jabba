@@ -2,7 +2,8 @@
 // et un bouton pour l'ajouter (super admin), ou à qui le demander. Un compte sans accès à l'outil le lit aussi.
 //
 // Sommaire :
-//   partagé : TOOL_OF_PAGE, showToolOffer(page) (vrai si l'écran a été remplacé)
+//   partagé :  showToolOffer(page) (vrai si l'écran a été remplacé)
+//   interne : TOOL_OF_PAGE
 import { toast } from "./dialogs.js";
 import { api } from "../core/api.js";
 import { content, escapeHtml } from "../core/dom.js";
@@ -12,7 +13,7 @@ import { refreshNav } from "../core/nav.js";
 import { state } from "../core/state.js";
 
 // L'outil de chaque écran (les sous-écrans de Photos comptent pour Photos).
-export const TOOL_OF_PAGE = {
+const TOOL_OF_PAGE = {
   atelier: "atelier",
   videotheque: "videotheque",
   courses: "courses",

@@ -25,7 +25,7 @@ function linkedHtml(data) {
   const last = data.last_run ? t`dernier passage : ${timeAgo(data.last_run)}` : t("premier passage dans 2 minutes");
   const error = data.error ? `<p class="showcase-error">⚠️ ${escapeHtml(data.error)}</p>` : "";
   const open = data.address
-    ? t`<a class="btn btn-primary" href="${escapeHtml(data.address)}" target="_blank" rel="noopener">Ouvrir Immich</a>`
+    ? t`<a class="btn" href="${escapeHtml(data.address)}" target="_blank" rel="noopener">Ouvrir Immich</a>`
     : "";
   return (
     t`<p class="note">Immich montre ton dossier Photos. ${data.albums} album(s) tenu(s) à jour · ${escapeHtml(last)}.</p>` +
@@ -51,7 +51,7 @@ function plugHtml(data) {
   return (
     t`<p class="note">Brancher Immich sur ton dossier Photos : Immich redémarre une minute avec l'accès à tes dossiers (en lecture seule), puis Jabba le relie, sans rien te demander si possible.</p>` +
     rulesHtml() +
-    t`<div class="actions"><button class="btn btn-primary" type="button" data-showcase="plug">Brancher Immich</button></div>`
+    t`<div class="actions"><button class="btn" type="button" data-showcase="plug">Brancher Immich</button></div>`
   );
 }
 

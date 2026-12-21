@@ -24,7 +24,7 @@ const SIGN_IN = () => [
 ];
 
 // Deux façons d'avoir ses fichiers sur un ordinateur : à la demande (nuages ☁️, presque rien sur le disque)
-// ou tout en local, dans le dossier de son choix. Sur Mac, Apple impose l'un ou l'autre.
+// ou tout en local, dans le dossier de son choix. Sur certains ordinateurs, le système impose l'un ou l'autre.
 const STEPS = () => ({
   mac: {
     cloud: [

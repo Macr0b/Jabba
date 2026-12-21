@@ -2,7 +2,7 @@
 
 - Vaultwarden : les inscriptions. Ouvertes pour créer son coffre, puis à fermer : sinon toute personne qui atteint
   le serveur par Tailscale (un admin invité, par exemple) peut s'en créer un.
-- Time Machine : la place maximale des sauvegardes des Mac. Sans limite, elles finiraient par remplir tout le
+- Time Machine : la place maximale des sauvegardes des ordinateurs. Sans limite, elles finiraient par remplir tout le
   disque de données (Nextcloud, Papiers, Photos s'arrêteraient alors). À l'installation : la moitié de la place libre.
 
 Les deux passent par la configuration de l'outil (services/tool_logs.py : copie avant, vérification, et l'ancienne

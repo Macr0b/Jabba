@@ -3,7 +3,7 @@
 Le navigateur ne sait lire que quelques formats (MP4 en H.264, son AAC…).
 Pour le reste (MKV, HEVC, son AC3/DTS…), le serveur convertit le film pendant
 la lecture avec ffmpeg, en petits morceaux de 4 secondes (HLS) que tous les
-navigateurs savent lire : Safari directement, les autres avec hls.js.
+navigateurs savent lire : certains directement, les autres avec hls.js.
 
 - la vidéo déjà en H.264 n'est pas reconvertie (copiée telle quelle) : presque rien à faire ;
 - sinon elle est convertie, par la puce graphique du serveur si elle le permet (VAAPI),

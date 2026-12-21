@@ -5,10 +5,11 @@
 // ← = revenir, J = toute la journée, N = nouveau dossier, ⌘Z (ou U) = annuler.
 //
 // Sommaire :
-//   partagé : SWIPE, bindSwipe, keyAction
+//   partagé : bindSwipe, keyAction
+//   interne : SWIPE
 import { dialogElement } from "./dialogs.js";
 
-export const SWIPE = 80; // px : en dessous, ce n'est pas un geste
+const SWIPE = 80; // px : en dessous, ce n'est pas un geste
 
 /** handlers : {up, down, left, right} ; la photo `element` suit le doigt pendant le geste. */
 export function bindSwipe(element, handlers) {

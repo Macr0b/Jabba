@@ -58,7 +58,7 @@ def test_sort_remembered_and_grid(page, dossier):
 
 
 def select(page, index):
-    """Ordinateur : la case à cocher. iPhone : appui long pour commencer, puis un simple toucher."""
+    """Ordinateur : la case à cocher. téléphone : appui long pour commencer, puis un simple toucher."""
     element = page.locator(".item").nth(index)
     if page.device == "ordinateur":
         element.hover()

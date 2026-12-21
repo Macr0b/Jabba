@@ -10,10 +10,8 @@ Sommaire :
   watch()   : appelé par watchers.py (au démarrage de Jabba, puis une fois par jour)
 """
 
-import time
-
-import config
-from host import actions, commands
+from host import commands
+from services import daily
 
 STATE = {"last": 0.0, "status": ""}
 EVERY = 86400
@@ -26,10 +24,4 @@ def apply():
 
 
 def watch():
-    if config.DEMO or time.time() - STATE["last"] < EVERY:
-        return
-    STATE["last"] = time.time()
-    try:
-        apply()
-    except actions.ActionError:
-        pass
+    daily.run_every(STATE, EVERY, apply)

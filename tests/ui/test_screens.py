@@ -1,4 +1,4 @@
-"""Les écrans principaux s'affichent et répondent, sur ordinateur et sur iPhone."""
+"""Les écrans principaux s'affichent et répondent, sur ordinateur et sur téléphone."""
 
 import re
 import urllib.parse
@@ -1417,7 +1417,7 @@ def test_files_on_my_devices(page):
 
 
 def test_photos_first_steps_and_copy_to_a_key(page):
-    """Photos : ajouté dans l'Établi, il demande où ranger le dossier, explique comment brancher l'iPhone,
+    """Photos : ajouté dans l'Établi, il demande où ranger le dossier, explique comment brancher le téléphone,
     puis « Copier sur une clé » fait une copie vérifiée (clé de démo)."""
     go_to(page, "outils")
     page.locator('[data-enable="photos"], [data-card="photos"]').first.wait_for()

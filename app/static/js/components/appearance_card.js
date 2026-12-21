@@ -2,11 +2,11 @@
 // (clair, sombre, ou comme l'appareil).
 //
 // Sommaire :
-//   partagé : appearanceCard, applyTheme, applyStyle (et le choix de la langue, dès qu'une traduction existe)
-//   interne : THEMES, STYLES, THEME_COLORS, savedTheme, savedStyle, saved, updateBarColor
+//   partagé : appearanceCard
+//   interne : THEMES, STYLES, THEME_COLORS, savedTheme, savedStyle, saved, updateBarColor, applyStyle, applyTheme
 //
-// Le choix vaut pour cet appareil (gardé dans le navigateur) : le Mac peut rester en clair
-// pendant que l'iPhone suit son propre réglage.
+// Le choix vaut pour cet appareil (gardé dans le navigateur) : l'ordinateur peut rester en clair
+// pendant que le téléphone suit son propre réglage.
 import { $ } from "../core/dom.js";
 import { chooseLanguage, LANGUAGE, LANGUAGES, t } from "../core/i18n.js";
 
@@ -21,7 +21,7 @@ const STYLES = [
   ["machines", t("Salle des machines"), t("Sombre et chaud, voyants ambre")],
   ["atelier", t("Atelier clair"), t("Papier, traits d'encre, orange")],
 ];
-// Couleur de la barre d'état de l'iPhone : celle du fond, pour chaque style en clair et en sombre.
+// Couleur de la barre d'état du téléphone : celle du fond, pour chaque style en clair et en sombre.
 const THEME_COLORS = {
   cube: { light: "#EEF4F2", dark: "#0B1514" },
   machines: { light: "#F4EFE6", dark: "#17140F" },
@@ -54,7 +54,7 @@ function updateBarColor() {
   });
 }
 
-export function applyStyle(style) {
+function applyStyle(style) {
   const root = document.documentElement;
   if (style === "machines" || style === "atelier") root.dataset.style = style;
   else delete root.dataset.style;
@@ -67,7 +67,7 @@ export function applyStyle(style) {
   updateBarColor();
 }
 
-export function applyTheme(theme) {
+function applyTheme(theme) {
   const root = document.documentElement;
   if (theme === "light" || theme === "dark") root.dataset.theme = theme;
   else delete root.dataset.theme;

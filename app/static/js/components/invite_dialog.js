@@ -8,6 +8,7 @@
 import { api, formBody } from "../core/api.js";
 import { escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
+import { rankFields } from "./account_fields.js";
 import { confirmAction, dialogElement, dialogForm, toast } from "./dialogs.js";
 
 function messageText(made, label) {
@@ -87,22 +88,7 @@ export async function inviteSomeone(superAdmin, reload) {
     text: t(
       "Un lien à envoyer : la personne crée elle-même son compte, avec son mot de passe. Valable 7 jours, une fois.",
     ),
-    fields: [
-      { name: "label", label: t("Pour qui (facultatif)"), hint: t("Camille") },
-      ...(superAdmin
-        ? [
-            {
-              name: "rank",
-              label: t("Rang"),
-              options: [
-                ["admin", t("Admin")],
-                ["super", t("Super admin")],
-              ],
-              value: "admin",
-            },
-          ]
-        : []),
-    ],
+    fields: [{ name: "label", label: t("Pour qui (facultatif)"), hint: t("Camille") }, ...rankFields(superAdmin)],
     confirmLabel: t("Créer le lien"),
   });
   if (!answers || answers === "secondary") return;

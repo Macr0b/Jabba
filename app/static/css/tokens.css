@@ -54,7 +54,7 @@
   color-scheme: dark;
 }
 
-/* Navigateurs trop anciens pour light-dark() (iOS avant 17.5) : couleurs claires, sans choix de thème. */
+/* Navigateurs trop anciens pour light-dark() (téléphones de 2023 et avant) : couleurs claires, sans choix de thème. */
 @supports not (color: light-dark(#000, #fff)) {
   :root {
     --fond: #eef4f2;

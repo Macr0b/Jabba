@@ -12,7 +12,7 @@ import { t } from "../core/i18n.js";
 
 // ------------------------------------------------------------ lecteur vidéo
 // Si le navigateur sait lire le fichier, on le lit tel quel. Sinon le serveur le
-// convertit pendant la lecture (comme VLC le ferait), en HLS : Safari le lit seul,
+// convertit pendant la lecture (comme VLC le ferait), en HLS : certains navigateurs le lisent seuls,
 // les autres navigateurs avec hls.js (livré avec l'appli).
 export let activePlayer = null;
 const readableTime = (value) => {
@@ -177,7 +177,7 @@ async function openPlayer(entry, info, directPlay) {
     }
     playback.sid = session.id;
     playback.start = session.start ?? seconds; // le serveur peut repartir un peu avant (image clé)…
-    // … on avance alors jusqu'au moment demandé. Et les lecteurs HLS intégrés (Safari, Chrome récent)
+    // … on avance alors jusqu'au moment demandé. Et les lecteurs HLS intégrés (ceux des téléphones, et des navigateurs récents)
     // partent « au plus récent » d'une liste qui grandit : on les ramène au bon endroit.
     const target = Math.max(0, seconds - playback.start);
     video.addEventListener(
@@ -188,7 +188,7 @@ async function openPlayer(entry, info, directPlay) {
       { once: true },
     );
     subtitles();
-    // hls.js partout où il marche (iPhone récent compris) : il suit nos consignes. Le lecteur
+    // hls.js partout où il marche (téléphones récents compris) : il suit nos consignes. Le lecteur
     // intégré du navigateur, qui saute « au plus récent », ne sert qu'en dernier recours.
     try {
       await loadHls();

@@ -1,5 +1,5 @@
 """Papiers : modifier plusieurs documents d'un coup (le « bulk edit » de Paperless-ngx, la barre d'actions
-de Gmail) : ajouter ou retirer une étiquette, changer l'expéditeur ou le type, marquer vérifié, supprimer.
+d'une messagerie) : ajouter ou retirer une étiquette, changer l'expéditeur ou le type, marquer vérifié, supprimer.
 
 Sommaire :
   ACTIONS, MAX_DOCUMENTS

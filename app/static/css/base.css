@@ -48,7 +48,7 @@ h2 {
   font-size: 17px;
   font-weight: 600;
 }
-/* Écrans tactiles : un champ dont le texte fait moins de 16 px fait zoomer Safari sur iPhone quand on
+/* Écrans tactiles : un champ dont le texte fait moins de 16 px fait zoomer certains téléphones quand on
    le touche (mot de passe redemandé pendant une mise à jour…), et la page reste zoomée ensuite.
    16 px partout pour la saisie ; le reste de la page garde ses tailles. */
 @media (pointer: coarse) {

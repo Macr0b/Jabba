@@ -1,5 +1,5 @@
 // Menu ••• › Réglages, dans la carte de l'outil (super admin ; services/tool_switches.py) :
-// Vaultwarden : ouvrir ou fermer les inscriptions ; Time Machine : la place maximale des sauvegardes des Mac.
+// Vaultwarden : ouvrir ou fermer les inscriptions ; Time Machine : la place maximale des sauvegardes des ordinateurs.
 // Chaque changement passe par la configuration de l'outil (copie avant, et l'ancienne remise s'il ne repart pas).
 //
 // Sommaire :

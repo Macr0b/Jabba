@@ -5,12 +5,12 @@
 // ajuster au doigt. Tout se fait sur une copie réduite (160 px), en un clin d'œil.
 //
 // Sommaire :
-//   partagé : detectCorners(source) → [[x, y] ×4] en fractions de la largeur et de la hauteur ; INSET ;
+//   partagé : detectCorners(source) → [[x, y] ×4] en fractions de la largeur et de la hauteur ;  ;
 //             findSheet(source) → les mêmes coins, ou null sans feuille nette
-//   interne : SIZE, grayPixels, otsu, largestBright
+//   interne : SIZE, grayPixels, otsu, largestBright, INSET
 
 const SIZE = 160;
-export const INSET = [
+const INSET = [
   [0.05, 0.05],
   [0.95, 0.05],
   [0.95, 0.95],

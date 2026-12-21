@@ -37,7 +37,7 @@ _LOCK = threading.Lock()
 
 # Formats lisibles sans rien installer (options de montage : host/actions.py).
 FORMATS = actions_disks.DISK_FORMATS
-# Partitions techniques à ignorer (démarrage, récupération Windows) et taille minimale.
+# Partitions techniques à ignorer (démarrage, récupération d'un autre système) et taille minimale.
 TECHNICAL_TYPES = {"c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "de94bba4-06d1-4d40-a16a-bfd50179d6ac", "0xef", "0x27"}
 MIN_SIZE = 300 * 1024 * 1024
 UNREADABLE = {"apfs": "APFS (format Mac récent)", "hfsplus": "Mac OS étendu (HFS+)", "btrfs": "Btrfs", "xfs": "XFS"}

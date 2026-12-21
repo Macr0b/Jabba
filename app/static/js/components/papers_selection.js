@@ -1,4 +1,4 @@
-// Papiers : choisir plusieurs documents, puis agir sur tous d'un coup — la barre d'actions de Gmail et le
+// Papiers : choisir plusieurs documents, puis agir sur tous d'un coup — la barre d'actions d'une messagerie et le
 // « bulk edit » de Paperless-ngx : ajouter ou retirer une étiquette, changer l'expéditeur ou le type,
 // marquer vérifié, supprimer (corbeille), ou fusionner en un seul document (dans l'ordre des touchers).
 // Tout tient sur une ligne, même au téléphone : une liste « Changer… », « Fusionner » et « Supprimer ».
@@ -13,7 +13,7 @@ import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
-/** Une seule liste « Changer… » (comme le menu d'actions de Gmail) : une famille par action, une ligne par choix. */
+/** Une seule liste « Changer… » (comme le menu d'actions d'une messagerie) : une famille par action, une ligne par choix. */
 function actionsHtml(data) {
   const group = (action, label, list, none) =>
     `<optgroup label="${escapeHtml(label)}">${none ? `<option value="${action}:">${escapeHtml(none)}</option>` : ""}${list

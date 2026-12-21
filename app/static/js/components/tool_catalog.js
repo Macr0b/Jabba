@@ -4,8 +4,8 @@
 // relance, sans jamais toucher à ses données ; « Désinstaller » est dans son menu « ••• ».
 //
 // Sommaire :
-//   partagé : memoryBarHtml, memoryBannerHtml, bindCatalog
-//   interne : GROUPS, offerCardHtml, offersHtml, enable
+//   partagé :  memoryBannerHtml, bindCatalog
+//   interne : GROUPS, offerCardHtml, offersHtml, enable, memoryBarHtml
 import { toast } from "./dialogs.js";
 import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
@@ -19,7 +19,7 @@ import { toolMenuHtml } from "./tool_menu.js";
 const LOW_MEMORY = 0.5 * 1024 ** 3; // en dessous, le serveur risque de ramer
 
 /** La barre de mémoire : la part des outils, le reste du système, puis ce qui est libre. */
-export function memoryBarHtml(memory) {
+function memoryBarHtml(memory) {
   const percent = (bytes) => Math.max(0, Math.min(100, (bytes / (memory.total || 1)) * 100)).toFixed(1);
   const system = Math.max(memory.used - memory.tools, 0);
   return `<div class="memory-bar" role="img" aria-label="${escapeHtml(t`${formatBytes(memory.used)} utilisés sur ${formatBytes(memory.total)}`)}">
@@ -56,7 +56,7 @@ function offerCardHtml(tool, memory) {
       <div class="top"><div class="tool-title">${toolIcon({ id: tool.id, name: tool.name })}<div><h2>${escapeHtml(tool.name)}</h2><div class="role">${escapeHtml(tool.role)}</div></div></div>
       <div class="top-right">${toolMenuHtml(tool)}</div></div>
       <div class="offer-footer"><p class="note${tooMuch ? " memory-alert" : ""}">${cost}</p>
-      <button class="btn btn-primary" type="button" data-enable="${escapeHtml(tool.id)}"${tooMuch ? " disabled" : ""}>${escapeHtml(t("Ajouter"))}</button></div>
+      <button class="btn" type="button" data-enable="${escapeHtml(tool.id)}"${tooMuch ? " disabled" : ""}>${escapeHtml(t("Ajouter"))}</button></div>
       <div class="tool-panel" data-panel="${escapeHtml(tool.id)}" hidden></div>
     </article>`;
 }

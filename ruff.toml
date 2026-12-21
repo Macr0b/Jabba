@@ -6,13 +6,18 @@ target-version = "py312"
 quote-style = "double"
 
 [lint]
-# F : erreurs (noms inconnus, imports inutiles) ; E7 : une instruction par ligne ; B : pièges courants.
-select = ["F", "E7", "E9", "I", "B006", "B023"]
+# F : erreurs (noms inconnus, imports inutiles) ; E7 : une instruction par ligne ; B : pièges courants ;
+# C901 : une fonction avec trop de chemins (si, sinon, boucles…) est à découper.
+select = ["F", "E7", "E9", "I", "B006", "B023", "C901"]
 ignore = ["B008"]
 
 [lint.per-file-ignores]
-# Dans les tests, de petites fonctions écrites en une ligne (lambda) restent lisibles.
-"tests/*" = ["E731"]
+# Dans les tests, de petites fonctions écrites en une ligne (lambda) restent lisibles, et les faux serveurs
+# (qui imitent un programme entier) peuvent avoir beaucoup de chemins.
+"tests/*" = ["E731", "C901"]
+
+[lint.mccabe]
+max-complexity = 15
 
 [lint.isort]
 known-first-party = ["config", "watchers", "main", "guest_door", "version", "host", "routes", "security", "services"]

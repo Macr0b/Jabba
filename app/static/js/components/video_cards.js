@@ -1,8 +1,8 @@
 // Vidéothèque : les affiches et les cartes (film, épisode, série), partagées par l'accueil et les fiches.
 //
 // Sommaire :
-//   partagé : clock, minutes, plain, searchText, posterHtml, cardHtml, showCardHtml, rowHtml, episodeCode
-//   interne : dataAttributes, badgesHtml
+//   partagé : clock, minutes, plain,  posterHtml, cardHtml, showCardHtml, rowHtml, episodeCode
+//   interne : dataAttributes, badgesHtml, searchText
 import { escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
@@ -21,7 +21,7 @@ export const plain = (text) =>
     .toLowerCase();
 
 /** Ce que la recherche lit : le titre, la réalisation et les acteurs. */
-export const searchText = (video) => plain([video.name, ...(video.directors || []), ...(video.cast || [])].join(" | "));
+const searchText = (video) => plain([video.name, ...(video.directors || []), ...(video.cast || [])].join(" | "));
 
 export const episodeCode = (video) =>
   `S${String(video.season).padStart(2, "0")}E${String(video.episode).padStart(2, "0")}${video.episode_title ? " · " + video.episode_title : ""}`;

@@ -65,7 +65,7 @@ async function render(place, folders, data) {
       ${folders.map((folder) => `<label class="key-choice"><input type="checkbox" name="folder" value="${escapeHtml(folder)}" checked> <span>${escapeHtml(folder.replace(/^\//, "").replaceAll("/", " › "))}</span></label>`).join("")}
       ${place.dataset.fixed ? "" : t`<button class="btn btn-small" type="button" data-key-add>Ajouter un dossier…</button>`}</fieldset>
     <p class="note">La première fois, tout est copié ; ensuite, seulement ce qui manque. Chaque fichier copié est relu. Rien n'est jamais effacé de la clé, qui reste lisible sur n'importe quel ordinateur.</p>
-    <div class="actions"><button class="btn btn-primary" type="button" data-key-start${running || !data.keys.length ? " disabled" : ""}>Copier</button></div>`;
+    <div class="actions"><button class="btn" type="button" data-key-start${running || !data.keys.length ? " disabled" : ""}>Copier</button></div>`;
   const first = place.querySelector('input[name="key"]');
   if (first) first.checked = true;
   place.querySelector("[data-key-refresh]")?.addEventListener("click", () => render(place, folders));

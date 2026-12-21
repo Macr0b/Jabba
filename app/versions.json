@@ -18,6 +18,22 @@
       {
         "type": "internal",
         "text": "Onglets d'écran : une seule fonction partagée pour les dessiner et passer de l'un à l'autre (Comptes, Admins)."
+      },
+      {
+        "type": "fixed",
+        "text": "Sur téléphone, les onglets de Papiers s'effacent à droite quand ils dépassent, comme les autres onglets, pour montrer qu'on peut les faire glisser."
+      },
+      {
+        "type": "improved",
+        "text": "Un seul bouton principal par écran : « Ouvrir » et « Ajouter » sur les cartes des outils (Établi), « Dessiner ma signature » ou « mon paraphe » (Réglages), « Ouvrir le Ménage », Immich et « Copier » sur une clé (Photos) deviennent des boutons simples. Photos ne propose plus de trier quand « À ranger » est vide."
+      },
+      {
+        "type": "internal",
+        "text": "Une charte du projet (CLAUDE.md) rassemble les règles de code, d'ergonomie et de textes. De nouveaux essais les font respecter : longueur des fichiers et des fonctions, pas de code recopié, pas d'export inutile, complexité des fonctions, pas de marque dans les notes et les commentaires, et un audit de chaque écran sur ordinateur et téléphone (rien qui déborde, un seul bouton principal, boutons sous les onglets, fiche du Guide, pas de compteurs à zéro)."
+      },
+      {
+        "type": "internal",
+        "text": "Code recopié mis en commun : les champs de rang et de nouveau mot de passe, et la remise en place quotidienne des réglages du serveur (écran, économies d'énergie)."
       }
     ]
   },
@@ -77,7 +93,7 @@
       },
       {
         "type": "new",
-        "text": "Time Machine : menu ••• › Réglages, la place maximale des sauvegardes des Mac. À l'installation, Jabba la limite à la moitié de la place libre du disque de données, pour qu'elles ne le remplissent jamais en entier."
+        "text": "Time Machine : menu ••• › Réglages, la place maximale des sauvegardes des ordinateurs. À l'installation, Jabba la limite à la moitié de la place libre du disque de données, pour qu'elles ne le remplissent jamais en entier."
       }
     ]
   },
@@ -327,7 +343,7 @@
       },
       {
         "type": "improved",
-        "text": "Établi : descriptions plus claires. La Vidéothèque se présente comme ton lecteur de films et séries (tous les formats, sur tous tes écrans). Photos et Immich parlent du téléphone, pas d'une marque : les étapes de Photos valent pour iPhone comme pour Android."
+        "text": "Établi : descriptions plus claires. La Vidéothèque se présente comme ton lecteur de films et séries (tous les formats, sur tous tes écrans). Photos et Immich parlent du téléphone, pas d'une marque : les étapes de Photos valent pour tous les téléphones."
       },
       {
         "type": "improved",
@@ -361,11 +377,11 @@
       },
       {
         "type": "new",
-        "text": "Fichiers › « Sur mes appareils » : comment retrouver tes fichiers du serveur dans le Finder, l'explorateur de Windows ou l'app Fichiers du téléphone. Les étapes suivent l'appareil sur lequel tu es, et l'adresse à copier est celle de ton serveur : ton domaine s'il marche, sinon Tailscale."
+        "text": "Fichiers › « Sur mes appareils » : comment retrouver tes fichiers du serveur dans l'explorateur de fichiers de l'ordinateur ou l'app Fichiers du téléphone. Les étapes suivent l'appareil sur lequel tu es, et l'adresse à copier est celle de ton serveur : ton domaine s'il marche, sinon Tailscale."
       },
       {
         "type": "new",
-        "text": "Sur Mac et Windows, deux façons au choix : « À la demande ☁️ » (conseillé : un nuage sur ce qui reste sur le serveur, rien ne remplit le disque) ou « Tout sur cet ordinateur », dans le dossier de ton choix. Sur Mac, Apple impose l'un ou l'autre, c'est expliqué."
+        "text": "Sur ordinateur, deux façons au choix : « À la demande ☁️ » (conseillé : un nuage sur ce qui reste sur le serveur, rien ne remplit le disque) ou « Tout sur cet ordinateur », dans le dossier de ton choix. Sur certains ordinateurs, le système impose l'un ou l'autre, c'est expliqué."
       },
       {
         "type": "improved",
@@ -373,7 +389,7 @@
       },
       {
         "type": "fixed",
-        "text": "Les étapes pour Mac conseillaient encore une ancienne version de l'appli Nextcloud, sans les nuages : elles suivent l'appli d'aujourd'hui."
+        "text": "Les étapes pour ordinateur conseillaient encore une ancienne version de l'appli Nextcloud, sans les nuages : elles suivent l'appli d'aujourd'hui."
       },
       {
         "type": "improved",
@@ -669,7 +685,7 @@
       },
       {
         "type": "new",
-        "text": "Nouvel outil Veille des pages (à ajouter dans l'Établi), comme Visualping et changedetection.io sans conteneur : colle l'adresse d'une page (une annonce, les nouveautés d'un logiciel, la notice d'une machine) ; Jabba la relit à ton rythme (de 5 minutes à 1 jour) et te prévient quand elle change, en montrant les lignes ajoutées en vert et retirées en rouge. Tu peux ne surveiller qu'un morceau de la page, ignorer des lignes (date du jour, compteur de visites) et n'être prévenu que si certains mots apparaissent. Ou « Si le site répond », comme Uptime Kuma : une barre de mesures vertes ou rouges, le temps de réponse, la disponibilité sur 24 h, une alerte quand le site tombe et quand il revient. Seulement des pages publiques : jamais la box ni le réseau de la maison. Chaque version de la page est gardée (« Toute la page à ce moment-là ») ; la liste s'exporte et s'importe (un export, ou une adresse par ligne, comme la liste de changedetection.io)."
+        "text": "Nouvel outil Veille des pages (à ajouter dans l'Établi), comme les outils de veille web (changedetection.io…) sans conteneur : colle l'adresse d'une page (une annonce, les nouveautés d'un logiciel, la notice d'une machine) ; Jabba la relit à ton rythme (de 5 minutes à 1 jour) et te prévient quand elle change, en montrant les lignes ajoutées en vert et retirées en rouge. Tu peux ne surveiller qu'un morceau de la page, ignorer des lignes (date du jour, compteur de visites) et n'être prévenu que si certains mots apparaissent. Ou « Si le site répond », comme Uptime Kuma : une barre de mesures vertes ou rouges, le temps de réponse, la disponibilité sur 24 h, une alerte quand le site tombe et quand il revient. Seulement des pages publiques : jamais la box ni le réseau de la maison. Chaque version de la page est gardée (« Toute la page à ce moment-là ») ; la liste s'exporte et s'importe (un export, ou une adresse par ligne, comme la liste de changedetection.io)."
       },
       {
         "type": "improved",

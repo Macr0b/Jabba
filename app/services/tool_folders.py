@@ -1,4 +1,4 @@
-"""Les dossiers des outils, qu'on déménage d'un geste (comme on déplace le dossier Dropbox) : tu choisis où
+"""Les dossiers des outils, qu'on déménage d'un geste (comme on déplace le dossier d'un service de fichiers en ligne) : tu choisis où
 il doit être, Jabba y emmène tout ce qu'il contient, puis l'outil suit (chemins des papiers, dossiers des
 articles…). Rien n'est perdu : l'ancien dossier part à la corbeille (30 jours) après vérification.
 

@@ -6,9 +6,8 @@
 //
 // Sommaire :
 //   partagé : pages.papiers (écran ; ?doc=… : la fiche d'un document ; ?numeriser : le scanner ; ?signer=… : remplir et signer ;
-//             ?onglet=frais / km : notes de frais, frais kilométriques), chipsHtml,
-//             entityName
-//   interne : view, setupHtml, filtersHtml, snippetHtml, cardHtml, pageHtml, sendFiles, bind, bindDrop, keepFresh
+//             ?onglet=frais / km : notes de frais, frais kilométriques), chipsHtml
+//   interne : entityName, view, setupHtml, filtersHtml, snippetHtml, cardHtml, pageHtml, sendFiles, bind, bindDrop, keepFresh
 import { toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
 import { bindPaperLists, paperListsHtml } from "../components/papers_lists.js";
@@ -41,7 +40,7 @@ const selected = [];
 // Le panneau « Réglages » reste ouvert d'un rafraîchissement à l'autre (ajouter plusieurs règles d'affilée).
 let settingsOpen = false;
 
-export const entityName = (list, id) => list.find((entry) => entry.id === id)?.name || "";
+const entityName = (list, id) => list.find((entry) => entry.id === id)?.name || "";
 
 /** Les étiquettes d'un document, en pastilles de leur couleur. */
 export function chipsHtml(data, ids) {

@@ -1,7 +1,8 @@
 // Partage dans Nextcloud : dossiers communs, dossiers partagés, rangs et groupes.
 //
 // Sommaire :
-//   partagé : bindSharing, chooseRank, loadSharedFolders
+//   partagé : bindSharing, chooseRank
+//   interne : loadSharedFolders
 //
 // `context` = {cloud, superAdmin, reload, act}, fourni par l'écran (pages/cloud.js).
 import { api } from "../core/api.js";
@@ -21,7 +22,7 @@ export async function chooseRank(cloud, title, current) {
 }
 
 // Les dossiers partagés (avec « Arrêter le partage »), chargés à part : l'écran s'affiche sans les attendre.
-export async function loadSharedFolders(cloud) {
+async function loadSharedFolders(cloud) {
   const list = $("#shares-list");
   if (!list) return;
   let shared;
