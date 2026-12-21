@@ -15,6 +15,7 @@ Sommaire :
   tool_energy.watch_immich : analyses d'Immich en pause hors des heures de travail (chaque minute)
   tool_energy.watch_jellyfin : puce graphique activée dans Jellyfin (chaque heure, jusqu'à ce que ce soit fait)
   disk_sleep.watch : disques USB choisis arrêtés après 20 minutes sans servir (chaque minute)
+  bay_leds.watch : voyants des baies d'un NAS reconnu (série DX/DXP) (chaque minute)
   raid_watch.watch : miroirs de disques : alertes, vérification mensuelle dans les heures de travail (chaque minute)
   data_lock.watch  : disque de données chiffré : alerte « déverrouille » après un redémarrage (chaque minute)
   antivirus.install_by_default : antivirus installé de base, une fois, si la mémoire suffit
@@ -64,6 +65,7 @@ from services import (
     background_tasks,
     backup_drill,
     backups,
+    bay_leds,
     block_events,
     chores,
     cloud_quota,
@@ -274,6 +276,7 @@ SCHEDULE = {
         antivirus_disks.watch,
         disk_sleep.watch,
         raid_watch.watch,
+        bay_leds.watch,
         data_lock.watch,
         tool_energy.watch_immich,
         papers.watch,

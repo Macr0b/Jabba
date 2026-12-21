@@ -14,14 +14,14 @@ Sommaire
 - NAMES                       : les actions connues.
 
 Toutes les commandes de l'appli sur le serveur passent par ici. Elles sont rangées par famille :
-host/actions_disks.py (disques), host/actions_raid.py (miroirs), host/actions_tools.py (outils, domaine, Nextcloud),
+host/actions_disks.py (disques), host/actions_raid.py (miroirs), host/actions_leds.py (voyants des baies), host/actions_tools.py (outils, domaine, Nextcloud),
 host/actions_system.py (système, réseau invités, sauvegardes, compte du serveur) ; ce qu'elles
 partagent (vérifications, tâches de fond) est dans host/action_common.py.
 """
 
 import hmac
 
-from host import actions_disks, actions_raid, actions_system, actions_tools
+from host import actions_disks, actions_leds, actions_raid, actions_system, actions_tools
 from host.action_common import ActionError
 from host.actions_tools import AUTH_KEY, optional_password, optional_tool
 
@@ -90,7 +90,13 @@ def finish(name, result, text):
     return 1, "", "Mot de passe incorrect."
 
 
-ACTIONS = {**actions_disks.ACTIONS, **actions_raid.ACTIONS, **actions_tools.ACTIONS, **actions_system.ACTIONS}
+ACTIONS = {
+    **actions_disks.ACTIONS,
+    **actions_leds.ACTIONS,
+    **actions_raid.ACTIONS,
+    **actions_tools.ACTIONS,
+    **actions_system.ACTIONS,
+}
 NAMES = tuple(ACTIONS)
 
 

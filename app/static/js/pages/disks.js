@@ -10,6 +10,7 @@ import { sleepStateHtml } from "../components/disk_wakes.js";
 import { confirmAction, dialogElement, toast } from "../components/dialogs.js";
 import { diskHealthCard } from "../components/disk_health_card.js";
 import { loadMirrorCard, mirrorCardHtml } from "../components/mirror_card.js";
+import { bayLedsCardHtml, loadBayLedsCard } from "../components/bay_leds_card.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatBytes, formatPercent } from "../core/format.js";
@@ -167,12 +168,14 @@ pages.disques = async () => {
       <div class="actions"><button class="btn" id="refresh">Actualiser</button></div></div>
     <section class="card pad" id="disk-health"><h2>Santé des disques</h2><div class="skeleton" style="margin-top:10px"></div></section>
     ${mirrorCardHtml()}
+    ${bayLedsCardHtml()}
     ${encryptionCardHtml()}
     <div class="grid g2">${disks.map(diskCardHtml).join("")}</div>
     <p class="note">Branche un disque USB : il apparaît tout seul en quelques secondes, en lecture seule, dans Fichiers, Nextcloud et Jellyfin. <a href="#/aide?f=disks">Le Guide</a> dit le reste (formats, écriture, éjection).</p>`;
   $("#refresh").onclick = () => pages.disques().catch(showError);
   loadEncryptionCard();
   loadMirrorCard().catch(() => $("#mirror-card")?.remove());
+  loadBayLedsCard().catch(() => $("#bay-leds-card")?.remove());
   diskHealthCard().catch((error) => {
     const element = $("#disk-health");
     if (element) element.innerHTML = t`<h2>Santé des disques</h2><p class="note">${escapeHtml(error.message)}</p>`;

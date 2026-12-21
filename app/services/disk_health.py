@@ -12,7 +12,7 @@ On lit avec « -n standby » : un disque endormi n'est jamais réveillé pour l'
 - « bon »          : rien à signaler ;
 - « a_surveiller » : quelques secteurs remplacés, usure avancée, chaleur ;
 - « critique »     : le disque annonce lui-même sa panne prochaine, ou des secteurs illisibles.
-  interne : _read_state, _write_state, _ata_counts, _physical_disks, _smart_report
+  interne : _read_state, _write_state, _ata_counts, _physical_disks, _smart_report, _alert_if_worse
 """
 
 import json
@@ -163,6 +163,28 @@ DEMO_DISKS = {
 }
 
 
+def _alert_if_worse(before, now, device):
+    """Une alerte quand un disque passe à un état pire, ou que ses compteurs d'erreurs grandissent."""
+    level = now["state"]
+    got_worse = RANK[level] > RANK.get(before.get("state", "good"), 0)
+    counts_grew = (
+        any(
+            value > int((before.get("counters") or {}).get(attribute_id, 0))
+            for attribute_id, value in (now.get("counters") or {}).items()
+        )
+        and level != "good"
+    )
+    if got_worse or (counts_grew and before):
+        notifications.send(
+            "disk_health",
+            f"Disque {LABELS[level].lower()} : {now['name']}"
+            + (f" ({device['model'].strip()})" if device.get("model") else ""),
+            " · ".join(now["reasons"]) + ". Vérifie que la sauvegarde est à jour.",
+            "/#/disques",
+            family="disk",
+        )
+
+
 def check_all(now=None):
     now = time.time() if now is None else now
     if config.DEMO:
@@ -179,31 +201,21 @@ def check_all(now=None):
         if report is None:
             old = previous.get(key)
             current[key] = (
-                {**old, "name": name, "asleep": True}
+                {**old, "name": name, "device": device["path"], "asleep": True}
                 if old
-                else {"name": name, "state": "unknown", "reasons": [], "read": None}
+                else {"name": name, "device": device["path"], "state": "unknown", "reasons": [], "read": None}
             )
             continue
         level, reasons, details = assess(report)
-        current[key] = {"name": name, "state": level, "reasons": reasons, "read": int(now), **details}
-        before = previous.get(key, {})
-        got_worse = RANK[level] > RANK.get(before.get("state", "good"), 0)
-        counts_grew = (
-            any(
-                value > int((before.get("counters") or {}).get(attribute_id, 0))
-                for attribute_id, value in details["counters"].items()
-            )
-            and level != "good"
-        )
-        if got_worse or (counts_grew and before):
-            notifications.send(
-                "disk_health",
-                f"Disque {LABELS[level].lower()} : {name}"
-                + (f" ({device['model'].strip()})" if device.get("model") else ""),
-                " · ".join(reasons) + ". Vérifie que la sauvegarde est à jour.",
-                "/#/disques",
-                family="disk",
-            )
+        current[key] = {
+            "name": name,
+            "device": device["path"],
+            "state": level,
+            "reasons": reasons,
+            "read": int(now),
+            **details,
+        }
+        _alert_if_worse(previous.get(key, {}), current[key], device)
     state = {"disks": current, "read": int(now)}
     _write_state(state)
     return state
