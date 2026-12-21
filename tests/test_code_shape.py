@@ -5,8 +5,8 @@
 - pas d'export inutile dans l'interface (exporté mais utilisé nulle part ailleurs : code mort ou export de trop).
 La complexité des fonctions Python (trop de chemins) est vérifiée par ruff (C901, ruff.toml).
 
-Les quelques fichiers et fonctions déjà trop longs sont listés dans DEBT avec leur taille d'aujourd'hui : ils ne
-peuvent que maigrir. Une fois redécoupé sous la limite, on les retire de la liste (le test le demande).
+DEBT, vide depuis la 0.25.1, accueillerait un dépassement le temps de le redécouper : sa taille ne pourrait que
+maigrir, et une fois sous la limite le test demande de le retirer.
 
 Sommaire :
   measure_interface()   : les mesures de tests/js_tools/shape.cjs
@@ -30,15 +30,9 @@ JS_FILE_MAX = 500
 JS_FUNCTION_MAX = 80
 REPEAT_LINES = 8
 
-# À redécouper (décembre 2026) : la taille d'aujourd'hui, qui ne doit pas grandir.
-DEBT = {
-    "pages/backups.js › pages.sauvegardes": 159,
-    "pages/system.js › appUpdateCard": 106,
-    "pages/workshop_item.js › bindItem": 94,
-    "pages/workshop_item.js › itemHtml": 90,
-    "pages/tools.js › pages.outils": 88,
-    "pages/workshop.js › bindMachine": 87,
-}
+# Plus rien à redécouper depuis la 0.25.1 (décembre 2026). Si un jour un fichier ou une fonction doit dépasser
+# le temps d'un redécoupage, il s'inscrit ici avec sa taille, qui ne doit plus grandir.
+DEBT = {}
 
 
 def measure_interface():

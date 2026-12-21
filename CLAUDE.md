@@ -36,8 +36,8 @@ qu'avec des tests verts.
 - **Pas de code recopié** : un bloc qui revient devient une fonction partagée.
 - **Pas d'export inutile** dans l'interface.
 - Feuilles de style : une responsabilité chacune, au plus 450 lignes.
-- Les quelques fichiers et fonctions encore trop longs sont listés dans `tests/test_code_shape.py` (DEBT) : ils ne
-  peuvent que maigrir, et on les redécoupe quand on y touche.
+- Tout le code respecte ces limites (la liste DEBT de `tests/test_code_shape.py` est vide) : un dépassement fait
+  échouer les tests, on redécoupe avant de pousser.
 - **Des tests avec chaque changement**, et jamais de code poussé sans essais.
 
 ## Ergonomie

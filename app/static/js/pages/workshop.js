@@ -7,7 +7,8 @@
 // Sommaire :
 //   partagé : pages.atelier (écran : Mes outils ; ?vue=machines, ?machine=…, ?vue=stock, ?article=…, ?lieu=…, ?vue=prets, ?vue=inventaire)
 //   interne : poleOptions, listHtml, machineCardHtml, bindList, showMachine, remindersHtml, consumablesHtml, journalHtml,
-//             entryHtml, entryFieldsHtml, entryEditHtml, bindMachine, today
+//             entryHtml, entryFieldsHtml, entryEditHtml, bindMachine, removeMachine, bindReminders, bindJournal,
+//             editEntry, today
 import { confirmAction, toast } from "../components/dialogs.js";
 import { pickFolder } from "../components/folder_picker.js";
 import { printLabel, workshopTopHtml } from "../components/workshop_tabs.js";
@@ -258,21 +259,30 @@ function bindMachine(machine) {
     });
     if (folder) send(base, { method: "PATCH", json: { folder } }, t("Dossier choisi"));
   };
-  $("#remove-machine").onclick = async () => {
-    const ok = await confirmAction({
-      title: t`Retirer ${machine.name} ?`,
-      text: t("Son journal, ses réglages et ses rappels seront effacés. Les fichiers de son dossier restent."),
-      confirmLabel: t("Retirer"),
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await api(base, { method: "DELETE" });
-      location.hash = "#/atelier?vue=machines";
-    } catch (error) {
-      toast(error.message, true);
-    }
-  };
+  $("#remove-machine").onclick = () => removeMachine(machine, base);
+  bindReminders(send);
+  bindJournal(machine, base, send, refresh);
+}
+
+// « Retirer » la machine : son journal, ses réglages et ses rappels partent ; son dossier reste.
+async function removeMachine(machine, base) {
+  const ok = await confirmAction({
+    title: t`Retirer ${machine.name} ?`,
+    text: t("Son journal, ses réglages et ses rappels seront effacés. Les fichiers de son dossier restent."),
+    confirmLabel: t("Retirer"),
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    await api(base, { method: "DELETE" });
+    location.hash = "#/atelier?vue=machines";
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+// Les rappels d'entretien : fait (noté au journal), ou retiré.
+function bindReminders(send) {
   content.querySelectorAll("[data-done]").forEach((button) => {
     button.onclick = () =>
       send(
@@ -285,24 +295,12 @@ function bindMachine(machine) {
     button.onclick = () =>
       send(`/api/workshop/reminders/${encodeURIComponent(button.dataset.removeReminder)}`, { method: "DELETE" });
   });
+}
+
+// Le journal : corriger ou retirer une note.
+function bindJournal(machine, base, send, refresh) {
   content.querySelectorAll("[data-edit-entry]").forEach((button) => {
-    button.onclick = () => {
-      const entry = machine.log.find((item) => item.id === button.dataset.editEntry);
-      const row = button.closest("[data-entry]");
-      if (!entry || !row) return;
-      row.innerHTML = entryEditHtml(entry);
-      const form = row.querySelector("form");
-      form.querySelector("[name=title]").focus();
-      form.querySelector("[data-cancel-entry]").onclick = refresh;
-      form.onsubmit = (event) => {
-        event.preventDefault();
-        send(
-          `${base}/log/${encodeURIComponent(entry.id)}`,
-          { method: "PATCH", json: Object.fromEntries(new FormData(form)) },
-          t("Note corrigée"),
-        );
-      };
-    };
+    button.onclick = () => editEntry(machine, button, base, send, refresh);
   });
   content.querySelectorAll("[data-remove-entry]").forEach((button) => {
     button.onclick = async () => {
@@ -310,4 +308,23 @@ function bindMachine(machine) {
       if (ok) send(`${base}/log/${encodeURIComponent(button.dataset.removeEntry)}`, { method: "DELETE" });
     };
   });
+}
+
+// Corriger une note du journal, sur place.
+function editEntry(machine, button, base, send, refresh) {
+  const entry = machine.log.find((item) => item.id === button.dataset.editEntry);
+  const row = button.closest("[data-entry]");
+  if (!entry || !row) return;
+  row.innerHTML = entryEditHtml(entry);
+  const form = row.querySelector("form");
+  form.querySelector("[name=title]").focus();
+  form.querySelector("[data-cancel-entry]").onclick = refresh;
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    send(
+      `${base}/log/${encodeURIComponent(entry.id)}`,
+      { method: "PATCH", json: Object.fromEntries(new FormData(form)) },
+      t("Note corrigée"),
+    );
+  };
 }

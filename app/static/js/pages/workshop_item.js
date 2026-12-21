@@ -7,7 +7,8 @@
 // Sommaire :
 //   partagé : showItem(id)
 //   interne : isHttpLink, supplierRowHtml, supplierLinksHtml, customRowHtml, customFieldsHtml, taskRowHtml,
-//             maintenanceHtml, headerNote, itemHtml, bindRows, bindItem
+//             maintenanceHtml, headerNote, itemHtml, badgesHtml, identityFieldsHtml, goneFieldsHtml, bindRows, bindItem,
+//             checkPrices, readItemForm, saveItem, removeItem
 import { attachmentsHtml, bindAttachments } from "../components/item_attachments.js";
 import { confirmAction, toast } from "../components/dialogs.js";
 import { priceHtml, sinceText, sparklineHtml } from "../components/price_watch.js";
@@ -130,18 +131,8 @@ function itemHtml(item, data, prices = {}) {
     )
     .join("");
   const units = data.units.map((unit) => `<option value="${escapeHtml(unit)}">`).join("");
-  const gone = item.gone_date
-    ? t` <span class="badge p-grey">${t(data.gone_reasons?.[item.gone_reason] || t("Sorti"))} le ${formatDay(item.gone_date)}</span>`
-    : "";
-  const warranty = item.warranty_lifetime
-    ? t` <span class="badge">Garantie à vie</span>`
-    : item.warranty_until
-      ? item.warranty_soon
-        ? t` <span class="badge p-warn">Garantie jusqu'au ${formatDay(item.warranty_until)}</span>`
-        : t` <span class="badge">Garantie jusqu'au ${formatDay(item.warranty_until)}</span>`
-      : "";
   return t`<a hidden data-parent href="#/atelier?vue=stock">Tout le stock</a>
-    <div class="header"><div><h1>${escapeHtml(item.name)}</h1><p class="subtitle">${headerNote(item)}${warranty}${gone}</p></div>
+    <div class="header"><div><h1>${escapeHtml(item.name)}</h1><p class="subtitle">${headerNote(item)}${badgesHtml(item, data)}</p></div>
       <div class="actions"><button class="btn" type="button" id="print-label">Étiquette QR</button>
         <button class="btn" type="button" id="duplicate-item">Dupliquer</button>
         <button class="btn" type="button" id="remove-item">Retirer l'article</button></div></div>
@@ -179,7 +170,33 @@ function itemHtml(item, data, prices = {}) {
       <fieldset class="large"><legend>Entretiens qui reviennent</legend><div id="tasks">${(item.maintenance || []).map(taskRowHtml).join("")}</div>
         <button class="btn btn-small" type="button" id="add-task">Ajouter un entretien</button>
         <p class="note">Une alerte arrive le jour prévu ; « Fait » recale le suivant.</p></fieldset>
-      <fieldset class="large identity-fields"><legend>Identification et achat</legend>
+      ${identityFieldsHtml(item)}
+      ${goneFieldsHtml(item, data)}
+      <fieldset class="large stock-machines"><legend>Machines qui l'utilisent</legend>${machines || t`<p class="note">Aucune machine dans l'onglet Machines.</p>`}</fieldset>
+      <fieldset class="large"><legend>Fournisseurs</legend><div id="suppliers">${item.suppliers.map(supplierRowHtml).join("")}</div>
+        <button class="btn btn-small" type="button" id="add-supplier">Ajouter un fournisseur</button></fieldset>
+      <div class="actions"><button class="btn btn-primary" type="submit">Enregistrer</button></div>
+    </form>`;
+}
+
+// Les pastilles de l'en-tête : garantie, sorti du stock.
+function badgesHtml(item, data) {
+  const gone = item.gone_date
+    ? t` <span class="badge p-grey">${t(data.gone_reasons?.[item.gone_reason] || t("Sorti"))} le ${formatDay(item.gone_date)}</span>`
+    : "";
+  const warranty = item.warranty_lifetime
+    ? t` <span class="badge">Garantie à vie</span>`
+    : item.warranty_until
+      ? item.warranty_soon
+        ? t` <span class="badge p-warn">Garantie jusqu'au ${formatDay(item.warranty_until)}</span>`
+        : t` <span class="badge">Garantie jusqu'au ${formatDay(item.warranty_until)}</span>`
+      : "";
+  return warranty + gone;
+}
+
+// Identification et achat : marque, modèle, série, achat, garantie.
+function identityFieldsHtml(item) {
+  return t`<fieldset class="large identity-fields"><legend>Identification et achat</legend>
         <label class="field"><span>Marque</span><input name="brand" maxlength="80" value="${escapeHtml(item.brand || "")}" placeholder="Marque"></label>
         <label class="field"><span>Modèle</span><input name="model" maxlength="120" value="${escapeHtml(item.model || "")}" placeholder="DHP482"></label>
         <label class="field"><span>Numéro de série</span><input name="serial" maxlength="120" value="${escapeHtml(item.serial || "")}"></label>
@@ -191,8 +208,12 @@ function itemHtml(item, data, prices = {}) {
         <label class="checkbox"><input type="checkbox" name="insured"${item.insured ? " checked" : ""}> Assuré</label>
         <label class="field large"><span>Détails de la garantie</span><input name="warranty_note" maxlength="1000" value="${escapeHtml(item.warranty_note || "")}" placeholder="Carte de garantie dans le classeur, extension 3 ans…"></label>
         <p class="note">Une alerte arrive un mois avant la fin de la garantie.</p>
-      </fieldset>
-      <fieldset class="large identity-fields"><legend>Sorti du stock (vendu, donné, jeté, perdu)</legend>
+      </fieldset>`;
+}
+
+// Sorti du stock : quand, comment, à qui, pour combien.
+function goneFieldsHtml(item, data) {
+  return t`<fieldset class="large identity-fields"><legend>Sorti du stock (vendu, donné, jeté, perdu)</legend>
         <label class="field"><span>Le</span><input name="gone_date" type="date" value="${escapeHtml(item.gone_date || "")}"></label>
         <label class="field"><span>Comment</span><select name="gone_reason"><option value="">—</option>${Object.entries(
           data.gone_reasons || {},
@@ -205,12 +226,7 @@ function itemHtml(item, data, prices = {}) {
         <label class="field"><span>À qui</span><input name="gone_to" maxlength="80" value="${escapeHtml(item.gone_to || "")}"></label>
         <label class="field"><span>Pour combien</span><input name="gone_price" maxlength="80" value="${escapeHtml(item.gone_price || "")}" placeholder="80 €"></label>
         <p class="note">Avec une date, l'article quitte le stock (plus d'alerte, plus compté dans la valeur) mais reste retrouvable : « Sortis du stock » en bas de la liste.</p>
-      </fieldset>
-      <fieldset class="large stock-machines"><legend>Machines qui l'utilisent</legend>${machines || t`<p class="note">Aucune machine dans l'onglet Machines.</p>`}</fieldset>
-      <fieldset class="large"><legend>Fournisseurs</legend><div id="suppliers">${item.suppliers.map(supplierRowHtml).join("")}</div>
-        <button class="btn btn-small" type="button" id="add-supplier">Ajouter un fournisseur</button></fieldset>
-      <div class="actions"><button class="btn btn-primary" type="submit">Enregistrer</button></div>
-    </form>`;
+      </fieldset>`;
 }
 
 /** Lignes à ajouter et retirer (fournisseurs, champs libres, entretiens). */
@@ -238,18 +254,7 @@ function bindItem(item, data) {
   const refresh = () => showItem(item.id).catch(showError);
   bindRows();
   const check = $("#check-prices");
-  if (check)
-    check.onclick = async () => {
-      check.disabled = true;
-      check.textContent = t("Lecture des pages…");
-      try {
-        await api(`/api/workshop/prices/${encodeURIComponent(item.id)}/check`, { method: "POST" });
-        refresh();
-      } catch (error) {
-        toast(error.message, true);
-        check.disabled = false;
-      }
-    };
+  if (check) check.onclick = () => checkPrices(check, item, refresh);
   content.querySelectorAll("[data-step]").forEach((button) => {
     button.onclick = async () => {
       try {
@@ -260,29 +265,7 @@ function bindItem(item, data) {
       }
     };
   });
-  $("#edit-item").onsubmit = async (event) => {
-    event.preventDefault();
-    const form = event.target;
-    const fields = Object.fromEntries(new FormData(form));
-    fields.machines = [...form.querySelectorAll("[name=machines]:checked")].map((box) => box.value);
-    fields.tool = form.querySelector("[name=tool]").checked;
-    for (const flag of ["insured", "warranty_lifetime"]) fields[flag] = form.querySelector(`[name=${flag}]`).checked;
-    const rows = (selector) =>
-      [...form.querySelectorAll(selector)].map((row) => ({
-        id: row.dataset.id,
-        ...Object.fromEntries([...row.querySelectorAll("[data-key]")].map((input) => [input.dataset.key, input.value])),
-      }));
-    fields.suppliers = rows("[data-supplier]");
-    fields.custom_fields = rows("[data-custom]");
-    fields.maintenance = rows("[data-task]");
-    try {
-      await api(base, { method: "PATCH", json: fields });
-      toast(t("Enregistré"));
-      refresh();
-    } catch (error) {
-      toast(error.message, true);
-    }
-  };
+  $("#edit-item").onsubmit = (event) => saveItem(event, base, refresh);
   bindAttachments(item, data.attachments_root, refresh);
   content.querySelectorAll("[data-done]").forEach((button) => {
     button.onclick = async () => {
@@ -311,21 +294,67 @@ function bindItem(item, data) {
       item.name,
       ["#" + item.asset, item.place_path, item.location].filter(Boolean).join(" · "),
     );
-  $("#remove-item").onclick = async () => {
-    const ok = await confirmAction({
-      title: t`Retirer ${item.name} du stock ?`,
-      text: t("Ses photos et documents restent dans tes fichiers."),
-      confirmLabel: t("Retirer"),
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await api(base, { method: "DELETE" });
-      location.hash = "#/atelier?vue=stock";
-    } catch (error) {
-      toast(error.message, true);
-    }
-  };
+  $("#remove-item").onclick = () => removeItem(item, base);
+}
+
+// « Vérifier les prix » : relire les pages des fournisseurs.
+async function checkPrices(check, item, refresh) {
+  check.disabled = true;
+  check.textContent = t("Lecture des pages…");
+  try {
+    await api(`/api/workshop/prices/${encodeURIComponent(item.id)}/check`, { method: "POST" });
+    refresh();
+  } catch (error) {
+    toast(error.message, true);
+    check.disabled = false;
+  }
+}
+
+// Tout ce que dit le formulaire de la fiche, prêt à envoyer.
+function readItemForm(form) {
+  const fields = Object.fromEntries(new FormData(form));
+  fields.machines = [...form.querySelectorAll("[name=machines]:checked")].map((box) => box.value);
+  fields.tool = form.querySelector("[name=tool]").checked;
+  for (const flag of ["insured", "warranty_lifetime"]) fields[flag] = form.querySelector(`[name=${flag}]`).checked;
+  const rows = (selector) =>
+    [...form.querySelectorAll(selector)].map((row) => ({
+      id: row.dataset.id,
+      ...Object.fromEntries([...row.querySelectorAll("[data-key]")].map((input) => [input.dataset.key, input.value])),
+    }));
+  fields.suppliers = rows("[data-supplier]");
+  fields.custom_fields = rows("[data-custom]");
+  fields.maintenance = rows("[data-task]");
+  return fields;
+}
+
+// « Enregistrer » la fiche.
+async function saveItem(event, base, refresh) {
+  event.preventDefault();
+  const fields = readItemForm(event.target);
+  try {
+    await api(base, { method: "PATCH", json: fields });
+    toast(t("Enregistré"));
+    refresh();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+// « Retirer l'article » : ses photos et documents restent dans les fichiers.
+async function removeItem(item, base) {
+  const ok = await confirmAction({
+    title: t`Retirer ${item.name} du stock ?`,
+    text: t("Ses photos et documents restent dans tes fichiers."),
+    confirmLabel: t("Retirer"),
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    await api(base, { method: "DELETE" });
+    location.hash = "#/atelier?vue=stock";
+  } catch (error) {
+    toast(error.message, true);
+  }
 }
 
 export async function showItem(itemId) {

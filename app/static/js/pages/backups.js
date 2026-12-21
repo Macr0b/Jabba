@@ -2,7 +2,8 @@
 //
 // Sommaire :
 //   partagé : pages.sauvegardes (écran)
-//   interne : backupFollower, showPassphrase, backupStateHtml, snapshotList, ROOT_NAMES, browseSnapshot
+//   interne : backupFollower, showPassphrase, backupStateHtml, snapshotList, ROOT_NAMES, browseSnapshot, diskPickerHtml,
+//             whatHtml, showSetUp, lastBackupHtml, settingsCardHtml, bindSettings, changeDisk
 import { bindDrill, drillHtml } from "../components/backup_drill_card.js";
 import { confirmAction, dialogForm, dialogElement, toast } from "../components/dialogs.js";
 import { api } from "../core/api.js";
@@ -54,83 +55,14 @@ pages.sauvegardes = async () => {
   content.innerHTML = t`<div class="header"><div><h1>Sauvegardes</h1></div></div>${loadingHtml()}`;
   const data = await api("/api/backups");
   const superAdmin = state.admin && state.admin.rank === "super";
-  const diskPickerHtml = (selected) =>
-    `<select id="backup-disk">${data.disks.map((item) => `<option value="${escapeHtml(item.name)}"${item.name === selected ? " selected" : ""}>${escapeHtml(item.name)}</option>`).join("")}</select>`;
-  const what = t`<p class="note" style="margin:8px 0">Chaque nuit, une copie chiffrée part sur le disque choisi : tes dossiers (sans les films ni les téléchargements, qui existent ailleurs), les réglages des outils avec leurs bases, et ceux du serveur. Seules les nouveautés prennent de la place. On garde les ${data.keep.days} derniers jours, ${data.keep.weeks} semaines et ${data.keep.months} mois.</p>`;
-  if (!data.ready) {
-    content.innerHTML = t`<div class="header"><div><h1>Sauvegardes</h1><p class="subtitle">Pas encore en route.</p></div></div>
-      <section class="card pad"><h2>Mettre en route</h2>${what}
-        <p class="note" style="margin:8px 0 14px">La copie est rangée dans un dossier caché du disque (<code>.sauvegardes-jabba</code>), à côté de ce qu'il contient déjà. Un disque en lecture seule n'est ouvert en écriture que le temps de la copie.</p>
-        ${
-          data.disks.length
-            ? superAdmin
-              ? t`<label class="note" for="backup-disk">Disque des sauvegardes</label>${diskPickerHtml(data.disks[0].name)}
-          <div class="actions" style="margin-top:14px"><button class="btn btn-primary" id="backup-enable">Mettre en route</button></div>`
-              : t('<p class="note">Seul un super admin peut les mettre en route.</p>')
-            : t(
-                '<div class="banner"><span>Aucun disque externe : branche celui qui recevra les sauvegardes, il apparaîtra ici.</span></div>',
-              )
-        }
-      </section>`;
-    const button = $("#backup-enable");
-    if (button)
-      button.onclick = async () => {
-        button.disabled = true;
-        button.textContent = t("Mise en route…");
-        try {
-          const data = await api("/api/backups/enable", {
-            method: "POST",
-            json: { disk: $("#backup-disk").value },
-          });
-          if (data.phrase) await showPassphrase(data.phrase, true);
-          toast(t("Sauvegardes en route : la première peut partir tout de suite"));
-        } catch (error) {
-          toast(error.message, true);
-        }
-        pages.sauvegardes().catch(showError);
-      };
-    return;
-  }
-  const result = data.last_success;
+  if (!data.ready) return showSetUp(data, superAdmin);
   content.innerHTML = t`
     <div class="header"><div><h1>Sauvegardes</h1><p class="subtitle">${data.active ? t`Chaque nuit à ${escapeHtml(data.starts || data.hour)}, vers ${escapeHtml(data.disk)}` : t("En pause")}</p></div>
       <div class="actions"><button class="btn btn-primary" id="backup-start"${data.in_progress || !data.plugged ? " disabled" : ""}>${data.in_progress ? t("Sauvegarde en cours…") : t("Sauvegarder maintenant")}</button></div></div>
     ${data.plugged ? "" : t`<div class="banner"><span>Le disque ${escapeHtml(data.disk)} n'est pas branché. ${data.active ? t("La sauvegarde partira toute seule dès qu'il reviendra.") : ""}</span></div>`}
     <div class="grid g2">
-      <section class="card pad"><h2>Dernière sauvegarde</h2>
-        <p style="margin:10px 0">${backupStateHtml(data)}</p>
-        <dl class="keys">
-          <dt>Dernière réussie</dt><dd>${result ? `${escapeHtml(dayOf(result.end))} à ${timeOf(result.end)}` : t("Aucune")}</dd>
-          ${
-            result && result.size != null
-              ? t`<dt>Contenu</dt><dd>${formatBytes(result.size)} · ${(result.files || 0).toLocaleString("fr-FR")} fichiers</dd>
-          <dt>Nouveautés copiées</dt><dd>${formatBytes(result.added)}${result.new_items != null ? t` <span class="note">(${result.new_items} nouveaux, ${result.modified_items} modifiés)</span>` : ""}</dd>`
-              : ""
-          }
-          <dt>Prochaine</dt><dd>${data.next ? (data.next * 1000 - Date.now() < 86400000 ? (+(data.starts || data.hour).slice(0, 2) < 12 ? t("Cette nuit") : t("Aujourd'hui")) : escapeHtml(formatWhen(new Date(data.next * 1000).toISOString()))) + ` à ${escapeHtml(data.starts || data.hour)}` : t("En pause")}</dd>
-        </dl>
-      </section>
-      <section class="card pad"><h2>Réglages</h2>${what}
-        ${
-          superAdmin
-            ? t`
-        <label class="setting-row"><span><strong>Sauvegarde chaque nuit</strong></span>
-          <button class="switch" role="switch" aria-checked="${data.active}" id="backup-enabled" aria-label="Sauvegarde chaque nuit"><span></span></button></label>
-        <label class="setting-row"><span><strong>Heure</strong><br><span class="note">Une sauvegarde manquée (serveur éteint, disque absent) part dès que possible.${data.starts && data.starts !== data.hour ? t` Cette heure tombe hors des <a href="#/reglages?r=serveur">heures de travail</a> : elle part à ${escapeHtml(data.starts)}.` : ""}</span></span>
-          <input type="time" id="backup-time" value="${escapeHtml(data.hour)}" style="width:auto"></label>
-        ${data.sources
-          .map(
-            (
-              item,
-            ) => `<label class="setting-row"><span><strong>${escapeHtml(item.name)}</strong><br><span class="note">${escapeHtml(item.detail)}</span></span>
-          <button class="switch" role="switch" aria-checked="${item.active}" data-source="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}"><span></span></button></label>`,
-          )
-          .join("")}
-        <label class="setting-row"><span><strong>Disque</strong></span><span style="min-width:140px">${diskPickerHtml(data.disk)}</span></label>
-        <div class="actions" style="margin-top:12px"><button class="btn" id="backup-passphrase">Revoir la phrase de passe</button></div>`
-            : t`<p class="note">Seul un super admin peut changer ces réglages.</p>`
-        }
-      </section>
+      ${lastBackupHtml(data)}
+      ${settingsCardHtml(data, superAdmin)}
     </div>
     ${drillHtml(data)}
     <section class="card pad" id="backup-copies" style="margin-top:16px"><div class="card-header"><h2>Retrouver un fichier</h2></div>
@@ -153,57 +85,7 @@ pages.sauvegardes = async () => {
       if (location.hash.startsWith("#/sauvegardes")) pages.sauvegardes().catch(showError);
     }, 5000);
   if (!superAdmin) return;
-  const save = async (json, whatElse) => {
-    try {
-      await api("/api/backups/settings", { method: "POST", json });
-      toast(whatElse);
-    } catch (error) {
-      toast(error.message, true);
-    }
-    pages.sauvegardes().catch(showError);
-  };
-  $("#backup-enabled").onclick = () =>
-    save({ active: !data.active }, data.active ? t("Sauvegardes en pause") : t("Sauvegardes réactivées"));
-  $("#backup-time").onchange = (event) =>
-    event.target.value && save({ hour: event.target.value }, t`Chaque nuit à ${event.target.value}`);
-  content
-    .querySelectorAll("[data-source]")
-    .forEach((element) =>
-      element.addEventListener("click", () =>
-        save(
-          { sources: { [element.dataset.source]: element.getAttribute("aria-checked") !== "true" } },
-          t("Contenu des sauvegardes changé"),
-        ),
-      ),
-    );
-  $("#backup-disk").onchange = async (event) => {
-    const name = event.target.value;
-    if (
-      !(await confirmAction({
-        title: t`Sauvegarder sur ${name} ?`,
-        text: t`Les prochaines sauvegardes iront sur ${name}. Celles déjà faites restent sur ${data.disk}. La phrase de passe ne change pas.`,
-        confirmLabel: t("Changer"),
-      }))
-    ) {
-      event.target.value = data.disk;
-      return;
-    }
-    try {
-      await api("/api/backups/enable", { method: "POST", json: { disk: name } });
-      toast(t`Sauvegardes vers ${name}`);
-    } catch (error) {
-      toast(error.message, true);
-    }
-    pages.sauvegardes().catch(showError);
-  };
-  $("#backup-passphrase").onclick = async () => {
-    try {
-      const data = await api("/api/backups/passphrase", { method: "POST" });
-      await showPassphrase(data.phrase, false);
-    } catch (error) {
-      toast(error.message, true);
-    }
-  };
+  bindSettings(data);
 };
 
 async function snapshotList() {
@@ -294,4 +176,150 @@ async function browseSnapshot(item, path) {
       }
     }),
   );
+}
+
+// Le choix du disque des sauvegardes.
+function diskPickerHtml(disks, selected) {
+  return `<select id="backup-disk">${disks.map((item) => `<option value="${escapeHtml(item.name)}"${item.name === selected ? " selected" : ""}>${escapeHtml(item.name)}</option>`).join("")}</select>`;
+}
+
+// Ce qui part chaque nuit, et combien de copies on garde.
+function whatHtml(keep) {
+  return t`<p class="note" style="margin:8px 0">Chaque nuit, une copie chiffrée part sur le disque choisi : tes dossiers (sans les films ni les téléchargements, qui existent ailleurs), les réglages des outils avec leurs bases, et ceux du serveur. Seules les nouveautés prennent de la place. On garde les ${keep.days} derniers jours, ${keep.weeks} semaines et ${keep.months} mois.</p>`;
+}
+
+// Pas encore en route : choisir le disque, puis « Mettre en route ».
+function showSetUp(data, superAdmin) {
+  content.innerHTML = t`<div class="header"><div><h1>Sauvegardes</h1><p class="subtitle">Pas encore en route.</p></div></div>
+    <section class="card pad"><h2>Mettre en route</h2>${whatHtml(data.keep)}
+      <p class="note" style="margin:8px 0 14px">La copie est rangée dans un dossier caché du disque (<code>.sauvegardes-jabba</code>), à côté de ce qu'il contient déjà. Un disque en lecture seule n'est ouvert en écriture que le temps de la copie.</p>
+      ${
+        data.disks.length
+          ? superAdmin
+            ? t`<label class="note" for="backup-disk">Disque des sauvegardes</label>${diskPickerHtml(data.disks, data.disks[0].name)}
+        <div class="actions" style="margin-top:14px"><button class="btn btn-primary" id="backup-enable">Mettre en route</button></div>`
+            : t('<p class="note">Seul un super admin peut les mettre en route.</p>')
+          : t(
+              '<div class="banner"><span>Aucun disque externe : branche celui qui recevra les sauvegardes, il apparaîtra ici.</span></div>',
+            )
+      }
+    </section>`;
+  const button = $("#backup-enable");
+  if (button)
+    button.onclick = async () => {
+      button.disabled = true;
+      button.textContent = t("Mise en route…");
+      try {
+        const data = await api("/api/backups/enable", {
+          method: "POST",
+          json: { disk: $("#backup-disk").value },
+        });
+        if (data.phrase) await showPassphrase(data.phrase, true);
+        toast(t("Sauvegardes en route : la première peut partir tout de suite"));
+      } catch (error) {
+        toast(error.message, true);
+      }
+      pages.sauvegardes().catch(showError);
+    };
+}
+
+// La carte « Dernière sauvegarde ».
+function lastBackupHtml(data) {
+  const result = data.last_success;
+  return t`<section class="card pad"><h2>Dernière sauvegarde</h2>
+        <p style="margin:10px 0">${backupStateHtml(data)}</p>
+        <dl class="keys">
+          <dt>Dernière réussie</dt><dd>${result ? `${escapeHtml(dayOf(result.end))} à ${timeOf(result.end)}` : t("Aucune")}</dd>
+          ${
+            result && result.size != null
+              ? t`<dt>Contenu</dt><dd>${formatBytes(result.size)} · ${(result.files || 0).toLocaleString("fr-FR")} fichiers</dd>
+          <dt>Nouveautés copiées</dt><dd>${formatBytes(result.added)}${result.new_items != null ? t` <span class="note">(${result.new_items} nouveaux, ${result.modified_items} modifiés)</span>` : ""}</dd>`
+              : ""
+          }
+          <dt>Prochaine</dt><dd>${data.next ? (data.next * 1000 - Date.now() < 86400000 ? (+(data.starts || data.hour).slice(0, 2) < 12 ? t("Cette nuit") : t("Aujourd'hui")) : escapeHtml(formatWhen(new Date(data.next * 1000).toISOString()))) + ` à ${escapeHtml(data.starts || data.hour)}` : t("En pause")}</dd>
+        </dl>
+      </section>`;
+}
+
+// La carte « Réglages » (le super admin seul les change).
+function settingsCardHtml(data, superAdmin) {
+  return t`<section class="card pad"><h2>Réglages</h2>${whatHtml(data.keep)}
+        ${
+          superAdmin
+            ? t`
+        <label class="setting-row"><span><strong>Sauvegarde chaque nuit</strong></span>
+          <button class="switch" role="switch" aria-checked="${data.active}" id="backup-enabled" aria-label="Sauvegarde chaque nuit"><span></span></button></label>
+        <label class="setting-row"><span><strong>Heure</strong><br><span class="note">Une sauvegarde manquée (serveur éteint, disque absent) part dès que possible.${data.starts && data.starts !== data.hour ? t` Cette heure tombe hors des <a href="#/reglages?r=serveur">heures de travail</a> : elle part à ${escapeHtml(data.starts)}.` : ""}</span></span>
+          <input type="time" id="backup-time" value="${escapeHtml(data.hour)}" style="width:auto"></label>
+        ${data.sources
+          .map(
+            (
+              item,
+            ) => `<label class="setting-row"><span><strong>${escapeHtml(item.name)}</strong><br><span class="note">${escapeHtml(item.detail)}</span></span>
+          <button class="switch" role="switch" aria-checked="${item.active}" data-source="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}"><span></span></button></label>`,
+          )
+          .join("")}
+        <label class="setting-row"><span><strong>Disque</strong></span><span style="min-width:140px">${diskPickerHtml(data.disks, data.disk)}</span></label>
+        <div class="actions" style="margin-top:12px"><button class="btn" id="backup-passphrase">Revoir la phrase de passe</button></div>`
+            : t`<p class="note">Seul un super admin peut changer ces réglages.</p>`
+        }
+      </section>`;
+}
+
+// Les réglages : chaque nuit, l'heure, le contenu, le disque, la phrase de passe.
+function bindSettings(data) {
+  const save = async (json, whatElse) => {
+    try {
+      await api("/api/backups/settings", { method: "POST", json });
+      toast(whatElse);
+    } catch (error) {
+      toast(error.message, true);
+    }
+    pages.sauvegardes().catch(showError);
+  };
+  $("#backup-enabled").onclick = () =>
+    save({ active: !data.active }, data.active ? t("Sauvegardes en pause") : t("Sauvegardes réactivées"));
+  $("#backup-time").onchange = (event) =>
+    event.target.value && save({ hour: event.target.value }, t`Chaque nuit à ${event.target.value}`);
+  content
+    .querySelectorAll("[data-source]")
+    .forEach((element) =>
+      element.addEventListener("click", () =>
+        save(
+          { sources: { [element.dataset.source]: element.getAttribute("aria-checked") !== "true" } },
+          t("Contenu des sauvegardes changé"),
+        ),
+      ),
+    );
+  $("#backup-disk").onchange = (event) => changeDisk(event, data.disk);
+  $("#backup-passphrase").onclick = async () => {
+    try {
+      const data = await api("/api/backups/passphrase", { method: "POST" });
+      await showPassphrase(data.phrase, false);
+    } catch (error) {
+      toast(error.message, true);
+    }
+  };
+}
+
+// Changer de disque : les prochaines sauvegardes iront ailleurs.
+async function changeDisk(event, current) {
+  const name = event.target.value;
+  if (
+    !(await confirmAction({
+      title: t`Sauvegarder sur ${name} ?`,
+      text: t`Les prochaines sauvegardes iront sur ${name}. Celles déjà faites restent sur ${current}. La phrase de passe ne change pas.`,
+      confirmLabel: t("Changer"),
+    }))
+  ) {
+    event.target.value = current;
+    return;
+  }
+  try {
+    await api("/api/backups/enable", { method: "POST", json: { disk: name } });
+    toast(t`Sauvegardes vers ${name}`);
+  } catch (error) {
+    toast(error.message, true);
+  }
+  pages.sauvegardes().catch(showError);
 }

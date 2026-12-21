@@ -4,7 +4,7 @@
 //
 // Sommaire :
 //   partagé : pages.outils (écran), pages.ouvrir (écran)
-//   interne : toggleTool, bindStars
+//   interne : toggleTool, bindStars, loadUsage, loadPendingBadge, checkVersions
 import { confirmAction, toast } from "../components/dialogs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -49,16 +49,7 @@ pages.outils = async () => {
     <p class="note">« Mettre à jour » télécharge la dernière version de l'outil et le relance (1 à 5 minutes). Tes réglages et tes fichiers sont conservés.
       Jabba regarde chaque jour si une version plus récente existe${lastCheck} et t'alerte. <button class="link" type="button" id="check-versions">Vérifier maintenant</button></p>
     <p class="note">Jabba lui-même, l'accès depuis Internet et les adresses des outils : <a href="#/reglages?r=serveur">Réglages</a>.</p>`;
-  // Consommation de chaque outil : arrive un peu après (docker stats prend 1 à 2 secondes).
-  api("/api/tools-usage")
-    .then((usage) => {
-      content.querySelectorAll("[data-usage]").forEach((element) => {
-        const measured = usage[element.dataset.usage];
-        if (!measured) return;
-        element.textContent = t`Mémoire ${formatBytes(measured.memory)} · processeur ${String(measured.cpu).replace(".", ",")} %`;
-      });
-    })
-    .catch(() => {});
+  loadUsage();
   const reloadPage = () => pages.outils().catch(showError);
   bindAntivirus(reloadPage);
   bindCustomTool(reloadPage);
@@ -74,26 +65,8 @@ pages.outils = async () => {
     applyArrangement(grid, savedOrder, { pausedLast: true }); // les outils de l'appli arrivent après : ils prennent leur place aussi
     refreshNav(); // un outil ajouté ou retiré : le menu suit
   });
-  $("#check-versions").onclick = async (event) => {
-    event.target.disabled = true;
-    try {
-      await api("/api/tools-versions/check", { method: "POST" });
-    } catch (error) {
-      toast(error.message, true);
-    }
-    reloadPage();
-  };
-  // Inscriptions Nextcloud en attente : une pastille sur « Comptes ».
-  if ($("#cloud-pending-list"))
-    api("/api/cloud/pending")
-      .then((result) => {
-        const element = $("#cloud-pending-list");
-        if (element && result.pending) {
-          element.textContent = result.pending;
-          element.hidden = false;
-        }
-      })
-      .catch(() => {});
+  $("#check-versions").onclick = (event) => checkVersions(event, reloadPage);
+  loadPendingBadge();
   bindStars(content);
   content
     .querySelectorAll("[data-toggle]")
@@ -138,10 +111,7 @@ async function toggleTool(item) {
 
 // Ouvrir un outil dans l'appli, sans passer par le navigateur.
 pages.ouvrir = async (params) => {
-  const [tools, versions] = await Promise.all([
-    api("/api/tools"),
-    api("/api/tools-versions").catch(() => ({ tools: {}, read: 0 })),
-  ]);
+  const tools = await api("/api/tools");
   const item = tools.find((item) => item.id === params.get("outil"));
   if (item && !item.link && item.port_https) item.link = `https://${location.hostname}:${item.port_https}`;
   if (!item || !item.link) throw new Error(t("Outil introuvable ou désactivé."));
@@ -174,4 +144,42 @@ function bindStars(container) {
       }
     };
   });
+}
+
+// Consommation de chaque outil : arrive un peu après (docker stats prend 1 à 2 secondes).
+function loadUsage() {
+  api("/api/tools-usage")
+    .then((usage) => {
+      content.querySelectorAll("[data-usage]").forEach((element) => {
+        const measured = usage[element.dataset.usage];
+        if (!measured) return;
+        element.textContent = t`Mémoire ${formatBytes(measured.memory)} · processeur ${String(measured.cpu).replace(".", ",")} %`;
+      });
+    })
+    .catch(() => {});
+}
+
+// Inscriptions Nextcloud en attente : une pastille sur « Comptes ».
+function loadPendingBadge() {
+  if (!$("#cloud-pending-list")) return;
+  api("/api/cloud/pending")
+    .then((result) => {
+      const element = $("#cloud-pending-list");
+      if (element && result.pending) {
+        element.textContent = result.pending;
+        element.hidden = false;
+      }
+    })
+    .catch(() => {});
+}
+
+// « Vérifier maintenant » : chercher tout de suite les nouvelles versions des outils.
+async function checkVersions(event, reloadPage) {
+  event.target.disabled = true;
+  try {
+    await api("/api/tools-versions/check", { method: "POST" });
+  } catch (error) {
+    toast(error.message, true);
+  }
+  reloadPage();
 }

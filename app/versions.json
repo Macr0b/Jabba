@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.25.1",
+    "date": "2026-12-21",
+    "changes": [
+      {
+        "type": "internal",
+        "text": "Grand ménage du code : chaque écran trop long (comptes, sécurité, fichiers, lecteur vidéo, atelier, sauvegardes, Établi, Papiers, stock) est redécoupé en petites fonctions claires. Plus aucun fichier ni aucune fonction ne dépasse les limites de la charte, et les tests y veillent désormais sans exception."
+      },
+      {
+        "type": "internal",
+        "text": "Ouvrir un outil dans l'appli ne demande plus la liste des versions dont il n'avait pas besoin."
+      }
+    ]
+  },
+  {
     "version": "0.25.0",
     "date": "2026-12-21",
     "changes": [
