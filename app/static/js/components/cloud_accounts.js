@@ -2,7 +2,7 @@
 //
 // Sommaire :
 //   partagé : bindAccounts, bindCloudSettings, chooseQuota
-//   interne : showCloudPassword
+//   interne : showCloudPassword, bindPending, accountChoices, ACCOUNT_ACTIONS, accountMenu, addAccount
 //
 // `context` = {cloud, superAdmin, reload, act}, fourni par l'écran (pages/cloud.js).
 import { formBody } from "../core/api.js";
@@ -27,9 +27,23 @@ export async function chooseQuota(title, current, cloud, superAdmin, unlimited =
   const entry = value && parseFloat(value.replace(",", "."));
   return entry > 0 ? entry : undefined;
 }
-
 export function bindAccounts(context) {
-  const { cloud, superAdmin, reload, act } = context;
+  const { cloud } = context;
+  bindPending(context);
+  content.querySelectorAll("[data-account]").forEach((element) =>
+    element.addEventListener("click", () =>
+      accountMenu(
+        cloud.accounts.find((item) => item.id === element.dataset.account),
+        context,
+      ),
+    ),
+  );
+  const addButton = $("#cloud-add");
+  if (addButton) addButton.onclick = () => addAccount(context);
+}
+
+// Les inscriptions à valider : valider (avec un rang s'il y en a), ou refuser.
+function bindPending({ cloud, reload, act }) {
   // à valider
   content.querySelectorAll("[data-approve]").forEach((element) =>
     element.addEventListener("click", async () => {
@@ -70,157 +84,171 @@ export function bindAccounts(context) {
         reload();
     }),
   );
+}
 
-  // un compte
-  content.querySelectorAll("[data-account]").forEach((element) =>
-    element.addEventListener("click", async () => {
-      const item = cloud.accounts.find((item) => item.id === element.dataset.account);
-      const url = `/api/cloud/accounts/${encodeURIComponent(item.id)}`;
-      const choices = [
-        { text: t`Changer l'espace (${formatGigabytes(item.quota)})`, f: "space" },
-        { text: t("Groupes"), f: "groups" },
-      ];
-      if (superAdmin && cloud.ranks_enabled && cloud.ranks.length)
-        choices.unshift({
-          text: t`Rang (${(cloud.ranks.find((rank) => rank.id === item.cloud_rank) || { name: "aucun" }).name})`,
-          f: "rank",
-        });
-      if (superAdmin) {
-        choices.push({ text: t("Nouveau mot de passe"), f: "password" });
-        if (!item.admin)
-          choices.push(
-            { text: item.state === "suspended" ? t("Réactiver") : t("Suspendre"), f: "suspend" },
-            { text: t("Supprimer le compte"), f: "delete", danger: true },
-          );
-      }
-      const choice = await chooseFromMenu(`${item.name} (${item.id})`, choices);
-      if (!choice) return;
-      if (choice.f === "rank") {
-        const rank = await chooseRank(cloud, t`Rang de ${item.name}`, item.cloud_rank);
-        if (
-          rank &&
-          rank.id !== item.cloud_rank &&
-          (await act(
-            url,
-            { action: "rank", rank: rank.id },
-            `${item.name} : ${rank.id ? rank.text.replace(" (actuel)", "") : t("aucun rang")}`,
-          ))
-        )
-          reload();
-      } else if (choice.f === "space") {
-        const value = await chooseQuota(t`Espace de ${item.name}`, item.quota, cloud, superAdmin);
-        if (
-          value !== undefined &&
-          (await act(
-            url,
-            { action: "quota", go: value },
-            t`Espace de ${item.name} : ${value == null ? t("illimité") : String(value).replace(".", ",") + " Go"}`,
-          ))
-        )
-          reload();
-      } else if (choice.f === "groups") {
-        const entry = await chooseFromMenu(
-          t`Groupes de ${item.name}`,
-          cloud.groups
-            .filter((item) => item.id !== cloud.all)
-            .map((entry) => ({ text: (item.groups.includes(entry.id) ? "✓ " : "") + entry.id, id: entry.id })),
-        );
-        if (!entry) return;
-        const member = !item.groups.includes(entry.id);
-        if (
-          await act(
-            url,
-            { action: "group", group: entry.id, inside: member },
-            member ? t`${item.name} ajouté à ${entry.id}` : t`${item.name} retiré de ${entry.id}`,
-          )
-        )
-          reload();
-      } else if (choice.f === "password") {
-        if (
-          !(await confirmAction({
-            title: t`Nouveau mot de passe pour ${item.name} ?`,
-            text: t("L'ancien ne marchera plus. Les applis Nextcloud de la personne devront se reconnecter."),
-            confirmLabel: t("Changer"),
-          }))
-        )
-          return;
-        const result = await act(url, { action: "password" });
-        if (result) await showCloudPassword(item, result.password);
-      } else if (choice.f === "suspend") {
-        const active = item.state === "suspended";
-        if (
-          !active &&
-          !(await confirmAction({
-            title: t`Suspendre ${item.name} ?`,
-            text: t("La personne ne peut plus se connecter. Ses fichiers sont gardés."),
-            confirmLabel: t("Suspendre"),
-            danger: true,
-          }))
-        )
-          return;
-        if (await act(url, { action: "suspend", active }, active ? t("Compte réactivé") : t("Compte suspendu")))
-          reload();
-      } else if (choice.f === "delete") {
-        const value = await confirmAction({
-          title: t`Supprimer ${item.name} ?`,
-          text: t`Le compte et TOUS ses fichiers sont effacés. Pour confirmer, tape ${item.id}.`,
-          field: "",
-          confirmLabel: t("Supprimer"),
-          danger: true,
-        });
-        if (value !== item.id) {
-          if (value !== null) toast(t("Pas confirmé : rien n'a été supprimé."), true);
-          return;
-        }
-        if (await act(url, { action: "delete" }, t("Compte supprimé"))) reload();
-      }
-    }),
+// Les choix du menu d'un compte, selon ce que le rang de l'admin permet.
+function accountChoices(item, cloud, superAdmin) {
+  const choices = [
+    { text: t`Changer l'espace (${formatGigabytes(item.quota)})`, f: "space" },
+    { text: t("Groupes"), f: "groups" },
+  ];
+  if (superAdmin && cloud.ranks_enabled && cloud.ranks.length)
+    choices.unshift({
+      text: t`Rang (${(cloud.ranks.find((rank) => rank.id === item.cloud_rank) || { name: "aucun" }).name})`,
+      f: "rank",
+    });
+  if (superAdmin) {
+    choices.push({ text: t("Nouveau mot de passe"), f: "password" });
+    if (!item.admin)
+      choices.push(
+        { text: item.state === "suspended" ? t("Réactiver") : t("Suspendre"), f: "suspend" },
+        { text: t("Supprimer le compte"), f: "delete", danger: true },
+      );
+  }
+  return choices;
+}
+
+// Ce que fait chaque choix du menu d'un compte.
+const ACCOUNT_ACTIONS = {
+  // Changer son rang.
+  rank: async (item, url, { cloud, reload, act }) => {
+    const rank = await chooseRank(cloud, t`Rang de ${item.name}`, item.cloud_rank);
+    if (
+      rank &&
+      rank.id !== item.cloud_rank &&
+      (await act(
+        url,
+        { action: "rank", rank: rank.id },
+        `${item.name} : ${rank.id ? rank.text.replace(" (actuel)", "") : t("aucun rang")}`,
+      ))
+    )
+      reload();
+  },
+  // Changer son espace.
+  space: async (item, url, { cloud, superAdmin, reload, act }) => {
+    const value = await chooseQuota(t`Espace de ${item.name}`, item.quota, cloud, superAdmin);
+    if (
+      value !== undefined &&
+      (await act(
+        url,
+        { action: "quota", go: value },
+        t`Espace de ${item.name} : ${value == null ? t("illimité") : String(value).replace(".", ",") + " Go"}`,
+      ))
+    )
+      reload();
+  },
+  // L'ajouter à un groupe, ou l'en retirer.
+  groups: async (item, url, { cloud, reload, act }) => {
+    const entry = await chooseFromMenu(
+      t`Groupes de ${item.name}`,
+      cloud.groups
+        .filter((item) => item.id !== cloud.all)
+        .map((entry) => ({ text: (item.groups.includes(entry.id) ? "✓ " : "") + entry.id, id: entry.id })),
+    );
+    if (!entry) return;
+    const member = !item.groups.includes(entry.id);
+    if (
+      await act(
+        url,
+        { action: "group", group: entry.id, inside: member },
+        member ? t`${item.name} ajouté à ${entry.id}` : t`${item.name} retiré de ${entry.id}`,
+      )
+    )
+      reload();
+  },
+  // Un nouveau mot de passe, montré une fois.
+  password: async (item, url, { act }) => {
+    if (
+      !(await confirmAction({
+        title: t`Nouveau mot de passe pour ${item.name} ?`,
+        text: t("L'ancien ne marchera plus. Les applis Nextcloud de la personne devront se reconnecter."),
+        confirmLabel: t("Changer"),
+      }))
+    )
+      return;
+    const result = await act(url, { action: "password" });
+    if (result) await showCloudPassword(item, result.password);
+  },
+  // Suspendre, ou réactiver.
+  suspend: async (item, url, { reload, act }) => {
+    const active = item.state === "suspended";
+    if (
+      !active &&
+      !(await confirmAction({
+        title: t`Suspendre ${item.name} ?`,
+        text: t("La personne ne peut plus se connecter. Ses fichiers sont gardés."),
+        confirmLabel: t("Suspendre"),
+        danger: true,
+      }))
+    )
+      return;
+    if (await act(url, { action: "suspend", active }, active ? t("Compte réactivé") : t("Compte suspendu"))) reload();
+  },
+  // Supprimer le compte et ses fichiers (il faut taper son identifiant).
+  delete: async (item, url, { reload, act }) => {
+    const value = await confirmAction({
+      title: t`Supprimer ${item.name} ?`,
+      text: t`Le compte et TOUS ses fichiers sont effacés. Pour confirmer, tape ${item.id}.`,
+      field: "",
+      confirmLabel: t("Supprimer"),
+      danger: true,
+    });
+    if (value !== item.id) {
+      if (value !== null) toast(t("Pas confirmé : rien n'a été supprimé."), true);
+      return;
+    }
+    if (await act(url, { action: "delete" }, t("Compte supprimé"))) reload();
+  },
+};
+
+// Le menu d'un compte.
+async function accountMenu(item, context) {
+  const choice = await chooseFromMenu(
+    `${item.name} (${item.id})`,
+    accountChoices(item, context.cloud, context.superAdmin),
   );
+  if (!choice) return;
+  await ACCOUNT_ACTIONS[choice.f](item, `/api/cloud/accounts/${encodeURIComponent(item.id)}`, context);
+}
 
-  // ajouter
-  const addButton = $("#cloud-add");
-  if (addButton)
-    addButton.onclick = async () => {
-      const answers = await formBody({
-        title: t("Ajouter un compte"),
-        text: t("Pour quelqu'un qui ne passe pas par l'inscription. Un mot de passe provisoire s'affichera."),
-        fields: [
-          { name: "name", label: t("Prénom et nom") },
-          { name: "id", label: t("Identifiant (minuscules, sans espace)") },
-          { name: "email", label: t("E-mail (facultatif)"), type: "email" },
-          ...(cloud.ranks_enabled && cloud.ranks.length
-            ? [
-                {
-                  name: "rank",
-                  label: t("Rang"),
-                  value: cloud.ranks[0].id,
-                  options: [...[...cloud.ranks].reverse().map((item) => [item.id, item.name]), ["", t("Aucun rang")]],
-                },
-              ]
-            : []),
-        ],
-        confirmLabel: t("Créer"),
-      });
-      if (!answers || answers === "secondary") return;
-      const result = await act("/api/cloud/accounts", {
-        id: answers.id.trim().toLowerCase(),
-        name: answers.name,
-        email: answers.email,
-        rank: answers.rank || null,
-      });
-      if (result) {
-        await showCloudPassword(
-          { name: answers.name || answers.id, id: answers.id.trim().toLowerCase() },
-          result.password,
-        );
-        reload();
-      }
-    };
+// « Ajouter un compte » pour quelqu'un qui ne passe pas par l'inscription.
+async function addAccount({ cloud, reload, act }) {
+  const answers = await formBody({
+    title: t("Ajouter un compte"),
+    text: t("Pour quelqu'un qui ne passe pas par l'inscription. Un mot de passe provisoire s'affichera."),
+    fields: [
+      { name: "name", label: t("Prénom et nom") },
+      { name: "id", label: t("Identifiant (minuscules, sans espace)") },
+      { name: "email", label: t("E-mail (facultatif)"), type: "email" },
+      ...(cloud.ranks_enabled && cloud.ranks.length
+        ? [
+            {
+              name: "rank",
+              label: t("Rang"),
+              value: cloud.ranks[0].id,
+              options: [...[...cloud.ranks].reverse().map((item) => [item.id, item.name]), ["", t("Aucun rang")]],
+            },
+          ]
+        : []),
+    ],
+    confirmLabel: t("Créer"),
+  });
+  if (!answers || answers === "secondary") return;
+  const result = await act("/api/cloud/accounts", {
+    id: answers.id.trim().toLowerCase(),
+    name: answers.name,
+    email: answers.email,
+    rank: answers.rank || null,
+  });
+  if (result) {
+    await showCloudPassword({ name: answers.name || answers.id, id: answers.id.trim().toLowerCase() }, result.password);
+    reload();
+  }
 }
 
 // Réglages (super admin) : espace des nouveaux comptes, plafond par compte.
 export function bindCloudSettings(context) {
-  const { cloud, superAdmin, reload, act } = context;
+  const { cloud, reload, act } = context;
   $("#cloud-default").onclick = async () => {
     const value = await chooseQuota(t("Espace des nouveaux comptes"), null, cloud, false, false);
     if (

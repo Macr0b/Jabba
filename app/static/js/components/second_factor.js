@@ -3,7 +3,8 @@
 // Sommaire :
 //   partagé : secondLoginStep, secondFactorCard
 //   interne : toBuffer, toBase64url, creationOptions, requestOptions, credentialJson,
-//             deviceName, showRecoveryCodes, addPasskey, addAuthenticatorApp, clearForOtherAccount, passkeysAvailable
+//             deviceName, showRecoveryCodes, addPasskey, addAuthenticatorApp, clearForOtherAccount, passkeysAvailable,
+//             methodsHtml, newCodes, removeApp
 import { api, formBody } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { state } from "../core/state.js";
@@ -248,21 +249,7 @@ export async function secondFactorCard() {
   const element = $("#double");
   if (!element) return;
   const summary = await api("/api/two-factor");
-  const lines = [
-    ...summary.keys.map(
-      (
-        key,
-      ) => t`<div class="device"><span>${escapeHtml(key.name)} <span class="note">· visage, empreinte ou clé</span></span>
-        <button class="btn btn-small" type="button" data-remove-key="${escapeHtml(key.id)}">Retirer</button></div>`,
-    ),
-    summary.app
-      ? t`<div class="device"><span>Appli d'authentification</span><button class="btn btn-small" type="button" id="remove-app">Retirer</button></div>`
-      : "",
-    summary.active
-      ? t`<div class="device"><span>Codes de secours <span class="note">· ${summary.codes_left} restant${summary.codes_left > 1 ? "s" : ""}</span></span>
-        <button class="btn btn-small" type="button" id="new-codes">Nouveaux codes</button></div>`
-      : "",
-  ].join("");
+  const lines = methodsHtml(summary);
   element.innerHTML = t`<h2>Double vérification</h2>
     <p class="note" style="margin:6px 0 12px">${
       summary.active
@@ -286,35 +273,8 @@ export async function secondFactorCard() {
   bind("#add-key", addPasskey);
   bind("#add-app", addAuthenticatorApp);
   bind("#clear-other", clearForOtherAccount);
-  bind("#new-codes", async () => {
-    const ok = await confirmAction({
-      title: t("Créer de nouveaux codes de secours ?"),
-      text: t("Les anciens codes ne marcheront plus."),
-      confirmLabel: t("Créer"),
-    });
-    if (!ok) return;
-    try {
-      const result = await api("/api/two-factor/codes", { method: "POST" });
-      await showRecoveryCodes(result.codes);
-    } catch (error) {
-      toast(error.message, true);
-    }
-  });
-  bind("#remove-app", async () => {
-    if (
-      !(await confirmAction({
-        title: t("Retirer l'appli d'authentification ?"),
-        confirmLabel: t("Retirer"),
-        danger: true,
-      }))
-    )
-      return;
-    try {
-      await api("/api/two-factor/app/remove", { method: "POST" });
-    } catch (error) {
-      toast(error.message, true);
-    }
-  });
+  bind("#new-codes", newCodes);
+  bind("#remove-app", removeApp);
   element.querySelectorAll("[data-remove-key]").forEach((button) => {
     button.onclick = async () => {
       if (!(await confirmAction({ title: t("Retirer cette clé d'accès ?"), confirmLabel: t("Retirer"), danger: true })))
@@ -327,4 +287,56 @@ export async function secondFactorCard() {
       refresh();
     };
   });
+}
+
+// Ce qui sert déjà de deuxième preuve : clés, appli, codes de secours.
+function methodsHtml(summary) {
+  return [
+    ...summary.keys.map(
+      (
+        key,
+      ) => t`<div class="device"><span>${escapeHtml(key.name)} <span class="note">· visage, empreinte ou clé</span></span>
+        <button class="btn btn-small" type="button" data-remove-key="${escapeHtml(key.id)}">Retirer</button></div>`,
+    ),
+    summary.app
+      ? t`<div class="device"><span>Appli d'authentification</span><button class="btn btn-small" type="button" id="remove-app">Retirer</button></div>`
+      : "",
+    summary.active
+      ? t`<div class="device"><span>Codes de secours <span class="note">· ${summary.codes_left} restant${summary.codes_left > 1 ? "s" : ""}</span></span>
+        <button class="btn btn-small" type="button" id="new-codes">Nouveaux codes</button></div>`
+      : "",
+  ].join("");
+}
+
+// « Nouveaux codes » : les anciens ne marchent plus.
+async function newCodes() {
+  const ok = await confirmAction({
+    title: t("Créer de nouveaux codes de secours ?"),
+    text: t("Les anciens codes ne marcheront plus."),
+    confirmLabel: t("Créer"),
+  });
+  if (!ok) return;
+  try {
+    const result = await api("/api/two-factor/codes", { method: "POST" });
+    await showRecoveryCodes(result.codes);
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+// Retirer l'appli d'authentification.
+async function removeApp() {
+  if (
+    !(await confirmAction({
+      title: t("Retirer l'appli d'authentification ?"),
+      confirmLabel: t("Retirer"),
+      danger: true,
+    }))
+  )
+    return;
+  try {
+    await api("/api/two-factor/app/remove", { method: "POST" });
+  } catch (error) {
+    toast(error.message, true);
+  }
 }

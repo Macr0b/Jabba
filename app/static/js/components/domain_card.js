@@ -3,7 +3,8 @@
 //
 // Sommaire :
 //   partagé : domainCardHtml, bindDomain
-//   interne : formHtml, checklistHtml, stepHtml, dnsHtml, cloudflareFormHtml, ovhFormHtml
+//   interne : formHtml, checklistHtml, stepHtml, dnsHtml, cloudflareFormHtml, ovhFormHtml, bindEnable, DNS_BUTTONS,
+//             bindDnsButtons, bindRemove
 import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -139,92 +140,6 @@ export function bindDomain() {
   const detail = $("#domain-detail");
   if (!detail) return;
   const isSuper = Boolean(state.admin && state.admin.rank === "super");
-  const render = (settings) => {
-    detail.innerHTML = settings.active ? checklistHtml(settings, isSuper) : formHtml(settings, isSuper);
-    const enable = $("#domain-enable");
-    if (enable)
-      enable.onclick = async () => {
-        enable.disabled = true;
-        try {
-          const result = await api("/api/domain", {
-            method: "POST",
-            json: { domain: $("#domain-name").value.trim(), prefix: $("#domain-prefix").value.trim() },
-          });
-          toast(t("Caddy est en place : suis les étapes pour finir."));
-          render(result);
-        } catch (error) {
-          toast(error.message, true);
-          enable.disabled = false;
-        }
-      };
-    const check = $("#domain-check");
-    if (check) check.onclick = () => load();
-    const dnsCall = async (button, path, json, done) => {
-      button.disabled = true;
-      try {
-        const result = await api(path, { method: "POST", json });
-        render(result);
-        toast(typeof done === "function" ? done(result) : done);
-      } catch (error) {
-        toast(error.message, true);
-        button.disabled = false;
-      }
-    };
-    const saveKeys = $("#ovh-save");
-    if (saveKeys)
-      saveKeys.onclick = () =>
-        dnsCall(
-          saveKeys,
-          "/api/domain/ovh",
-          {
-            application_key: $("#ovh-ak").value,
-            application_secret: $("#ovh-as").value,
-            consumer_key: $("#ovh-ck").value,
-          },
-          t("Clé enregistrée : l'entrée DNS est réglée chez OVH."),
-        );
-    const saveToken = $("#cf-save");
-    if (saveToken)
-      saveToken.onclick = () =>
-        dnsCall(
-          saveToken,
-          "/api/domain/cloudflare",
-          { token: $("#cf-token").value },
-          t("Jeton enregistré : l'entrée DNS est réglée chez Cloudflare."),
-        );
-    const syncNow = $("#dns-set");
-    if (syncNow) syncNow.onclick = () => dnsCall(syncNow, "/api/domain/ovh/sync", {}, t("Entrée DNS vérifiée."));
-    const forgetToken = $("#cloudflare-oublier");
-    if (forgetToken)
-      forgetToken.onclick = () =>
-        dnsCall(forgetToken, "/api/domain/cloudflare/forget", {}, t("Jeton Cloudflare oublié."));
-    const forgetKey = $("#ovh-oublier");
-    if (forgetKey)
-      forgetKey.onclick = () =>
-        dnsCall(forgetKey, "/api/domain/ovh/forget", {}, (result) =>
-          result.ovh_revoked
-            ? t("Clé OVH oubliée et révoquée chez OVH.")
-            : t("Clé OVH oubliée. Révoque-la aussi chez OVH (Mes codes)."),
-        );
-    const remove = $("#domain-remove");
-    if (remove)
-      remove.onclick = async () => {
-        const ok = await confirmAction({
-          title: t("Fermer l'accès par le domaine ?"),
-          text: t(
-            "Nextcloud ne sera plus joignable depuis Internet (il le reste par Tailscale). Pense aussi à retirer la redirection du port 443 dans la box.",
-          ),
-          confirmLabel: t("Fermer l'accès"),
-        });
-        if (!ok) return;
-        try {
-          render(await api("/api/domain/remove", { method: "POST" }));
-          toast(t("Accès par le domaine fermé"));
-        } catch (error) {
-          toast(error.message, true);
-        }
-      };
-  };
   const load = async () => {
     try {
       render(await api("/api/domain"));
@@ -232,5 +147,104 @@ export function bindDomain() {
       detail.innerHTML = `<p class="note">${escapeHtml(error.message)}</p>`;
     }
   };
+  const render = (settings) => {
+    detail.innerHTML = settings.active ? checklistHtml(settings, isSuper) : formHtml(settings, isSuper);
+    bindEnable(render);
+    const check = $("#domain-check");
+    if (check) check.onclick = () => load();
+    bindDnsButtons(render);
+    bindRemove(render);
+  };
   load();
+}
+
+// « Ouvrir » : Caddy se met en place pour ce domaine.
+function bindEnable(render) {
+  const enable = $("#domain-enable");
+  if (!enable) return;
+  enable.onclick = async () => {
+    enable.disabled = true;
+    try {
+      const result = await api("/api/domain", {
+        method: "POST",
+        json: { domain: $("#domain-name").value.trim(), prefix: $("#domain-prefix").value.trim() },
+      });
+      toast(t("Caddy est en place : suis les étapes pour finir."));
+      render(result);
+    } catch (error) {
+      toast(error.message, true);
+      enable.disabled = false;
+    }
+  };
+}
+
+// Les boutons du DNS automatique : [id, adresse, ce qu'on envoie, ce qu'on dit après].
+const DNS_BUTTONS = [
+  [
+    "ovh-save",
+    "/api/domain/ovh",
+    () => ({
+      application_key: $("#ovh-ak").value,
+      application_secret: $("#ovh-as").value,
+      consumer_key: $("#ovh-ck").value,
+    }),
+    () => t("Clé enregistrée : l'entrée DNS est réglée chez OVH."),
+  ],
+  [
+    "cf-save",
+    "/api/domain/cloudflare",
+    () => ({ token: $("#cf-token").value }),
+    () => t("Jeton enregistré : l'entrée DNS est réglée chez Cloudflare."),
+  ],
+  ["dns-set", "/api/domain/ovh/sync", () => ({}), () => t("Entrée DNS vérifiée.")],
+  ["cloudflare-oublier", "/api/domain/cloudflare/forget", () => ({}), () => t("Jeton Cloudflare oublié.")],
+  [
+    "ovh-oublier",
+    "/api/domain/ovh/forget",
+    () => ({}),
+    (result) =>
+      result.ovh_revoked
+        ? t("Clé OVH oubliée et révoquée chez OVH.")
+        : t("Clé OVH oubliée. Révoque-la aussi chez OVH (Mes codes)."),
+  ],
+];
+
+function bindDnsButtons(render) {
+  for (const [id, path, body, done] of DNS_BUTTONS) {
+    const button = $("#" + id);
+    if (!button) continue;
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        const result = await api(path, { method: "POST", json: body() });
+        render(result);
+        toast(done(result));
+      } catch (error) {
+        toast(error.message, true);
+        button.disabled = false;
+      }
+    };
+  }
+}
+
+// « Fermer l'accès » : Nextcloud ne répond plus que par Tailscale.
+function bindRemove(render) {
+  const remove = $("#domain-remove");
+  if (!remove) return;
+  remove.onclick = async () => {
+    const ok = await confirmAction({
+      title: t("Fermer l'accès par le domaine ?"),
+      text: t(
+        "Nextcloud ne sera plus joignable depuis Internet (il le reste par Tailscale). Pense aussi à retirer la redirection du port 443 dans la box.",
+      ),
+      confirmLabel: t("Fermer l'accès"),
+    });
+    if (!ok) return;
+    try {
+      render(await api("/api/domain/remove", { method: "POST" }));
+      toast(t("Accès par le domaine fermé"));
+    } catch (error) {
+      toast(error.message, true);
+    }
+  };
 }

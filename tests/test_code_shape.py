@@ -33,23 +33,15 @@ REPEAT_LINES = 8
 # À redécouper (décembre 2026) : la taille d'aujourd'hui, qui ne doit pas grandir.
 DEBT = {
     "components/player.js › openPlayer": 399,
-    "pages/admins.js › pages.utilisateurs": 237,
-    "components/cloud_sharing.js › bindSharing": 217,
     "pages/files.js › pages.fichiers": 195,
-    "components/cloud_accounts.js › bindAccounts": 189,
     "pages/backups.js › pages.sauvegardes": 159,
-    "pages/cloud.js › pages.nuage": 156,
-    "pages/guests_admin.js › pages.invites": 129,
     "components/player.js › from": 113,
     "pages/system.js › appUpdateCard": 106,
     "pages/trash.js › pages.corbeille": 99,
-    "components/domain_card.js › bindDomain": 99,
     "pages/workshop_item.js › bindItem": 94,
     "pages/workshop_item.js › itemHtml": 90,
     "pages/tools.js › pages.outils": 88,
     "pages/workshop.js › bindMachine": 87,
-    "components/domain_card.js › render": 86,
-    "components/second_factor.js › secondFactorCard": 84,
 }
 
 
