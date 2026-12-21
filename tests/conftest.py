@@ -87,6 +87,17 @@ def video(tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def _disk_activity_forgotten():
+    """« Rien d'écrit sur ce disque depuis la dernière fois » (services/disk_activity.py) est gardé en mémoire pour
+    tout le programme : chaque test repart de zéro, sinon un test précédent sur le même disque fait croire qu'il
+    n'y a rien de neuf (essai instable selon l'ordre et le moment où le disque note ses écritures)."""
+    from services import disk_activity
+
+    disk_activity._SEEN.clear()
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _temporary_files_back_in_place():
     """La porte du Wi-Fi (guest_door) range ses fichiers temporaires dans le dossier des invités, pour tout le
     programme : vrai dans son conteneur à elle, faux pour les autres tests, qui retrouvent le dossier normal."""
