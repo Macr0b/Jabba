@@ -18,6 +18,8 @@ function rulesHtml() {
     <li>Chaque dossier est un album d'Immich (« 2024 › Vacances »), tenu à jour ; un dossier renommé garde son album.</li>
     <li>Une photo mise à la corbeille dans Immich part dans la corbeille de Jabba (30 jours) ; restaurée dans Immich, elle revient.</li>
     <li>Une photo de « À ranger » ajoutée à l'album d'un dossier est rangée dans ce dossier ; un nouvel album fait seulement de photos de « À ranger » devient un dossier.</li>
+    <li>Une photo retirée de l'album de son dossier et ajoutée à celui d'un autre change de dossier. Renommer l'album d'un dossier renomme le dossier.</li>
+    <li>Un album « À imprimer · Mamie » remplit la sélection « Mamie » de À imprimer.</li>
     <li>Immich ne peut rien effacer ni changer dans tes dossiers : c'est Jabba qui fait tout, avec sa corbeille.</li></ul>`;
 }
 

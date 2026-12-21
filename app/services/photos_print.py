@@ -16,6 +16,8 @@ Sommaire :
   add(list_id, paths)            : ajoute des photos (déjà là : ignorées ; vidéo ou RAW : refusées)
   set_copies(list_id, path, n)   : le nombre de tirages d'une photo (1 à 99)
   remove(list_id, path)          : retire une photo de la sélection
+  find_or_create(list_id, name)  : la sélection tenue par un album « À imprimer » d'Immich (refaite si supprimée)
+  mirror(list_id, paths)         : suit cet album : ajoute ses photos, retire celles qu'il n'a plus (venues de lui)
   browse(folder)                 : les sous-dossiers et les photos d'un dossier de Photos (pour choisir)
   key_files(list_id)             : ce qui part sur la clé : [(chemin sur le serveur, nom sur la clé, à convertir)]
   interne : _read, _write, _clean_name, _find, _locate, _relocate, _summary, _item_path, _target_name
@@ -244,3 +246,33 @@ def key_files(list_id):
     if not files:
         raise ValueError("Aucune photo à copier dans cette sélection.")
     return entry["name"], files
+
+
+def find_or_create(list_id, name):
+    with _lock:
+        state = _read()
+        if any(entry["id"] == list_id for entry in state["lists"]):
+            return list_id
+    return create(name)["id"]
+
+
+def mirror(list_id, paths):
+    """Les photos d'un album « À imprimer » d'Immich. Celles ajoutées ici, dans Jabba, ne sont jamais retirées ;
+    le nombre de tirages réglé ici est gardé. Renvoie vrai si la sélection a changé."""
+    index = photos._index()
+    wanted = [path for path in dict.fromkeys(map(_item_path, paths)) if path in index]
+    wanted = [path for path in wanted if photos_media.kind(path) == "photo"]
+    with _lock:
+        state = _read()
+        entry = _find(state, list_id)
+        kept = [item for item in entry["items"] if item.get("from") != "immich" or item["path"] in wanted]
+        known = {item["path"] for item in kept}
+        for path in wanted:
+            if path not in known and len(kept) < MAX_ITEMS:
+                kept.append({"path": path, "hash": index[path].get("hash"), "copies": 1, "from": "immich"})
+                known.add(path)
+        changed = kept != entry["items"]
+        if changed:
+            entry["items"] = kept
+            _write(state)
+    return changed

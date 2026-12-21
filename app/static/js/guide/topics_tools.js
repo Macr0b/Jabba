@@ -183,8 +183,13 @@ const PHOTOS = [
       t("Ajoute Immich dans l'Établi."),
       t("Il se branche tout seul sur ton dossier Photos, en lecture seule : il ne touche jamais à tes fichiers."),
       t("Ouvre-le depuis la carte « Immich en vitrine » de l'écran Photos."),
+      t(
+        "Agis depuis Immich, Jabba le reporte sur tes fichiers : corbeille ; ajouter une photo de « À ranger » à un album la range ; la retirer de l'album de son dossier et l'ajouter à un autre la change de dossier ; renommer un album renomme son dossier ; un album « À imprimer · Mamie » remplit la sélection « Mamie ».",
+      ),
     ],
-    tip: t("Tes dossiers restent la référence : Immich n'est qu'une vitrine, que tu peux retirer sans rien perdre."),
+    tip: t(
+      "Tes dossiers restent la référence : Immich n'est qu'une vitrine, que tu peux retirer sans rien perdre. Un album partagé avec des proches garde son nom : renomme-le après avoir arrêté le partage.",
+    ),
     show: { to: "photos", targets: ["#photos-showcase"] },
   },
 ];

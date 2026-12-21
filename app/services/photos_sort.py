@@ -14,10 +14,11 @@ Sommaire :
   BURST_SECONDS, BURST_NEAR, KEEP_UNDO, KEEP_RECENT, MAX_QUEUE
   queue()                       : la file, les dossiers (récents d'abord) et ce qu'il reste
   act(keep, folder, trash, who) : un geste : ranger `keep` dans `folder`, mettre `trash` à la corbeille
+  refile(paths, folder, who)    : change de dossier des déclics déjà rangés (depuis Immich)
   undo(who)                     : annule le dernier geste
   clean_folder(name)            : le nom de dossier vérifié (« 2024/Vacances »), ou ValueError
   interne : _lock, _declics, _main, _day_folders, _bursts, _close, _item, _folders, _create, _free_names,
-            _move_declic, _trash_declic, _remember, _undo_moves, _undo_trash
+            _move_declic, _trash_declic, _remember, _run_step, _undo_moves, _undo_trash
 """
 
 import collections
@@ -206,24 +207,24 @@ def _remember(step, folder):
         photos._write(state)
 
 
-def act(keep, folder, trash, who=None):
-    """`keep` : déclics (leur identifiant de la file) à ranger dans `folder` ; `trash` : à la corbeille.
-    Seuls les déclics encore dans « À ranger » sont touchés ; un identifiant inconnu est ignoré."""
-    keep, trash = [str(item) for item in keep or []], [str(item) for item in trash or []]
-    folder = clean_folder(folder) if keep else None
+def _run_step(keep, folder, trash, inbox):
+    """Range `keep` dans `folder`, met `trash` à la corbeille ; seuls les déclics de « À ranger » (inbox) ou, sinon,
+    ceux déjà rangés sont touchés. Renvoie l'étape (pour « Annuler »)."""
     base, real = photos.root_path(), photos.root_real()
     if real is None:
         raise ValueError("Le dossier Photos n'est pas joignable.")
     with _lock:
         index = photos._index()
-        declics = {key: members for key, members in _declics(index).items() if key.startswith(photos.INBOX + os.sep)}
+        declics = {
+            key: members for key, members in _declics(index).items() if key.startswith(photos.INBOX + os.sep) == inbox
+        }
         step = {"t": int(time.time()), "moves": [], "trash": []}
         try:
             if keep:
                 _create(base, folder)
             for identifier in keep:
                 members = declics.pop(photos_media.group_key(identifier.replace("/", os.sep)), None)
-                if members:
+                if members and os.path.dirname(min(members)) != folder.replace("/", os.sep):
                     step["moves"] += _move_declic(base, real, index, members, folder)
             for identifier in trash:
                 members = declics.pop(photos_media.group_key(identifier.replace("/", os.sep)), None)
@@ -233,9 +234,27 @@ def act(keep, folder, trash, who=None):
             photos._save_index(index)
             if step["moves"] or step["trash"]:
                 _remember(step, folder)
+    return step
+
+
+def act(keep, folder, trash, who=None):
+    """`keep` : déclics (leur identifiant de la file) à ranger dans `folder` ; `trash` : à la corbeille.
+    Seuls les déclics encore dans « À ranger » sont touchés ; un identifiant inconnu est ignoré."""
+    keep, trash = [str(item) for item in keep or []], [str(item) for item in trash or []]
+    folder = clean_folder(folder) if keep else None
+    step = _run_step(keep, folder, trash, True)
     if step["trash"]:
         activity_log.record("file", f"Photos, Trier : {len(step['trash'])} fichier(s) à la corbeille (30 jours)", who)
     return {"moved": len(step["moves"]), "trashed": len(step["trash"])}
+
+
+def refile(paths, folder, who=None):
+    """Déplace des déclics déjà rangés vers un autre dossier (depuis Immich : retirée d'un album, ajoutée à un
+    autre). « Annuler » de Trier marche aussi. Renvoie le nombre de fichiers déplacés."""
+    step = _run_step([str(path) for path in paths], clean_folder(folder), [], False)
+    if step["moves"]:
+        activity_log.record("file", f"Photos : {len(step['moves'])} fichier(s) changé(s) d'album dans Immich", who)
+    return len(step["moves"])
 
 
 # ---------------------------------------------------------------- annuler

@@ -11,6 +11,8 @@ il ne peut rien y effacer ni changer) ; ce que tu fais dans Immich, c'est Jabba 
 - Une photo déplacée par Jabba réapparaît dans Immich à sa nouvelle place (nouvelle fiche) ; l'ancienne fiche,
   « hors ligne », est effacée d'Immich, jamais un fichier. Si le disque des photos est débranché (plus de la
   moitié hors ligne), on ne touche à rien.
+- Changer une photo d'album, renommer l'album d'un dossier, un album « À imprimer · … » : voir
+  services/photos_showcase_actions.py.
 Toutes les 2 minutes, et seulement s'il y a du nouveau (l'index de Jabba ou les albums d'Immich ont changé).
 
 Sommaire :
@@ -41,6 +43,7 @@ from services import (
     json_files,
     photos,
     photos_media,
+    photos_showcase_actions,
     photos_sort,
 )
 from services.immich_api import ImmichError, NeedLogin
@@ -260,10 +263,15 @@ def _tick(state, link):
         return  # Immich relit le dossier : on attend le prochain passage
     albums = {album["id"]: album for album in immich_api.call("GET", "/albums") or []}
     changed = [album_id for album_id, album in albums.items() if state["seen"].get(album_id) != album.get("updatedAt")]
+    photos_showcase_actions.sync_prints(state, albums, base)
+    if photos_showcase_actions.renames(state, albums, base):
+        return  # un dossier renommé : Immich le relira au prochain passage
     if _file_from_albums(state, albums, changed, base):
         return  # des photos rangées : Immich les relira au prochain passage
     if changed or state.get("synced") != stamp:
         assets = _assets({"libraryId": link["library_id"], "withDeleted": True})
+        if photos_showcase_actions.refile(state, changed, base, assets):
+            return  # des photos changées d'album
         _albums_from_folders(state, albums, assets, base)
         _clean_ghosts(state, assets, base)
         state["synced"] = stamp
@@ -350,6 +358,8 @@ def _album_folder(state, album, inside):
     « À ranger » ; sinon None (un album d'Immich à part, qu'on ne touche pas)."""
     if album["id"] in state["albums"]:
         return state["albums"][album["id"]]
+    if photos_showcase_actions.print_name(album):
+        return None  # un album « À imprimer » tient une sélection, pas un dossier
     if not inside or any(relative is None or not relative.startswith(photos.INBOX + "/") for relative in inside):
         return None
     try:
@@ -394,6 +404,7 @@ def _fill_album(album_id, wanted):
         immich_api.call("PUT", f"/albums/{album_id}/assets", json={"ids": add})
     if gone:
         immich_api.call("DELETE", f"/albums/{album_id}/assets", json={"ids": gone})
+    return sorted((present | set(add)) - set(gone))
 
 
 def _albums_from_folders(state, albums, assets, base):
@@ -419,16 +430,19 @@ def _albums_from_folders(state, albums, assets, base):
             immich_api.call("DELETE", f"/albums/{album_id}")  # les photos restent
             managed.pop(album_id)
             state["samples"].pop(album_id, None)
+            state.get("members", {}).pop(album_id, None)
+    waiting = photos_showcase_actions.pulled(state)  # retirées de leur album : on attend de voir où elles vont
     for folder, items in by_folder.items():
-        wanted = [asset["id"] for asset in items]
+        wanted = [asset["id"] for asset in items if asset["id"] not in waiting]
         album_id = taken.get(folder)
         if album_id is None:
             description = f"Le dossier « {folder} », tenu à jour par Jabba."
             body = {"albumName": _label(folder), "description": description, "assetIds": wanted}
             album_id = immich_api.call("POST", "/albums", json=body)["id"]
             managed[album_id] = folder
+            state.setdefault("members", {})[album_id] = sorted(wanted)
         else:
-            _fill_album(album_id, wanted)
+            state.setdefault("members", {})[album_id] = _fill_album(album_id, wanted)  # pour voir ce qu'on en retire
         state["samples"][album_id] = sorted(asset.get("checksum") or "" for asset in items)[:50]
 
 

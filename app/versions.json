@@ -20,6 +20,10 @@
         "text": "Quand le dossier Photos déménage, ses albums partagés le suivent tout seuls."
       },
       {
+        "type": "new",
+        "text": "Photos › Immich en vitrine : plus de gestes faits dans Immich passent sur tes dossiers. Retire une photo de l'album de son dossier et ajoute-la à celui d'un autre : elle change de dossier. Renomme l'album d'un dossier : le dossier est renommé. Un album « À imprimer · Mamie » remplit la sélection « Mamie » de À imprimer, sans jamais devenir un dossier."
+      },
+      {
         "type": "internal",
         "text": "Les essais repartent de zéro sur l'activité des disques : un essai ne peut plus en fausser un autre."
       }
