@@ -1,0 +1,157 @@
+/* « À imprimer » (pages/photos_print.js) et le choix des photos (components/photos_print_picker.js). */
+.print-lists {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.print-list-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.print-list-card strong,
+.print-list-card .note {
+  display: block;
+  overflow-wrap: anywhere;
+}
+#content a.print-list-card,
+#content a.print-list-card:hover {
+  text-decoration: none;
+}
+.print-cover {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--fond);
+  display: grid;
+  place-items: center;
+}
+.print-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.print-cover-empty {
+  font-size: 28px;
+  opacity: 0.6;
+}
+
+/* une sélection : la grille des photos, chacune avec ses tirages */
+.print-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  gap: 12px;
+}
+.print-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  min-width: 0;
+}
+.print-item .note,
+.print-name {
+  overflow-wrap: anywhere;
+}
+.print-name {
+  font-weight: 600;
+}
+.print-thumb {
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--fond);
+  display: grid;
+  place-items: center;
+}
+.print-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.print-missing {
+  padding: 8px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--texte-2);
+}
+.print-item.missing {
+  border: 1px dashed var(--bord);
+}
+.print-copies {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.print-copies .btn {
+  min-width: 36px;
+  min-height: 32px;
+}
+.print-copies output {
+  min-width: 2ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.print-item [data-remove] {
+  align-self: flex-start;
+}
+
+/* le choix des photos, dans la fenêtre */
+.print-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  max-height: 46vh;
+  overflow: auto;
+  margin: 10px 0;
+}
+.print-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  min-width: 0;
+}
+.print-pick input {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+.print-pick img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 3px solid transparent;
+  background: var(--fond);
+}
+.print-pick input:checked + img {
+  border-color: var(--accent);
+}
+.print-pick input:focus-visible + img {
+  outline: 2px solid var(--accent-fonce);
+  outline-offset: 2px;
+}
+.print-pick-name {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -3,7 +3,10 @@
 Comme Time Machine, en plus simple : un bouton, et la date de la dernière copie bien en vue.
 - La première fois, tout est copié ; ensuite seulement ce qui manque ou a changé (même nom, même taille,
   même date à 2 secondes près : les clés en exFAT ou FAT arrondissent les dates).
-- Rien n'est jamais effacé de la clé : une photo retirée du serveur y reste (c'est un filet).
+- Rien n'est jamais effacé des copies : une photo retirée du serveur y reste (c'est un filet).
+- Une sélection « À imprimer » (services/photos_print.py) va à part, dans « Jabba - À imprimer/<nom> » : ce
+  dossier-là est refait à chaque fois (une photo retirée de la sélection ne doit pas partir au tirage), et les
+  photos que les bornes ne lisent pas (HEIC, PNG…) y deviennent des JPEG.
 - Avant de commencer, la place libre est vérifiée : pas de copie à moitié.
 - Chaque fichier copié est relu et comparé à l'original (empreinte) : « vérifiée » veut dire relue.
 - La clé, ajoutée toute seule en lecture seule, n'est ouverte en écriture que le temps de la copie.
@@ -11,26 +14,31 @@ Les copies vont dans « Jabba - Copies/<nom du dossier> » sur la clé ; les car
 (« : * ? " < > | \\ ») deviennent « _ ». La clé reste lisible sur n'importe quel ordinateur : jamais chiffrée.
 
 Sommaire :
-  TARGET                       : le dossier des copies sur la clé
+  TARGET, PRINT_TARGET         : le dossier des copies, celui des sélections à imprimer, sur la clé
   keys()                       : les clés branchées, leur place libre et leur dernière copie
   start(disk, folders, who)    : lance la copie (ValueError si impossible) ; renvoie l'état du travail
+  start_print(disk, name, files, who) : copie une sélection à imprimer ([(chemin, nom sur la clé, à convertir)])
   job()                        : l'état de la copie en cours ou de la dernière
-  interne : _read, _write, _demo_key, _sources, _safe, _plan, _same, _copy, _run, _open_for_writing
+  interne : _read, _write, _demo_key, _sources, _safe, _plan, _same, _copy, _convert, _run, _open_for_writing,
+            _key_path, _check_room, _launch
 """
 
 import os
 import re
 import shutil
+import subprocess
 import threading
 import time
 
 import config
 from host import commands
-from services import activity_log, disk_browser, files_source, json_files, photos_media
+from services import activity_log, disk_browser, files_source, json_files, photos_media, sandbox
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "copies-sur-cle.json")
 TARGET = "Jabba - Copies"
+PRINT_TARGET = "Jabba - À imprimer"
+CONVERTED_GROWTH = 3  # un HEIC devenu JPEG pèse jusqu'à trois fois plus
 REFUSED = re.compile(r'[:*?"<>|\\\x00-\x1f]')
 _job = {}
 _lock = threading.Lock()
@@ -111,8 +119,8 @@ def _plan(sources, key):
                 copy = os.path.join(key, TARGET, name, *parts, _safe(file_name))
                 info = os.stat(origin)
                 if not _same(info, copy):
-                    todo.append((origin, copy, info.st_size))
-    return todo, sum(size for _, _, size in todo)
+                    todo.append({"origin": origin, "copy": copy, "size": info.st_size, "convert": False})
+    return todo, sum(item["size"] for item in todo)
 
 
 def _same(info, copy):
@@ -123,14 +131,40 @@ def _same(info, copy):
     return other.st_size == info.st_size and abs(other.st_mtime - info.st_mtime) <= 2
 
 
-def _copy(origin, copy):
-    """Copie le contenu et la date (pas les droits : une clé exFAT ou FAT n'en a pas)."""
+def _copy(item):
+    """Copie le contenu et la date (pas les droits : une clé exFAT ou FAT n'en a pas). Renvoie l'empreinte
+    attendue de la copie : celle de l'original, ou celle du JPEG fabriqué."""
+    origin, copy = item["origin"], item["copy"]
     os.makedirs(os.path.dirname(copy), exist_ok=True)
     temporary = copy + ".jabba-en-cours"
-    shutil.copyfile(origin, temporary)
+    if item["convert"]:
+        _convert(origin, temporary)
+    else:
+        shutil.copyfile(origin, temporary)
+    expected = photos_media.fingerprint(temporary if item["convert"] else origin)
     info = os.stat(origin)
     os.utime(temporary, (info.st_atime, info.st_mtime))
     os.replace(temporary, copy)
+    return expected
+
+
+def _convert(origin, target):
+    """Un JPEG de pleine définition pour les bornes de tirage, par ffmpeg sans droits (HEIC, PNG, WebP…)."""
+    try:
+        with sandbox.open_input({"entry": origin}) as (arguments, descriptors):
+            done = sandbox.run(
+                ["ffmpeg", "-nostdin", "-hide_banner", "-v", "error", *arguments, "-frames:v", "1"]
+                + ["-f", "mjpeg", "-q:v", "2", "-"],
+                descriptors,
+                capture_output=True,
+                timeout=300,
+            )
+    except (RuntimeError, subprocess.SubprocessError) as error:
+        raise OSError(f"« {os.path.basename(origin)} » n'a pas pu devenir un JPEG.") from error
+    if done.returncode != 0 or not done.stdout:
+        raise OSError(f"« {os.path.basename(origin)} » n'a pas pu devenir un JPEG.")
+    with open(target, "wb") as file:
+        file.write(done.stdout)
 
 
 def _open_for_writing(path, writable):
@@ -139,22 +173,26 @@ def _open_for_writing(path, writable):
     return commands.run_action("key_write", path=path, writable=writable)[0]
 
 
-def _run(name, key, todo, who):
+def _run(name, key, todo, who, fresh=None):
+    """La copie, en fond. `fresh` : un dossier de la clé à vider d'abord (celui d'une sélection à imprimer)."""
     opened = False
     try:
         if _open_for_writing(key, True) != 0:
             raise OSError("La clé n'a pas pu être ouverte en écriture.")
         opened = True
-        for origin, copy, size in todo:
-            _job["current"] = os.path.basename(origin)
-            _copy(origin, copy)
-            _job["done"] += size
+        if fresh:
+            shutil.rmtree(fresh, ignore_errors=True)
+        expected = []
+        for item in todo:
+            _job["current"] = os.path.basename(item["origin"])
+            expected.append(_copy(item))
+            _job["done"] += item["size"]
             _job["files"] += 1
         _job["state"] = "verifying"
-        for index, (origin, copy, _) in enumerate(todo):
+        for index, item in enumerate(todo):
             _job["verified"] = index
-            if photos_media.fingerprint(origin) != photos_media.fingerprint(copy):
-                raise OSError(f"La copie de « {os.path.basename(origin)} » ne correspond pas à l'original.")
+            if photos_media.fingerprint(item["copy"]) != expected[index]:
+                raise OSError(f"La copie de « {os.path.basename(item['origin'])} » ne correspond pas à l'original.")
         _job["verified"] = len(todo)
         os.sync()
         with _lock:
@@ -172,37 +210,72 @@ def _run(name, key, todo, who):
         _job["ended"] = int(time.time())
 
 
+def _key_path(disk):
+    """Le chemin de la clé branchée, et sa place libre (ValueError si elle n'est plus là)."""
+    available = {item["name"]: item for item in keys()}
+    if disk not in available:
+        raise ValueError("Cette clé n'est plus branchée.")
+    key = _demo_key()[disk] if config.DEMO else files_source.disk_path(disk)
+    return key, available[disk]["free"]
+
+
+def _check_room(total, free):
+    if total > free - 50 * 1024**2:
+        raise ValueError(
+            f"Pas assez de place sur la clé : il faut {total / 1024**3:.1f} Go, elle a {free / 1024**3:.1f} Go de libre."
+        )
+
+
+def _launch(disk, key, todo, total, folders, who, fresh=None):
+    _job.clear()
+    _job.update(
+        state="copying",
+        disk=disk,
+        folders=folders,
+        total=total,
+        done=0,
+        files=0,
+        count=len(todo),
+        verified=0,
+        started=int(time.time()),
+    )
+    threading.Thread(target=_run, args=(disk, key, todo, who, fresh), daemon=True).start()
+
+
 def start(disk, folders, who=None):
     with _lock:
         if _job.get("state") in ("copying", "verifying"):
             raise ValueError("Une copie est déjà en cours.")
-        available = {item["name"]: item for item in keys()}
-        if disk not in available:
-            raise ValueError("Cette clé n'est plus branchée.")
-        key = _demo_key()[disk] if config.DEMO else files_source.disk_path(disk)
+        key, free = _key_path(disk)
         sources = _sources(folders)
         inside = os.path.realpath(key) + os.sep
         if any((os.path.realpath(real) + os.sep).startswith(inside) for _, real in sources):
             raise ValueError("Ce dossier est déjà sur la clé : choisis-en un du serveur.")
         todo, total = _plan(sources, key)
-        if total > available[disk]["free"] - 50 * 1024**2:
-            raise ValueError(
-                f"Pas assez de place sur la clé : il faut {total / 1024**3:.1f} Go, "
-                f"elle a {available[disk]['free'] / 1024**3:.1f} Go de libre."
-            )
-        _job.clear()
-        _job.update(
-            state="copying",
-            disk=disk,
-            folders=[path for path, _ in sources],
-            total=total,
-            done=0,
-            files=0,
-            count=len(todo),
-            verified=0,
-            started=int(time.time()),
-        )
-    threading.Thread(target=_run, args=(disk, key, todo, who), daemon=True).start()
+        _check_room(total, free)
+        _launch(disk, key, todo, total, [path for path, _ in sources], who)
+    return job()
+
+
+def start_print(disk, name, files, who=None):
+    """Une sélection à imprimer : `files` = [(chemin sur le serveur, nom sur la clé, à convertir en JPEG)]."""
+    with _lock:
+        if _job.get("state") in ("copying", "verifying"):
+            raise ValueError("Une copie est déjà en cours.")
+        key, free = _key_path(disk)
+        folder = os.path.join(key, PRINT_TARGET, _safe(name))
+        todo = [
+            {
+                "origin": origin,
+                "copy": os.path.join(folder, _safe(target)),
+                "size": os.path.getsize(origin),
+                "convert": convert,
+            }
+            for origin, target, convert in files
+        ]
+        total = sum(item["size"] * (CONVERTED_GROWTH if item["convert"] else 1) for item in todo)
+        _check_room(total, free)
+        _launch(disk, key, todo, total, [f"{PRINT_TARGET}/{name}"], who, fresh=folder)
     return job()
 
 

@@ -20,7 +20,7 @@ from test_screens import go_to
 
 SCREENS = (
     "accueil fichiers photos videotheque atelier papiers courses taches veille outils disques sauvegardes "
-    "nuage utilisateurs invites systeme reglages journal corbeille favoris connecter plus aide"
+    "nuage utilisateurs invites systeme reglages journal corbeille favoris connecter plus aide imprimer"
 ).split()
 NO_GUIDE = {"aide", "plus", "journal"}
 TOOLS = ("atelier", "courses", "taches", "videotheque", "veille", "papiers", "photos")

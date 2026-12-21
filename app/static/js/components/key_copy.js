@@ -1,11 +1,12 @@
 // « Copier sur une clé » : une clé USB branchée sur le serveur reçoit une copie vérifiée de dossiers choisis.
 // Comme Time Machine : un bouton, la date de la dernière copie en vue, et « Débrancher » à la fin. Dans
-// l'écran Photos (le dossier Photos coché d'office) et dans Fichiers (menu d'un dossier). Rien n'est jamais
-// effacé de la clé ; seul ce qui manque ou a changé est copié (services/photos_key.py).
+// l'écran Photos (le dossier Photos coché d'office), dans Fichiers (menu d'un dossier) et dans « À imprimer »
+// (une sélection, dans son propre dossier de la clé, refait à chaque fois). Rien n'est jamais effacé des
+// copies de sécurité ; seul ce qui manque ou a changé est copié (services/photos_key.py).
 //
 // Sommaire :
-//   partagé : renderKeyCopy(place, folders), openKeyCopy(folders)
-//   interne : keyHtml, jobHtml, follow, render
+//   partagé : renderKeyCopy(place, folders), openKeyCopy(folders, selection)
+//   interne : keyHtml, jobHtml, follow, foldersHtml, selectionHtml, render
 import { dialogElement, dialogForm, toast } from "./dialogs.js";
 import { pickFolder } from "./folder_picker.js";
 import { api } from "../core/api.js";
@@ -49,6 +50,20 @@ function follow(place, folders) {
   }, 1000);
 }
 
+// Les dossiers à copier (copie de sécurité).
+function foldersHtml(place, folders) {
+  return t`<fieldset class="key-list"><legend>${escapeHtml(t("Quels dossiers ?"))}</legend>
+      ${folders.map((folder) => `<label class="key-choice"><input type="checkbox" name="folder" value="${escapeHtml(folder)}" checked> <span>${escapeHtml(folder.replace(/^\//, "").replaceAll("/", " › "))}</span></label>`).join("")}
+      ${place.dataset.fixed ? "" : t`<button class="btn btn-small" type="button" data-key-add>Ajouter un dossier…</button>`}</fieldset>
+    <p class="note">La première fois, tout est copié ; ensuite, seulement ce qui manque. Chaque fichier copié est relu. Rien n'est jamais effacé de la clé, qui reste lisible sur n'importe quel ordinateur.</p>`;
+}
+
+// Une sélection à imprimer (pages/photos_print.js) : son dossier sur la clé, refait à chaque fois.
+function selectionHtml(selection) {
+  return t`<p>La sélection « ${escapeHtml(selection.name)} » va dans le dossier <strong>Jabba - À imprimer › ${escapeHtml(selection.name)}</strong> de la clé, prête pour la borne de tirage.</p>
+    <p class="note">Les photos y sont en JPEG, le nombre de tirages en tête du nom (« 3 ex - … »). Ce dossier est refait à chaque copie ; le reste de la clé n'est pas touché.</p>`;
+}
+
 async function render(place, folders, data) {
   data = data || (await api("/api/photos/keys"));
   const running = ["copying", "verifying"].includes(data.job.state);
@@ -61,10 +76,7 @@ async function render(place, folders, data) {
         ? `<fieldset class="key-list"><legend>${escapeHtml(t("Sur quelle clé ?"))}</legend>${data.keys.map(keyHtml).join("")}</fieldset>`
         : t`<p class="note">Branche une clé USB (ou un disque) sur le serveur : elle apparaît ici en quelques secondes.</p><p><button class="btn btn-small" type="button" data-key-refresh>Regarder de nouveau</button></p>`
     }
-    <fieldset class="key-list"><legend>${escapeHtml(t("Quels dossiers ?"))}</legend>
-      ${folders.map((folder) => `<label class="key-choice"><input type="checkbox" name="folder" value="${escapeHtml(folder)}" checked> <span>${escapeHtml(folder.replace(/^\//, "").replaceAll("/", " › "))}</span></label>`).join("")}
-      ${place.dataset.fixed ? "" : t`<button class="btn btn-small" type="button" data-key-add>Ajouter un dossier…</button>`}</fieldset>
-    <p class="note">La première fois, tout est copié ; ensuite, seulement ce qui manque. Chaque fichier copié est relu. Rien n'est jamais effacé de la clé, qui reste lisible sur n'importe quel ordinateur.</p>
+    ${place.selection ? selectionHtml(place.selection) : foldersHtml(place, folders)}
     <div class="actions"><button class="btn" type="button" data-key-start${running || !data.keys.length ? " disabled" : ""}>Copier</button></div>`;
   const first = place.querySelector('input[name="key"]');
   if (first) first.checked = true;
@@ -86,7 +98,12 @@ async function render(place, folders, data) {
     const disk = place.querySelector('input[name="key"]:checked')?.value;
     const chosen = [...place.querySelectorAll('input[name="folder"]:checked')].map((input) => input.value);
     try {
-      const job = await api("/api/photos/keys/copy", { method: "POST", json: { disk, folders: chosen } });
+      const job = place.selection
+        ? await api(`/api/photos/print/${encodeURIComponent(place.selection.id)}/key`, {
+            method: "POST",
+            json: { disk },
+          })
+        : await api("/api/photos/keys/copy", { method: "POST", json: { disk, folders: chosen } });
       place.querySelector("[data-key-job]").innerHTML = jobHtml(job);
       place.querySelector("[data-key-start]").disabled = true;
       follow(place, chosen);
@@ -103,13 +120,15 @@ export function renderKeyCopy(place, folders) {
   });
 }
 
-/** Depuis Fichiers : la même chose dans une fenêtre, pour les dossiers choisis. */
-export function openKeyCopy(folders) {
+/** Depuis Fichiers : la même chose dans une fenêtre, pour les dossiers choisis. Depuis « À imprimer » :
+ *  `selection` = {id, name}, la sélection à mettre sur la clé. */
+export function openKeyCopy(folders, selection = null) {
   dialogForm.innerHTML = t`<h2>Copier sur une clé</h2><div data-key-copy></div>
     <div class="actions"><button class="btn" value="close" type="submit" formnovalidate>Fermer</button></div>`;
   dialogElement.returnValue = "";
   dialogElement.showModal();
   const place = dialogForm.querySelector("[data-key-copy]");
   place.dataset.fixed = "1"; // la fenêtre de choix de dossier prendrait la place de celle-ci
+  place.selection = selection;
   renderKeyCopy(place, folders);
 }

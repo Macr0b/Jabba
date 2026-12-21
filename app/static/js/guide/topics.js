@@ -351,6 +351,7 @@ export const PAGE_TOPIC = {
   photos: "photos",
   trier: "photos-sort",
   menage: "photos-cleanup",
+  imprimer: "photos-print",
   atelier: "workshop",
   courses: "shopping",
   taches: "chores",

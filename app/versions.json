@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.26.0",
+    "date": "2026-12-21",
+    "changes": [
+      {
+        "type": "new",
+        "text": "Photos › À imprimer : prépare des sélections de photos à faire tirer, sans dossier de copies. Tu parcours tes dossiers, tu coches les photos, tu règles le nombre de tirages de chacune (de 1 à 99). Une photo rangée ailleurs entre-temps est retrouvée toute seule ; une photo partie à la corbeille est signalée."
+      },
+      {
+        "type": "new",
+        "text": "« Copier sur une clé » depuis une sélection : elle part dans son propre dossier de la clé (« Jabba - À imprimer »), en JPEG pour que la borne de tirage la lise, avec le nombre de tirages en tête du nom de chaque photo. Ce dossier est refait à chaque copie ; le reste de la clé n'est pas touché."
+      },
+      {
+        "type": "internal",
+        "text": "Les essais repartent de zéro sur l'activité des disques : un essai ne peut plus en fausser un autre."
+      }
+    ]
+  },
+  {
     "version": "0.25.1",
     "date": "2026-12-21",
     "changes": [

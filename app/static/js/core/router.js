@@ -35,6 +35,7 @@ const TITLES = () => ({
   photos: t("Photos"),
   menage: t("Ménage des photos"),
   trier: t("Trier les photos"),
+  imprimer: t("À imprimer"),
   accueil: t("Accueil"),
   aide: t("Guide"),
   corbeille: t("Corbeille"),

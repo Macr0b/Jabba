@@ -15,7 +15,7 @@ import { decorateNavigation } from "./icons.js";
 import { state } from "./state.js";
 
 // Les écrans qui appartiennent à un outil (son lien reste allumé dans le menu).
-const SUBPAGES = { photos: ["menage", "trier"] };
+const SUBPAGES = { photos: ["menage", "trier", "imprimer"] };
 // Les écrans rangés sous une entrée du menu.
 const GROUPS = {
   outils: ["ouvrir"],
@@ -25,7 +25,18 @@ const GROUPS = {
   plus: ["disques", "systeme", "reglages", "journal", "corbeille", "utilisateurs", "invites", "sauvegardes", "nuage"],
 };
 // Les écrans d'outils : un outil absent du menu (pas ajouté, ou pas d'accès) allume l'Établi.
-const TOOL_PAGES = ["atelier", "videotheque", "courses", "taches", "papiers", "photos", "menage", "trier", "veille"];
+const TOOL_PAGES = [
+  "atelier",
+  "videotheque",
+  "courses",
+  "taches",
+  "papiers",
+  "photos",
+  "menage",
+  "trier",
+  "imprimer",
+  "veille",
+];
 
 function toolOfPage(page) {
   return (state.me?.tools || []).find((tool) => tool.id === page || (SUBPAGES[tool.id] || []).includes(page))?.id;

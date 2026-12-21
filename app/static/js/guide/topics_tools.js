@@ -136,6 +136,24 @@ const PHOTOS = [
     show: { to: "photos", targets: ['#content a[href="#/menage"]'] },
   },
   {
+    id: "photos-print",
+    icon: "photo",
+    tool: "photos",
+    title: t("À imprimer"),
+    intro: t("Prépare des tirages sans dossier de copies : une sélection retient les photos et le nombre de tirages."),
+    steps: [
+      t("Photos, « À imprimer », puis « Nouvelle sélection »."),
+      t("« Ajouter des photos » : parcours tes dossiers et coche les photos ; − et + règlent le nombre de tirages."),
+      t(
+        "Branche une clé USB sur le serveur, puis « Copier sur une clé » : la sélection part dans « Jabba - À imprimer », en JPEG, prête pour la borne.",
+      ),
+    ],
+    tip: t(
+      "Une photo rangée ailleurs entre-temps est retrouvée toute seule. Le dossier de la sélection sur la clé est refait à chaque copie : une photo retirée ne part pas au tirage.",
+    ),
+    show: { to: "photos", targets: ['#content a[href="#/imprimer"]'] },
+  },
+  {
     id: "showcase",
     icon: "eye",
     tool: "photos",
