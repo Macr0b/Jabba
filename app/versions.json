@@ -12,6 +12,14 @@
         "text": "« Copier sur une clé » depuis une sélection : elle part dans son propre dossier de la clé (« Jabba - À imprimer »), en JPEG pour que la borne de tirage la lise, avec le nombre de tirages en tête du nom de chaque photo. Ce dossier est refait à chaque copie ; le reste de la clé n'est pas touché."
       },
       {
+        "type": "new",
+        "text": "Photos › Albums partagés : montre un dossier de Photos (« Famille »…) pour de bon à un groupe. Tes proches l'ouvrent dans leur Nextcloud, sans autre outil, et voient les nouvelles photos au fil de l'eau. Tu peux aussi les laisser proposer des photos : elles arrivent dans « À ranger », doublons écartés, et tu les tries avant qu'elles entrent dans l'album. Le groupe se crée d'un geste au moment de partager."
+      },
+      {
+        "type": "improved",
+        "text": "Quand le dossier Photos déménage, ses albums partagés le suivent tout seuls."
+      },
+      {
         "type": "internal",
         "text": "Les essais repartent de zéro sur l'activité des disques : un essai ne peut plus en fausser un autre."
       }

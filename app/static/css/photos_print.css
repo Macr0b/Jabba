@@ -1,4 +1,4 @@
-/* « À imprimer » (pages/photos_print.js) et le choix des photos (components/photos_print_picker.js). */
+/* « À imprimer » (pages/photos_print.js), le choix des photos (components/photos_print_picker.js) et les albums partagés. */
 .print-lists {
   list-style: none;
   padding: 0;
@@ -154,4 +154,26 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Albums partagés (components/photos_albums_card.js) */
+.album-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.album-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--bord);
+}
+.album-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.album-row .note {
+  display: block;
 }

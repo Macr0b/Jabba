@@ -1,8 +1,8 @@
 // Écran Photos (étape 1 : le socle). Tes photos sont de vrais dossiers (« Mes dossiers › Photos » de base) ;
 // l'appli Nextcloud du téléphone envoie la pellicule dans « À ranger ». Ici : comment la brancher, le bilan
 // par année (pour vérifier que rien ne manque après le rapatriement), la place, les photos sans date, les
-// doublons exacts écartés à l'arrivée (dans la corbeille), les photos abîmées, Trier, À imprimer, le Ménage, Immich en
-// vitrine (components/photos_showcase_card.js) et « Copier sur une clé ». Ouvert avec ?trier (l'icône sur
+// doublons exacts écartés à l'arrivée (dans la corbeille), les photos abîmées, Trier, À imprimer, les albums
+// partagés (components/photos_albums_card.js), le Ménage, Immich en vitrine (components/photos_showcase_card.js) et « Copier sur une clé ». Ouvert avec ?trier (l'icône sur
 // le téléphone) : va droit à Trier.
 // Outil de l'appli, à activer dans l'Établi. Données : services/photos.py.
 //
@@ -10,6 +10,7 @@
 //   partagé : pages.photos (écran)
 //   interne : nextcloudPath, arrivalHtml, yearsHtml, undatedHtml, discardedHtml, damagedHtml, chooseRoot
 import { renderKeyCopy } from "../components/key_copy.js";
+import { renderAlbums } from "../components/photos_albums_card.js";
 import { renderShowcase } from "../components/photos_showcase_card.js";
 import { pickFolder } from "../components/folder_picker.js";
 import { toast } from "../components/dialogs.js";
@@ -101,9 +102,11 @@ pages.photos = async (params) => {
     discardedHtml(data) +
     t`<section class="card pad"><h2>Trier</h2><p class="note">Vide « À ranger » photo par photo : un geste range la photo dans son dossier (proposé d'après le jour), la suivante arrive. Les rafales s'affichent ensemble, « Annuler » revient toujours en arrière.</p>${data.inbox ? t`<div class="actions"><a class="btn btn-primary" href="#/trier">Trier ${data.inbox} photo(s)</a></div>` : t`<p class="note">Rien à trier pour l'instant : « À ranger » est vide.</p>`}</section>` +
     t`<section class="card pad"><h2>À imprimer</h2><p class="note">Des sélections de photos à faire tirer, sans dossier de copies, avec le nombre de tirages de chacune ; puis une clé USB pour la borne.</p><div class="actions"><a class="btn" href="#/imprimer">Ouvrir À imprimer</a></div></section>` +
+    t`<section class="card pad photos-albums"><h2>Albums partagés</h2><div id="photos-albums"></div></section>` +
     t`<section class="card pad"><h2>Ménage</h2><p class="note">Les doublons exacts et la même photo en plusieurs versions : la meilleure est gardée, le choix t'est montré avant, et ce qui part reste 30 jours dans la corbeille.</p><div class="actions"><a class="btn" href="#/menage">Ouvrir le Ménage</a></div></section>` +
     t`<section class="card pad photos-showcase"><h2>Immich en vitrine</h2><div id="photos-showcase"></div></section>` +
     t`<section class="card pad"><h2>Copie sur une clé</h2><p class="note">Une copie de sécurité de tes photos sur une clé USB branchée au serveur. C'est un filet en plus : la vraie sauvegarde reste le second disque.</p><div id="photos-key"></div></section>`;
   renderKeyCopy($("#photos-key"), ["/" + data.root]);
   renderShowcase($("#photos-showcase"));
+  renderAlbums($("#photos-albums")).catch((error) => toast(error.message, true));
 };

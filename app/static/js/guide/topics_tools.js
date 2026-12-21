@@ -136,6 +136,26 @@ const PHOTOS = [
     show: { to: "photos", targets: ['#content a[href="#/menage"]'] },
   },
   {
+    id: "photos-albums",
+    icon: "photo",
+    tool: "photos",
+    title: t("Albums partagés"),
+    intro: t(
+      "Montre un dossier de Photos à tes proches pour de bon : ils l'ouvrent dans leur Nextcloud, sans autre outil.",
+    ),
+    steps: [
+      t("Chaque proche se crée un compte Nextcloud (lien d'inscription dans Comptes), et tu le valides."),
+      t(
+        "Photos, « Albums partagés », puis « Partager un album » : choisis le dossier, puis le groupe (ou crée « Famille » d'un geste, et ajoute ses membres dans Comptes).",
+      ),
+      t(
+        "« Voir l'album » : en lecture seule. « Y proposer des photos » : ils ont en plus un dossier de dépôt ; ce qu'ils y mettent arrive dans « À ranger », et tu le tries avec Trier avant que ça entre dans l'album.",
+      ),
+    ],
+    tip: t("Arrêter un partage n'efface aucune photo. Si le dossier Photos déménage, les partages le suivent."),
+    show: { to: "photos", targets: ["#photos-albums"] },
+  },
+  {
     id: "photos-print",
     icon: "photo",
     tool: "photos",
