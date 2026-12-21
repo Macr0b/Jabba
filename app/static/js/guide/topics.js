@@ -211,6 +211,50 @@ const SERVER = [
     show: { to: "disques", targets: ["#disk-health", "#refresh"] },
   },
   {
+    id: "mirror",
+    icon: "database",
+    title: t("Le miroir des disques"),
+    intro: t(
+      "Avec deux disques identiques dans le serveur, chaque fichier est écrit sur les deux : si l'un lâche, rien n'est perdu et le serveur continue.",
+    ),
+    steps: [
+      t("Le miroir se crée à l'installation : le script le propose dès qu'il voit deux disques identiques."),
+      t("Disques › Miroir dit si tout va bien. Une alerte arrive si un disque manque ou faiblit."),
+      t(
+        "Remplacer un disque : « Retirer » (il est déjà retiré s'il a lâché), sors-le de sa baie, pose le neuf, puis « Ajouter au miroir ». Le serveur recopie tout dessus en fond, pendant que tu t'en sers.",
+      ),
+      t(
+        "Chaque mois, Jabba relit les deux disques pour trouver tôt un secteur illisible, pendant les heures de travail ; il reprend où il s'était arrêté.",
+      ),
+      t(
+        "Sur un NAS à voyants (série DX/DXP), chaque baie dit l'état de son disque, et « Repérer » fait clignoter celle d'un disque pour le trouver.",
+      ),
+    ],
+    tip: t(
+      "Le miroir protège d'une panne de disque, pas d'une erreur : un fichier effacé l'est sur les deux disques. La sauvegarde reste indispensable.",
+    ),
+    show: { to: "disques", targets: ["#mirror-card"] },
+  },
+  {
+    id: "my-servers",
+    icon: "server",
+    title: t("Plusieurs serveurs"),
+    intro: t("Un serveur à la maison, un autre au fablab : passe de l'un à l'autre depuis le menu, sous « Jabba »."),
+    steps: [
+      t(
+        "Réglages › Serveur › Mes serveurs : « Chercher mes serveurs » trouve les autres Jabba de ton réseau Tailscale (y compris ceux qu'on t'a partagés).",
+      ),
+      t("Donne une couleur à chaque serveur : elle s'affiche à côté de son nom, pour toujours savoir où tu es."),
+      t(
+        "Chaque serveur garde ses comptes, ses outils et ses données : la connexion se fait chez lui, rien ne passe de l'un à l'autre.",
+      ),
+    ],
+    tip: t(
+      "Sur téléphone, installe chaque serveur comme une appli (« Installer sur cet appareil ») : une icône par serveur, chacune ouvre le sien directement.",
+    ),
+    show: { to: "reglages?r=serveur", targets: ["#mes-serveurs"] },
+  },
+  {
     id: "accounts",
     icon: "users",
     title: t("Comptes et rangs"),

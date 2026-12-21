@@ -20,6 +20,10 @@ qu'avec des tests verts.
   les heures de travail choisies.
 - **Tester tout le champ.** Une correction vaut pour tous les cas voisins (tous les formats, tous les écrans,
   ordinateur et téléphone), pas seulement celui signalé.
+- **Pas de conflit entre les capacités.** Avant d'ajouter une capacité (un miroir, un outil, une tâche de fond…),
+  lister tout ce qu'elle touche déjà dans Jabba (disques, veille, chiffrement, sauvegardes, installation, écrans…),
+  régler chaque point, et en faire un test. Exemple : un disque d'un miroir n'est jamais pris pour un disque
+  externe, ni proposé à l'effacement seul.
 
 ## Code
 

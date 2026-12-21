@@ -1,8 +1,28 @@
 [
   {
-    "version": "0.24.6",
+    "version": "0.25.0",
     "date": "2026-12-21",
     "changes": [
+      {
+        "type": "new",
+        "text": "Miroir des disques : avec deux disques identiques dans le serveur, chaque fichier est écrit sur les deux ; si l'un lâche, rien n'est perdu et le serveur continue. Le script d'installation le propose tout seul, et réassemble sans rien effacer un miroir déjà là. Disques › Miroir dit si tout va bien, et une alerte arrive si un disque manque ou quand le miroir est réparé."
+      },
+      {
+        "type": "new",
+        "text": "Remplacer un disque du miroir, guidé pas à pas : retirer celui qui lâche (ou qui faiblit), poser le neuf, « Ajouter au miroir » ; le serveur recopie tout dessus en fond et montre l'avancement."
+      },
+      {
+        "type": "new",
+        "text": "Vérification mensuelle du miroir : Jabba relit les deux disques pendant tes heures de travail (et plus la nuit à une heure au hasard), reprend où il s'était arrêté, et prévient s'il trouve des écarts. Les disques du miroir se mettent en veille comme les disques USB, avec « Qui réveille ce disque ? »."
+      },
+      {
+        "type": "new",
+        "text": "Voyants des baies, sur les NAS de la série DX/DXP : reconnus tout seuls, sans pilote à installer. Chaque baie dit l'état de son disque (en service, endormi, recopie, à surveiller, en panne), plus faible la nuit ; « Repérer » fait clignoter une baie pour trouver le bon disque. Ailleurs, rien n'apparaît."
+      },
+      {
+        "type": "new",
+        "text": "Plusieurs serveurs : sous « Jabba », le nom du serveur et sa couleur ; un toucher passe à un autre serveur Jabba (la maison, le fablab…). Réglages › Serveur › Mes serveurs les trouve sur ton réseau Tailscale. Chaque serveur garde ses comptes et ses données."
+      },
       {
         "type": "improved",
         "text": "Admins de Jabba en trois onglets : les admins (avec « Ajouter un admin » et « Inviter quelqu'un » sous l'onglet), qui se connecte (avec les accès refusés, comptés sur l'onglet), les appareils connectés. L'écran est bien plus court sur téléphone ; les demandes de mot de passe restent au-dessus."
@@ -34,6 +54,14 @@
       {
         "type": "internal",
         "text": "Code recopié mis en commun : les champs de rang et de nouveau mot de passe, et la remise en place quotidienne des réglages du serveur (écran, économies d'énergie)."
+      },
+      {
+        "type": "new",
+        "text": "Guide : deux fiches, « Le miroir des disques » et « Plusieurs serveurs »."
+      },
+      {
+        "type": "internal",
+        "text": "Inventaire des conflits avant d'ajouter le miroir (ajout automatique des disques, installation, chiffrement, écran Disques, santé, veille, vérification de Debian, sauvegardes), chacun réglé et vérifié par un test ; la charte demande cet inventaire pour chaque nouvelle capacité."
       }
     ]
   },

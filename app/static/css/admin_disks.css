@@ -122,3 +122,6 @@
   margin: 6px 0 10px;
   padding-left: 20px;
 }
+.mirror-weak summary {
+  padding: 4px 0; /* une zone à toucher d'au moins 24 px */
+}
