@@ -32,12 +32,8 @@ REPEAT_LINES = 8
 
 # À redécouper (décembre 2026) : la taille d'aujourd'hui, qui ne doit pas grandir.
 DEBT = {
-    "components/player.js › openPlayer": 399,
-    "pages/files.js › pages.fichiers": 195,
     "pages/backups.js › pages.sauvegardes": 159,
-    "components/player.js › from": 113,
     "pages/system.js › appUpdateCard": 106,
-    "pages/trash.js › pages.corbeille": 99,
     "pages/workshop_item.js › bindItem": 94,
     "pages/workshop_item.js › itemHtml": 90,
     "pages/tools.js › pages.outils": 88,
