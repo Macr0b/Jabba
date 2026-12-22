@@ -1,25 +1,38 @@
-// Écran Photos (étape 1 : le socle). Tes photos sont de vrais dossiers (« Mes dossiers › Photos » de base) ;
-// l'appli Nextcloud du téléphone envoie la pellicule dans « À ranger ». Ici : comment la brancher, le bilan
-// par année (pour vérifier que rien ne manque après le rapatriement), la place, les photos sans date, les
-// doublons exacts écartés à l'arrivée (dans la corbeille), les photos abîmées, Trier, À imprimer, les albums
-// partagés (components/photos_albums_card.js), le Ménage, Immich en vitrine (components/photos_showcase_card.js) et « Copier sur une clé ». Ouvert avec ?trier (l'icône sur
-// le téléphone) : va droit à Trier.
+// Écran Photos. Tes photos sont de vrais dossiers (« Mes dossiers › Photos » de base) ; l'appli Nextcloud du
+// téléphone envoie la pellicule dans « À ranger ». Les photos abîmées s'affichent au-dessus de tout, puis quatre
+// onglets :
+//   Ranger   : Trier (le bouton principal), le Ménage, les photos sans date, les doublons écartés à l'arrivée ;
+//   Partager : les albums partagés (components/photos_albums_card.js) et À imprimer ;
+//   Bilan    : le dossier, le bilan par année, comment faire arriver les photos, « Copier sur une clé » ;
+//   Immich   : la vitrine (components/photos_showcase_card.js).
+// Ouvert avec ?trier (l'icône sur le téléphone) : va droit à Trier.
 // Outil de l'appli, à activer dans l'Établi. Données : services/photos.py.
 //
 // Sommaire :
 //   partagé : pages.photos (écran)
-//   interne : nextcloudPath, arrivalHtml, yearsHtml, undatedHtml, discardedHtml, damagedHtml, chooseRoot
+//   interne : PHOTO_TABS, photoTab, nextcloudPath, arrivalHtml, yearsHtml, undatedHtml, discardedHtml, damagedHtml,
+//             sortTabHtml, shareTabHtml, chooseRoot
 import { renderKeyCopy } from "../components/key_copy.js";
 import { renderAlbums } from "../components/photos_albums_card.js";
 import { renderShowcase } from "../components/photos_showcase_card.js";
 import { pickFolder } from "../components/folder_picker.js";
 import { toast } from "../components/dialogs.js";
+import { tabToolbarHtml } from "../components/tab_toolbar.js";
+import { bindTabs, tabsHtml } from "../components/tabs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatBytes, timeAgo } from "../core/format.js";
 import { t } from "../core/i18n.js";
 import { pages } from "../core/pages.js";
 import { loadingHtml } from "../core/tasks.js";
+
+const PHOTO_TABS = [
+  ["ranger", t("Ranger")],
+  ["partager", t("Partager")],
+  ["bilan", t("Bilan")],
+  ["immich", t("Immich")],
+];
+let photoTab = null; // rien de choisi : « Ranger », ou « Bilan » tant qu'il n'y a aucune photo
 
 const nextcloudPath = (root) => root.replaceAll("/", " › ") + t(" › À ranger");
 
@@ -69,6 +82,25 @@ function damagedHtml(data) {
     <ul class="photos-list">${data.damaged.map((path) => `<li>${escapeHtml(path)}</li>`).join("")}</ul></section>`;
 }
 
+// L'onglet « Ranger » : Trier (le bouton principal de l'écran), le Ménage, les photos sans date et les doublons
+// écartés à l'arrivée.
+function sortTabHtml(data) {
+  const sort = data.inbox ? t`<a class="btn btn-primary" href="#/trier">Trier ${data.inbox} photo(s)</a>` : "";
+  const note = data.inbox
+    ? t("Vide « À ranger » photo par photo : un geste range la photo dans son dossier, la suivante arrive.")
+    : t("Rien à trier pour l'instant : « À ranger » est vide.");
+  return t`<div class="grid" data-tab="ranger">${tabToolbarHtml(escapeHtml(note), sort)}
+    <section class="card pad"><h2>Ménage</h2><p class="note">Les doublons exacts et la même photo en plusieurs versions : la meilleure est gardée, le choix t'est montré avant, et ce qui part reste 30 jours dans la corbeille.</p><div class="actions"><a class="btn" href="#/menage">Ouvrir le Ménage</a></div></section>
+    ${undatedHtml(data)}${discardedHtml(data)}</div>`;
+}
+
+// L'onglet « Partager » : les albums montrés aux proches, et les sélections à imprimer.
+function shareTabHtml() {
+  return t`<div class="grid" data-tab="partager">
+    <section class="card pad photos-albums"><h2>Albums partagés</h2><div id="photos-albums"></div></section>
+    <section class="card pad"><h2>À imprimer</h2><p class="note">Des sélections de photos à faire tirer, sans dossier de copies, avec le nombre de tirages de chacune ; puis une clé USB pour la borne.</p><div class="actions"><a class="btn" href="#/imprimer">Ouvrir À imprimer</a></div></section></div>`;
+}
+
 async function chooseRoot() {
   const parent = await pickFolder({ title: t("Où mettre le dossier Photos ?"), confirmLabel: t("Mettre Photos ici") });
   if (!parent) return;
@@ -92,20 +124,21 @@ pages.photos = async (params) => {
     $("#photos-root").onclick = chooseRoot;
     return;
   }
+  const current = photoTab || (data.files ? "ranger" : "bilan");
   content.innerHTML =
     header +
-    t`<p class="note photos-root">Dossier : <a href="#/fichiers?chemin=${encodeURIComponent("/" + data.root)}">${escapeHtml(data.root.replaceAll("/", " › "))}</a></p>` +
     damagedHtml(data) +
-    arrivalHtml(data) +
-    yearsHtml(data) +
-    undatedHtml(data) +
-    discardedHtml(data) +
-    t`<section class="card pad"><h2>Trier</h2><p class="note">Vide « À ranger » photo par photo : un geste range la photo dans son dossier (proposé d'après le jour), la suivante arrive. Les rafales s'affichent ensemble, « Annuler » revient toujours en arrière.</p>${data.inbox ? t`<div class="actions"><a class="btn btn-primary" href="#/trier">Trier ${data.inbox} photo(s)</a></div>` : t`<p class="note">Rien à trier pour l'instant : « À ranger » est vide.</p>`}</section>` +
-    t`<section class="card pad"><h2>À imprimer</h2><p class="note">Des sélections de photos à faire tirer, sans dossier de copies, avec le nombre de tirages de chacune ; puis une clé USB pour la borne.</p><div class="actions"><a class="btn" href="#/imprimer">Ouvrir À imprimer</a></div></section>` +
-    t`<section class="card pad photos-albums"><h2>Albums partagés</h2><div id="photos-albums"></div></section>` +
-    t`<section class="card pad"><h2>Ménage</h2><p class="note">Les doublons exacts et la même photo en plusieurs versions : la meilleure est gardée, le choix t'est montré avant, et ce qui part reste 30 jours dans la corbeille.</p><div class="actions"><a class="btn" href="#/menage">Ouvrir le Ménage</a></div></section>` +
-    t`<section class="card pad photos-showcase"><h2>Immich en vitrine</h2><div id="photos-showcase"></div></section>` +
-    t`<section class="card pad"><h2>Copie sur une clé</h2><p class="note">Une copie de sécurité de tes photos sur une clé USB branchée au serveur. C'est un filet en plus : la vraie sauvegarde reste le second disque.</p><div id="photos-key"></div></section>`;
+    tabsHtml(
+      PHOTO_TABS.map(([key, name]) => [key, name, key === "ranger" ? data.inbox : 0]),
+      current,
+    ) +
+    sortTabHtml(data) +
+    shareTabHtml() +
+    t`<div class="grid" data-tab="bilan">${tabToolbarHtml(t`Dossier : <a href="#/fichiers?chemin=${encodeURIComponent("/" + data.root)}">${escapeHtml(data.root.replaceAll("/", " › "))}</a>`)}` +
+    (data.files ? yearsHtml(data) + arrivalHtml(data) : arrivalHtml(data) + yearsHtml(data)) +
+    t`<section class="card pad"><h2>Copie sur une clé</h2><p class="note">Une copie de sécurité de tes photos sur une clé USB branchée au serveur. C'est un filet en plus : la vraie sauvegarde reste le second disque.</p><div id="photos-key"></div></section></div>` +
+    t`<div class="grid" data-tab="immich"><section class="card pad photos-showcase"><h2>Immich en vitrine</h2><div id="photos-showcase"></div></section></div>`;
+  bindTabs(content, current, (key) => (photoTab = key));
   renderKeyCopy($("#photos-key"), ["/" + data.root]);
   renderShowcase($("#photos-showcase"));
   renderAlbums($("#photos-albums")).catch((error) => toast(error.message, true));

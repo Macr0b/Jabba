@@ -22,6 +22,7 @@ CLOUD = {
 def test_without_nextcloud_one_action(page):
     test_photos_first_steps_and_copy_to_a_key(page)
     go_to(page, "photos")
+    page.get_by_role("tab", name="Partager").click()
     card = page.locator("#photos-albums")
     expect(card).to_contain_text("ajoute d'abord Nextcloud")
     expect(card.locator("button")).to_have_count(0)
@@ -55,6 +56,7 @@ def test_share_an_album_with_a_new_group(page, tmp_path):
     page.route("**/api/cloud/groups", lambda route: route.fulfill(body='{"ok": true}', content_type="application/json"))
     page.route("**/api/photos/albums", albums)
     go_to(page, "photos")
+    page.get_by_role("tab", name="Partager").click()
     page.locator("#photos-albums").get_by_role("button", name="Partager un album").click()
     dialog = page.locator("dialog[open]")
     expect(dialog.get_by_role("button", name="Partager ce dossier")).to_be_disabled()  # la racine ne se partage pas
@@ -70,3 +72,12 @@ def test_share_an_album_with_a_new_group(page, tmp_path):
     expect(row).to_contain_text("Voir et ajouter des photos")
     assert sent == {"album": f"Famille {name}", "group": "Famille", "mode": "contribute"}
     expect(row.get_by_role("button", name="Arrêter")).to_be_visible()
+
+
+def test_the_guide_opens_the_right_tab(page):
+    """« Montre-moi » dans le Guide : l'endroit est dans un onglet caché, l'onglet s'ouvre."""
+    test_photos_first_steps_and_copy_to_a_key(page)  # Photos s'ouvre sur un autre onglet
+    page.goto(page.root + "/#/aide?f=photos-albums")
+    page.locator("#guide-show").click()
+    expect(page.locator("#photos-albums")).to_be_visible()
+    expect(page.get_by_role("tab", name="Partager")).to_have_attribute("aria-selected", "true")

@@ -24,6 +24,14 @@
         "text": "Photos › Immich en vitrine : plus de gestes faits dans Immich passent sur tes dossiers. Retire une photo de l'album de son dossier et ajoute-la à celui d'un autre : elle change de dossier. Renomme l'album d'un dossier : le dossier est renommé. Un album « À imprimer · Mamie » remplit la sélection « Mamie » de À imprimer, sans jamais devenir un dossier."
       },
       {
+        "type": "improved",
+        "text": "L'écran Photos se range en quatre onglets (Ranger, Partager, Bilan, Immich) : sur téléphone, plus besoin de faire défiler tout l'écran. Les photos abîmées restent affichées au-dessus de tout."
+      },
+      {
+        "type": "improved",
+        "text": "Guide : « Montre-moi » ouvre l'onglet où se trouve l'endroit à montrer, sur tous les écrans à onglets."
+      },
+      {
         "type": "internal",
         "text": "Les essais repartent de zéro sur l'activité des disques : un essai ne peut plus en fausser un autre."
       }

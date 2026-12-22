@@ -1425,17 +1425,24 @@ def test_photos_first_steps_and_copy_to_a_key(page):
         page.locator('[data-enable="photos"]').click()
     page.locator('[data-card="photos"]').get_by_role("link", name="Ouvrir").click()
     choose = page.get_by_role("heading", name="Où ranger tes photos ?")
-    choose.or_(page.get_by_role("heading", name="Bilan")).first.wait_for()
+    choose.or_(page.get_by_role("tab", name="Bilan")).first.wait_for()
     if choose.count():
         page.get_by_role("button", name="Choisir le dossier…").click()
         page.locator("dialog[open] [data-go]", has_text="Films et séries").click()
         page.get_by_role("button", name="Mettre Photos ici").click()
+    # quatre onglets ; l'écran long du téléphone ne montre qu'un onglet à la fois
+    page.get_by_role("tab", name="Bilan").click()
     expect(page.get_by_role("heading", name="Bilan")).to_be_visible()
-    page.get_by_text("Faire arriver tes photos").click()
-    expect(page.locator(".photos-arrival")).to_contain_text("Films et séries › Photos › À ranger")
+    expect(page.locator("#photos-showcase")).to_be_hidden()
+    arrival = page.locator(".photos-arrival")
+    if arrival.get_attribute("open") is None:
+        page.get_by_text("Faire arriver tes photos").click()
+    expect(arrival).to_contain_text("Films et séries › Photos › À ranger")
     # Immich en vitrine : pas installé dans la démo, la carte renvoie à l'Établi
+    page.get_by_role("tab", name="Immich").click()
     expect(page.locator("#photos-showcase")).to_contain_text("se branche tout seul ici")
     expect(page.locator("#photos-showcase").get_by_role("link", name="Voir l'Établi")).to_be_visible()
+    page.get_by_role("tab", name="Bilan").click()
     key = page.locator("#photos-key")
     expect(key).to_contain_text("Clé de démo")
     key.get_by_role("button", name="Copier").click()

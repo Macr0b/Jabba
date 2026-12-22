@@ -34,6 +34,7 @@ def test_print_selection_from_folder_to_key(page, tmp_path):
     album = f"Tirages {width}"
     _two_photos(page, tmp_path, f"/Films et séries/Photos/{album}")
     go_to(page, "photos")
+    page.get_by_role("tab", name="Partager").click()
     page.get_by_role("link", name="Ouvrir À imprimer").click()
     page.locator("#print-new").click()
     page.locator("dialog[open] input[name=field]").fill(f"Mamie {width}")

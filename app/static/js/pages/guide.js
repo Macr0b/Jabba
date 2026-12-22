@@ -5,7 +5,7 @@
 // Sommaire :
 //   partagé : pages.aide (écran)
 //   interne : fold, topicText, matches, navHtml, missingTool, missingHtml, tipHtml, pagerHtml, topicHtml,
-//             filterNav, bindSearch, visible, flashWhenReady, showInApp, lastQuery
+//             filterNav, bindSearch, visible, openItsTab, flashWhenReady, showInApp, lastQuery
 import { $, content, escapeHtml } from "../core/dom.js";
 import { icon } from "../core/icons.js";
 import { pages } from "../core/pages.js";
@@ -124,9 +124,19 @@ function bindSearch() {
 
 const visible = (element) => element && element.getClientRects().length > 0;
 
-// Attend que l'écran soit dessiné (jusqu'à 4 s), puis amène l'endroit à l'écran et le fait clignoter.
+// L'endroit est dans un onglet caché de l'écran : on ouvre cet onglet.
+function openItsTab(targets) {
+  for (const selector of targets) {
+    const panel = document.querySelector(selector)?.closest("[data-tab]");
+    if (panel?.hidden) return document.querySelector(`[data-tab-btn="${panel.dataset.tab}"]`)?.click();
+  }
+}
+
+// Attend que l'écran soit dessiné (jusqu'à 4 s), puis amène l'endroit à l'écran (en ouvrant son onglet) et le
+// fait clignoter.
 function flashWhenReady(targets, leftGuide, tries = 0) {
   const ready = !leftGuide || !document.querySelector("#guide-topic");
+  if (ready) openItsTab(targets);
   const found = ready && targets.map((selector) => document.querySelector(selector)).find(visible);
   if (!found && tries < 40) return setTimeout(() => flashWhenReady(targets, leftGuide, tries + 1), 100);
   const element = found || document.querySelector("#content .header");
