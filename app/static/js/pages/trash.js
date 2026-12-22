@@ -20,7 +20,7 @@ pages.corbeille = async () => {
   const days = (value) => Math.max(0, data.kept - Math.floor((Date.now() / 1000 - value) / 86400));
   content.innerHTML = t`
     <div class="header"><div><h1>Corbeille</h1><p class="subtitle">Ce que tu as supprimé, gardé ${data.kept} jours puis effacé tout seul.</p></div>
-      <div class="actions"><a class="btn" href="#/fichiers">← Fichiers</a>${element.length ? t`<button class="btn btn-danger" id="empty-trash">Vider la corbeille</button>` : ""}</div></div>
+      <a hidden data-parent href="#/fichiers">Fichiers</a>${element.length ? t`<div class="actions"><button class="btn btn-danger" id="empty-trash">Vider la corbeille</button></div>` : ""}</div>
     <section class="card table" aria-label="Éléments supprimés">
       <div class="row titles"><span>Nom</span><span class="col-wide">Taille</span><span class="col-wide">Supprimé</span><span></span></div>
       ${element.length ? element.map((item, index) => rowHtml(item, index, days)).join("") : t`<div class="empty">La corbeille est vide.</div>`}

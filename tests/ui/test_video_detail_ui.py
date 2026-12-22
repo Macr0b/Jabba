@@ -57,4 +57,8 @@ def test_movie_page(page):
         assert len({round(box["y"]) for box in boxes}) == 1
     page.screenshot(path=f"/tmp/film-{page.viewport_size['width']}.png", full_page=True)
     page.get_by_role("button", name="À regarder plus tard").click()
+    for _ in range(50):  # la demande part après le clic : on lui laisse le temps d'arriver
+        if sent:
+            break
+        page.wait_for_timeout(100)
     assert sent and sent[0] == {"list": "later", "key": "f1", "on": True}

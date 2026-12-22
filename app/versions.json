@@ -14,6 +14,22 @@
       {
         "type": "improved",
         "text": "Vidéothèque : la fiche d'un film ou d'une série se lit mieux au téléphone : affiche centrée, lecture en grand bouton, puis trois bascules côte à côte (vu, favori, plus tard) ; les genres en petites étiquettes."
+      },
+      {
+        "type": "fixed",
+        "text": "Papiers : un lien vers les notes de frais ou les frais kilométriques ouvert avant d'avoir choisi le dossier des papiers mène à ce choix, au lieu d'un écran d'erreur."
+      },
+      {
+        "type": "fixed",
+        "text": "Invités : au téléphone, chaque dossier partagé garde ses droits (lecture seule, ou lire et déposer) et sa croix sur la même ligne ; le choix des droits n'était pas visible."
+      },
+      {
+        "type": "improved",
+        "text": "Journal, Corbeille, Recherche et Trier : le retour passe par la barre du haut, sans second bouton « ← » dans l'en-tête."
+      },
+      {
+        "type": "improved",
+        "text": "Ménage et Trier : quand il n'y a rien à faire, l'écran le dit en une carte, sans compteur à zéro ni bouton « Annuler » inutile."
       }
     ]
   },

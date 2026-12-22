@@ -5,7 +5,8 @@
 //
 // Sommaire :
 //   partagé : pages.menage (écran)
-//   interne : SHOWN, describe, itemHtml, groupHtml, sectionHtml, progressHtml, mergeGroups, bind, render, keepFresh
+//   interne : SHOWN, describe, itemHtml, groupHtml, sectionHtml, progressHtml, mergeGroups, bind, nothingHtml, render,
+//             keepFresh
 import { confirmAction, toast } from "../components/dialogs.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
@@ -122,7 +123,21 @@ function bind(data, shown) {
     };
 }
 
+// Rien à fusionner : une seule carte, qui dit pourquoi (pas encore de photo, ou aucun doublon).
+function nothingHtml(data) {
+  if (!data.photos)
+    return t`<section class="card pad"><h2>Pas encore de photo</h2><p class="note">Dès que ton dossier Photos en contient, Jabba cherche les doublons tout seul, aux heures de travail.</p></section>`;
+  return (
+    progressHtml(data) +
+    t`<section class="card pad"><h2>Aucun doublon</h2><p class="note">Les photos déjà préparées n'ont ni copie exacte ni version en double.</p></section>`
+  );
+}
+
 function render(data, shown) {
+  if (!data.exact.length && !data.similar.length) {
+    content.innerHTML = data.header + `<div id="menage" class="grid">${nothingHtml(data)}</div>`;
+    return bind(data, shown);
+  }
   content.innerHTML =
     data.header +
     '<div id="menage">' +
@@ -157,7 +172,7 @@ function keepFresh(params) {
 
 pages.menage = async (params) => {
   const header = t`<div class="header"><div><h1>Ménage</h1><p class="subtitle">Les doublons de tes photos : rien ne bouge avant « Fusionner », et ce qui part reste 30 jours dans la corbeille.</p></div></div>`;
-  if (!$(".dup-section")) content.innerHTML = header + loadingHtml(3);
+  if (!$("#menage")) content.innerHTML = header + loadingHtml(3);
   const data = { ...(await api("/api/photos/cleanup")), header, params };
   render(data, { exact: SHOWN, similar: SHOWN });
   if (data.running) keepFresh(params);

@@ -538,6 +538,11 @@ def test_papers_first_steps(page):
     # Pas encore de dossier : ni dépôt ni réglages, seulement le choix du dossier.
     expect(page.get_by_role("button", name="Réglages")).to_have_count(0)
     expect(page.get_by_text("Déposer des papiers")).to_have_count(0)
+    # Un onglet de frais ouvert trop tôt (lien gardé) mène au même choix, pas à une erreur.
+    for tab in ("frais", "km"):
+        page.goto(page.root + "/#/papiers?onglet=" + tab)
+        expect(page.get_by_role("heading", name="Où ranger tes papiers ?")).to_be_visible()
+        expect(page.get_by_role("heading", name="Oups")).to_have_count(0)
 
 
 def test_back_forward_and_scroll(page):
@@ -1676,3 +1681,31 @@ def test_my_signature_fits_into_the_signature_fields(page, tmp_path):
     expect(page.locator(".sign-item svg")).to_have_count(3)  # une page : un paraphe en bas à droite
     page.get_by_role("button", name="Enregistrer une copie signée").click()
     expect(page.locator("h1")).to_have_text(f"{name} (signé)", timeout=30000)
+
+
+def test_inner_screens_lean_on_the_back_bar(page):
+    """Journal, Corbeille, Trier : le retour passe par la barre du haut (le parent déclaré), sans bouton « ← »
+    en double dans l'en-tête."""
+    go_to(page, "outils")
+    page.locator('[data-enable="photos"], [data-card="photos"]').first.wait_for()
+    if page.locator('[data-enable="photos"]').count():
+        page.locator('[data-enable="photos"]').click()  # Trier est un écran de Photos
+        expect(page.locator('[data-card="photos"]')).to_be_visible()
+    for screen, parent in (("journal", "Système"), ("corbeille", "Fichiers"), ("trier", "Photos")):
+        page.goto(page.root + "/#/" + screen)
+        page.reload()
+        expect(page.locator("#content a[hidden][data-parent]")).to_have_text(parent)
+        expect(page.locator(".history-back")).to_be_visible()
+        expect(page.locator("#content .header a.btn:not(.guide-q)")).to_have_count(0)
+
+
+def test_guest_folder_fits_on_one_line(page):
+    """Invités : chaque dossier partagé garde son nom, ses droits et sa croix sur une ligne, téléphone compris."""
+    go_to(page, "invites")
+    row = page.locator(".row.guest-folder").first
+    expect(row.locator("select")).to_be_visible()
+    tops = row.evaluate(
+        "(row) => [row.querySelector('.name'), row.querySelector('select'), row.querySelector('[data-remove]')]"
+        ".map((el) => Math.round(el.getBoundingClientRect().top / 20))"
+    )
+    assert max(tops) - min(tops) <= 1, tops

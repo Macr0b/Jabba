@@ -113,9 +113,9 @@ function foldersHtml(folders) {
       .map(
         (
           item,
-        ) => t`<div class="row"><span class="name"><span class="ic-folder" aria-hidden="true"></span><span>${escapeHtml(item.name)}<span class="path-detail">${escapeHtml(item.path)}</span></span></span>
-        <span class="col-wide"><select data-mode="${escapeHtml(item.id)}" aria-label="Droits sur ${escapeHtml(item.name)}"><option value="read"${item.mode === "read" ? " selected" : ""}>Lecture seule</option><option value="drop"${item.mode === "drop" ? " selected" : ""}>Lire et déposer</option></select></span>
-        <span></span><button class="btn-menu" data-remove="${escapeHtml(item.id)}" aria-label="Retirer ${escapeHtml(item.name)}">✕</button></div>`,
+        ) => t`<div class="row guest-folder"><span class="name"><span class="ic-folder" aria-hidden="true"></span><span>${escapeHtml(item.name)}<span class="path-detail">${escapeHtml(item.path)}</span></span></span>
+        <span class="guest-mode-choice"><select data-mode="${escapeHtml(item.id)}" aria-label="Droits sur ${escapeHtml(item.name)}"><option value="read"${item.mode === "read" ? " selected" : ""}>Lecture seule</option><option value="drop"${item.mode === "drop" ? " selected" : ""}>Lire et déposer</option></select></span>
+        <button class="btn-menu" data-remove="${escapeHtml(item.id)}" aria-label="Retirer ${escapeHtml(item.name)}">✕</button></div>`,
       )
       .join("") || t('<div class="empty">Aucun dossier partagé.</div>')
   );

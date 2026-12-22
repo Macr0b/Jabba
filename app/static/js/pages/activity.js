@@ -38,7 +38,7 @@ pages.journal = async (params) => {
   const events = await api("/api/log?n=300" + (family ? "&family=" + encodeURIComponent(family) : ""));
   content.innerHTML = t`
     <div class="header"><div><h1>Journal</h1><p class="subtitle">Ce qui s'est passé sur le serveur</p></div>
-      <div class="actions"><a class="btn" href="#/systeme">← Système</a></div></div>
+      <a hidden data-parent href="#/systeme">Système</a></div>
     <div class="filters">${[["", t("Tout")], ...Object.entries(FAMILIES)].map(([key, value]) => `<a class="filter${key === family ? " active" : ""}" href="#/journal${key ? "?famille=" + key : ""}">${value}</a>`).join("")}</div>
     <section class="card pad log">${events.length ? events.map(activityLine).join("") : t('<p class="note">Rien pour l\'instant.</p>')}</section>`;
 };

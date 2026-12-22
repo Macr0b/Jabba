@@ -127,7 +127,9 @@ function render(s) {
   const undo = t`<button class="btn btn-small" type="button" id="sort-undo"${s.canUndo ? "" : " disabled"} title="⌘Z">↶ Annuler</button>`;
   const top = t`<div class="sort-top"><span class="sort-count"><strong>${Math.max(s.remaining, 0)}</strong> restante(s)</span><span class="note">${s.done ? escapeHtml(statsText(s)) : ""}</span>${undo}</div>`;
   if (!item) {
-    content.innerHTML = s.header + depositsHtml(s) + top + doneHtml(s);
+    // rien de trié, rien à annuler : l'écran vide ne montre que la fin de file
+    const nothingYet = !s.done && !s.canUndo;
+    content.innerHTML = s.header + depositsHtml(s) + (nothingYet ? "" : top) + doneHtml(s);
     return bind(s);
   }
   const unit = unitOf(s);
@@ -147,7 +149,7 @@ function render(s) {
 }
 
 function bind(s) {
-  $("#sort-undo").onclick = () => undo(s);
+  $("#sort-undo")?.addEventListener("click", () => undo(s));
   $("#sort-again")?.addEventListener("click", () => load(s));
   const photo = $("#sort-photo");
   if (!photo) return;
@@ -327,7 +329,7 @@ async function load(s, focusId = null) {
 }
 
 pages.trier = async (params) => {
-  const header = t`<div class="header"><div><h1>Trier</h1><p class="subtitle">Vide « À ranger » photo par photo : un geste range la photo, la suivante arrive.</p></div><a class="btn btn-small" href="#/photos">Photos</a></div>`;
+  const header = t`<div class="header"><div><h1>Trier</h1><p class="subtitle">Vide « À ranger » photo par photo : un geste range la photo, la suivante arrive.</p></div><a hidden data-parent href="#/photos">Photos</a></div>`;
   content.innerHTML = header + loadingHtml(2);
   // une nouvelle séance après une demi-heure sans y toucher
   if (!session || Date.now() - session.touched > 30 * 60000)

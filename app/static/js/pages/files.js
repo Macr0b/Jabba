@@ -36,7 +36,7 @@ function openEntry(list, index) {
 }
 
 const searchBarHtml = (query = "") => t`<form class="search" id="search-form" role="search">
-    <input type="search" name="q" value="${escapeHtml(query)}" placeholder="Chercher un fichier ou un dossier, partout" aria-label="Chercher" autocomplete="off" enterkeyhint="search">
+    <input type="search" name="q" value="${escapeHtml(query)}" placeholder="Chercher un fichier, un dossier" aria-label="Chercher un fichier ou un dossier, partout" autocomplete="off" enterkeyhint="search">
   </form>`;
 function wireSearch() {
   const element = $("#search-form");
@@ -55,7 +55,7 @@ async function showSearchResults(query) {
   const element = data.items;
   content.innerHTML = t`
     <div class="header"><div><h1>Recherche</h1><p class="subtitle">${element.length} résultat${element.length > 1 ? "s" : ""} pour « ${escapeHtml(query)} »</p></div>
-      <div class="actions"><a class="btn" href="#/fichiers">← Fichiers</a></div></div>
+      <a hidden data-parent href="#/fichiers">Fichiers</a></div>
     ${searchBarHtml(query)}
     <section class="card table" aria-label="Résultats">
       ${

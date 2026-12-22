@@ -22,6 +22,7 @@ const TOOL_OF_PAGE = {
   photos: "photos",
   menage: "photos",
   trier: "photos",
+  imprimer: "photos",
   veille: "veille",
 };
 

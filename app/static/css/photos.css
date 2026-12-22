@@ -62,6 +62,9 @@
 .dup-section {
   margin-bottom: 26px;
 }
+.dup-progress {
+  margin-bottom: 20px;
+}
 .dup-list {
   list-style: none;
   padding: 0;

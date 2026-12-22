@@ -229,8 +229,12 @@ pages.papiers = async (params) => {
   if (params.get("doc")) return showPaper(params.get("doc"));
   if (params.has("numeriser")) return showScanner();
   if (params.get("signer")) return showSigner(params.get("signer"));
-  if (params.get("onglet") === "frais") return showExpenses();
-  if (params.get("onglet") === "km") return showMileage();
+  const expenseTab = { frais: showExpenses, km: showMileage }[params.get("onglet")];
+  // sans dossier des papiers, les frais n'ont rien où ranger : on montre le réglage de Documents
+  if (expenseTab)
+    return expenseTab().catch((error) =>
+      error.status === 409 ? pages.papiers(new URLSearchParams()) : Promise.reject(error),
+    );
   if (!$("#papers-page")) content.innerHTML = t`<div class="header"><div><h1>Papiers</h1></div></div>${loadingHtml()}`;
   const query = new URLSearchParams(
     Object.entries(view)
