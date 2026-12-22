@@ -280,3 +280,86 @@
   display: grid;
   place-items: center;
 }
+
+/* La fiche : les genres en petites étiquettes, la lecture, puis les bascules vu · favori · plus tard. */
+.video-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+.video-genre {
+  font-size: 13px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--bord);
+  color: var(--texte-2);
+  text-decoration: none;
+}
+.video-genre:hover {
+  border-color: var(--accent);
+  color: var(--texte);
+}
+.video-detail .video-play {
+  margin: 14px 0 8px;
+}
+.video-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.video-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.video-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.video-toggle-mark {
+  font-size: 16px;
+  line-height: 1;
+}
+@media (max-width: 700px) {
+  .video-detail .video-poster.big {
+    justify-self: center;
+    width: 160px;
+  }
+  .video-detail h1,
+  .video-detail > div > .subtitle {
+    text-align: center;
+  }
+  .video-genres {
+    justify-content: center;
+  }
+  .video-detail .video-play {
+    display: grid;
+    gap: 8px;
+  }
+  .video-detail .video-play .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  /* au doigt : trois grosses touches côte à côte, la marque au-dessus du mot */
+  .video-toggles {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  .video-toggle {
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 4px;
+    font-size: 13px;
+    border-color: transparent;
+    background: none;
+  }
+  .video-toggle[aria-pressed="true"] {
+    color: var(--accent);
+    border-color: transparent;
+  }
+  .video-toggle-mark {
+    font-size: 22px;
+  }
+}

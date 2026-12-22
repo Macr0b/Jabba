@@ -37,6 +37,19 @@
   color: var(--texte);
   outline: none;
 }
+.palette-close {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-width: 24px;
+  min-height: 24px;
+  cursor: pointer;
+  color: var(--texte-3);
+}
+.palette-close span {
+  display: none; /* au doigt : une croix à la place de « Échap » */
+  font-size: 18px;
+}
 .palette-field kbd,
 .nav-search kbd {
   font: inherit;
@@ -117,6 +130,9 @@
 @media (max-width: 760px) {
   .palette-field kbd {
     display: none; /* pas de touche Échap au doigt */
+  }
+  .palette-close span {
+    display: inline;
   }
   .palette {
     margin-top: 12px;

@@ -311,3 +311,20 @@ def test_cards_do_not_look_like_buttons():
     cards = (pathlib.Path(__file__).parent.parent / "app/static/js/components/video_cards.js").read_text()
     for attribute in ("data-watched=", "data-play=", "data-list="):
         assert attribute not in cards
+
+
+def test_genres_are_cleaned_even_from_older_cards():
+    """« film ou téléfilm d'aventure » → « Aventure » ; les fiches gardées d'avant (« Ou téléfilm d'aventure »)
+    sont nettoyées à la lecture, sans doublon ; un genre déjà propre ne change pas."""
+    from services import wikipedia_info
+
+    assert wikipedia_info._genre("film ou téléfilm d'aventure") == "Aventure"
+    assert wikipedia_info._genre("téléfilm pour enfants") == "Pour enfants"
+    assert wikipedia_info._genre("série télévisée dramatique") == "Dramatique"
+    assert wikipedia_info.clean_genres(
+        ["Comédie", "Ou téléfilm d'aventure", "Aventure", "Ou téléfilm pour enfants"]
+    ) == [
+        "Comédie",
+        "Aventure",
+        "Pour enfants",
+    ]

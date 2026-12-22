@@ -317,7 +317,7 @@ def _with_progress(item_id, item, info, record):
         "summary": (info or {}).get("summary", ""),
         "directors": (info or {}).get("directors", []),
         "cast": (info or {}).get("cast", []),
-        "genres": (info or {}).get("genres", []),
+        "genres": wikipedia_info.clean_genres((info or {}).get("genres", [])),
         "length": (info or {}).get("duration"),
         "saga": (info or {}).get("saga", ""),
         "wiki": (info or {}).get("url", ""),

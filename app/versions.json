@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.26.1",
+    "date": "2026-12-22",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "La recherche partout (⌘K) se ferme avec Échap, même dans une fenêtre d'appli sur ordinateur où la touche vidait seulement le champ ; le bouton « Échap » ferme aussi au clic (une croix au téléphone). Pareil pour les autres fenêtres de Jabba qui ont un champ de recherche."
+      },
+      {
+        "type": "fixed",
+        "text": "Vidéothèque : les genres s'affichent proprement (« Aventure » au lieu de « Ou téléfilm d'aventure »), aussi pour les fiches déjà trouvées."
+      },
+      {
+        "type": "improved",
+        "text": "Vidéothèque : la fiche d'un film ou d'une série se lit mieux au téléphone : affiche centrée, lecture en grand bouton, puis trois bascules côte à côte (vu, favori, plus tard) ; les genres en petites étiquettes."
+      }
+    ]
+  },
+  {
     "version": "0.26.0",
     "date": "2026-12-21",
     "changes": [

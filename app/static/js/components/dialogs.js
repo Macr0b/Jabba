@@ -29,6 +29,14 @@ export function toast(text, isError = false, action = null) {
 }
 
 export const dialogElement = $("#dialog");
+// Échap ferme la fenêtre, même quand un champ de recherche la garde pour lui (fenêtre d'appli sur ordinateur).
+dialogElement.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && dialogElement.open) {
+    event.preventDefault();
+    event.stopPropagation(); // la touche est pour la fenêtre, pas pour l'écran derrière (sélection, menus…)
+    dialogElement.close();
+  }
+});
 export const dialogForm = $("#dialog-form");
 export function confirmAction({ title, text = "", field = null, confirmLabel = "OK", danger = false }) {
   return new Promise((resolve) => {

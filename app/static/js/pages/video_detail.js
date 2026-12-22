@@ -5,7 +5,7 @@
 //
 // Sommaire :
 //   partagé : showMovie(id), showShow(name)
-//   interne : peopleHtml, genresHtml, listButtonsHtml, playButtonsHtml, relatedHtml, episodeHtml, play,
+//   interne : peopleHtml, genresHtml, toggleHtml, listButtonsHtml, watchedHtml, playButtonsHtml, relatedHtml, episodeHtml, play,
 //             playNext, bindPage, wikiHtml, bindFix
 import { toast } from "../components/dialogs.js";
 import { fixMatch } from "../components/video_fix.js";
@@ -34,15 +34,35 @@ function genresHtml(genres) {
   return (genres || [])
     .map(
       (genre) =>
-        `<a class="stock-chip cat-grey" href="#/videotheque?genre=${encodeURIComponent(genre)}">${escapeHtml(genre)}</a>`,
+        `<a class="video-genre" href="#/videotheque?genre=${encodeURIComponent(genre)}">${escapeHtml(genre)}</a>`,
     )
     .join("");
 }
 
+// Une bascule (vu, favori, plus tard) : une marque et un mot court, comme sur les applis de streaming ;
+// la phrase entière pour les lecteurs d'écran.
+function toggleHtml(attributes, on, marks, label, spoken) {
+  return `<button class="btn video-toggle" type="button" ${attributes} aria-pressed="${on}" aria-label="${escapeHtml(spoken)}"><span class="video-toggle-mark" aria-hidden="true">${on ? marks[1] : marks[0]}</span><span>${escapeHtml(label)}</span></button>`;
+}
+
 /** Mes favoris, à regarder plus tard : `key` = l'id du film, ou « show:Nom » pour une série. */
 function listButtonsHtml(key, video) {
-  return `<button class="btn video-star" type="button" data-list="favorites" data-key="${escapeHtml(key)}" aria-pressed="${video.favorite}">${video.favorite ? t("★ Favori") : t("☆ Favori")}</button>
-    <button class="btn" type="button" data-list="later" data-key="${escapeHtml(key)}" aria-pressed="${video.later}">${video.later ? t("✓ À regarder plus tard") : t("+ À regarder plus tard")}</button>`;
+  const data = (list) => `data-list="${list}" data-key="${escapeHtml(key)}"`;
+  return (
+    toggleHtml(data("favorites"), video.favorite, ["☆", "★"], t("Favori"), t("Dans mes favoris")) +
+    toggleHtml(data("later"), video.later, ["+", "✓"], t("Plus tard"), t("À regarder plus tard"))
+  );
+}
+
+/** Vu ou pas vu. */
+function watchedHtml(video) {
+  return toggleHtml(
+    `data-watched="${escapeHtml(video.id)}" data-value="${!video.watched}"`,
+    video.watched,
+    ["○", "✓"],
+    t("Vu"),
+    t("Déjà vu"),
+  );
 }
 
 function playButtonsHtml(video) {
@@ -148,10 +168,9 @@ export async function showMovie(id) {
   content.innerHTML = t`<a hidden data-parent href="#/videotheque">Vidéothèque</a>
     <div class="video-detail">${posterHtml(movie.poster, movie.name, true, movie.poster_v)}
       <div><h1>${escapeHtml(movie.name)}</h1><p class="subtitle">${escapeHtml(facts)}${movie.watched ? t` · <span class="badge">Vu</span>` : ""}</p>
-        <div class="stock-chips">${genresHtml(movie.genres)}</div>
-        <div class="actions">${playButtonsHtml(movie)}
-          <button class="btn" type="button" data-watched="${escapeHtml(movie.id)}" data-value="${!movie.watched}">${movie.watched ? t("Marquer comme pas vu") : t("Marquer comme vu")}</button>
-          ${listButtonsHtml(movie.id, movie)}</div>
+        <div class="video-genres">${genresHtml(movie.genres)}</div>
+        <div class="actions video-play">${playButtonsHtml(movie)}</div>
+        <div class="video-toggles">${watchedHtml(movie)}${listButtonsHtml(movie.id, movie)}</div>
         ${movie.summary ? `<p>${escapeHtml(movie.summary)}</p>` : ""}
         ${peopleHtml(movie, false)}
         ${wikiHtml(movie.wiki)}
@@ -182,9 +201,9 @@ export async function showShow(name) {
   content.innerHTML = t`<a hidden data-parent href="#/videotheque">Vidéothèque</a>
     <div class="video-detail">${posterHtml(show.poster, show.name, true, show.poster_v)}
       <div><h1>${escapeHtml(show.name)}</h1>
-        <div class="stock-chips">${genresHtml(show.genres)}</div>
-        <div class="actions">${next ? `<button class="btn btn-primary" type="button" data-play="${escapeHtml(next.id)}" data-from="${next.position}">▶ ${escapeHtml(episodeCode(next))}</button>` : t`<span class="note">Tout est vu.</span>`}
-          ${listButtonsHtml("show:" + show.name, show)}</div>
+        <div class="video-genres">${genresHtml(show.genres)}</div>
+        <div class="actions video-play">${next ? `<button class="btn btn-primary" type="button" data-play="${escapeHtml(next.id)}" data-from="${next.position}">▶ ${escapeHtml(episodeCode(next))}</button>` : t`<span class="note">Tout est vu.</span>`}</div>
+        <div class="video-toggles">${listButtonsHtml("show:" + show.name, show)}</div>
         ${show.summary ? `<p>${escapeHtml(show.summary)}</p>` : ""}
         ${peopleHtml(show, true)}
         ${wikiHtml(show.wiki)}</div></div>

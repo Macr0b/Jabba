@@ -160,7 +160,7 @@ function ensureDialog() {
   dialog = document.createElement("dialog");
   dialog.className = "palette";
   dialog.setAttribute("aria-label", t("Recherche partout"));
-  dialog.innerHTML = t`<label class="palette-field">${icon("search", 20)}<input type="search" role="combobox" aria-expanded="true" aria-controls="palette-results" aria-autocomplete="list" autocomplete="off" placeholder="${escapeHtml(t("Chercher un écran, un papier, un fichier, un film…"))}"><kbd>Échap</kbd></label>
+  dialog.innerHTML = t`<label class="palette-field">${icon("search", 20)}<input type="search" role="combobox" aria-expanded="true" aria-controls="palette-results" aria-autocomplete="list" autocomplete="off" placeholder="${escapeHtml(t("Chercher un écran, un papier, un fichier, un film…"))}"><button class="palette-close" type="button" data-palette-close aria-label="${escapeHtml(t("Fermer la recherche (Échap)"))}"><kbd>Échap</kbd><span aria-hidden="true">✕</span></button></label>
     <div class="palette-results" id="palette-results" role="listbox"></div>`;
   document.body.append(dialog);
   const input = dialog.querySelector("input");
@@ -175,8 +175,17 @@ function ensureDialog() {
       close();
     }
   });
+  // Échap ferme, même dans une fenêtre d'appli où le champ de recherche garde la touche pour lui (il se vidait
+  // au lieu de fermer) ; le bouton « Échap » ferme aussi au clic.
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation(); // la touche est pour la fenêtre, pas pour l'écran derrière (sélection, menus…)
+      close();
+    }
+  });
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) close(); // un clic à côté ferme
+    if (event.target === dialog || event.target.closest("[data-palette-close]")) close(); // un clic à côté ferme
     if (event.target.closest(".palette-item")) close();
   });
   return dialog;

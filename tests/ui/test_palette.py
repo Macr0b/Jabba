@@ -54,3 +54,24 @@ def test_escape_closes(page):
     expect(page.locator("dialog.palette")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.locator("dialog.palette")).to_be_hidden()
+
+
+def test_escape_and_the_close_button_close_it(page):
+    """Échap ferme, même avec du texte dans le champ (le champ de recherche ne la garde pas pour se vider), et le
+    bouton « Échap » (une croix au doigt) ferme au clic. Pareil pour les fenêtres ordinaires de Jabba."""
+    go_to(page, "accueil")
+    field = _open(page)
+    field.fill("photos")
+    if page.device == "ordinateur":
+        field.press("Escape")
+        expect(page.locator("dialog.palette")).to_be_hidden()
+        field = _open(page)
+    page.locator("[data-palette-close]").click()
+    expect(page.locator("dialog.palette")).to_be_hidden()
+    page.evaluate(
+        """() => { const d = document.querySelector("#dialog");
+           d.querySelector("form").innerHTML = '<input type="search" id="essai">'; d.showModal();
+           d.querySelector("#essai").value = "texte"; d.querySelector("#essai").focus(); }"""
+    )
+    page.keyboard.press("Escape")
+    expect(page.locator("#dialog")).to_be_hidden()

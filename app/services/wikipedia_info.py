@@ -14,7 +14,8 @@ Sommaire :
   summary(language, key)         : la fiche d'une page choisie à la main
   fetch_image(url)               : (octets, type) d'une image de Wikimedia, ou None (vignettes de « Corriger la fiche »)
   download_image(url, path)      : enregistre l'affiche (JPEG, PNG ou WebP, 5 Mo au plus) ; renvoie son type ou False
-  interne : _get, _plain, _same_title, _pick, _summary, _labels, _duration, _genre, WORDS, PEOPLE
+  clean_genres(genres)           : les genres d'une fiche, nettoyés (aussi ceux des fiches gardées d'avant)
+  interne : _get, _plain, _same_title, _pick, _summary, _labels, _duration, _genre, KINDS, WORDS, PEOPLE
 """
 
 import os
@@ -208,11 +209,22 @@ def _duration(claims):
     return None
 
 
+KINDS = r"(film|série télévisée|série|téléfilm|feuilleton télévisé)"
+
+
 def _genre(label):
-    """« film de science-fiction » → « Science-fiction » ; « série télévisée dramatique » → « Dramatique »."""
-    text = re.sub(r"^(film|série télévisée|série|téléfilm|feuilleton télévisé)\s+(de |d'|du |des )?", "", label.strip())
+    """« film de science-fiction » → « Science-fiction » ; « série télévisée dramatique » → « Dramatique » ;
+    « film ou téléfilm d'aventure » → « Aventure » ; « téléfilm pour enfants » → « Pour enfants ». Sans effet sur
+    un genre déjà propre (les fiches gardées d'avant sont nettoyées à la lecture)."""
+    text = label.strip()
+    text = re.sub(rf"^{KINDS}?\s*(ou\s+{KINDS}\s*)?(de |d'|du |des )?", "", text, flags=re.IGNORECASE)
     text = re.sub(r"\s+(film|series|television series)$", "", text, flags=re.IGNORECASE)
     return text[:1].upper() + text[1:] if text else ""
+
+
+def clean_genres(genres):
+    """Les genres d'une fiche, nettoyés et sans doublon (« Ou téléfilm d'aventure » d'une ancienne fiche → « Aventure »)."""
+    return list(dict.fromkeys(genre for genre in map(_genre, genres or []) if genre))
 
 
 def details(wikidata_id, kind="movie"):
