@@ -236,6 +236,30 @@ const SERVER = [
     show: { to: "disques", targets: ["#mirror-card"] },
   },
   {
+    id: "mirror-raid6",
+    icon: "database",
+    title: t("Ajouter des disques au miroir"),
+    intro: t(
+      "Un NAS à quatre baies : avec deux disques de plus, le miroir passe en RAID 6. Deux disques peuvent lâcher en même temps sans rien perdre, et la place utile double.",
+    ),
+    steps: [
+      t("Pose deux disques au moins aussi grands que ceux du miroir dans les baies libres."),
+      t(
+        "Disques › Miroir propose « Passer en RAID 6 » : les deux disques neufs sont vidés, le miroir garde tout son contenu.",
+      ),
+      t(
+        "La transformation dure des heures (environ une journée pour des disques de 4 To). Le serveur reste utilisable ; une coupure de courant ne l'arrête pas.",
+      ),
+      t(
+        "À la fin, une alerte arrive et le disque de données prend la place en plus. S'il est chiffré, elle arrive à son prochain déverrouillage.",
+      ),
+    ],
+    tip: t(
+      "Pas de RAID 5 : sur de gros disques, sa reconstruction dure longtemps, et une seconde panne pendant ce temps perd tout. Le RAID 6 ne remplace pas la sauvegarde.",
+    ),
+    show: { to: "disques", targets: ["#mirror-card"] },
+  },
+  {
     id: "my-servers",
     icon: "server",
     title: t("Plusieurs serveurs"),

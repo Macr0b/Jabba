@@ -20,7 +20,8 @@ Sommaire :
   move_sensitive()        : les données sensibles de Jabba sur le disque chiffré
   watch()                 : chaque minute : alerte « déverrouille » une fois par démarrage ; déplacement ; un
                             disque déjà chiffré (serveur réinstallé) est repris
-  interne : MARK_FILE, _mark, _save_mark, _host_state, _tries, _backup_is_fresh, _boot_id, _confirm, _adopt,
+  backup_is_fresh()       : une sauvegarde réussie de moins de 24 h (avant de chiffrer, ou de passer en RAID 6)
+  interne : MARK_FILE, _mark, _save_mark, _host_state, _tries, _boot_id, _confirm, _adopt,
             _adopt_checked, _demo
 """
 
@@ -75,7 +76,7 @@ def _host_state():
     return dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
 
 
-def _backup_is_fresh():
+def backup_is_fresh():
     """Une sauvegarde réussie de moins de 24 h, et pas d'exercice de restauration raté."""
     settings = backups.read()
     last = (settings.get("last_success") or {}).get("end") or 0
@@ -110,7 +111,7 @@ def state():
         "step": step,
         "progress": found.get("progress", ""),
         "error": found.get("error", ""),
-        "backup_fresh": bool(_backup_is_fresh()),
+        "backup_fresh": bool(backup_is_fresh()),
         "size": int(found.get("size") or 0),
     }
 

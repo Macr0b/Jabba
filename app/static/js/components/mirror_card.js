@@ -1,11 +1,13 @@
 // Disques › Miroir : chaque fichier écrit sur deux disques (RAID de Linux). La carte n'apparaît que sur un serveur
 // qui a un miroir. Elle dit si tout va bien, où en est la vérification du mois ou la reconstruction, et guide le
 // remplacement d'un disque : retirer celui qui lâche, poser le neuf, l'ajouter (le serveur recopie tout dessus).
-// Serveur : services/raid.py, services/raid_watch.py.
+// Avec deux disques libres de plus, elle propose le passage en RAID 6 (quatre disques, deux pannes supportées).
+// Serveur : services/raid.py, services/raid_watch.py, services/raid_grow.py.
 //
 // Sommaire :
 //   partagé : mirrorCardHtml(), loadMirrorCard()
-//   interne : HEALTH, ROLES, memberHtml, progressHtml, checkHtml, replaceHtml, arrayHtml, bindMirror
+//   interne : HEALTH, ROLES, memberHtml, progressHtml, checkHtml, replaceHtml, raid6Html, arrayHtml, introText,
+//             bindRaid6, bindMirror
 import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { formatBytes } from "../core/format.js";
@@ -17,6 +19,7 @@ const HEALTH = {
   ok: ["p-ok", t("Tout va bien")],
   checking: ["p-ok", t("Vérification en cours")],
   rebuilding: ["p-warn", t("Reconstruction")],
+  reshaping: ["p-warn", t("Passage en RAID 6")],
   degraded: ["p-red", t("Un disque manque")],
   failed: ["p-red", t("Hors service")],
 };
@@ -36,10 +39,14 @@ function memberHtml(member, array, canAct, bays, weakening = false) {
 
 function progressHtml(array) {
   const progress = array.sync.progress;
-  if (progress == null || !["check", "recover", "resync"].includes(array.sync.action)) return "";
-  const what = array.sync.action === "check" ? t("Vérification") : t("Recopie sur le disque neuf");
+  if (progress == null || !["check", "recover", "resync", "reshape"].includes(array.sync.action)) return "";
+  const what = {
+    check: t("Vérification"),
+    reshape: t("Passage en RAID 6 (le serveur reste utilisable, une coupure ne l'arrête pas)"),
+  }[array.sync.action];
+  const label = what || t("Recopie sur le disque neuf");
   const percent = Math.round(progress * 100);
-  return `<p class="note">${escapeHtml(what)} : ${percent} %</p><div class="gauge"><span style="width:${percent}%"></span></div>`;
+  return `<p class="note">${escapeHtml(label)} : ${percent} %</p><div class="gauge"><span style="width:${percent}%"></span></div>`;
 }
 
 function checkHtml(check) {
@@ -68,7 +75,26 @@ function replaceHtml(array, candidates, canAct) {
     <ul class="mirror-candidates">${choices}</ul>${canAct ? "" : t('<p class="note">Seul un super admin peut le faire.</p>')}</div>`;
 }
 
-function arrayHtml(array, candidates, canAct, bays) {
+/** Deux disques libres : le RAID 6 (le double de place, deux pannes supportées). Un seul : ce qu'il manque. */
+function raid6Html(offer, array, canAct, bays) {
+  if (!offer || offer.array !== array.name) return "";
+  const named = (device) => {
+    const bay = bays[device.replace("/dev/", "")];
+    return bay ? t`${device} (baie ${bay})` : device;
+  };
+  if (offer.missing)
+    return t`<p class="note mirror-grow">Un disque libre (${escapeHtml(offer.devices.map(named).join(", "))}) : avec un deuxième, aussi grand, le miroir peut passer en RAID 6 (deux pannes supportées, le double de place).</p>`;
+  const duration =
+    offer.hours > 36 ? t`environ ${Math.round(offer.hours / 24)} jours` : t`environ ${offer.hours} heures`;
+  return t`<div class="mirror-grow"><h3>Passer en RAID 6</h3>
+    <p>Deux disques libres sont prêts : ${escapeHtml(offer.devices.map(named).join(t(" et ")))}. En RAID 6, les quatre disques supportent <strong>deux pannes en même temps</strong>, au lieu d'une, et la place utile passe de ${formatBytes(offer.space_now)} à ${formatBytes(offer.space_after)}.</p>
+    <ul class="note"><li>Rien n'est effacé sur le miroir ; les deux disques libres, eux, sont vidés.</li>
+      <li>Compte ${escapeHtml(duration)}. Le serveur reste utilisable pendant, un peu plus lent ; une coupure de courant ne l'arrête pas, il reprend au démarrage.</li>
+      <li>Ce n'est pas une sauvegarde : un fichier effacé l'est sur tous les disques. Il faut une sauvegarde de moins de 24 heures pour commencer.</li></ul>
+    ${canAct ? t`<div class="actions"><button class="btn btn-primary" type="button" data-raid6="${escapeHtml(array.name)}">Passer en RAID 6…</button></div>` : t('<p class="note">Seul un super admin peut le faire.</p>')}</div>`;
+}
+
+function arrayHtml(array, candidates, canAct, bays, offer) {
   const [badge, label] = HEALTH[array.health] || HEALTH.degraded;
   return `<div class="mirror" data-mirror="${escapeHtml(array.name)}">
     <p><span class="badge ${badge}">${escapeHtml(label)}</span> <span class="note">${escapeHtml(array.name)} · ${escapeHtml(array.level)} · ${array.members.length} ${escapeHtml(t("disque(s)"))}</span></p>
@@ -76,6 +102,7 @@ function arrayHtml(array, candidates, canAct, bays) {
     <ul class="mirror-members">${array.members.map((member) => memberHtml(member, array, canAct, bays)).join("")}</ul>
     ${array.health === "ok" || array.health === "checking" ? checkHtml(array.check) : ""}
     ${replaceHtml(array, candidates, canAct)}
+    ${array.health === "ok" ? raid6Html(offer, array, canAct, bays) : ""}
     ${
       canAct && array.health === "ok"
         ? t`<details class="mirror-weak"><summary class="note">Un disque faiblit (Santé des disques) ? Le remplacer</summary>
@@ -91,7 +118,7 @@ function bindMirror(place) {
       const ok = await confirmAction({
         title: t`Retirer ${button.dataset.retire} du miroir ?`,
         text: t(
-          "Le serveur continue sur l'autre disque, sans secours, jusqu'à ce que le disque neuf soit ajouté. À faire pour un disque en panne ou qui faiblit.",
+          "Le serveur continue sur les autres disques, avec moins de secours, jusqu'à ce que le disque neuf soit ajouté. À faire pour un disque en panne ou qui faiblit.",
         ),
         confirmLabel: t("Retirer"),
         danger: true,
@@ -127,6 +154,40 @@ function bindMirror(place) {
   });
 }
 
+function bindRaid6(place) {
+  const button = place.querySelector("[data-raid6]");
+  if (!button) return;
+  button.onclick = async () => {
+    const ok = await confirmAction({
+      title: t("Passer en RAID 6 ?"),
+      text: t(
+        "Les deux disques libres sont vidés et rejoignent le miroir. La transformation dure des heures ; tu peux continuer à te servir du serveur. Jabba te prévient à la fin.",
+      ),
+      confirmLabel: t("Vider les deux disques et commencer"),
+      danger: true,
+    });
+    if (!ok) return;
+    button.disabled = true;
+    try {
+      await api(`/api/raid/${encodeURIComponent(button.dataset.raid6)}/raid6`, { method: "POST" });
+      toast(t("Passage en RAID 6 lancé"));
+      loadMirrorCard();
+    } catch (error) {
+      toast(error.message, true);
+      button.disabled = false;
+    }
+  };
+}
+
+/** Ce que fait l'ensemble, selon qu'il est en miroir ou déjà en RAID 6. */
+function introText(arrays) {
+  if (arrays.some((array) => array.level === "raid6"))
+    return t(
+      "Les données sont réparties sur quatre disques, avec de quoi tout refaire : deux disques peuvent lâcher en même temps sans rien perdre.",
+    );
+  return t("Chaque fichier est écrit sur deux disques : si l'un lâche, rien n'est perdu et le serveur continue.");
+}
+
 export function mirrorCardHtml() {
   return `<section class="card pad" id="mirror-card" hidden></section>`;
 }
@@ -137,8 +198,9 @@ export async function loadMirrorCard() {
   const data = await api("/api/raid");
   if (!place.isConnected || !data.arrays.length) return;
   const canAct = state.admin?.rank === "super";
-  place.innerHTML = `<h2>${escapeHtml(t("Miroir"))}</h2><p class="note">${escapeHtml(t("Chaque fichier est écrit sur deux disques : si l'un lâche, rien n'est perdu et le serveur continue."))}</p>
-    ${data.arrays.map((array) => arrayHtml(array, data.candidates, canAct, data.bays || {})).join("")}`;
+  place.innerHTML = `<h2>${escapeHtml(t("Miroir"))}</h2><p class="note">${escapeHtml(introText(data.arrays))}</p>
+    ${data.arrays.map((array) => arrayHtml(array, data.candidates, canAct, data.bays || {}, data.raid6)).join("")}`;
   place.hidden = false;
   bindMirror(place);
+  bindRaid6(place);
 }

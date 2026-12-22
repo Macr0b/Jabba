@@ -4,6 +4,10 @@
     "date": "2026-12-22",
     "changes": [
       {
+        "type": "new",
+        "text": "Disques › Miroir : avec deux disques de plus dans un serveur à quatre baies, le miroir passe en RAID 6, sur place et sans rien effacer. Deux disques peuvent lâcher en même temps sans rien perdre, et la place utile double. La transformation dure des heures ; le serveur reste utilisable, une coupure ne l'arrête pas, et Jabba prévient à la fin. Une sauvegarde de moins de 24 heures est demandée avant de commencer."
+      },
+      {
         "type": "fixed",
         "text": "La recherche partout (⌘K) se ferme avec Échap, même dans une fenêtre d'appli sur ordinateur où la touche vidait seulement le champ ; le bouton « Échap » ferme aussi au clic (une croix au téléphone). Pareil pour les autres fenêtres de Jabba qui ont un champ de recherche."
       },
@@ -34,6 +38,10 @@
       {
         "type": "fixed",
         "text": "Réinstallation d'un serveur dont le disque de données est chiffré (miroir compris) : le script d'installation le reconnaît, le garde sans rien effacer et propose de l'ouvrir avec ta phrase. Avant, il ne le voyait pas et rangeait les données sur le disque du système. Jabba retrouve aussi tout seul qu'il est chiffré et te demande la phrase à l'Accueil."
+      },
+      {
+        "type": "improved",
+        "text": "Miroir : retirer un disque tient compte du nombre de pannes que l'ensemble supporte (une en miroir, deux en RAID 6) ; les voyants des baies montrent la transformation en cours. Nouvelle fiche du Guide : « Ajouter des disques au miroir »."
       }
     ]
   },

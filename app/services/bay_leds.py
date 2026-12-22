@@ -155,7 +155,7 @@ def _view(bays, now):
             device = f"/dev/{member['disk']}"
             if member["role"] == "faulty":
                 broken.add(device)
-            elif array["health"] in ("rebuilding", "checking"):
+            elif array["health"] in ("rebuilding", "checking", "reshaping"):
                 busy.add(device)
     health = {disk.get("device"): disk["state"] for disk in disk_health.summary()["disks"]}
     asleep = {device for name, device in disk_sleep._mirror_disks().items() if disk_sleep.status(name).get("asleep")}
@@ -192,7 +192,7 @@ def status():
 
 def bay_of_disks():
     if config.DEMO:
-        return {"sdb": 1, "sdc": 2}
+        return {"sdb": 1, "sdc": 2, "sdd": 3, "sde": 4}
     probe = _probe()
     if not probe["bays"]:
         return {}

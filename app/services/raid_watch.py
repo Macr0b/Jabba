@@ -1,7 +1,8 @@
 """La surveillance des miroirs (services/raid.py) et leur vérification mensuelle.
 
 Surveillance, chaque minute, sans réveiller les disques : une alerte quand un miroir perd un disque, quand la
-reconstruction se termine (le miroir est de nouveau entier), et quand la vérification trouve des écarts.
+reconstruction se termine (le miroir est de nouveau entier), quand la vérification trouve des écarts, et quand le
+passage en RAID 6 est fini (le disque de données prend alors la place en plus : services/raid_grow.py).
 
 Vérification mensuelle : relire les deux disques pour trouver tôt un secteur illisible. Debian 13 la lance la nuit
 (1er dimanche, heure au hasard) : Jabba coupe ses minuteurs et la lance lui-même dans les heures de travail
@@ -11,7 +12,7 @@ Jamais pendant une reconstruction, ni sur un miroir déjà abîmé.
 Sommaire :
   watch(now)            : appelé par watchers.py chaque minute
   check_state(name)     : {month, position, done, mismatch} : où en est la vérification de ce mois
-  interne : FILE, _read, _write, _alert, _follow_health, _timers_off, _plan_check
+  interne : FILE, TEXTS, GROW_TRIES, _read, _write, _alert, _follow_health, _grow, _timers_off, _plan_check
 """
 
 import os
@@ -19,7 +20,7 @@ import time
 
 import config
 from host import commands
-from services import activity_log, heavy_hours, json_files, notifications, raid
+from services import activity_log, heavy_hours, json_files, notifications, raid, raid_grow
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 FILE = os.path.join(DATA_DIR, "miroirs.json")
@@ -30,12 +31,25 @@ TEXTS = {
     ),
     "rebuilt": ("Miroir réparé", "Le disque neuf est rempli : chaque fichier est de nouveau sur deux disques."),
     "failed": ("Miroir hors service", "Plus aucun disque sain : les données ne sont plus lisibles. Disques › Miroir."),
+    "raid6": (
+        "RAID 6 prêt",
+        "Les quatre disques sont en service : deux pannes supportées en même temps, et deux fois plus de place.",
+    ),
+    "raid6_later": (
+        "RAID 6 prêt",
+        "Les quatre disques sont en service. La place en plus arrivera au prochain déverrouillage du disque chiffré.",
+    ),
+    "grow_failed": (
+        "RAID 6 prêt, place pas encore prise",
+        "Le disque de données n'a pas pu s'agrandir : il garde sa taille, rien n'est perdu. Regarde le journal.",
+    ),
 }
+GROW_TRIES = 5  # agrandir le disque de données : essais, une minute d'écart, avant de prévenir
 
 
 def _read():
     data = json_files.load(FILE, {}) or {}
-    return {"health": {}, "checks": {}, "timers_off": False, **data}
+    return {"health": {}, "checks": {}, "timers_off": False, "grow": {}, **data}
 
 
 def _write(data):
@@ -59,6 +73,21 @@ def _follow_health(data, array):
     elif now == "ok" and before == "rebuilding":
         _alert("rebuilt", array["name"])
         activity_log.record("disk", f"Miroir {array['name']} : reconstruction terminée")
+    elif now == "ok" and before == "reshaping":
+        data["grow"][array["name"]] = 0  # le RAID 6 est prêt : le disque de données prend la place en plus
+
+
+def _grow(data, array):
+    """Après le passage en RAID 6 : agrandir le disque de données, réessayé quelques fois s'il refuse."""
+    name = array["name"]
+    if name not in data["grow"] or array["health"] != "ok":
+        return
+    result = raid_grow.finish(array)
+    if result == "failed" and data["grow"][name] + 1 < GROW_TRIES:
+        data["grow"][name] += 1
+        return
+    del data["grow"][name]
+    _alert({"grown": "raid6", "later": "raid6_later"}.get(result, "grow_failed"), name)
 
 
 def _timers_off(data, name):
@@ -115,5 +144,6 @@ def watch(now=None):
     _timers_off(data, found[0]["name"])
     for array in found:
         _follow_health(data, array)
+        _grow(data, array)
         _plan_check(data, array, now)
     _write(data)

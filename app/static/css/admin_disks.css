@@ -115,8 +115,13 @@
   border-color: var(--rouge);
   background: var(--rouge-doux);
 }
-.mirror-replace {
+.mirror-replace,
+.mirror-grow {
   margin-top: 12px;
+}
+.mirror-grow ul {
+  margin: 6px 0 10px;
+  padding-left: 20px;
 }
 .mirror-replace .steps {
   margin: 6px 0 10px;

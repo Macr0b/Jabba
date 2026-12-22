@@ -38,6 +38,9 @@ RAID = [
         "level": "raid1",
         "devices": 2,
         "uuid": "demo-miroir",
+        "metadata": "1.2",
+        "size": 3998639865856,
+        "disk_size": 4000787030016,
         "members": [
             {"partition": "/dev/sdb1", "disk": "sdb", "role": "active"},
             {"partition": "/dev/sdc1", "disk": "sdc", "role": "active"},
