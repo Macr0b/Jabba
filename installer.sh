@@ -338,6 +338,35 @@ creer_miroir() {   # $1 $2 : deux disques identiques ; tout leur contenu est eff
   ok "Miroir créé ($1 + $2). Il se recopie une première fois en fond (quelques heures) : rien à faire."
 }
 
+trouver_chiffre() {   # le disque de données chiffré par Jabba : un miroir, ou une partition d'un disque interne
+  lsblk -lnpo NAME,TYPE,FSTYPE | awk '$3=="crypto_LUKS" && ($2=="part" || $2 ~ /^raid/) {print $1, $2}' \
+    | while read -r dev type; do
+      if [ "$type" = part ]; then
+        parent=$(lsblk -no PKNAME "$dev" | head -1)
+        [ "$parent" = "$SYSTEME" ] && continue   # le système chiffré par l'installeur de Debian : pas à nous
+        [ "$(lsblk -dno TRAN "/dev/$parent" | xargs)" = usb ] && continue   # un disque branché : pas les données
+      fi
+      echo "$dev"
+      break
+    done
+}
+
+garder_chiffre() {   # $1 : le disque chiffré gardé ; il s'ouvre avec la phrase, depuis Jabba, après chaque démarrage
+  UUID=$(blkid -s UUID -o value "$1")
+  grep -q '^jabba-data ' /etc/crypttab 2>/dev/null || echo "jabba-data UUID=$UUID none luks,noauto" >> /etc/crypttab
+  grep -q '^/dev/mapper/jabba-data ' /etc/fstab || echo "/dev/mapper/jabba-data /srv/data ext4 defaults,nofail,noauto 0 2" >> /etc/fstab
+  lancer systemctl daemon-reload
+  chattr +i /srv/data   # le dossier vide sous le montage : rien ne s'y écrit tant que le disque est fermé
+  ok "Disque chiffré gardé ($1) : il s'ouvre avec ta phrase, depuis l'Accueil de Jabba, après chaque démarrage"
+  read -rp "  Le déverrouiller maintenant (conseillé si tu reprends un déménagement rangé dessus) ? (o/n) " ouvrir </dev/tty
+  [ "${ouvrir:-o}" = o ] || return 0
+  # La phrase va de ton clavier à cryptsetup, sans être écrite nulle part ; trois essais.
+  if [ -e /dev/mapper/jabba-data ] || cryptsetup open --type luks2 --tries 3 "/dev/disk/by-uuid/$UUID" jabba-data </dev/tty; then
+    mount /srv/data && ok "Disque chiffré ouvert sur /srv/data" && return 0
+  fi
+  note "Disque resté fermé : tu le déverrouilleras depuis l'Accueil de Jabba, avec ta phrase."
+}
+
 if findmnt -n /srv/data >/dev/null; then
   ok "Déjà monté : $(findmnt -n -o SOURCE /srv/data) sur /srv/data"
 else
@@ -347,7 +376,20 @@ else
   # Les disques internes libres : ni le système, ni l'USB, ni un disque déjà dans un miroir.
   mapfile -t DISQUES < <(lsblk -dnpo NAME,TYPE,TRAN | awk '$2=="disk" && $3!="usb"{print $1}' | grep -v "/dev/$SYSTEME$" \
     | while read -r d; do lsblk -no FSTYPE "$d" | grep -q linux_raid_member || echo "$d"; done)
-  if [ -n "$MIROIR" ]; then
+  CHIFFRE=""
+  [ -z "$MIROIR" ] && CHIFFRE=$(trouver_chiffre)
+  if [ -n "$CHIFFRE" ]; then
+    read -rp "  Un disque de données chiffré est déjà là ($CHIFFRE, $(lsblk -dno SIZE "$CHIFFRE" | xargs)). Le garder tel quel, sans rien effacer ? (o/n) " garder </dev/tty
+    if [ "${garder:-o}" = o ]; then
+      case "$CHIFFRE" in /dev/md*) garder_miroir_config ;; esac
+      garder_chiffre "$CHIFFRE"
+      MIROIR=$CHIFFRE   # rien d'autre à proposer : ses disques ne sont jamais proposés seuls
+      DISQUES=()
+    else
+      CHIFFRE=""
+    fi
+  fi
+  if [ -n "$MIROIR" ] && [ -z "$CHIFFRE" ]; then
     read -rp "  Un miroir de disques est déjà là ($MIROIR, $(lsblk -dno SIZE "$MIROIR" | xargs)). Le garder tel quel, sans rien effacer ? (o/n) " garder </dev/tty
     if [ "${garder:-o}" = o ]; then
       garder_miroir_config
@@ -397,9 +439,13 @@ else
     fi
   fi
 fi
-mkdir -p /srv/data/media /srv/data/downloads /srv/data/dossiers
-chown "$MOI:$MOI" /srv/data /srv/data/media /srv/data/downloads /srv/data/dossiers
-ok "Dossiers de données prêts (/srv/data), disques externes dans /srv/disques"
+if grep -q '^jabba-data ' /etc/crypttab 2>/dev/null && ! findmnt -n /srv/data >/dev/null; then
+  note "Disque de données fermé : ses dossiers sont déjà dessus, il suffira de le déverrouiller."
+else
+  mkdir -p /srv/data/media /srv/data/downloads /srv/data/dossiers
+  chown "$MOI:$MOI" /srv/data /srv/data/media /srv/data/downloads /srv/data/dossiers
+  ok "Dossiers de données prêts (/srv/data), disques externes dans /srv/disques"
+fi
 
 # Déménagement d'un ancien serveur Jabba (Système → Déménager, sur l'ancien) : sur le disque de données
 # mis dans ce nouvel ordinateur, ou sur un disque USB branché. Comptes, outils, réglages et fichiers

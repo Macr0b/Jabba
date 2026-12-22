@@ -18,6 +18,7 @@ def server(tmp_path, monkeypatch):
     monkeypatch.setattr(data_lock.config, "DEMO", False)
     monkeypatch.setattr(data_lock, "MARK_FILE", str(tmp_path / "marque.json"))
     monkeypatch.setattr(data_lock, "_tries", [])
+    monkeypatch.setattr(data_lock, "_adopt_checked", False)
     answers = {"data_state": (0, STATE, ""), "data_unlock": (0, "ouvert", ""), "data_encrypt": (0, "", "")}
     calls = []
 
@@ -142,3 +143,32 @@ def test_encrypted_even_if_opening_failed_after(server, monkeypatch):
     answers["data_state"] = (0, STATE + "step=failed\nerror=Vérification ratée\n", "")
     data_lock._confirm()
     assert not data_lock._mark().get("encrypted") and not data_lock._mark()["pending"]
+
+
+def test_reinstalled_server_finds_its_encrypted_disk(server, monkeypatch):
+    """Serveur réinstallé qui a gardé son disque chiffré : Jabba n'a plus sa marque, mais le serveur dit
+    « chiffré » ; Jabba le reprend, le dit verrouillé et demande la phrase. Le serveur n'est lu qu'une fois."""
+    answers, calls = server
+    sent = []
+    monkeypatch.setattr(data_lock.notifications, "send", lambda *a, **k: sent.append(a[1]))
+    monkeypatch.setattr(data_lock, "_boot_id", lambda: "demarrage-1")
+    monkeypatch.setattr(data_lock.os.path, "ismount", lambda path: False)
+    data_lock.watch()  # en clair : rien ne change, et on ne relit plus le serveur pour ça
+    data_lock.watch()
+    assert not data_lock._mark().get("encrypted") and [c[0] for c in calls] == ["data_state"]
+    monkeypatch.setattr(data_lock, "_adopt_checked", False)  # Jabba redémarre après la réinstallation
+    locked = STATE.replace("encrypted=0", "encrypted=1").replace("mounted=1", "mounted=0")
+    answers["data_state"] = (0, locked, "")
+    data_lock.watch()
+    assert data_lock._mark()["encrypted"] and data_lock.locked()
+    assert sent == ["Disque de données verrouillé"]
+
+
+def test_adoption_waits_for_an_answer_and_ignores_an_unfinished_encryption(server):
+    answers, _ = server
+    answers["data_state"] = (1, "", "pas de réponse")
+    data_lock.watch()
+    assert not data_lock._mark().get("encrypted") and not data_lock._adopt_checked  # on réessaiera
+    answers["data_state"] = (0, STATE.replace("encrypted=0", "encrypted=1") + "step=encrypting\n", "")
+    data_lock.watch()
+    assert not data_lock._mark().get("encrypted")  # le chiffrement lancé par Jabba se confirme ailleurs

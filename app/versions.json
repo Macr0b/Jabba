@@ -30,6 +30,10 @@
       {
         "type": "improved",
         "text": "Ménage et Trier : quand il n'y a rien à faire, l'écran le dit en une carte, sans compteur à zéro ni bouton « Annuler » inutile."
+      },
+      {
+        "type": "fixed",
+        "text": "Réinstallation d'un serveur dont le disque de données est chiffré (miroir compris) : le script d'installation le reconnaît, le garde sans rien effacer et propose de l'ouvrir avec ta phrase. Avant, il ne le voyait pas et rangeait les données sur le disque du système. Jabba retrouve aussi tout seul qu'il est chiffré et te demande la phrase à l'Accueil."
       }
     ]
   },

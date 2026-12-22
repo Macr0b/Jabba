@@ -68,6 +68,9 @@ const SECURITY = [
       t(
         "Après chaque redémarrage, l'Accueil affiche « Disque de données verrouillé » : tape ta phrase, les outils repartent.",
       ),
+      t(
+        "Serveur réinstallé : le script d'installation reconnaît le disque chiffré (miroir compris), le garde sans rien effacer et propose de l'ouvrir tout de suite ; sinon, Jabba te demande la phrase à l'Accueil.",
+      ),
     ],
     tip: t(
       "Phrase perdue, données perdues : seule la sauvegarde reste. Le disque système ne se chiffre qu'en réinstallant Debian.",

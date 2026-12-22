@@ -18,8 +18,10 @@ Sommaire :
   unlock(phrase, who)     : l'ouvre (ValueError : phrase refusée), puis relance les outils
   encrypt(phrase, who)    : lance le chiffrement (des heures), après les vérifications
   move_sensitive()        : les données sensibles de Jabba sur le disque chiffré
-  watch()                 : chaque minute : alerte « déverrouille » une fois par démarrage ; déplacement
-  interne : MARK_FILE, _mark, _save_mark, _host_state, _tries, _backup_is_fresh, _boot_id, _confirm, _demo
+  watch()                 : chaque minute : alerte « déverrouille » une fois par démarrage ; déplacement ; un
+                            disque déjà chiffré (serveur réinstallé) est repris
+  interne : MARK_FILE, _mark, _save_mark, _host_state, _tries, _backup_is_fresh, _boot_id, _confirm, _adopt,
+            _adopt_checked, _demo
 """
 
 import os
@@ -33,6 +35,7 @@ from services.service_error import ServiceError
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 MARK_FILE = os.path.join(DATA_DIR, "disque-donnees.json")
+_adopt_checked = False  # le disque déjà chiffré a-t-il été cherché depuis le démarrage de Jabba
 MOUNT = "/srv/data"
 PRIVATE = os.path.join(MOUNT, ".jabba-prive")
 SENSITIVE = (
@@ -200,11 +203,30 @@ def _confirm():
         )
 
 
+def _adopt():
+    """Une fois par démarrage de Jabba : un disque déjà chiffré (serveur réinstallé, qui a gardé son disque de
+    données) est repris tel quel ; Jabba redemande la phrase au lieu de le croire en clair."""
+    global _adopt_checked
+    if _adopt_checked:
+        return
+    _adopt_checked = True
+    try:
+        found = _host_state()
+    except ServiceError:
+        _adopt_checked = False  # le serveur n'a pas répondu : on réessaie à la minute suivante
+        return
+    if found.get("encrypted") == "1" and found.get("step") in (None, "done"):
+        _save_mark(encrypted=True, pending=False)
+        activity_log.record("disk", "Disque de données chiffré retrouvé : il s'ouvre avec ta phrase")
+
+
 def watch():
     if config.DEMO:
         return
     if _mark().get("pending"):
         _confirm()
+    if not _mark().get("encrypted"):
+        _adopt()
     if not _mark().get("encrypted"):
         return
     if locked():

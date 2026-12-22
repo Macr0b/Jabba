@@ -164,3 +164,56 @@ def test_mirror_offered_for_two_identical_disks_and_never_erased_by_surprise():
         before = section.split(erase)[0].rsplit("read -rp", 1)[1]
         assert "EFFACER" in before
     assert "mdadm" in SCRIPT.split("apt-get install -y curl", 1)[1].split("\n")[0]
+
+
+def _function(name):
+    return re.search(r"^" + name + r"\(\) \{.*?^\}", SCRIPT, re.S | re.M).group(0)
+
+
+def _find_encrypted(tmp_path, disks):
+    """trouver_chiffre face à de faux disques : {nom: (type, fstype, parent, transport)}."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    listing = "\n".join(f"{name} {kind} {fstype}" for name, (kind, fstype, _, _) in disks.items())
+    parents = "\n".join(f'  "-no PKNAME {name}") echo {parent} ;;' for name, (_, _, parent, _) in disks.items())
+    links = "\n".join(f'  "-dno TRAN {name}") echo {tran} ;;' for name, (_, _, _, tran) in disks.items())
+    (bin_dir / "lsblk").write_text(
+        f'#!/bin/bash\ncase "$*" in\n  "-lnpo NAME,TYPE,FSTYPE") echo "{listing}" ;;\n{parents}\n{links}\nesac\n'
+    )
+    os.chmod(bin_dir / "lsblk", 0o755)
+    script = "SYSTEME=sda\n" + _function("trouver_chiffre") + "\ntrouver_chiffre\n"
+    found = subprocess.run(
+        ["bash", "-c", script], capture_output=True, text=True, env={"PATH": f"{bin_dir}:/usr/bin:/bin"}
+    )
+    return found.stdout.strip()
+
+
+def test_encrypted_data_disk_found_on_reinstall(tmp_path):
+    """Réinstallation : le miroir chiffré (ou une partition chiffrée d'un disque interne) est retrouvé ; jamais
+    le système chiffré par l'installeur de Debian, ni un disque USB."""
+    system = {"/dev/sda3": ("part", "crypto_LUKS", "sda", "")}
+    usb = {"/dev/sdd1": ("part", "crypto_LUKS", "sdd", ""), "/dev/sdd": ("disk", "", "", "usb")}
+    mirror = {"/dev/md0": ("raid1", "crypto_LUKS", "", ""), "/dev/sdb1": ("part", "linux_raid_member", "sdb", "")}
+    alone = {"/dev/sdc1": ("part", "crypto_LUKS", "sdc", ""), "/dev/sdc": ("disk", "", "", "sata")}
+    assert _find_encrypted(tmp_path, system | usb | mirror) == "/dev/md0"
+    assert _find_encrypted(tmp_path, system | usb | alone) == "/dev/sdc1"
+    assert _find_encrypted(tmp_path, system | usb) == ""
+
+
+def test_encrypted_data_disk_kept_locked_and_never_offered_for_erasing():
+    """Gardé tel quel, déclaré comme Jabba le fait en le chiffrant (même ligne de crypttab, lue par le
+    déverrouillage), fermé par défaut ; la phrase va au clavier de cryptsetup, jamais au journal."""
+    keep = _function("garder_chiffre")
+    encrypt = open(os.path.join(ROOT, "app/host/scripts/data_encrypt.sh")).read()
+    assert 'echo "jabba-data UUID=$UUID none luks,noauto"' in keep
+    assert 'echo "jabba-data UUID=$uuid none luks,noauto"' in encrypt
+    assert "/dev/mapper/jabba-data /srv/data ext4 defaults,nofail,noauto 0 2" in keep
+    assert "/dev/mapper/jabba-data /srv/data ext4 defaults,nofail,noauto 0 2" in encrypt
+    assert keep.index("chattr +i /srv/data") < keep.index("cryptsetup open")
+    assert "lancer cryptsetup" not in keep and "</dev/tty" in keep.split("cryptsetup open")[1].split("\n")[0]
+    section = SCRIPT.split("6. disque de données")[1].split("mkdir -p /srv/data/media")[0]
+    assert section.index("CHIFFRE=$(trouver_chiffre)") > section.index("mdadm --assemble --scan")
+    kept = section.split('garder_chiffre "$CHIFFRE"')[1].split("fi\n")[0]
+    assert "DISQUES=()" in kept  # ses disques ne sont plus proposés, donc jamais à effacer
+    folders = SCRIPT.split("mkdir -p /srv/data/media")[0].rsplit("\nif ", 1)[1]
+    assert "jabba-data" in folders and "findmnt -n /srv/data" in folders  # fermé : rien n'est écrit dessous
