@@ -23,6 +23,7 @@ Sommaire :
   popen                 : lance une commande dans le bac à sable sans attendre
   writable_dir          : dossier où le programme sans droits écrit (morceaux vidéo)
   thumbnail             : JPEG de l'image `reel` réduite à `taille` px, calculé par Pillow sans droits. Renvoie les octets
+  print_frame           : une photo remise droite et recadrée au format d'un tirage (print_frame.py), sans droits
   interne : _limit_memory
 """
 
@@ -122,6 +123,23 @@ def writable_dir(path):
 
 def _limit_memory():
     resource.setrlimit(resource.RLIMIT_AS, (IMAGE_MEMORY_LIMIT, IMAGE_MEMORY_LIMIT))
+
+
+def print_frame(data, ratio, x, y, timeout=120):
+    """`data` (une image) remise droite et recadrée au format d'un tirage par Pillow sans droits (print_frame.py).
+    Renvoie les octets du JPEG."""
+    with open(os.path.join(config.APP_DIR, "print_frame.py")) as file:
+        code = file.read()
+    completed = subprocess.run(
+        prefix() + [sys.executable, "-I", "-c", code, str(float(ratio)), str(float(x)), str(float(y))],
+        input=data,
+        capture_output=True,
+        timeout=timeout,
+        preexec_fn=_limit_memory,
+    )
+    if completed.returncode != 0 or not completed.stdout:
+        raise RuntimeError("Recadrage impossible.")
+    return completed.stdout
 
 
 def thumbnail(real_path, size, timeout=30):

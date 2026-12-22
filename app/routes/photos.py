@@ -8,7 +8,7 @@ Sommaire :
   POST /api/photos/cleanup       cleanup_merge ({choices: [{id, keep}]} : le reste à la corbeille, 30 jours)
   POST /api/photos/prepare       prepare_now (index et empreintes d'image tout de suite)
   GET  /api/photos/thumb         thumb (?path=&size= : l'aperçu d'une photo du dossier, HEIC compris, 320 ou 1280 px)
-  GET  /api/photos/sort          sort_queue (Trier : la file de « À ranger », les dossiers, récents d'abord)
+  GET  /api/photos/sort          sort_queue (Trier : la file de « À ranger », ?depuis= un dépôt ; les dossiers, récents d'abord)
   POST /api/photos/sort          sort_act ({keep, folder, trash} : un geste ; ranger et/ou corbeille)
   POST /api/photos/sort/undo     sort_undo (annule le dernier geste)
   GET  /api/photos/showcase      showcase (Immich en vitrine : installé ?, relié ?, dernier passage, albums)
@@ -112,9 +112,9 @@ def _ids(value):
 
 
 @router.get("/api/photos/sort")
-def sort_queue(request: Request):
+def sort_queue(request: Request, depuis: str = ""):
     _ready(request)
-    return photos_sort.queue()
+    return photos_sort.queue(depuis[:200] or None)
 
 
 @router.post("/api/photos/sort")

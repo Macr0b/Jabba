@@ -19,7 +19,8 @@ Sommaire :
   start(disk, folders, who)    : lance la copie (ValueError si impossible) ; renvoie l'état du travail
   start_print(disk, name, files, who) : copie une sélection à imprimer ([(chemin, nom sur la clé, à convertir)])
   job()                        : l'état de la copie en cours ou de la dernière
-  interne : _read, _write, _demo_key, _sources, _safe, _plan, _same, _copy, _convert, _run, _open_for_writing,
+  interne : _read, _write, _demo_key, _sources, _safe, _plan, _same, _copy, _ffmpeg_jpeg, _convert, _run,
+            _open_for_writing,
             _key_path, _check_room, _launch
 """
 
@@ -38,6 +39,7 @@ DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "copies-sur-cle.json")
 TARGET = "Jabba - Copies"
 PRINT_TARGET = "Jabba - À imprimer"
+PILLOW_READS = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp"}
 CONVERTED_GROWTH = 3  # un HEIC devenu JPEG pèse jusqu'à trois fois plus
 REFUSED = re.compile(r'[:*?"<>|\\\x00-\x1f]')
 _job = {}
@@ -138,7 +140,8 @@ def _copy(item):
     os.makedirs(os.path.dirname(copy), exist_ok=True)
     temporary = copy + ".jabba-en-cours"
     if item["convert"]:
-        _convert(origin, temporary)
+        with open(temporary, "wb") as file:
+            file.write(_convert(origin, item.get("frame")))
     else:
         shutil.copyfile(origin, temporary)
     expected = photos_media.fingerprint(temporary if item["convert"] else origin)
@@ -148,8 +151,8 @@ def _copy(item):
     return expected
 
 
-def _convert(origin, target):
-    """Un JPEG de pleine définition pour les bornes de tirage, par ffmpeg sans droits (HEIC, PNG, WebP…)."""
+def _ffmpeg_jpeg(origin):
+    """Un JPEG de pleine définition, par ffmpeg sans droits (HEIC, PNG, WebP…), remis droit."""
     try:
         with sandbox.open_input({"entry": origin}) as (arguments, descriptors):
             done = sandbox.run(
@@ -163,8 +166,22 @@ def _convert(origin, target):
         raise OSError(f"« {os.path.basename(origin)} » n'a pas pu devenir un JPEG.") from error
     if done.returncode != 0 or not done.stdout:
         raise OSError(f"« {os.path.basename(origin)} » n'a pas pu devenir un JPEG.")
-    with open(target, "wb") as file:
-        file.write(done.stdout)
+    return done.stdout
+
+
+def _convert(origin, frame=None):
+    """Les octets du JPEG pour la borne : `frame` = (rapport, x, y) recadre au format du tirage."""
+    if not frame:
+        return _ffmpeg_jpeg(origin)
+    if os.path.splitext(origin)[1].lower() in PILLOW_READS:
+        with open(origin, "rb") as file:
+            data = file.read()
+    else:
+        data = _ffmpeg_jpeg(origin)  # HEIC… : d'abord un JPEG droit
+    try:
+        return sandbox.print_frame(data, *frame)
+    except (RuntimeError, subprocess.SubprocessError) as error:
+        raise OSError(f"« {os.path.basename(origin)} » n'a pas pu être recadrée.") from error
 
 
 def _open_for_writing(path, writable):
@@ -173,7 +190,7 @@ def _open_for_writing(path, writable):
     return commands.run_action("key_write", path=path, writable=writable)[0]
 
 
-def _run(name, key, todo, who, fresh=None):
+def _run(name, key, todo, who, fresh=None, on_done=None):
     """La copie, en fond. `fresh` : un dossier de la clé à vider d'abord (celui d'une sélection à imprimer)."""
     opened = False
     try:
@@ -195,11 +212,14 @@ def _run(name, key, todo, who, fresh=None):
                 raise OSError(f"La copie de « {os.path.basename(item['origin'])} » ne correspond pas à l'original.")
         _job["verified"] = len(todo)
         os.sync()
-        with _lock:
-            state = _read()
-            state[name] = {"t": int(time.time()), "folders": _job["folders"], "files": _job["files"]}
-            _write(state)
+        if not fresh:  # « Dernière copie » parle de la copie de sécurité, pas d'une sélection à imprimer
+            with _lock:
+                state = _read()
+                state[name] = {"t": int(time.time()), "folders": _job["folders"], "files": _job["files"]}
+                _write(state)
         _job["state"] = "done"
+        if on_done:
+            on_done()
         activity_log.record("disk", f"Copie sur « {name} » : {_job['files']} fichier(s) copiés et vérifiés", who)
     except OSError as error:
         _job.update(state="failed", error=str(error)[:300])
@@ -226,7 +246,7 @@ def _check_room(total, free):
         )
 
 
-def _launch(disk, key, todo, total, folders, who, fresh=None):
+def _launch(disk, key, todo, total, folders, who, fresh=None, on_done=None):
     _job.clear()
     _job.update(
         state="copying",
@@ -239,7 +259,7 @@ def _launch(disk, key, todo, total, folders, who, fresh=None):
         verified=0,
         started=int(time.time()),
     )
-    threading.Thread(target=_run, args=(disk, key, todo, who, fresh), daemon=True).start()
+    threading.Thread(target=_run, args=(disk, key, todo, who, fresh, on_done), daemon=True).start()
 
 
 def start(disk, folders, who=None):
@@ -257,8 +277,9 @@ def start(disk, folders, who=None):
     return job()
 
 
-def start_print(disk, name, files, who=None):
-    """Une sélection à imprimer : `files` = [(chemin sur le serveur, nom sur la clé, à convertir en JPEG)]."""
+def start_print(disk, name, files, who=None, on_done=None):
+    """Une sélection à imprimer : `files` = [(chemin sur le serveur, nom sur la clé, à convertir en JPEG,
+    cadrage (rapport, x, y) ou None)]. `on_done()` : appelé quand la copie est vérifiée."""
     with _lock:
         if _job.get("state") in ("copying", "verifying"):
             raise ValueError("Une copie est déjà en cours.")
@@ -270,12 +291,13 @@ def start_print(disk, name, files, who=None):
                 "copy": os.path.join(folder, _safe(target)),
                 "size": os.path.getsize(origin),
                 "convert": convert,
+                "frame": frame,
             }
-            for origin, target, convert in files
+            for origin, target, convert, frame in files
         ]
         total = sum(item["size"] * (CONVERTED_GROWTH if item["convert"] else 1) for item in todo)
         _check_room(total, free)
-        _launch(disk, key, todo, total, [f"{PRINT_TARGET}/{name}"], who, fresh=folder)
+        _launch(disk, key, todo, total, [f"{PRINT_TARGET}/{name}"], who, fresh=folder, on_done=on_done)
     return job()
 
 

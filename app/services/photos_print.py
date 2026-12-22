@@ -14,13 +14,18 @@ Sommaire :
   detail(list_id)                : une sélection, photo par photo
   create(name) / rename(list_id, name) / delete(list_id) : les sélections (supprimer ne touche à aucune photo)
   add(list_id, paths)            : ajoute des photos (déjà là : ignorées ; vidéo ou RAW : refusées)
-  set_copies(list_id, path, n)   : le nombre de tirages d'une photo (1 à 99)
+  FORMATS, STATUSES
+  update_item(list_id, path, fields) : tirages (1 à 99), format, point de cadrage d'une photo (rien n'est touché
+                                   à l'original : le recadrage se fait à la copie sur la clé)
+  set_copies(list_id, path, n)   : le nombre de tirages d'une photo
+  set_format_all(list_id, f)     : le même format pour toute la sélection
+  set_status(list_id, status)    : en préparation, copiée sur une clé, imprimée (avec la date)
   remove(list_id, path)          : retire une photo de la sélection
   find_or_create(list_id, name)  : la sélection tenue par un album « À imprimer » d'Immich (refaite si supprimée)
   mirror(list_id, paths)         : suit cet album : ajoute ses photos, retire celles qu'il n'a plus (venues de lui)
   browse(folder)                 : les sous-dossiers et les photos d'un dossier de Photos (pour choisir)
-  key_files(list_id)             : ce qui part sur la clé : [(chemin sur le serveur, nom sur la clé, à convertir)]
-  interne : _read, _write, _clean_name, _find, _locate, _relocate, _summary, _item_path, _target_name
+  key_files(list_id)             : ce qui part sur la clé : [(chemin, nom sur la clé, à convertir, cadrage ou None)]
+  interne : _read, _write, _clean_name, _find, _locate, _relocate, _summary, _item_path, _target_name, _clean_fields
 """
 
 import os
@@ -37,6 +42,15 @@ MAX_ITEMS = 500
 MAX_COPIES = 99
 NAME_MAX = 60
 KIOSK_READS = {".jpg", ".jpeg"}  # ce que toutes les bornes de tirage lisent
+# Les formats de tirage : leur nom et le rapport côté long / côté court.
+FORMATS = {
+    "10x15": ("10 × 15", 1.5),
+    "13x18": ("13 × 18", 18 / 13),
+    "15x20": ("15 × 20", 4 / 3),
+    "20x30": ("20 × 30", 1.5),
+    "carre": ("Carré", 1.0),
+}
+STATUSES = ("preparing", "copied", "printed")
 _lock = threading.Lock()
 
 
@@ -94,6 +108,8 @@ def _summary(entry, present):
         "prints": sum(item["copies"] for item in shown),
         "missing": len(entry["items"]) - len(shown),
         "cover": shown[0]["path"] if shown else None,
+        "status": entry.get("status", "preparing"),
+        "status_at": entry.get("status_at"),
     }
 
 
@@ -114,10 +130,17 @@ def detail(list_id):
         if changed:
             _write(state)
     items = [
-        {"path": item["path"], "copies": item["copies"], "missing": not present[(entry["id"], item["path"])]}
+        {
+            "path": item["path"],
+            "copies": item["copies"],
+            "format": item.get("format"),
+            "focus": item.get("focus", [0.5, 0.5]),
+            "missing": not present[(entry["id"], item["path"])],
+        }
         for item in entry["items"]
     ]
-    return _summary(entry, present) | {"items": items}
+    formats = {key: {"label": label, "ratio": ratio} for key, (label, ratio) in FORMATS.items()}
+    return _summary(entry, present) | {"items": items, "formats": formats}
 
 
 def create(name):
@@ -176,17 +199,64 @@ def add(list_id, paths):
     return {"added": added, "refused": refused}
 
 
-def set_copies(list_id, path, copies):
-    if not isinstance(copies, int) or isinstance(copies, bool) or not 1 <= copies <= MAX_COPIES:
-        raise ValueError(f"De 1 à {MAX_COPIES} tirages.")
+def _clean_fields(fields):
+    """Ce qu'on peut régler sur une photo : tirages (1 à 99), format (ou None : tel quel), point de cadrage."""
+    clean = {}
+    if "copies" in fields:
+        copies = fields["copies"]
+        if not isinstance(copies, int) or isinstance(copies, bool) or not 1 <= copies <= MAX_COPIES:
+            raise ValueError(f"De 1 à {MAX_COPIES} tirages.")
+        clean["copies"] = copies
+    if "format" in fields:
+        if fields["format"] not in (None, *FORMATS):
+            raise ValueError("Format de tirage inconnu.")
+        clean["format"] = fields["format"]
+    if "focus" in fields:
+        focus = fields["focus"]
+        if not (isinstance(focus, list) and len(focus) == 2 and all(isinstance(v, (int, float)) for v in focus)):
+            raise ValueError("Cadrage refusé.")
+        clean["focus"] = [min(max(float(value), 0.0), 1.0) for value in focus]
+    return clean
+
+
+def update_item(list_id, path, fields):
+    clean = _clean_fields(fields)
     with _lock:
         state = _read()
         for item in _find(state, list_id)["items"]:
             if item["path"] == path:
-                item["copies"] = copies
+                item.update(clean)
                 _write(state)
-                return {"path": path, "copies": copies}
+                return {"path": path} | clean
     raise KeyError("photo")
+
+
+def set_copies(list_id, path, copies):
+    return update_item(list_id, path, {"copies": copies})
+
+
+def set_format_all(list_id, value):
+    """Le même format pour toutes les photos de la sélection (le cadrage repart du centre)."""
+    _clean_fields({"format": value})
+    with _lock:
+        state = _read()
+        entry = _find(state, list_id)
+        for item in entry["items"]:
+            item["format"] = value
+            item.pop("focus", None)
+        _write(state)
+
+
+def set_status(list_id, status):
+    """En préparation, copiée sur une clé, ou imprimée (avec la date, pour s'y retrouver et réimprimer)."""
+    if status not in STATUSES:
+        raise ValueError("État inconnu.")
+    with _lock:
+        state = _read()
+        entry = _find(state, list_id)
+        entry["status"] = status
+        entry["status_at"] = int(time.time())
+        _write(state)
 
 
 def remove(list_id, path):
@@ -219,11 +289,14 @@ def browse(folder=""):
 
 
 def _target_name(item, used):
-    """« 3 ex - plage.jpg » : le nombre de tirages en tête, en JPEG si la borne ne lit pas le format d'origine."""
+    """« 10x15 - 3 ex - plage.jpg » : le format et le nombre de tirages en tête, en JPEG si la borne ne lit pas
+    le format d'origine ou si la photo est recadrée."""
     base, extension = os.path.splitext(item["path"].rsplit("/", 1)[-1])
-    convert = extension.lower() not in KIOSK_READS
+    convert = extension.lower() not in KIOSK_READS or bool(item.get("format"))
     extension = ".jpg" if convert else extension
     name = base if item["copies"] == 1 else f"{item['copies']} ex - {base}"
+    if item.get("format"):
+        name = f"{item['format']} - {name}"
     candidate, number = name, 2
     while (candidate + extension).casefold() in used:
         candidate = f"{name} ({number})"
@@ -242,7 +315,10 @@ def key_files(list_id):
         if item["missing"]:
             continue
         target, convert = _target_name(item, used)
-        files.append((os.path.join(real_root, item["path"]), target, convert))
+        frame = None
+        if item.get("format"):
+            frame = (FORMATS[item["format"]][1], *item["focus"])  # rapport, point de cadrage
+        files.append((os.path.join(real_root, item["path"]), target, convert, frame))
     if not files:
         raise ValueError("Aucune photo à copier dans cette sélection.")
     return entry["name"], files

@@ -43,6 +43,7 @@ from services import (
     heavy_hours,
     json_files,
     notifications,
+    photos_deposits,
     photos_media,
     tool_switch,
 )
@@ -268,6 +269,7 @@ def arrivals(now=None):
             _discard(list(members), index, by_hash)
             discarded += len(members)
     _save_index(index)
+    photos_deposits.notify([relative for relative in arrived if relative in index])  # proposées par des proches
     return discarded
 
 
@@ -382,7 +384,7 @@ def overview():
         year = (entry.get("taken") or "")[:4] or "Sans date"
         years[year] += 1
         sizes[year] += entry["size"]
-        if relative.startswith(INBOX + os.sep):
+        if relative.startswith(INBOX + os.sep) and photos_deposits.is_waiting(relative):
             inbox += 1
             if not entry.get("taken") and photos_media.kind(relative) != "video":
                 undated.append(relative.replace(os.sep, "/"))

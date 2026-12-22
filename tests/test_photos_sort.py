@@ -55,7 +55,7 @@ def test_a_gesture_moves_whole_declics_and_undo_puts_everything_back(library):  
     _arrive(library, "flou.jpg", "2024:07:13 08:00:01", (50, 60, 70))
     _ready(library)
     result = photos_sort.act(["À ranger/IMG_0.jpg"], "Été", ["À ranger/flou.jpg"], "test")
-    assert result == {"moved": 2, "trashed": 1}
+    assert result == {"moved": 2, "trashed": 1, "returned": 0}
     assert (library / "Été" / "IMG_0 (2).jpg").exists() and (library / "Été" / "IMG_0 (2).mov").exists()
     assert not (library / "À ranger" / "flou.jpg").exists()
     index = photos._index()

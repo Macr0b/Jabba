@@ -112,15 +112,25 @@
 .sort-scope {
   margin: 0;
 }
-.sort-scope .stock-chip {
+.sort-scope .stock-chip,
+.sort-origin .stock-chip {
   padding: 6px 14px;
 }
-.sort-scope .stock-chip::before {
+.sort-scope .stock-chip::before,
+.sort-origin .stock-chip::before {
   display: none; /* pas de pastille de couleur ici */
 }
-.sort-scope .stock-chip[aria-pressed="true"] {
+.sort-scope .stock-chip[aria-pressed="true"],
+.sort-origin .stock-chip[aria-current="true"] {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
+}
+.sort-origin {
+  margin-bottom: 12px;
+}
+.sort-origin .stock-chip {
+  text-decoration: none;
+  color: inherit;
 }
 .sort-photo.rejected img {
   opacity: 0.35;

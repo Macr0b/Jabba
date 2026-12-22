@@ -9,10 +9,12 @@ outils de tri des photographes : un geste = un classement, la photo suivante arr
 - Un geste (`act`) range des déclics dans un dossier (créé au besoin) et/ou en met à la corbeille (30 jours,
   jamais effacé). Chaque geste est retenu : « Annuler » remet tout comme avant, dans l'ordre inverse.
 - Les dossiers récents passent devant dans la rangée de boutons.
+- Les photos proposées par des proches (dossiers de dépôt, services/photos_deposits.py) : la file peut ne
+  montrer qu'un dépôt ; une photo non retenue leur revient (« Non retenues ») au lieu d'aller à la corbeille.
 
 Sommaire :
   BURST_SECONDS, BURST_NEAR, KEEP_UNDO, KEEP_RECENT, MAX_QUEUE
-  queue()                       : la file, les dossiers (récents d'abord) et ce qu'il reste
+  queue(origin)                     : la file, les dossiers (récents d'abord) et ce qu'il reste
   act(keep, folder, trash, who) : un geste : ranger `keep` dans `folder`, mettre `trash` à la corbeille
   refile(paths, folder, who)    : change de dossier des déclics déjà rangés (depuis Immich)
   undo(who)                     : annule le dernier geste
@@ -26,7 +28,7 @@ import os
 import threading
 import time
 
-from services import activity_log, disk_browser, photos, photos_media
+from services import activity_log, disk_browser, photos, photos_deposits, photos_media
 
 BURST_SECONDS = 2
 BURST_NEAR = 14  # bits d'écart d'empreinte d'image (sur 64) : même scène, cadrage qui bouge un peu
@@ -92,6 +94,7 @@ def _item(members, day_folders):
         "id": main.replace(os.sep, "/"),
         "name": os.path.basename(main),
         "where": inside.replace(os.sep, "/"),
+        "deposit": photos_deposits.deposit_of(main),
         "taken": entry.get("taken"),
         "kind": photos_media.kind(main),
         "live": "video" in kinds and len(kinds) > 1,
@@ -119,11 +122,20 @@ def _folders(real, recent):
     return first + [name for name in found if name not in first]
 
 
-def queue():
+def queue(origin=None):
+    """`origin` : ne montrer qu'un dossier de dépôt (« Famille - ajouter des photos »)."""
     index = photos._index()
     real = photos.root_real()
     day_folders = _day_folders(index)
-    inbox = {key: members for key, members in _declics(index).items() if key.startswith(photos.INBOX + os.sep)}
+    waiting = {
+        key: members
+        for key, members in _declics(index).items()
+        if key.startswith(photos.INBOX + os.sep) and photos_deposits.is_waiting(key)
+    }
+    deposits = sorted({name for name in map(photos_deposits.deposit_of, waiting) if name})
+    inbox = {
+        key: members for key, members in waiting.items() if not origin or photos_deposits.deposit_of(key) == origin
+    }
     items = [_item(members, day_folders) for members in inbox.values()]
     items.sort(key=lambda item: (item["taken"] is None, item["taken"] or "", item["id"]))
     items = items[:MAX_QUEUE]
@@ -134,6 +146,8 @@ def queue():
     return {
         "items": items,
         "total": len(inbox),
+        "deposits": deposits,
+        "origin": origin if origin in deposits else None,
         "folders": _folders(real, state.get("sort_recent", [])) if real else [],
         "recent": state.get("sort_recent", []),
         "can_undo": bool(state.get("sort_undo")),
@@ -228,7 +242,13 @@ def _run_step(keep, folder, trash, inbox):
                     step["moves"] += _move_declic(base, real, index, members, folder)
             for identifier in trash:
                 members = declics.pop(photos_media.group_key(identifier.replace("/", os.sep)), None)
-                if members:
+                deposit = photos_deposits.deposit_of(identifier)
+                if members and deposit:  # proposée par un proche : elle lui revient, rien n'est jeté
+                    back = photos_deposits.rejected_folder(deposit)
+                    _create(base, back)
+                    step["returned"] = step.get("returned", 0) + len(members)
+                    step["moves"] += _move_declic(base, real, index, members, back)
+                elif members:
                     step["trash"] += _trash_declic(base, index, members)
         finally:
             photos._save_index(index)
@@ -245,7 +265,8 @@ def act(keep, folder, trash, who=None):
     step = _run_step(keep, folder, trash, True)
     if step["trash"]:
         activity_log.record("file", f"Photos, Trier : {len(step['trash'])} fichier(s) à la corbeille (30 jours)", who)
-    return {"moved": len(step["moves"]), "trashed": len(step["trash"])}
+    returned = step.get("returned", 0)
+    return {"moved": len(step["moves"]) - returned, "trashed": len(step["trash"]), "returned": returned}
 
 
 def refile(paths, folder, who=None):

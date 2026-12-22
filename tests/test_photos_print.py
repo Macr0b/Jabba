@@ -107,7 +107,7 @@ def test_the_photos_folder_can_move(library, tmp_path, monkeypatch):
     shutil.move(library.parent, moved)
     monkeypatch.setattr(disk_browser, "roots", lambda: {"Mes dossiers": str(moved)})
     name, files = photos_print.key_files(selection)
-    assert files == [(str(moved / "Photos" / "2024 Été" / "plage.jpg"), "plage.jpg", False)]
+    assert files == [(str(moved / "Photos" / "2024 Été" / "plage.jpg"), "plage.jpg", False, None)]
 
 
 def test_browse_reads_the_index_only(library, monkeypatch):
@@ -134,7 +134,7 @@ def test_names_on_the_key(library):
     )
     photos_print.set_copies(selection, "2024 Été/plage.jpg", 2)
     _, files = photos_print.key_files(selection)
-    names = [(name, convert) for _, name, convert in files]
+    names = [(name, convert) for _, name, convert, _ in files]
     assert names == [("2 ex - plage.jpg", False), ("carte.jpg", True), ("feu.jpg", False), ("feu (2).jpg", False)]
 
 
@@ -164,3 +164,50 @@ def test_a_selection_goes_on_the_key_and_replaces_its_old_copy(library, tmp_path
     photos_print.remove(selection, "2024 Été/plage.jpg")
     with pytest.raises(ValueError, match="Aucune photo"):
         photos_print.key_files(selection)
+
+
+def test_formats_crop_at_copy_time_and_status_follows(library, tmp_path):
+    """Un format par photo : rien n'est touché à l'original, la copie sur la clé est recadrée au bon rapport,
+    dans le sens de la photo, autour du point choisi ; la sélection passe « sur la clé », puis « imprimée »."""
+    big = library / "2024 Été" / "large.jpg"
+    image = Image.new("RGB", (300, 100), (10, 10, 10))  # la moitié droite en blanc
+    image.paste((250, 250, 250), (150, 0, 300, 100))
+    image.save(big, "JPEG")
+    _index(library)
+    selection = photos_print.create("Cadres")["id"]
+    photos_print.add(selection, ["2024 Été/large.jpg", "2024 Été/dune.jpg"])
+    photos_print.update_item(selection, "2024 Été/large.jpg", {"format": "carre", "focus": [1.0, 0.5]})
+    with pytest.raises(ValueError, match="Format"):
+        photos_print.update_item(selection, "2024 Été/dune.jpg", {"format": "A0"})
+    name, files = photos_print.key_files(selection)
+    assert [(target, frame) for _, target, _, frame in files] == [
+        ("carre - large.jpg", (1.0, 1.0, 0.5)),
+        ("dune.jpg", None),
+    ]
+    photos_print.set_format_all(selection, "10x15")
+    assert {item["format"] for item in photos_print.detail(selection)["items"]} == {"10x15"}
+    photos_print.update_item(selection, "2024 Été/large.jpg", {"format": "carre", "focus": [1.0, 0.5]})
+    photos_print.update_item(selection, "2024 Été/dune.jpg", {"format": None})
+    name, files = photos_print.key_files(selection)
+    done = []
+    photos_key.start_print("Clé de démo", name, files, on_done=lambda: done.append(True))
+    assert _wait()["state"] == "done" and done == [True]
+    folder = tmp_path / "cle-demo" / photos_key.PRINT_TARGET / "Cadres"
+    with Image.open(folder / "carre - large.jpg") as cropped:
+        assert cropped.size == (100, 100) and cropped.getpixel((50, 50))[0] > 200  # le côté droit, gardé
+    assert big.stat().st_size and Image.open(big).size == (300, 100)  # l'original n'a pas bougé
+    photos_print.set_status(selection, "printed")
+    summary = photos_print.lists()[0]
+    assert summary["status"] == "printed" and summary["status_at"]
+    with pytest.raises(ValueError):
+        photos_print.set_status(selection, "perdue")
+
+
+def test_the_frame_follows_the_photo_and_stays_inside():
+    import print_frame
+
+    assert print_frame.frame(3000, 2000, 1.5, 0.5, 0.5) == (0, 0, 3000, 2000)  # déjà au format
+    assert print_frame.frame(2000, 3000, 1.5, 0.5, 0.5) == (0, 0, 2000, 3000)  # en hauteur : le cadre aussi
+    assert print_frame.frame(4000, 3000, 1.5, 0.5, 0.0) == (0, 0, 4000, 2667)  # tout en haut
+    assert print_frame.frame(4000, 3000, 1.0, 2.0, 0.5) == (1000, 0, 4000, 3000)  # jamais hors de l'image
+    assert print_frame.frame(4000, 3000, 0, 0.5, 0.5) == (0, 0, 4000, 3000)  # sans format : rien de coupé

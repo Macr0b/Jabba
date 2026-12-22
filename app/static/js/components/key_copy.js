@@ -5,7 +5,7 @@
 // copies de sécurité ; seul ce qui manque ou a changé est copié (services/photos_key.py).
 //
 // Sommaire :
-//   partagé : renderKeyCopy(place, folders), openKeyCopy(folders, selection)
+//   partagé : renderKeyCopy(place, folders), openKeyCopy(folders, selection, onClose)
 //   interne : keyHtml, jobHtml, follow, foldersHtml, selectionHtml, render
 import { dialogElement, dialogForm, toast } from "./dialogs.js";
 import { pickFolder } from "./folder_picker.js";
@@ -122,7 +122,8 @@ export function renderKeyCopy(place, folders) {
 
 /** Depuis Fichiers : la même chose dans une fenêtre, pour les dossiers choisis. Depuis « À imprimer » :
  *  `selection` = {id, name}, la sélection à mettre sur la clé. */
-export function openKeyCopy(folders, selection = null) {
+export function openKeyCopy(folders, selection = null, onClose = null) {
+  dialogElement.onclose = onClose; // l'écran qui l'a ouverte se met à jour (« sur la clé le … »)
   dialogForm.innerHTML = t`<h2>Copier sur une clé</h2><div data-key-copy></div>
     <div class="actions"><button class="btn" value="close" type="submit" formnovalidate>Fermer</button></div>`;
   dialogElement.returnValue = "";

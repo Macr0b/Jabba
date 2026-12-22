@@ -8,7 +8,7 @@
 // Sommaire :
 //   partagé : pages.trier (écran)
 //   interne : session, unitOf, sameScope, suggestion, folderChoices, describe, photoHtml, burstHtml, foldersHtml,
-//             scopeHtml, statsText, doneHtml, render, bind, fly, gesture, fileTo, throwAway, afterGesture, move, undo,
+//             scopeHtml, statsText, doneHtml, depositsHtml, render, bind, fly, gesture, fileTo, throwAway, afterGesture, move, undo,
 //             askFolder, runKey, load, thumb
 import { bindSwipe, keyAction } from "../components/sort_gestures.js";
 import { dialogElement, dialogForm, toast } from "../components/dialogs.js";
@@ -113,24 +113,34 @@ function doneHtml(s) {
   return t`<section class="card pad sort-done"><h2>Tout est rangé !</h2><p>${s.done ? escapeHtml(statsText(s)) : escapeHtml(t("« À ranger » est vide."))}</p><p class="note">Les nouvelles photos du téléphone arrivent dans « À ranger » ; elles apparaissent ici au bout de quelques minutes.</p><div class="actions"><a class="btn" href="#/photos">Retour à Photos</a></div></section>`;
 }
 
+// Les photos proposées par des proches : n'en montrer qu'un dépôt (« Famille »), ou tout.
+function depositsHtml(s) {
+  if (!s.deposits.length) return "";
+  const chip = (name, label) =>
+    `<a class="stock-chip" href="#/trier${name ? "?depuis=" + encodeURIComponent(name) : ""}" aria-current="${(s.origin || "") === name}">${escapeHtml(label)}</a>`;
+  const deposits = s.deposits.map((name) => chip(name, t`Proposées : ${name.replace(/ - ajouter des photos$/, "")}`));
+  return t`<nav class="stock-chips sort-origin" aria-label="Quelles photos trier">${chip("", t("Tout « À ranger »"))}${deposits.join("")}</nav>`;
+}
+
 function render(s) {
   const item = s.items[s.position];
   const undo = t`<button class="btn btn-small" type="button" id="sort-undo"${s.canUndo ? "" : " disabled"} title="⌘Z">↶ Annuler</button>`;
   const top = t`<div class="sort-top"><span class="sort-count"><strong>${Math.max(s.remaining, 0)}</strong> restante(s)</span><span class="note">${s.done ? escapeHtml(statsText(s)) : ""}</span>${undo}</div>`;
   if (!item) {
-    content.innerHTML = s.header + top + doneHtml(s);
+    content.innerHTML = s.header + depositsHtml(s) + top + doneHtml(s);
     return bind(s);
   }
   const unit = unitOf(s);
   content.innerHTML =
     s.header +
+    depositsHtml(s) +
     top +
     `<div class="sort-stage">` +
     photoHtml(s, unit) +
     burstHtml(s, unit) +
     scopeHtml(s, item) +
     foldersHtml(s, item) +
-    t`<div class="sort-actions"><button class="btn" type="button" id="sort-back" title="←"${s.position ? "" : " disabled"}>← Revenir</button><button class="btn btn-danger" type="button" id="sort-trash" title="Suppr">🗑 Corbeille</button><button class="btn" type="button" id="sort-skip" title="→">Passer →</button></div>` +
+    t`<div class="sort-actions"><button class="btn" type="button" id="sort-back" title="←"${s.position ? "" : " disabled"}>← Revenir</button>${item.deposit ? t`<button class="btn btn-danger" type="button" id="sort-trash" title="Suppr">Ne pas retenir</button>` : t`<button class="btn btn-danger" type="button" id="sort-trash" title="Suppr">🗑 Corbeille</button>`}<button class="btn" type="button" id="sort-skip" title="→">Passer →</button></div>` +
     t`<p class="note sort-help">Au doigt : vers le haut = le dossier proposé, vers le bas = la corbeille, sur le côté = passer. Au clavier : 1 à 9, Entrée, Suppr, flèches, J (la journée), N (nouveau dossier), ⌘Z.</p>` +
     `</div>`;
   bind(s);
@@ -218,9 +228,12 @@ async function throwAway(s) {
   s.busy = true;
   try {
     await fly("down");
-    await api("/api/photos/sort", { method: "POST", json: { trash: unit.map((item) => item.id) } });
+    const result = await api("/api/photos/sort", { method: "POST", json: { trash: unit.map((item) => item.id) } });
     afterGesture(s, unit);
-    toast(t`${unit.length} photo(s) à la corbeille (30 jours)`, false, { label: t("Annuler"), run: () => undo(s) });
+    const text = result.returned
+      ? t`${unit.length} photo(s) non retenue(s) : rendue(s) à qui les a proposées`
+      : t`${unit.length} photo(s) à la corbeille (30 jours)`;
+    toast(text, false, { label: t("Annuler"), run: () => undo(s) });
   } catch (error) {
     toast(error.message, true);
   }
@@ -295,7 +308,7 @@ function runKey(event) {
 document.addEventListener("keydown", runKey);
 
 async function load(s, focusId = null) {
-  const data = await api("/api/photos/sort");
+  const data = await api("/api/photos/sort" + (s.origin ? "?depuis=" + encodeURIComponent(s.origin) : ""));
   const position = focusId ? data.items.findIndex((item) => item.id === focusId) : 0;
   Object.assign(s, {
     items: data.items,
@@ -303,6 +316,8 @@ async function load(s, focusId = null) {
     folders: data.folders,
     recent: data.recent,
     canUndo: data.can_undo,
+    deposits: data.deposits || [],
+    origin: data.origin,
     position: Math.max(position, 0),
     scope: "one",
     rejected: new Set(),
@@ -311,7 +326,7 @@ async function load(s, focusId = null) {
   render(s);
 }
 
-pages.trier = async () => {
+pages.trier = async (params) => {
   const header = t`<div class="header"><div><h1>Trier</h1><p class="subtitle">Vide « À ranger » photo par photo : un geste range la photo, la suivante arrive.</p></div><a class="btn btn-small" href="#/photos">Photos</a></div>`;
   content.innerHTML = header + loadingHtml(2);
   // une nouvelle séance après une demi-heure sans y toucher
@@ -319,5 +334,6 @@ pages.trier = async () => {
     session = { done: 0, steps: [], started: Date.now(), last: null, busy: false };
   session.touched = Date.now();
   session.header = header;
+  session.origin = params?.get("depuis") || null; // depuis une alerte « Photos proposées »
   await load(session);
 };

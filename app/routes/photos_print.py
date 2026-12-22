@@ -8,7 +8,9 @@ Sommaire :
   PATCH  /api/photos/print/{id}                     print_rename ({name})
   DELETE /api/photos/print/{id}                     print_delete (aucune photo n'est touchée)
   POST   /api/photos/print/{id}/photos              print_add ({paths})
-  PATCH  /api/photos/print/{id}/photos              print_copies ({path, copies})
+  PATCH  /api/photos/print/{id}/photos              print_item ({path, copies?, format?, focus?})
+  POST   /api/photos/print/{id}/format              print_format_all ({format} : toute la sélection)
+  POST   /api/photos/print/{id}/status              print_status ({status} : preparing, copied, printed)
   DELETE /api/photos/print/{id}/photos              print_remove ({path})
   POST   /api/photos/print/{id}/key                 print_to_key ({disk} : le dossier de la sélection sur la clé)
   interne : _ready, _paths ; _run, _body (routes/tool_helpers.py)
@@ -76,10 +78,25 @@ async def print_add(list_id: str, request: Request):
 
 
 @router.patch("/api/photos/print/{list_id}/photos")
-async def print_copies(list_id: str, request: Request):
+async def print_item(list_id: str, request: Request):
     _ready(request)
     body = await _body(request)
-    return _run(photos_print.set_copies, list_id, str(body.get("path") or ""), body.get("copies"))
+    fields = {key: body[key] for key in ("copies", "format", "focus") if key in body}
+    return _run(photos_print.update_item, list_id, str(body.get("path") or ""), fields)
+
+
+@router.post("/api/photos/print/{list_id}/format")
+async def print_format_all(list_id: str, request: Request):
+    _ready(request)
+    _run(photos_print.set_format_all, list_id, (await _body(request)).get("format"))
+    return {"ok": True}
+
+
+@router.post("/api/photos/print/{list_id}/status")
+async def print_status(list_id: str, request: Request):
+    _ready(request)
+    _run(photos_print.set_status, list_id, (await _body(request)).get("status"))
+    return {"ok": True}
 
 
 @router.delete("/api/photos/print/{list_id}/photos")
@@ -94,4 +111,5 @@ async def print_to_key(list_id: str, request: Request):
     _ready(request)
     disk = str((await _body(request)).get("disk") or "")
     name, files = _run(photos_print.key_files, list_id)
-    return _run(photos_key.start_print, disk, name, files, request.state.name)
+    copied = lambda: photos_print.set_status(list_id, "copied")  # noqa: E731 (copie vérifiée : « sur la clé le … »)
+    return _run(photos_key.start_print, disk, name, files, request.state.name, copied)

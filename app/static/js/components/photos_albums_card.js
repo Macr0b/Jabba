@@ -1,12 +1,14 @@
 // La carte « Albums partagés » de l'écran Photos : un dossier de Photos (« Famille ») montré pour de bon à un
 // groupe de Nextcloud. Tes proches l'ouvrent dans leur Nextcloud, sans autre outil. « Voir » : l'album en
 // lecture seule. « Voir et ajouter » : en plus, un dossier de dépôt rangé dans « À ranger », que tu passes
-// en revue avec Trier. Données : services/photos_shares.py.
+// en revue avec Trier. Et des liens publics qui expirent, pour qui n'a pas de compte
+// (components/photos_album_links.js). Données : services/photos_shares.py, services/photos_links.py.
 //
 // Sommaire :
 //   partagé : renderAlbums
 //   interne : albumRowHtml, chooseAlbum, chooseGroup, shareAlbum, stopAlbum
 import { chooseFromMenu, confirmAction, dialogElement, dialogForm, toast } from "./dialogs.js";
+import { bindLinks, linksHtml } from "./photos_album_links.js";
 import { folderTargets, groupLabel } from "./share.js";
 import { api } from "../core/api.js";
 import { escapeHtml } from "../core/dom.js";
@@ -117,9 +119,12 @@ export async function renderAlbums(place) {
     return;
   }
   const rows = data.albums.map((album) => albumRowHtml(album, cloud, data.modes)).join("");
+  const links = linksHtml(data);
   place.innerHTML = t`<p class="note">Un dossier de Photos (« Famille »…) montré pour de bon à un groupe : ils le voient dans leur Nextcloud, et les nouvelles photos avec. S'ils peuvent en proposer, elles arrivent dans « À ranger » et tu les tries avant qu'elles entrent dans l'album.</p>
-    ${rows ? `<ul class="album-list">${rows}</ul>` : ""}
-    <div class="actions"><button class="btn" type="button" data-share-album>Partager un album</button></div>`;
+    ${rows || links.rows ? `<ul class="album-list">${rows}${links.rows}</ul>` : ""}
+    <div class="actions"><button class="btn" type="button" data-share-album>Partager un album</button>${data.public ? links.button : ""}</div>
+    ${data.public ? "" : links.button}`;
+  bindLinks(place, data, chooseAlbum, reload);
   place.querySelector("[data-share-album]").onclick = () => shareAlbum(reload);
   place.querySelectorAll("[data-stop]").forEach((button) => {
     button.onclick = () => stopAlbum(button.dataset.stop, reload);

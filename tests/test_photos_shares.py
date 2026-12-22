@@ -10,7 +10,7 @@ import pytest
 from PIL import Image
 from test_shares import FakeNextcloud
 
-from services import disk_browser, nextcloud_accounts, photos, photos_shares, photos_sort
+from services import disk_browser, nextcloud_accounts, photos, photos_deposits, photos_links, photos_shares, photos_sort
 
 
 @pytest.fixture
@@ -126,3 +126,66 @@ def test_shares_follow_the_photos_folder(setup):
     assert datadirs == ["/mnt/dossiers/Images/Famille", "/mnt/dossiers/Images/À ranger/Famille - ajouter des photos"]
     albums = photos_shares.albums(state, photos.root_path())
     assert len(albums) == 1 and albums[0]["mode"] == "contribute" and albums[0]["missing"] is False
+
+
+def test_proposed_photos_notify_filter_and_go_back_to_their_author(setup, monkeypatch):
+    """Ce qu'un proche dépose : une alerte, Trier filtré sur son dépôt, et une photo non retenue lui revient
+    (« Non retenues »), jamais à la corbeille, et ne revient plus dans Trier."""
+    nc, library = setup
+    sent = []
+    monkeypatch.setattr(photos_deposits.notifications, "send", lambda *args, **kwargs: sent.append(args))
+    photos_shares.share_album(nc.occ, nc.ocs, {}, "Famille", "famille", "contribute")
+    deposit = library / "À ranger" / "Famille - ajouter des photos"
+    for name, color in (("sapin", (0, 120, 0)), ("neige", (240, 240, 250))):
+        Image.new("RGB", (16, 12), color).save(deposit / f"{name}.jpg", "JPEG")
+        os.utime(deposit / f"{name}.jpg", (1e9, 1e9))
+    Image.new("RGB", (16, 12), (9, 9, 9)).save(library / "À ranger" / "moi.jpg", "JPEG")
+    os.utime(library / "À ranger" / "moi.jpg", (1e9, 1e9))
+    photos.arrivals()
+    assert [args[2] for args in sent] == ["2 photo(s) proposée(s) pour « Famille » : à trier."]
+    assert "depuis=Famille%20-%20ajouter%20des%20photos" in sent[0][3]
+    everything = photos_sort.queue()
+    assert everything["total"] == 3 and everything["deposits"] == ["Famille - ajouter des photos"]
+    only = photos_sort.queue("Famille - ajouter des photos")
+    assert only["total"] == 2 and all(item["deposit"] for item in only["items"])
+    result = photos_sort.act([], None, ["À ranger/Famille - ajouter des photos/neige.jpg"])
+    assert result == {"moved": 0, "trashed": 0, "returned": 1}
+    assert (deposit / "Non retenues" / "neige.jpg").exists()
+    assert photos_sort.queue("Famille - ajouter des photos")["total"] == 1
+    assert photos.overview()["inbox"] == 2  # « Non retenues » ne compte plus
+    photos_sort.undo()
+    assert (deposit / "neige.jpg").exists()
+
+
+def test_a_public_link_expires_and_never_opens_more_than_the_album(setup, monkeypatch):
+    """Un lien public : un stockage qui ne montre que l'album, en lecture seule, pour le seul compte de Jabba ;
+    le lien de Nextcloud expire (date donnée), mot de passe en option ; arrêté ou expiré, tout disparaît."""
+    import config
+
+    nc, _ = setup
+    monkeypatch.setattr(config, "NC_USER", "jabba")
+    state = {}
+    with pytest.raises(ValueError, match="Durée"):
+        photos_links.create_link(nc.occ, nc.ocs, state, "Famille", 365, False)
+    link = photos_links.create_link(nc.occ, nc.ocs, state, "Famille", 30, True)
+    mount = _mount(nc, "Famille (lien)")
+    assert mount["options"] == {"readonly": "true", "enable_sharing": "true"}
+    assert mount["applicable_groups"] == ["jabba"]  # le compte relié à Jabba, personne d'autre
+    shared = nc.shares["1"]
+    assert shared["shareType"] == 3 and shared["permissions"] == 1 and shared["path"] == "/Famille (lien)"
+    assert shared["password"] == link["secret"] and len(link["secret"]) >= 12
+    assert "secret" not in str(state) and photos_links.links(state)[0]["password"] is True
+    photos_links.stop_link(nc.occ, nc.ocs, state, link["id"])
+    assert nc.shares == {} and not any(m["mount_point"] == "/Famille (lien)" for m in nc.mounts)
+    # sans mot de passe, puis expiré : rangé tout seul
+    photos_links.create_link(nc.occ, nc.ocs, state, "Famille", 7, False)
+    assert "password" not in nc.shares["1"]
+    state["links"][0]["expires"] = 1
+    assert photos_links.links(state) == []
+    monkeypatch.setattr(nextcloud_accounts, "read", lambda: state)
+    monkeypatch.setattr(nextcloud_accounts, "write", lambda value: None)
+    monkeypatch.setattr(photos_links.commands, "occ", nc.occ)
+    monkeypatch.setattr(photos_links.nextcloud_shares, "nextcloud_ocs", nc.ocs)
+    monkeypatch.setattr(config, "DEMO", False)
+    photos_links.watch()
+    assert state["links"] == [] and not any("(lien)" in m["mount_point"] for m in nc.mounts)

@@ -29,6 +29,7 @@ Sommaire :
   photos.arrivals : les photos arrivées dans « À ranger » (doublons exacts écartés, toutes les 2 minutes)
   photos_showcase.watch : Immich en vitrine du dossier Photos (corbeille, albums, rangement ; toutes les 2 minutes)
   photos.watch : index et relecture des photos aux heures de travail (chaque heure)
+  photos_links.watch : les liens publics d'albums expirés sont rangés (chaque heure)
   page_watch.watch : la veille des pages (chaque page à son rythme, de 5 min à 1 jour)
   chores.watch : l'alerte du matin des Tâches (une fois par jour, après 8 h)
   nextcloud_disk_scan.quiet_mounts : les dossiers de Nextcloud sur un disque USB ne le réveillent plus (une fois par heure)
@@ -92,6 +93,7 @@ from services import (
     papers,
     papers_mail,
     photos,
+    photos_links,
     photos_showcase,
     power,
     power_saving,
@@ -318,6 +320,7 @@ SCHEDULE = {
         backup_drill.watch,
         papers.purge_private_trash,
         photos.watch,
+        photos_links.watch,
         server_screen.watch,
         power_saving.watch,
     ],

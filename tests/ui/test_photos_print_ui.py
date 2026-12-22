@@ -54,15 +54,45 @@ def test_print_selection_from_folder_to_key(page, tmp_path):
     expect(page.locator(".subtitle")).to_contain_text("2 photo(s) · 3 tirage(s)")
     page.locator(".print-item", has_text=f"port-{width}.jpg").get_by_role("button", name="Retirer").click()
     expect(page.locator(".print-item")).to_have_count(1)
+    # un format, et son cadrage : la photo ne bouge pas, seul le point gardé est retenu
+    with page.expect_response(lambda response: response.request.method == "PATCH"):
+        phare.locator("select[data-format]").select_option("10x15")
+    phare.get_by_role("button", name="Cadrer").click()
+    frame = page.locator("dialog[open] .frame-box")
+    expect(frame).to_be_visible(timeout=20000)  # montré une fois la photo chargée
+    frame.focus()
+    page.keyboard.press("ArrowUp")
+    with page.expect_response(lambda response: response.request.method == "PATCH"):
+        page.get_by_role("button", name="Garder ce cadrage").click()
+    expect(phare.locator("select[data-format]")).to_have_value("10x15")
+    detail = page.evaluate(
+        """async () => { const lists = await (await fetch("/api/photos/print", {headers: {"X-Jabba": "1"}})).json();
+           const id = lists.lists[0].id;
+           return await (await fetch("/api/photos/print/" + id, {headers: {"X-Jabba": "1"}})).json(); }"""
+    )
+    assert detail["items"][0]["format"] == "10x15" and detail["items"][0]["focus"][1] < 0.5
     page.locator("#print-key").click()
     dialog = page.locator("dialog[open]")
     expect(dialog).to_contain_text("Jabba - À imprimer")
     dialog.get_by_role("button", name="Copier").click()
+    page.wait_for_function(  # la copie de la sélection (recadrée) est finie et vérifiée
+        """async () => { const job = (await (await fetch("/api/photos/keys", {headers: {"X-Jabba": "1"}})).json()).job;
+           return job && job.folders[0].startsWith("Jabba - À imprimer") && job.state === "done"; }""",
+        timeout=30000,
+        polling=500,
+    )
     expect(dialog).to_contain_text("Copie vérifiée", timeout=20000)
     dialog.get_by_role("button", name="Fermer").click()
+    expect(page.locator(".subtitle")).to_contain_text("Sur la clé le", timeout=10000)
+    page.reload()
+    expect(page.locator(".subtitle")).to_contain_text("Sur la clé le")
+    page.locator(".print-actions [data-menu]").click()
+    page.get_by_role("menuitem", name="Marquer comme imprimée").click()
+    expect(page.locator(".subtitle")).to_contain_text("Imprimée le")
     # la liste des sélections, puis la suppression : la photo reste dans son dossier
     go_to(page, "imprimer")
     expect(page.locator(".print-list-card", has_text=f"Mamie {width}")).to_contain_text("1 photo(s) · 2 tirage(s)")
+    expect(page.get_by_role("heading", name="Déjà imprimées")).to_be_visible()
     page.locator(".print-list-card", has_text=f"Mamie {width}").click()
     page.locator(".print-actions [data-menu]").click()
     page.get_by_role("menuitem", name="Supprimer la sélection").click()

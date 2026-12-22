@@ -26,10 +26,10 @@ import os
 import secrets
 
 from host import commands
-from services import disk_browser, nextcloud_accounts, nextcloud_shares, notifications, photos
+from services import disk_browser, nextcloud_accounts, nextcloud_shares, notifications, photos, photos_deposits
 
 MODES = {"view": "Voir", "contribute": "Voir et ajouter des photos"}
-DEPOSIT_SUFFIX = " - ajouter des photos"
+DEPOSIT_SUFFIX = photos_deposits.SUFFIX
 
 
 def _album_path(album):

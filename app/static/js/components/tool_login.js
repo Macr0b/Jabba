@@ -6,14 +6,14 @@
 // enregistrer pour l'adresse de Jabba (ce qui écraserait un autre mot de passe).
 //
 // Sommaire :
-//   partagé : renderToolLogin
-//   interne : copy, showLogin, showForm, loginUrl
+//   partagé : renderToolLogin, copyText (copier un texte, avec son message)
+//   interne : showLogin, showForm, loginUrl
 import { toast } from "./dialogs.js";
 import { api } from "../core/api.js";
 import { escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 
-async function copy(text) {
+export async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
     toast(t("Copié"));
@@ -40,7 +40,7 @@ function showLogin(panel, item, login) {
       <dt>Mot de passe</dt><dd><code data-secret>${hidden}</code> <button class="link" type="button" data-show>Afficher</button> <button class="link" type="button" data-copy-text="password">Copier</button></dd>
     </dl>${actions}`;
   panel.querySelectorAll("[data-copy-text]").forEach((button) => {
-    button.onclick = () => copy(login[button.dataset.copyText]);
+    button.onclick = () => copyText(login[button.dataset.copyText]);
   });
   const secret = panel.querySelector("[data-secret]");
   panel.querySelector("[data-show]").onclick = (event) => {
