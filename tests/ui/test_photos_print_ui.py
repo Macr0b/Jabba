@@ -89,6 +89,12 @@ def test_print_selection_from_folder_to_key(page, tmp_path):
     page.locator(".print-actions [data-menu]").click()
     page.get_by_role("menuitem", name="Marquer comme imprimée").click()
     expect(page.locator(".subtitle")).to_contain_text("Imprimée le")
+    # au prochain choix, la photo tirée le dit
+    page.locator("#print-add").click()
+    page.locator("dialog[open] [data-go]", has_text=album).click()
+    expect(page.locator("dialog[open] .print-pick", has_text=f"phare-{width}.jpg")).to_contain_text("imprimée le")
+    expect(page.locator("dialog[open] .print-pick", has_text=f"port-{width}.jpg")).not_to_contain_text("imprimée")
+    page.get_by_role("button", name="Annuler").click()
     # la liste des sélections, puis la suppression : la photo reste dans son dossier
     go_to(page, "imprimer")
     expect(page.locator(".print-list-card", has_text=f"Mamie {width}")).to_contain_text("1 photo(s) · 2 tirage(s)")

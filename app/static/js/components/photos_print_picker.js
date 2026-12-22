@@ -19,10 +19,13 @@ function crumbsHtml(folder) {
   return t`<p class="chosen-path"><span class="note">Dans :</span> <strong>${escapeHtml([t("Photos"), ...parts].join(" › "))}</strong></p>`;
 }
 
-function photoHtml(path, chosen) {
+// Une photo à cocher ; déjà tirée, elle le dit (« imprimée le 12/11 ») pour ne pas la refaire sans le savoir.
+function photoHtml(path, chosen, printed) {
   const name = path.split("/").pop();
+  const day = printed[path] ? new Date(printed[path] * 1000).toLocaleDateString("fr-FR") : "";
+  const badge = day ? t`<span class="print-pick-done">imprimée le ${day}</span>` : "";
   return `<label class="print-pick"><input type="checkbox" value="${escapeHtml(path)}"${chosen.has(path) ? " checked" : ""}>
-    <img loading="lazy" alt="" src="/api/photos/thumb?path=${encodeURIComponent(path)}"><span class="print-pick-name">${escapeHtml(name)}</span></label>`;
+    <img loading="lazy" alt="" src="/api/photos/thumb?path=${encodeURIComponent(path)}">${badge}<span class="print-pick-name">${escapeHtml(name)}</span></label>`;
 }
 
 function pickerHtml(title, listing, chosen) {
@@ -37,7 +40,7 @@ function pickerHtml(title, listing, chosen) {
     <div class="folder-list" role="list">
       ${listing.folder ? t('<button class="folder-row" type="button" data-go=".." role="listitem">↑ Dossier parent</button>') : ""}${folders}
     </div>
-    ${shown.length ? `<div class="print-pick-grid">${shown.map((path) => photoHtml(path, chosen)).join("")}</div>` : t('<p class="note">Pas de photo directement dans ce dossier.</p>')}
+    ${shown.length ? `<div class="print-pick-grid">${shown.map((path) => photoHtml(path, chosen, listing.printed || {})).join("")}</div>` : t('<p class="note">Pas de photo directement dans ce dossier.</p>')}
     ${listing.photos.length > SHOWN ? t`<p class="note">Les ${SHOWN} plus récentes sont montrées : range les autres dans des sous-dossiers pour les voir.</p>` : ""}
     <div class="actions"><button class="btn" value="no" type="submit" formnovalidate>Annuler</button>
     <button class="btn btn-primary" value="yes" type="submit" data-pick-add${chosen.size ? "" : " disabled"}>${escapeHtml(t`Ajouter (${chosen.size})`)}</button></div>`;

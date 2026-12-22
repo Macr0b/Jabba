@@ -211,3 +211,17 @@ def test_the_frame_follows_the_photo_and_stays_inside():
     assert print_frame.frame(4000, 3000, 1.5, 0.5, 0.0) == (0, 0, 4000, 2667)  # tout en haut
     assert print_frame.frame(4000, 3000, 1.0, 2.0, 0.5) == (1000, 0, 4000, 3000)  # jamais hors de l'image
     assert print_frame.frame(4000, 3000, 0, 0.5, 0.5) == (0, 0, 4000, 3000)  # sans format : rien de coupé
+
+
+def test_already_printed_photos_say_so_when_choosing(library):
+    """Pour ne pas faire tirer deux fois la même photo sans le savoir : « imprimée le … » dans le choix, même
+    rangée ailleurs depuis, et seulement pour les sélections marquées imprimées."""
+    selection = photos_print.create("Noël")["id"]
+    photos_print.add(selection, ["2024 Été/plage.jpg"])
+    assert photos_print.browse("2024 Été")["printed"] == {}  # en préparation : rien
+    photos_print.set_status(selection, "printed")
+    assert set(photos_print.browse("2024 Été")["printed"]) == {"2024 Été/plage.jpg"}
+    (library / "Plages").mkdir()
+    shutil.move(library / "2024 Été" / "plage.jpg", library / "Plages" / "plage.jpg")
+    _index(library)
+    assert set(photos_print.browse("Plages")["printed"]) == {"Plages/plage.jpg"}

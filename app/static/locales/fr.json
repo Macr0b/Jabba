@@ -679,6 +679,7 @@
   "<span class=\"note\">Un super admin doit valider</span>": "<span class=\"note\">Un super admin doit valider</span>",
   "<span class=\"print-format\"><select data-format aria-label=\"{0}\"><option value=\"\">Tel quel</option>{1}</select> {2}</span>": "<span class=\"print-format\"><select data-format aria-label=\"{0}\"><option value=\"\">Tel quel</option>{1}</select> {2}</span>",
   "<span class=\"print-missing\">Introuvable : partie à la corbeille ?</span>": "<span class=\"print-missing\">Introuvable : partie à la corbeille ?</span>",
+  "<span class=\"print-pick-done\">imprimée le {0}</span>": "<span class=\"print-pick-done\">imprimée le {0}</span>",
   "<span class=\"read-only\">Lecture seule</span>": "<span class=\"read-only\">Lecture seule</span>",
   "<span class=\"who-text\"><strong>Mode invité</strong><span>v{0}</span></span>": "<span class=\"who-text\"><strong>Mode invité</strong><span>v{0}</span></span>",
   "<strong style=\"color:var(--rouge)\">Sur batterie</strong>": "<strong style=\"color:var(--rouge)\">Sur batterie</strong>",

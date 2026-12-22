@@ -23,9 +23,10 @@ Sommaire :
   remove(list_id, path)          : retire une photo de la sélection
   find_or_create(list_id, name)  : la sélection tenue par un album « À imprimer » d'Immich (refaite si supprimée)
   mirror(list_id, paths)         : suit cet album : ajoute ses photos, retire celles qu'il n'a plus (venues de lui)
-  browse(folder)                 : les sous-dossiers et les photos d'un dossier de Photos (pour choisir)
+  browse(folder)                 : les sous-dossiers et les photos d'un dossier de Photos (pour choisir), avec
+                                   la date du dernier tirage de celles déjà imprimées
   key_files(list_id)             : ce qui part sur la clé : [(chemin, nom sur la clé, à convertir, cadrage ou None)]
-  interne : _read, _write, _clean_name, _find, _locate, _relocate, _summary, _item_path, _target_name, _clean_fields
+  interne : _read, _write, _clean_name, _find, _locate, _relocate, _summary, _item_path, _target_name, _clean_fields, _printed
 """
 
 import os
@@ -281,11 +282,30 @@ def browse(folder=""):
         elif photos_media.kind(path) == "photo":
             found.append((entry.get("taken") or "", path))
     found.sort(reverse=True)
+    printed = _printed()
+    index = photos._index()
+    photos_found = [path for _, path in found]
     return {
         "folder": folder,
         "folders": sorted(folders, key=str.casefold),
-        "photos": [path for _, path in found],
+        "photos": photos_found,
+        "printed": {path: printed[index[path]["hash"]] for path in photos_found if index[path].get("hash") in printed},
     }
+
+
+def _printed():
+    """{empreinte : date du dernier tirage} des photos d'une sélection marquée « imprimée » (retrouvées même
+    rangées ailleurs depuis)."""
+    with _lock:
+        state = _read()
+    printed = {}
+    for entry in state["lists"]:
+        if entry.get("status") != "printed":
+            continue
+        for item in entry["items"]:
+            if item.get("hash"):
+                printed[item["hash"]] = max(printed.get(item["hash"], 0), entry.get("status_at") or 0)
+    return printed
 
 
 def _target_name(item, used):
