@@ -572,6 +572,7 @@ def test_screen_sleep_action_and_once_a_day(monkeypatch):
 
     command, timeout = actions.build("screen_sleep", {})
     assert command[:2] == ["sh", "-c"] and "consoleblank" in command[2] and "kernel.printk = 3 4 1 3" in command[2]
+    assert "--powersave powerdown --powerdown 1" in command[2]  # noir ne suffit pas : le moniteur doit s'éteindre
     asked = []
     monkeypatch.setattr(
         commands, "run_action", lambda name, **a: asked.append(name) or (0, "consoleblank=60 printk=3\n", "")

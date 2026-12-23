@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.26.2",
+    "date": "2026-12-23",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "Écran branché sur le serveur : après une minute d'écran noir, il passe maintenant vraiment en veille (signal coupé). Avant, il restait allumé, rétroéclairage compris, jour et nuit."
+      }
+    ]
+  },
+  {
     "version": "0.26.1",
     "date": "2026-12-22",
     "changes": [
