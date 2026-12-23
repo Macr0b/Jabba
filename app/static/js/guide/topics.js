@@ -90,6 +90,9 @@ const START = [
     steps: [
       t("Réglages, rubrique Alertes : active les alertes sur cet appareil."),
       t("Choisis les types d'alertes que tu veux recevoir, avec leurs interrupteurs."),
+      t(
+        "« Résumé de la semaine », à cocher : le lundi matin, un seul message dit ce que Jabba a fait tout seul, les alertes de la semaine, la place libre et ce qui attend.",
+      ),
       t("Sur téléphone, l'appli doit être installée sur l'écran d'accueil (fiche « Mettre Jabba sur ton téléphone »)."),
     ],
     tip: t("Rien n'arrive ? Vérifie les notifications de Jabba dans les réglages de l'appareil."),

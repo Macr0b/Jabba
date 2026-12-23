@@ -3,7 +3,8 @@
 Une ligne JSON par événement. On ne garde que les 2000 derniers.
 
 Sommaire :
-  record : ajoute un événement au Journal (famille, texte, qui), en raccourcissant le fichier s'il grossit trop
+  record : ajoute un événement au Journal (famille, texte, qui, type d'alerte), en raccourcissant le fichier s'il
+           grossit trop
   read : les derniers événements du Journal, d'une famille ou de toutes
 """
 
@@ -34,10 +35,14 @@ FAMILIES = {
 }
 
 
-def record(family, text, who=None):
+def record(family, text, who=None, kind=None):
+    """`kind` : le type d'alerte (notifications.TYPES) quand l'événement en est une ; le résumé de la semaine les
+    compte."""
     event = {"t": int(time.time()), "family": family if family in FAMILIES else "system", "text": text}
     if who:
         event["who"] = who
+    if kind:
+        event["kind"] = kind
     with _LOCK:
         os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
         with open(LOG_FILE, "a") as file:

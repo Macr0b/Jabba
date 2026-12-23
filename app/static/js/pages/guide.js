@@ -6,6 +6,7 @@
 //   partagé : pages.aide (écran)
 //   interne : fold, topicText, matches, navHtml, missingTool, missingHtml, tipHtml, pagerHtml, topicHtml,
 //             filterNav, bindSearch, visible, openItsTab, flashWhenReady, showInApp, lastQuery
+import { markTopicRead } from "../components/guide_button.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { icon } from "../core/icons.js";
 import { pages } from "../core/pages.js";
@@ -157,6 +158,7 @@ function showInApp(topic) {
 pages.aide = async (params = new URLSearchParams()) => {
   const asked = findTopic(params.get("f"));
   const topic = asked || findTopic("jabba");
+  if (asked) markTopicRead(asked.id); // le « ? » de son écran redevient discret
   content.innerHTML = t`
     <div class="header"><div><h1>Guide</h1><p class="subtitle">Ce que Jabba sait faire, et comment s'y prendre.</p></div></div>
     <div class="guide${asked ? " has-topic" : ""}">

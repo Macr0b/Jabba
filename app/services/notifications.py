@@ -8,7 +8,7 @@ Sommaire :
   settings       : l'état des alertes : clé publique, appareils abonnés, types activés
   subscribe      : abonne un appareil aux alertes (abonnement vérifié)
   unsubscribe    : désabonne un appareil
-  set_types      : active ou coupe un type d'alerte
+  set_types      : active ou coupe un type d'alerte (OFF_BY_DEFAULT : ceux qu'on coche soi-même)
   enabled        : vrai si ce type d'alerte est activé
   send           : note l'événement au journal, puis l'envoie aux appareils si ce type est activé
   valid_contact  : adresse de contact acceptée par la signature des alertes : https://hôte (sans port) ou mailto:
@@ -53,15 +53,20 @@ TYPES = {
         "Température",
         "Quand le processeur reste au-dessus de 85 °C pendant 10 minutes, puis quand il refroidit.",
     ),
+    "weekly": (
+        "Résumé de la semaine",
+        "Le lundi matin : ce que Jabba a fait tout seul, les alertes de la semaine, la place libre, ce qui attend.",
+    ),
 }
+OFF_BY_DEFAULT = {"weekly"}  # à cocher : un message de plus chaque semaine, seulement si on le veut
 
 
 def _read():
     data = json_files.load(SUBSCRIPTIONS_FILE)
     data.setdefault("subscriptions", [])
-    data.setdefault("types", {alert_type: True for alert_type in TYPES})
+    data.setdefault("types", {})
     for alert_type in TYPES:
-        data["types"].setdefault(alert_type, True)
+        data["types"].setdefault(alert_type, alert_type not in OFF_BY_DEFAULT)
     return data
 
 
@@ -151,7 +156,7 @@ def set_types(media_type, active):
 
 
 def enabled(media_type):
-    return _read()["types"].get(media_type, True)
+    return _read()["types"].get(media_type, media_type not in OFF_BY_DEFAULT)
 
 
 def send(media_type, title, text, url="/", force=False, family="alert", recipients=None, log=True):
@@ -160,9 +165,9 @@ def send(media_type, title, text, url="/", force=False, family="alert", recipien
     `pour` : ensemble de comptes Tailscale ; seuls leurs appareils reçoivent l'alerte.
     """
     if log:
-        activity_log.record(family, f"{title} — {text}" if text else title)
+        activity_log.record(family, f"{title} — {text}" if text else title, kind=media_type)
     data = _read()
-    if not force and not data["types"].get(media_type, True):
+    if not force and not data["types"].get(media_type, media_type not in OFF_BY_DEFAULT):
         return 0
     targets = [
         subscription

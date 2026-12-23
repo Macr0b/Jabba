@@ -230,6 +230,17 @@
   background: var(--survol);
   color: var(--accent-fonce);
 }
+/* Les premières visites d'un écran : « ? Guide » en couleur (ordinateur), un point de couleur (téléphone). */
+.header .actions .guide-q.guide-q-new {
+  position: relative;
+  width: auto;
+  gap: 6px;
+  padding: 0 14px 0 10px;
+  border-radius: 20px;
+  border-color: var(--accent);
+  color: var(--accent-fonce);
+  font-weight: 600;
+}
 
 /* « Me montrer » : l'endroit s'entoure trois fois de la couleur d'accent. */
 .guide-flash {
@@ -280,6 +291,25 @@
     position: absolute;
     top: 0;
     right: -8px;
+  }
+  .header .actions .guide-q.guide-q-new {
+    position: absolute;
+    width: 40px;
+    padding: 0;
+    border-color: transparent;
+  }
+  .guide-q-new .guide-q-word {
+    display: none;
+  }
+  .guide-q-new::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
   }
   /* la fiche seule : le titre « Guide » laisse la place */
   #content:has(> .guide.has-topic) > .header {

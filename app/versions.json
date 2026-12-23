@@ -10,6 +10,14 @@
       {
         "type": "new",
         "text": "Mises à jour de Jabba : si une nouvelle version ne démarre pas, Jabba revient tout seul à la version d'avant, avec ses réglages tels qu'ils étaient, et te prévient. Plus besoin d'aller réparer à la main."
+      },
+      {
+        "type": "new",
+        "text": "Résumé de la semaine (Réglages › Alertes, à cocher) : le lundi matin, un seul message dit ce que Jabba a fait tout seul, les alertes de la semaine, la place libre sur le disque de données et ce qui attend un geste."
+      },
+      {
+        "type": "improved",
+        "text": "Guide : les premières visites d'un écran, son bouton « ? » se montre davantage (« Guide » sur ordinateur, un point de couleur sur téléphone), puis redevient discret une fois la fiche ouverte."
       }
     ]
   },

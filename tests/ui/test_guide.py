@@ -68,3 +68,22 @@ def test_unreachable_links_to_its_topic(page):
     go_to(page, "aide?f=unreachable")
     expect(page.locator(".guide-title")).to_have_text("Jabba ne s'ouvre pas ou dit « injoignable »")
     expect(page.locator("#guide-show")).to_have_count(0)  # rien à montrer : c'est du dépannage
+
+
+def test_guide_button_stands_out_on_first_visits(page):
+    """Les premières visites d'un écran, le « ? » se montre (« Guide » sur ordinateur, un point sur téléphone) ; il
+    redevient discret dès que la fiche est ouverte, ou après trois visites ; rien n'est ajouté au milieu de l'écran."""
+    page.evaluate("() => localStorage.removeItem('jabba-guide-vu')")
+    go_to(page, "disques")
+    button = page.locator("#content .header .guide-q")
+    expect(button).to_have_class(re.compile("guide-q-new"))
+    if page.device == "ordinateur":
+        expect(button).to_contain_text("Guide")
+    button.click()
+    expect(page).to_have_url(re.compile(r"#/aide\?f="))
+    go_to(page, "disques")
+    expect(page.locator("#content .header .guide-q")).not_to_have_class(re.compile("guide-q-new"))
+    for _ in range(4):  # sans l'ouvrir : discret après trois visites
+        go_to(page, "sauvegardes")
+        go_to(page, "systeme")
+    expect(page.locator("#content .header .guide-q")).not_to_have_class(re.compile("guide-q-new"))

@@ -42,6 +42,7 @@ Sommaire :
   tool_auto_update.watch : les outils se mettent à jour tout seuls, un à la fois, aux heures de travail
   guest_network.watch_locks : alerte quand la page des invités se ferme après trop de codes faux
   app_update.watch_rollback : une mise à jour de Jabba qui ne démarrait pas a été défaite : l'alerte
+  weekly_digest.watch : le résumé de la semaine, le lundi matin (s'il est coché dans Réglages › Alertes)
   cloud_quota.watch : comptes Nextcloud presque pleins ou pleins, prévenus (toutes les 10 minutes)
   public_mode.watch_inactive_accounts : comptes inactifs, en mode public (une fois par mois)
   watch_tools : outil en panne
@@ -112,6 +113,7 @@ from services import (
     tools,
     video_library,
     video_player,
+    weekly_digest,
     workshop,
     workshop_loans,
     workshop_stock,
@@ -307,6 +309,7 @@ SCHEDULE = {
         price_watch.watch,
         papers_mail.watch,
         chores.watch,
+        weekly_digest.watch,
         video_library.watch,
         dns_update.watch,
         disk_maintenance.watch_fragmentation,
