@@ -17,10 +17,10 @@ from services import activity_log
 TASKS = {}
 
 
-def start_task(title, action, args, who=None, tool=None, input_text=None, then=None):
+def start_task(title, action, args, who=None, tool=None, input_text=None, then=None, after=None):
     """Lance l'action dans un fil à part. `then(sortie)` : appelé si elle réussit, avec ce que l'action a
     écrit, avant de dire « terminé » (ex. créer l'adresse de l'outil installé) ; le texte qu'il renvoie
-    s'ajoute au compte rendu."""
+    s'ajoute au compte rendu. `after(code, sortie)` : appelé à la fin dans tous les cas (réussite ou non)."""
     task_id = uuid.uuid4().hex[:8]
     TASKS[task_id] = {
         "id": task_id,
@@ -43,8 +43,11 @@ def start_task(title, action, args, who=None, tool=None, input_text=None, then=N
                 TASKS[task_id]["log"] += "\n" + (then(output) or "")
             TASKS[task_id]["state"] = "done" if code == 0 else "error"
         except Exception as error:  # noqa: BLE001
+            code, output = 1, ""
             TASKS[task_id]["log"] = str(error)
             TASKS[task_id]["state"] = "error"
+        if after:
+            after(code, output)
         TASKS[task_id]["end"] = time.time()
         activity_log.record("tool", title + (" : terminé" if TASKS[task_id]["state"] == "done" else " : erreur"), who)
 

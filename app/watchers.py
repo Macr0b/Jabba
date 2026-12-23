@@ -39,6 +39,7 @@ Sommaire :
   dns_update.watch : l'entrée DNS du domaine suit l'adresse de la box (chaque heure, chez Cloudflare ou OVH)
   mass_deletion.watch_mass_deletion : beaucoup de fichiers supprimés d'un coup
   tool_updates.watch_tool_updates : nouvelle version d'un outil (une fois par jour)
+  tool_auto_update.watch : les outils se mettent à jour tout seuls, un à la fois, aux heures de travail
   cloud_quota.watch : comptes Nextcloud presque pleins ou pleins, prévenus (toutes les 10 minutes)
   public_mode.watch_inactive_accounts : comptes inactifs, en mode public (une fois par mois)
   watch_tools : outil en panne
@@ -103,6 +104,7 @@ from services import (
     restart_policy,
     server_screen,
     tool_addresses,
+    tool_auto_update,
     tool_energy,
     tool_updates,
     tools,
@@ -281,6 +283,7 @@ SCHEDULE = {
         bay_leds.watch,
         data_lock.watch,
         tool_energy.watch_immich,
+        tool_auto_update.watch,
         papers.watch,
         page_watch.watch,
         guest_network.sync_guest_tools,

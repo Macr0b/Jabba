@@ -4,6 +4,14 @@
     "date": "2026-12-23",
     "changes": [
       {
+        "type": "new",
+        "text": "Les outils se mettent à jour tout seuls, aux heures de travail, un à la fois (activé d'office). Si une nouvelle version ne démarre pas, Jabba remet l'ancienne et te prévient. On peut l'éteindre pour tous les outils (Réglages › Serveur) ou seulement pour un outil (menu ••• › Réglages de sa carte)."
+      },
+      {
+        "type": "improved",
+        "text": "Le bouton « Mettre à jour » de l'Établi profite du même filet : l'ancienne version est gardée jusqu'à ce que la nouvelle ait bien redémarré."
+      },
+      {
         "type": "fixed",
         "text": "Écran branché sur le serveur : après une minute d'écran noir, il passe maintenant vraiment en veille (signal coupé). Avant, il restait allumé, rétroéclairage compris, jour et nuit."
       }

@@ -185,6 +185,9 @@ const SERVER = [
       t("« Ajouter un outil » : rangés par usage, avec ce que chacun prend en mémoire."),
       t("Le curseur d'une carte met l'outil en pause : il ne consomme plus rien et garde tout."),
       t("L'étoile le met en tête du menu ; le bouton ••• donne l'aide, les infos et la suppression."),
+      t(
+        "Les outils se mettent à jour tout seuls, aux heures de travail ; si une nouvelle version ne repart pas, Jabba remet l'ancienne. Pour garder la main sur un outil : ••• › Réglages ; pour tous : Réglages › Serveur.",
+      ),
     ],
     tip: t("La barre en haut montre la mémoire du serveur : ce que prennent les outils, et ce qui reste."),
     show: { to: "outils", targets: [".workbench-memory", "#content .header"] },

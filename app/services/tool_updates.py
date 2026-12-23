@@ -10,8 +10,10 @@ Sommaire
 Principe : une image téléchargée garde l'empreinte (sha256) de ce que le registre
 publiait ce jour-là. Si le registre publie aujourd'hui une autre empreinte pour la
 même étiquette (« latest », « 32 »…), une version plus récente existe. On ne télécharge
-rien : le bouton « Mettre à jour » de l'Établi reste un clic de l'admin. Sauf pour les rouages cachés
-de l'Établi (tools.BEHIND_THE_SCENES : Caddy, ouvert sur Internet) : ils se mettent à jour tout seuls.
+rien ici : les outils qui se mettent à jour tout seuls (réglage d'office, services/tool_auto_update.py) le font
+aux heures de travail, sans alerte ; pour les autres, une alerte, et le bouton « Mettre à jour » de l'Établi.
+Les rouages cachés de l'Établi (tools.BEHIND_THE_SCENES : Caddy, ouvert sur Internet) se mettent à jour tout de
+suite.
   forget  : après « Mettre à jour » : l'outil est à jour (on revérifiera au prochain passage)
   interne : _read_state, _write_state, _anonymous_token, _http_get, _local_images, _tell
 """
@@ -25,7 +27,7 @@ import httpx
 
 import config
 from host import actions, commands
-from services import background_tasks, json_files, notifications, tools
+from services import background_tasks, json_files, notifications, tool_auto_settings, tools
 
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "mises-a-jour-outils.json")
@@ -165,6 +167,8 @@ def _tell(tool):
         args = {"folder": tool["folder"], "gesture": "update", "address": ""}
         background_tasks.start_task(f"Mise à jour de {tool['name']}", "tool", args, None, tool["id"])
         return
+    if tool_auto_settings.applies(tool["id"]):
+        return  # elle se fera toute seule aux heures de travail
     notifications.send(
         "updates",
         f"Mise à jour disponible : {tool['name']}",

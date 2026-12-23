@@ -7,8 +7,8 @@
 // AdGuard Home a en plus « Appareils » : le bloqueur de pubs, appareil par appareil (adblock_devices.js).
 // Les outils dont Jabba a créé le compte ont « Identifiants » (tool_login.js) ; pour le super admin,
 // « Accès » dit quels statuts et quels comptes peuvent ouvrir l'outil (tool_access.js). « Journaux » et
-// « Configuration » montrent ce que Dockge montrait (tool_logs.js). Vaultwarden et Time Machine ont « Réglages »
-// (inscriptions, place maximale : tool_settings.js).
+// « Configuration » montrent ce que Dockge montrait (tool_logs.js). « Réglages » : la mise à jour automatique de
+// l'outil, et pour Vaultwarden et Time Machine les inscriptions et la place maximale (tool_settings.js).
 // Ceux qui ont une page ont « Installer sur cet appareil » (install_as_app.js) ; Nextcloud a
 // « Connecter un ordinateur ou un téléphone » (connect_device.js), son dossier synchronisé façon cloud de fichiers.
 import { renderAdblockDevices } from "./adblock_devices.js";
@@ -44,8 +44,9 @@ export function toolMenuHtml(item) {
     entries.push({ action: "logs", text: t("Journaux") });
     if (state.admin?.rank === "super") entries.push({ action: "config", text: t("Configuration") });
   }
-  // Réglages simples (inscriptions de Vaultwarden, place de Time Machine) : super admin (tool_settings.js).
-  if (state.admin?.rank === "super" && item.state && ["vaultwarden", "time-machine"].includes(item.id))
+  // Réglages : la mise à jour automatique de l'outil, et pour Vaultwarden et Time Machine leurs réglages simples
+  // (inscriptions, place maximale) : super admin (tool_settings.js).
+  if (state.admin?.rank === "super" && item.state && item.editable)
     entries.push({ action: "settings", text: t("Réglages") });
   // Qui y a accès : super admin, pour un outil installé (ou un outil de l'appli ajouté).
   if (state.admin?.rank === "super" && (item.state || (item.built_in && item.installed)))

@@ -77,6 +77,7 @@ def test_non_https_realm_refused():
 @pytest.fixture
 def serveur(tmp_path, monkeypatch):
     monkeypatch.setattr(tool_updates, "STATE_FILE", str(tmp_path / "maj.json"))
+    monkeypatch.setattr(tool_updates.tool_auto_settings, "FILE", str(tmp_path / "maj-auto.json"))
     monkeypatch.setattr(
         tool_updates.tools,
         "list_tools",
@@ -102,7 +103,9 @@ def serveur(tmp_path, monkeypatch):
 
 
 def test_up_to_date_then_new_version_single_alert(serveur):
+    """Mises à jour automatiques coupées : une alerte, une seule fois par version."""
     locales, alerts = serveur
+    tool_updates.tool_auto_settings.set_enabled(False)
     etat = tool_updates.check_all(now=1, get=Registry({"32": "sha256:ancien"}))
     assert etat["tools"] == {
         "nextcloud": {"name": "Nextcloud", "version": "32.0.1", "up_to_date": True, "images": [], "read": 1}
@@ -145,3 +148,14 @@ def test_domain_caddy_updates_itself_without_alert(serveur, monkeypatch):
     tool_updates.check_all(now=1, get=Registry({"32": "sha256:neuf"}))
     assert alerts == [] and len(started) == 1
     assert started[0][2] == {"folder": "/opt/stacks/acces-domaine", "gesture": "update", "address": ""}
+
+
+def test_no_alert_when_the_tool_updates_itself(serveur):
+    """Réglage d'office : l'outil se mettra à jour tout seul, donc pas d'alerte ; exclu, il en a une."""
+    _, alerts = serveur
+    tool_updates.check_all(now=1, get=Registry({"32": "sha256:neuf"}))
+    assert alerts == [] and tool_updates.summary()["tools"]["nextcloud"]["up_to_date"] is False
+    tool_updates.tool_auto_settings.set_tool("nextcloud", False)
+    tool_updates.forget("nextcloud")
+    tool_updates.check_all(now=2, get=Registry({"32": "sha256:neuf"}))
+    assert len(alerts) == 1

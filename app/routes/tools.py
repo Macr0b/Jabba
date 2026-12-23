@@ -11,14 +11,17 @@ Sommaire :
   GET  /api/tools/{pid}/config          tool_config_text (super admin : compose et .env, secrets cachés)
   PUT  /api/tools/{pid}/config          tool_config_save (super admin, mot de passe récent : {compose, env})
   POST /api/tools/{pid}/config/restore  tool_config_restore (super admin : la configuration d'avant)
-  GET  /api/tools/{pid}/settings        tool_settings (super admin : Vaultwarden, Time Machine)
-  PUT  /api/tools/{pid}/settings        save_tool_settings (super admin : inscriptions, place maximale)
+  GET  /api/tools/{pid}/settings        tool_settings (super admin : mise à jour automatique de l'outil, et pour
+                                        Vaultwarden et Time Machine leurs réglages simples)
+  PUT  /api/tools/{pid}/settings        save_tool_settings (super admin : {auto_update}, inscriptions, place maximale)
+  GET  /api/tools-auto-update           auto_update_state (les outils se mettent-ils à jour tout seuls ?)
+  POST /api/tools-auto-update           set_auto_update (super admin : {enabled})
   GET  /api/tools-usage                 usage_per_tool (mémoire et processeur de chaque outil)
   GET  /api/tools-versions              tool_versions (mise à jour disponible ?)
   POST /api/tools-versions/check     check_tool_versions
   GET  /api/tools-favorites               favorite_tools (les outils marqués d'une étoile, dans l'ordre)
   POST /api/tools-favorites               set_favorite_tool ({id, favorite})
-  interne : _tool_task
+  interne : _tool_task, _settings
 """
 
 import asyncio
@@ -29,7 +32,18 @@ from fastapi.responses import Response
 import config
 from host import actions
 from security import guard, tool_access
-from services import background_tasks, frame_check, home_data, tool_logs, tool_switches, tool_updates, tool_usage, tools
+from services import (
+    background_tasks,
+    frame_check,
+    home_data,
+    tool_auto_settings,
+    tool_auto_update,
+    tool_logs,
+    tool_switches,
+    tool_updates,
+    tool_usage,
+    tools,
+)
 from services.service_error import ServiceError
 
 router = APIRouter()
@@ -72,7 +86,10 @@ def _tool_task(request, pid, gesture):
         actions.build("tool", args)  # refusé tout de suite si le dossier n'est pas celui d'un outil
     except actions.ActionError as error:
         raise HTTPException(400, str(error))
-    return background_tasks.start_task(TOOL_TASKS[gesture].format(tool["name"]), "tool", args, request.state.name, pid)
+    # une mise à jour peut être remise en arrière (host/scripts/tool_update.sh) : la suite le dit
+    after = (lambda code, output: tool_auto_update.finished(tool, [], code, output)) if gesture == "update" else None
+    title = TOOL_TASKS[gesture].format(tool["name"])
+    return background_tasks.start_task(title, "tool", args, request.state.name, pid, after=after)
 
 
 @router.post("/api/tools/{pid}/restart")
@@ -161,11 +178,21 @@ def tool_config_restore(pid: str, request: Request):
     return {"result": tool_logs.restore_config(pid, request.state.name)}
 
 
+def _settings(pid):
+    """Pour tout outil : sa mise à jour automatique ; pour Vaultwarden et Time Machine, leurs réglages simples."""
+    tools.find_tool(pid)
+    auto = tool_auto_settings.read()
+    found = {"kind": "basic", "auto_update": pid not in auto["off"], "auto_global": auto["enabled"]}
+    if pid in tool_switches.TOOLS:
+        found.update(tool_switches.read(pid))
+    return found
+
+
 @router.get("/api/tools/{pid}/settings")
 def tool_settings(pid: str, request: Request):
     guard.require_super_admin(request)
     try:
-        return tool_switches.read(pid)
+        return _settings(pid)
     except ValueError as error:
         raise HTTPException(404, str(error))
     except ServiceError as error:
@@ -175,9 +202,30 @@ def tool_settings(pid: str, request: Request):
 @router.put("/api/tools/{pid}/settings")
 async def save_tool_settings(pid: str, request: Request):
     guard.require_super_admin(request)
+    body = await request.json()
     try:
-        return tool_switches.save(pid, await request.json(), request.state.name)
+        if "auto_update" in body:
+            tools.find_tool(pid)
+            tool_auto_settings.set_tool(pid, body["auto_update"], request.state.name)
+        else:
+            tool_switches.save(pid, body, request.state.name)
+        return _settings(pid)
     except ValueError as error:
         raise HTTPException(400, str(error))
     except ServiceError as error:
         raise HTTPException(error.status, error.message)
+
+
+@router.get("/api/tools-auto-update")
+def auto_update_state(request: Request):
+    return {"enabled": tool_auto_settings.read()["enabled"]}
+
+
+@router.post("/api/tools-auto-update")
+async def set_auto_update(request: Request):
+    guard.require_super_admin(request)
+    body = await request.json()
+    try:
+        return {"enabled": tool_auto_settings.set_enabled(body.get("enabled"), request.state.name)["enabled"]}
+    except ValueError as error:
+        raise HTTPException(400, str(error))

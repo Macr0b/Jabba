@@ -245,7 +245,8 @@ TOOL_GESTURES = {
     "restart": 'cd "$1" && docker compose restart',
     "start": 'cd "$1" && docker compose up -d && { [ -z "$2" ] || docker start "$2" || true; }',
     "stop": 'cd "$1" && docker compose stop && { [ -z "$2" ] || docker stop "$2" || true; }',
-    "update": 'cd "$1" && docker compose pull && docker compose up -d && docker image prune -f',
+    # mettre à jour avec retour en arrière si la nouvelle version ne repart pas (host/scripts/tool_update.sh)
+    "update": script("tool_update"),
 }
 
 
