@@ -93,7 +93,10 @@ DOMAIN_COMPOSE = """services:
       - ./certificats:/data
       - ./config:/config
 """
+# « admin off » : pas d'interface d'administration (127.0.0.1:2019, sur le réseau du serveur) par laquelle un
+# programme du serveur pourrait faire servir autre chose sur Internet ; un changement redémarre Caddy.
 CADDYFILE = """{
+\tadmin off
 \thttps_port %(port)d
 \thttp_port %(http_port)d
 \tauto_https disable_redirects

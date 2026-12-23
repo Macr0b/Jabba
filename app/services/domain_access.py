@@ -15,12 +15,13 @@ Sommaire :
                              Jabba chez Cloudflare ou OVH : services/dns_update.py)
   protection()             : Nextcloud voit-il la vraie adresse de chaque visiteur, et freine-t-il les essais en
                              rafale ? Remet les relais de confiance s'ils manquent ; True | False | None (inconnu)
-  watch_protection()       : chaque heure, si l'accès est ouvert : protection() (une alerte si elle reste coupée)
+  watch_protection()       : chaque heure, si l'accès est ouvert : la configuration de Caddy à jour (CADDY_RELEASE),
+                             puis protection() (une alerte si elle reste coupée)
   public_link(url)         : un lien de partage Nextcloud, réécrit sur l'adresse publique
   public_ip       : l'adresse de la box sur Internet (celle que le domaine doit indiquer)
   resolve         : les adresses IPv4 vers lesquelles pointe un nom (ce qu'on a mis dans la zone DNS)
   certificate_ok  : caddy a-t-il obtenu un vrai certificat pour cette adresse ? (connexion locale, certificat vérifié)
-  interne : _tell_nextcloud, _forget_in_nextcloud, _offer_two_factor
+  interne : CADDY_RELEASE, _install_caddy, _tell_nextcloud, _forget_in_nextcloud, _offer_two_factor
 """
 
 import os
@@ -52,6 +53,8 @@ PUBLIC_IP_SERVICE = "https://api.ipify.org"
 LOCAL_PROXIES = ["127.0.0.1", "172.16.0.0/12"]
 # Nextcloud ouvert sur Internet : l'appli officielle des codes à 6 chiffres (une appli d'authentification, le gestionnaire de mots de passe du téléphone…).
 TWO_FACTOR_APP = "twofactor_totp"
+# Le Caddyfile écrit par Jabba change (2 : « admin off ») : un serveur déjà ouvert le réécrit tout seul, une fois.
+CADDY_RELEASE = 2
 
 
 def read():
@@ -103,16 +106,19 @@ def enable(domain, prefix="cloud"):
     public_address = address(settings)
     action_common.host_name(public_address)
     if not config.DEMO:
-        code, _, error_output = commands.run_action(
-            "domain_access", address=public_address, port=tools.PORTS["nextcloud"]
-        )
-        if code != 0:
-            raise RuntimeError(error_output.strip()[-300:] or "Caddy n'a pas pu démarrer.")
+        _install_caddy(public_address)
+        settings["caddy"] = CADDY_RELEASE
         _tell_nextcloud(public_address)
         _offer_two_factor()
     settings["active"] = True
     save(settings)
     return settings
+
+
+def _install_caddy(public_address):
+    code, _, error_output = commands.run_action("domain_access", address=public_address, port=tools.PORTS["nextcloud"])
+    if code != 0:
+        raise RuntimeError(error_output.strip()[-300:] or "Caddy n'a pas pu démarrer.")
 
 
 def disable():
@@ -145,9 +151,18 @@ def protection():
 
 
 def watch_protection():
-    """Chaque heure, si l'accès par le domaine est ouvert : la protection de Nextcloud (alerte si coupée)."""
+    """Chaque heure, si l'accès par le domaine est ouvert : Caddy à jour, la protection de Nextcloud (alerte si
+    coupée)."""
     settings = read()
-    if not settings.get("active") or protection() is not False:
+    if not settings.get("active"):
+        return
+    if settings.get("caddy") != CADDY_RELEASE and not config.DEMO:
+        try:
+            _install_caddy(address(settings))
+            save({**settings, "caddy": CADDY_RELEASE})
+        except RuntimeError as error:
+            print("caddy :", error, flush=True)  # réessayé à l'heure suivante
+    if protection() is not False:
         return
     notifications.send(
         "security",

@@ -464,6 +464,54 @@ def test_wifi_firewall(tmp_path):
             actions.build("wifi_firewall", args)
 
 
+def _firewall_in_a_closed_network(tmp_path, routes):
+    """Le vrai script du pare-feu, avec le vrai ip6tables, dans un réseau isolé (aucun effet sur la machine) ;
+    une fausse commande « ip » annonce les préfixes de la maison. Rend les règles IPv6 après deux passages."""
+    import shutil
+    import subprocess
+
+    if not shutil.which("unshare") or not shutil.which("ip6tables"):
+        pytest.skip("unshare ou ip6tables absent")
+    tools = tmp_path / "outils"
+    tools.mkdir()
+    (tools / "ip").write_text("#!/bin/sh\n" + "".join(f'echo "{route}"\n' for route in routes))
+    (tools / "ip").chmod(0o755)
+    commande, _ = actions.build("wifi_firewall", {"interface": "enp1s0", "ports": [8081]})
+    script = tmp_path / "pare-feu.sh"
+    script.write_text(commande[2])
+    run = f"ip6tables -N DOCKER-USER; iptables -N DOCKER-USER; for i in 1 2; do sh -x {script} enp1s0 8081 2>>{tmp_path}/trace; done; ip6tables -S"
+    found = subprocess.run(
+        ["unshare", "-rn", "sh", "-c", run],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PATH": f"{tools}:{os.environ['PATH']}"},
+    )
+    if "Permission denied" in found.stderr or found.returncode != 0 and not found.stdout:
+        pytest.skip("réseau isolé indisponible ici")
+    flushes = (tmp_path / "trace").read_text().count("ip6tables -F JABBA-V6\n")
+    return found.stdout.splitlines(), flushes
+
+
+def test_ipv6_guard_keeps_internet_out(tmp_path):
+    """Box au pare-feu IPv6 coupé : depuis Internet, seuls Tailscale et la porte de Nextcloud entrent ; la maison
+    garde l'IPv6, sauf les outils fermés aux invités (le relais IPv6 de Docker contourne JABBA-WIFI)."""
+    rules, flushes = _firewall_in_a_closed_network(
+        tmp_path, ["2001:db8:1:2::/64 proto ra metric 100", "fe80::/64 proto kernel", "default via fe80::1 proto ra"]
+    )
+    guard = [rule for rule in rules if rule.startswith("-A JABBA-V6 ")]
+    assert "-A INPUT -j JABBA-V6" in rules
+    assert guard[0] == "-A JABBA-V6 -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN"
+    assert "-A JABBA-V6 -i tailscale0 -j RETURN" in guard and "-A JABBA-V6 -p ipv6-icmp -j RETURN" in guard
+    assert "-A JABBA-V6 -s 2001:db8:1:2::/64 -g JABBA-V6-LAN" in guard  # la maison, sans repasser par le refus
+    assert guard[-3:] == [
+        "-A JABBA-V6 -p udp -m udp --dport 41641 -j RETURN",
+        "-A JABBA-V6 -p tcp -m tcp --dport 8443 -j RETURN",
+        "-A JABBA-V6 -j DROP",
+    ]
+    assert "-A JABBA-V6-LAN -p tcp -m tcp --dport 8081 -j DROP" in rules
+    assert flushes <= 1  # le second passage ne réécrit rien
+
+
 # ---------------------------------------------------------------- sauvegardes
 BACKUP = {"disk": "/srv/disques/Gros", "data": "/opt/stacks/jabba/donnees"}
 

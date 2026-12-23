@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.26.3",
+    "date": "2026-12-23",
+    "changes": [
+      {
+        "type": "security",
+        "text": "Garde IPv6 : beaucoup de box laissent entrer tout l'IPv6 depuis Internet, et les outils y étaient joignables sans passer par la porte HTTPS (en se faisant passer pour une adresse interne). Depuis Internet, le serveur n'accepte plus en IPv6 que Tailscale et la porte de Nextcloud ; à la maison, l'IPv6 marche comme avant, avec les mêmes outils fermés aux invités du Wi-Fi qu'en IPv4."
+      },
+      {
+        "type": "security",
+        "text": "Accès par le domaine : Caddy n'a plus d'interface d'administration sur le serveur (un programme du serveur ne peut plus lui faire servir autre chose sur Internet). Un serveur déjà ouvert se met à jour tout seul dans l'heure."
+      }
+    ]
+  },
+  {
     "version": "0.26.2",
     "date": "2026-12-23",
     "changes": [

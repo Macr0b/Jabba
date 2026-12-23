@@ -21,6 +21,8 @@ def test_caddy_serves_only_the_nextcloud_address():
     assert "https_port 8443" in caddyfile and "disable_http_challenge" in caddyfile
     assert "exemple" not in commande[2]  # le contenu passe en argument, jamais dans le texte du script
     assert "8090" not in caddyfile  # Jabba n'est jamais servi
+    assert "\tadmin off\n" in caddyfile  # pas d'interface d'administration qu'un programme du serveur pourrait piloter
+    assert "caddy reload" not in commande[2] and "restart acces-domaine" in commande[2]
 
 
 @pytest.mark.parametrize(
@@ -90,7 +92,7 @@ def serveur(tmp_path, monkeypatch):
 
 def test_open_then_close(serveur):
     settings = domain_access.enable("Exemple.fr", "cloud")
-    assert settings == {"domain": "exemple.fr", "prefix": "cloud", "active": True}
+    assert settings == {"domain": "exemple.fr", "prefix": "cloud", "active": True, "caddy": domain_access.CADDY_RELEASE}
     assert serveur["requests"] == [("domain_access", {"address": "cloud.exemple.fr", "port": 8081})]
     assert serveur["nextcloud"]["trusted_domains"] == ["localhost", "serveur-test.ts.net", "cloud.exemple.fr"]
     assert serveur["nextcloud"]["trusted_proxies"] == domain_access.LOCAL_PROXIES
@@ -158,3 +160,13 @@ def test_domain_container_hidden_from_the_workbench():
 
     item = tools._tool("acces-domaine", {"folder": "/opt/stacks/acces-domaine", "containers": []})
     assert item["name"] == "Accès par le domaine" and item["system"] is True
+
+
+def test_an_open_server_gets_the_new_caddy_file_once(serveur, monkeypatch):
+    """Un serveur ouvert avant « admin off » réécrit son Caddyfile tout seul, une seule fois."""
+    monkeypatch.setattr(domain_access, "protection", lambda: True)
+    domain_access.save({"domain": "exemple.fr", "prefix": "cloud", "active": True})
+    domain_access.watch_protection()
+    domain_access.watch_protection()
+    assert serveur["requests"] == [("domain_access", {"address": "cloud.exemple.fr", "port": 8081})]
+    assert domain_access.read()["caddy"] == domain_access.CADDY_RELEASE
