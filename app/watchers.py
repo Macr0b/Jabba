@@ -41,6 +41,7 @@ Sommaire :
   tool_updates.watch_tool_updates : nouvelle version d'un outil (une fois par jour)
   tool_auto_update.watch : les outils se mettent à jour tout seuls, un à la fois, aux heures de travail
   guest_network.watch_locks : alerte quand la page des invités se ferme après trop de codes faux
+  app_update.watch_rollback : une mise à jour de Jabba qui ne démarrait pas a été défaite : l'alerte
   cloud_quota.watch : comptes Nextcloud presque pleins ou pleins, prévenus (toutes les 10 minutes)
   public_mode.watch_inactive_accounts : comptes inactifs, en mode public (une fois par mois)
   watch_tools : outil en panne
@@ -290,6 +291,7 @@ SCHEDULE = {
         guest_network.sync_guest_tools,
         guest_network.apply_firewall,
         guest_network.watch_locks,
+        app_update.watch_rollback,
     ],
     8: [nextcloud_accounts.watch_signups, photos.arrivals, photos_showcase.watch],
     40: [

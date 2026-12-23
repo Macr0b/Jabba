@@ -125,11 +125,28 @@ def test_interface_addresses_change_with_each_version(client):
     assert f'src="/static/v{VERSION}/js/main.js"' in page and f'href="/static/v{VERSION}/css/base.css"' in page
     assert 'href="/static/manifest.webmanifest"' in page  # le manifeste garde son adresse (appli installée)
     r = client.get(f"/static/v{VERSION}/js/pages/tools.js")
-    assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
+    # sous l'adresse de la version qui tourne : gardé, jamais redemandé (une nouvelle version change l'adresse)
+    assert r.status_code == 200 and r.headers["cache-control"] == "public, max-age=31536000, immutable"
     assert r.content == client.get("/static/js/pages/tools.js").content
+    # l'adresse d'une autre version (une fenêtre ouverte avant une mise à jour) : revérifiée, jamais gardée
+    assert client.get("/static/v0.0.1/js/pages/tools.js").headers["cache-control"] == "no-cache"
     for adresse in ("/static/v1/../../main.py", "/static/v1/%2e%2e/%2e%2e/main.py", "/static/v1/..%2f..%2fmain.py"):
         assert "app.mount" not in client.get(adresse).text  # jamais un fichier hors de l'interface
     assert client.get("/static/vX/js/main.js").status_code == 404  # « vX » n'est pas une version
+
+
+def test_interface_is_compressed_not_the_api(client):
+    """L'interface part compressée (environ 4 fois moins à envoyer) ; l'API jamais (fichiers, vidéos lus par
+    morceaux, déjà compressés)."""
+    from version import VERSION
+
+    gzip = {"Accept-Encoding": "gzip"}
+    script = client.get(f"/static/v{VERSION}/js/pages/tools.js", headers=gzip)
+    assert script.headers.get("content-encoding") == "gzip"
+    assert client.get("/", headers=gzip).headers.get("content-encoding") == "gzip"
+    icon = client.get("/static/icone-192.png", headers=gzip)
+    assert icon.status_code == 200 and "content-encoding" not in icon.headers  # déjà compressée
+    assert "content-encoding" not in client.get("/api/me", headers=gzip).headers
 
 
 def test_disk_antivirus_through_the_api(client, tmp_path, monkeypatch):

@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.26.4",
+    "date": "2026-12-23",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "Ouverture plus rapide : l'interface reste sur l'appareil et n'est redemandée au serveur qu'à une nouvelle version de Jabba, et elle arrive compressée. Au téléphone, loin de la maison, l'appli s'ouvre environ trois fois plus vite."
+      },
+      {
+        "type": "new",
+        "text": "Mises à jour de Jabba : si une nouvelle version ne démarre pas, Jabba revient tout seul à la version d'avant, avec ses réglages tels qu'ils étaient, et te prévient. Plus besoin d'aller réparer à la main."
+      }
+    ]
+  },
+  {
     "version": "0.26.3",
     "date": "2026-12-23",
     "changes": [

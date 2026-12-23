@@ -18,7 +18,7 @@ import tempfile
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
-from interface_files import InterfaceFiles, index_page
+from interface_files import Compressed, InterfaceFiles, index_page
 
 from routes import guests as guest_pages
 from services import guests
@@ -52,6 +52,7 @@ def use_disk_for_uploads():
 
 use_disk_for_uploads()
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(Compressed)  # l'interface envoyée compressée, comme l'appli
 
 LOCAL_NETWORKS = [
     ipaddress.ip_network(n)

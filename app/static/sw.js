@@ -1,8 +1,34 @@
 // Service worker : rend l'appli installable, affiche les alertes du serveur, et
 // garde une copie de l'interface (jamais des données) pour pouvoir dire
 // « serveur injoignable » et ouvrir l'Aide quand le serveur ne répond plus.
-// Le réseau passe toujours en premier : la copie ne sert qu'en cas d'échec.
+// Les fichiers d'une version (/static/v0.26.3/…) ne changent jamais : la copie sert directement, sans
+// demander au serveur ; une nouvelle version efface la copie de l'ancienne. Le reste (la page, les icônes)
+// passe d'abord par le réseau : la copie ne sert qu'en cas d'échec.
 const COQUILLE = "jabba-coquille";
+const VERSIONNE = /^\/static\/(v[0-9][0-9A-Za-z.-]{0,30})\//;
+let versionVue = null;
+
+// Une nouvelle version arrive : la copie des autres versions est effacée (une seule fois par version).
+async function oublierAnciennes(cache, version) {
+  if (versionVue === version) return;
+  versionVue = version;
+  for (const requete of await cache.keys()) {
+    const autre = new URL(requete.url).pathname.match(VERSIONNE);
+    if (autre && autre[1] !== version) await cache.delete(requete);
+  }
+}
+
+async function versionne(cache, requete, version) {
+  const copie = await cache.match(requete);
+  if (copie) return copie;
+  const reponse = await fetch(requete);
+  if (reponse.ok) {
+    await cache.put(requete, reponse.clone());
+    oublierAnciennes(cache, version);
+  }
+  return reponse;
+}
+
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {
@@ -10,9 +36,11 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
   const page = e.request.mode === "navigate";
   if (!page && !url.pathname.startsWith("/static/")) return; // les données (/api) ne passent jamais par la copie
+  const version = url.pathname.match(VERSIONNE);
   e.respondWith(
     (async () => {
       const cache = await caches.open(COQUILLE);
+      if (version) return versionne(cache, e.request, version[1]);
       try {
         const r = await fetch(e.request);
         if (r.ok) cache.put(page ? "/" : e.request, r.clone());

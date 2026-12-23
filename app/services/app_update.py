@@ -22,6 +22,13 @@ Sommaire :
   app_folder       : le dossier de l'appli sur le serveur, ou None
   update_state     : où en est la dernière installation lancée : en_cours, echec (avec le détail) ou termine
   update_progress  : étape et pourcentage, lus dans ce que la mise à jour écrit au fur et à mesure
+  watch_rollback   : au démarrage d'une version remise après une mise à jour qui ne démarrait pas : l'alerte
+  interne : ROLLBACK_MARK, ROLLBACK_FILE, SAVED, _answers, _rollback, _tell_once, _failed
+
+Filet : avant d'installer, les fichiers de réglages de l'appli (donnees/*, sans ses dossiers d'aperçus) sont
+copiés à côté. Si la nouvelle version ne répond pas dans les 3 minutes (ou ne se construit pas), le script remet
+la version d'avant et ces réglages tels qu'ils étaient (la nouvelle version a pu les transformer au démarrage),
+puis laisse une marque (donnees/maj-retour.json) que l'appli, revenue, lit pour prévenir.
 """
 
 import os
@@ -37,6 +44,9 @@ KEY_FILE = os.path.join(config.APP_DIR, "cle_publication.pub")
 RE_KEY = re.compile(r"^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256) [A-Za-z0-9+/=]{40,800}( [\w@.+ -]{0,100})?$")
 SIGNATURE_NAMESPACE = "jabba"  # « namespace » de ssh-keygen -Y : une signature faite pour autre chose ne vaut rien ici
 REFUSAL_MARK = "JABBA-SIGNATURE-REFUSEE"
+ROLLBACK_MARK = "JABBA-RETOUR-VERSION"
+ROLLBACK_FILE = os.path.join(os.environ.get("JABBA_DATA", "/data"), "maj-retour.json")
+SAVED = "donnees-avant-maj"  # à côté de donnees/, dans le dossier de l'appli
 
 
 def publication_key():
@@ -136,11 +146,38 @@ def install_script(folder, tag, key):
         f' && {git_command} cat-file -e "$SHA^{{commit}}"; then echo "Signature valable : {tag} ($SHA)"; '
         f"else echo '{REFUSAL_MARK} : la version {tag} n est pas signée par la clé attendue, rien n a été installé.'; exit 1; fi"
     )
+    keep = f"AVANT=$({git_command} rev-parse HEAD) && rm -rf {SAVED} && mkdir {SAVED} && "
+    keep += f"{{ [ ! -d donnees ] || find donnees -maxdepth 1 -type f -exec cp -p {{}} {SAVED}/ \\; ; }} && "
     return (
         f"cd '{folder}' && {restore_owner} && {git_command} fetch --quiet --tags --force origin && {verify} && "
-        f'{git_command} -c advice.detachedHead=false checkout --quiet --force "$SHA" && '
+        f'{keep}{git_command} -c advice.detachedHead=false checkout --quiet --force "$SHA" && '
         f"{{ {GPU_SETTING} || true; }} && "
-        "docker compose up -d --build && docker image prune -f"
+        f"if docker compose up -d --build && {_answers()}; then docker image prune -f; rm -rf {SAVED}; "
+        f"else {_rollback(tag, git_command)}; fi"
+    )
+
+
+def _answers():
+    """Vrai si l'appli répond (deux fois de suite, à 5 s d'écart) dans les 3 minutes : un refus d'accès compte comme
+    une réponse, l'important est qu'elle tourne."""
+    ask = (
+        "docker exec jabba-app python -c \"import http.client as h; c = h.HTTPConnection('127.0.0.1', 8090, timeout=5);"
+        " c.request('GET', '/sw.js'); c.getresponse()\" >/dev/null 2>&1"
+    )
+    return (
+        f'{{ ok=0; for i in $(seq 1 36); do if {ask}; then ok=$((ok + 1)); [ "$ok" -ge 2 ] && break; '
+        'else ok=0; fi; sleep 5; done; [ "$ok" -ge 2 ]; }'
+    )
+
+
+def _rollback(tag, git_command):
+    """La version d'avant et ses réglages, puis la marque que l'appli revenue lira (watch_rollback)."""
+    return (
+        f'echo "{ROLLBACK_MARK} : la version {tag} ne démarrait pas, retour à la version d avant"; '
+        f'{git_command} -c advice.detachedHead=false checkout --quiet --force "$AVANT"; '
+        f"cp -p {SAVED}/* donnees/ 2>/dev/null; "
+        f'printf \'{{"version": "{tag}", "at": %s}}\\n\' "$(date +%s)" > donnees/maj-retour.json; '
+        "docker compose up -d --build; exit 1"
     )
 
 
@@ -150,7 +187,8 @@ import re
 
 import config
 from host import commands
-from services import notifications
+from services import activity_log, json_files, notifications
+from version import VERSION
 
 
 # ---------------------------------------------------------------- mise à jour de l'appli
@@ -163,6 +201,16 @@ def app_folder():
 CURRENT_UPDATE = {"unit": None, "version": None, "start": 0, "reported": False}
 
 
+def _tell_once(kind, title, text):
+    if not CURRENT_UPDATE["reported"]:
+        CURRENT_UPDATE["reported"] = True
+        notifications.send(kind, title, text, "/#/systeme", family="app")
+
+
+def _failed(detail):
+    return {"status": "failed", "version": CURRENT_UPDATE["version"], "detail": detail}
+
+
 def update_state():
     """Où en est la dernière installation lancée : en_cours, echec (avec le détail) ou termine."""
     if not CURRENT_UPDATE["unit"]:
@@ -171,46 +219,32 @@ def update_state():
     _, active, _ = commands.run_action("task_state", unit=unit_name)
     _, log, _ = commands.run_action("task_log", unit=unit_name)
     lines = [line for line in log.splitlines() if line.strip()]
+    version = CURRENT_UPDATE["version"]
     if active.strip() in ("active", "activating", "reloading"):
-        return {
-            "status": "running",
-            "version": CURRENT_UPDATE["version"],
-            "since": int(time.time() - CURRENT_UPDATE["start"]),
-            **update_progress(lines),
-        }
+        since = int(time.time() - CURRENT_UPDATE["start"])
+        return {"status": "running", "version": version, "since": since, **update_progress(lines)}
     if any(REFUSAL_MARK in line for line in lines):
-        if not CURRENT_UPDATE["reported"]:
-            CURRENT_UPDATE["reported"] = True
-            notifications.send(
-                "security",
-                "Mise à jour refusée",
-                f"La version {CURRENT_UPDATE['version']} publiée sur GitHub n'est pas signée par la clé attendue : rien n'a été installé. "
-                "Si tu n'as rien publié toi-même, ton compte GitHub est peut-être piraté.",
-                "/#/systeme",
-                family="app",
-            )
-        return {
-            "status": "failed",
-            "version": CURRENT_UPDATE["version"],
-            "detail": [
+        _tell_once(
+            "security",
+            "Mise à jour refusée",
+            f"La version {version} publiée sur GitHub n'est pas signée par la clé attendue : rien n'a été installé. "
+            "Si tu n'as rien publié toi-même, ton compte GitHub est peut-être piraté.",
+        )
+        return _failed(
+            [
                 "Signature refusée : cette version n'est pas signée par la clé attendue. Rien n'a été installé, l'appli actuelle continue."
-            ],
-        }
+            ]
+        )
+    if any(ROLLBACK_MARK in line for line in lines):  # l'alerte part de watch_rollback, au retour de l'appli
+        return _failed(["Cette version ne démarrait pas : Jabba est revenu à la version d'avant, avec ses réglages."])
     if any("Failed with result" in line or "status=" in line and "status=0/" not in line for line in lines):
-        detail = [line for line in lines if not line.startswith(("Started ", "jabba-maj-")) and "pam_unix" not in line][
-            -6:
-        ]
-        if not CURRENT_UPDATE["reported"]:
-            CURRENT_UPDATE["reported"] = True
-            notifications.send(
-                "updates",
-                "Mise à jour échouée",
-                f"La version {CURRENT_UPDATE['version']} ne s'est pas installée. Détails dans Système.",
-                "/#/systeme",
-                family="app",
-            )
-        return {"status": "failed", "version": CURRENT_UPDATE["version"], "detail": detail}
-    return {"status": "done", "version": CURRENT_UPDATE["version"]}
+        ignored = ("Started ", "jabba-maj-")
+        detail = [line for line in lines if not line.startswith(ignored) and "pam_unix" not in line][-6:]
+        _tell_once(
+            "updates", "Mise à jour échouée", f"La version {version} ne s'est pas installée. Détails dans Système."
+        )
+        return _failed(detail)
+    return {"status": "done", "version": version}
 
 
 def update_progress(lines):
@@ -230,3 +264,24 @@ def update_progress(lines):
     if re.search(r"Building|building|load build definition|resolve image config", text):
         return {"step": "Construction de l'appli", "percent": 20}
     return {"step": "Téléchargement de la nouvelle version", "percent": 8}
+
+
+def watch_rollback():
+    """Une mise à jour qui ne démarrait pas a été défaite par le script d'installation : prévenir, une fois."""
+    data = json_files.load(ROLLBACK_FILE, None)
+    if not data:
+        return
+    try:
+        os.remove(ROLLBACK_FILE)
+    except OSError:
+        return
+    version = str(data.get("version", "?"))[:20]
+    activity_log.record("app", f"Mise à jour vers {version} défaite : elle ne démarrait pas, retour à {VERSION}")
+    notifications.send(
+        "updates",
+        "Mise à jour annulée",
+        f"La version {version} ne démarrait pas : Jabba est revenu tout seul à la version {VERSION}, avec ses réglages "
+        "d'avant. Rien n'est perdu.",
+        "/#/systeme",
+        family="app",
+    )

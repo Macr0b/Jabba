@@ -24,7 +24,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
-from interface_files import APPS, InterfaceFiles, app_manifest, app_page, index_page
+from interface_files import APPS, Compressed, InterfaceFiles, app_manifest, app_page, index_page
 
 import config
 import watchers
@@ -120,6 +120,7 @@ async def lifespan(_app):
 # ---------------------------------------------------------------- application
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.middleware("http")(guard.guard)
+app.add_middleware(Compressed)  # l'interface envoyée compressée (pas l'API)
 
 
 @app.exception_handler(ServiceError)

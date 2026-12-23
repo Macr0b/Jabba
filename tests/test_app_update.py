@@ -50,8 +50,21 @@ def drops(tmp_path):
     # Faux docker : on note qu'il a été appelé (la reconstruction).
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    (bin_dir / "docker").write_text(f'#!/bin/sh\necho "$@" >> {tmp_path}/docker.log\n')
-    os.chmod(bin_dir / "docker", 0o755)
+    # Faux docker : on note qu'il a été appelé (la reconstruction). Avec un fichier « panne », l'appli démarrée ne
+    # répond pas (docker exec échoue) ; la version v2, en démarrant, transforme ses réglages.
+    (bin_dir / "docker").write_text(
+        f"""#!/bin/sh
+echo "$@" >> {tmp_path}/docker.log
+case "$1" in
+  exec) [ -e {tmp_path}/panne ] && exit 1 ;;
+  compose) grep -q v2 app.txt 2>/dev/null && [ -d donnees ] && echo transforme > donnees/reglages.json ;;
+esac
+exit 0
+"""
+    )
+    (bin_dir / "sleep").write_text("#!/bin/sh\nexit 0\n")  # les attentes du script, sans attendre
+    for name in ("docker", "sleep"):
+        os.chmod(bin_dir / name, 0o755)
     return {
         "origin": origin,
         "install": install,
@@ -93,6 +106,52 @@ def test_signed_version_installed(drops):
     assert r.returncode == 0, r.stdout + r.stderr
     assert "Signature valable" in r.stdout
     assert content == "v2" and rebuilt
+
+
+@needs_root
+def test_a_version_that_does_not_start_is_undone(drops):
+    """La nouvelle version ne répond pas : le script remet la version d'avant et ses réglages tels qu'ils étaient
+    (la nouvelle les a transformés en démarrant), puis laisse la marque que l'appli revenue lira pour prévenir."""
+    d = drops
+    (d["install"] / "donnees").mkdir()
+    (d["install"] / "donnees" / "reglages.json").write_text("original")
+    (d["tmp"] / "panne").write_text("")
+    publish(d, "v2.0.0", sign_with(d["bonne"], "v2.0.0", d["sha"]), d["sha"])
+    r, content, _ = install_tool(d, "v2.0.0")
+    assert r.returncode == 1 and app_update.ROLLBACK_MARK in r.stdout
+    assert content == "v1"  # la version d'avant
+    assert (d["install"] / "donnees" / "reglages.json").read_text() == "original"
+    mark = json.loads((d["install"] / "donnees" / "maj-retour.json").read_text())
+    assert mark["version"] == "v2.0.0" and mark["at"] > 0
+    assert "image prune" not in (d["tmp"] / "docker.log").read_text()  # l'image d'avant n'est jamais effacée
+
+
+@needs_root
+def test_a_version_that_starts_cleans_up_behind_it(drops):
+    d = drops
+    (d["install"] / "donnees").mkdir()
+    (d["install"] / "donnees" / "reglages.json").write_text("original")
+    publish(d, "v2.0.0", sign_with(d["bonne"], "v2.0.0", d["sha"]), d["sha"])
+    r, content, _ = install_tool(d, "v2.0.0")
+    assert r.returncode == 0 and content == "v2"
+    assert (
+        not (d["install"] / app_update.SAVED).exists() and not (d["install"] / "donnees" / "maj-retour.json").exists()
+    )
+    assert "image prune -f" in (d["tmp"] / "docker.log").read_text()
+
+
+def test_the_app_tells_when_it_came_back(tmp_path, monkeypatch):
+    """Revenue à la version d'avant, l'appli prévient une fois, et note au journal."""
+    mark = tmp_path / "maj-retour.json"
+    mark.write_text(json.dumps({"version": "v9.9.9", "at": 1}))
+    monkeypatch.setattr(app_update, "ROLLBACK_FILE", str(mark))
+    sent, noted = [], []
+    monkeypatch.setattr(app_update.notifications, "send", lambda *a, **k: sent.append(a[1]))
+    monkeypatch.setattr(app_update.activity_log, "record", lambda *a, **k: noted.append(a[1]))
+    app_update.watch_rollback()
+    app_update.watch_rollback()
+    assert sent == ["Mise à jour annulée"] and len(noted) == 1 and "v9.9.9" in noted[0]
+    assert not mark.exists()
 
 
 @needs_root

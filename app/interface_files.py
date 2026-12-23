@@ -1,11 +1,15 @@
 """Fichiers de l'interface (JS, CSS, images), pour l'appli et pour la porte des invités.
 
-Après une mise à jour de Jabba, le navigateur ne doit garder aucun ancien module JS ni CSS.
+Après une mise à jour de Jabba, le navigateur ne doit garder aucun ancien module JS ni CSS ; entre deux
+mises à jour, il ne doit pas les redemander à chaque ouverture (plus de 200 allers-retours, lents en 4G).
 
 Sommaire :
-  InterfaceFiles : comme StaticFiles, avec « no-cache » (revérifié à chaque ouverture, simple 304
-                   s'il n'a pas changé), et qui accepte un préfixe de version : /static/v0.14.1/js/…
-                   sert /static/js/…
+  InterfaceFiles : comme StaticFiles, et qui accepte un préfixe de version : /static/v0.14.1/js/… sert
+                   /static/js/…. Sous le préfixe de la version qui tourne, le fichier est gardé un an sans
+                   être redemandé (« immutable ») : une nouvelle version change les adresses. Sans préfixe,
+                   ou avec celui d'une autre version : « no-cache » (revérifié à chaque fois).
+  Compressed     : (intergiciel) l'interface (pages, JS, CSS, JSON, SVG) envoyée compressée ; jamais les
+                   fichiers et les vidéos de l'API (déjà compressés, ou lus par morceaux)
   index_page     : la page d'accueil, dont les liens JS et CSS portent la version de Jabba. Les
                    imports relatifs entre modules en héritent : une nouvelle version = de nouvelles
                    adresses, que le navigateur ne peut pas confondre avec les anciennes.
@@ -21,10 +25,13 @@ import re
 
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 
 from version import VERSION
 
 VERSION_SEGMENT = re.compile(r"v[0-9][0-9A-Za-z.-]{0,30}")
+KEEP = "public, max-age=31536000, immutable"
+COMPRESSIBLE = (".js", ".css", ".html", ".json", ".svg", ".webmanifest", ".txt")
 _PAGES = {}
 
 
@@ -36,10 +43,26 @@ class InterfaceFiles(StaticFiles):
             return rest
         return path
 
-    def file_response(self, *args, **kwargs):
-        response = super().file_response(*args, **kwargs)
-        response.headers["Cache-Control"] = "no-cache"
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        first = super().get_path(scope).partition(os.sep)[0]
+        response.headers["Cache-Control"] = KEEP if first == f"v{VERSION}" else "no-cache"
         return response
+
+
+class Compressed:
+    """Compresse l'interface (environ 4 fois moins à envoyer), pas l'API : ses fichiers et vidéos se lisent par
+    morceaux et sont déjà compressés pour la plupart."""
+
+    def __init__(self, app):
+        self.app = app
+        self.squeezed = GZipMiddleware(app, minimum_size=1024)
+
+    async def __call__(self, scope, receive, send):
+        path = scope.get("path", "") if scope["type"] == "http" else ""
+        last = path.rsplit("/", 1)[-1]
+        interface = not path.startswith("/api/") and (path.endswith(COMPRESSIBLE) or "." not in last)
+        await (self.squeezed if interface else self.app)(scope, receive, send)
 
 
 def index_page(static_dir):
