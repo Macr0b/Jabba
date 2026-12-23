@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.26.5",
+    "date": "2026-12-24",
+    "changes": [
+      {
+        "type": "security",
+        "text": "Chiffrer le disque de données est réservé au super admin, avec son mot de passe tapé juste avant : une phrase perdue rendrait les données illisibles, ce choix ne revient pas à un admin. Un admin voit l'état du chiffrement, sans le bouton."
+      },
+      {
+        "type": "security",
+        "text": "Créer une demande de fichiers (un lien ouvert sur Internet) et supprimer un groupe du cloud demandent ton mot de passe tapé il y a moins de 10 minutes, comme un partage."
+      },
+      {
+        "type": "internal",
+        "text": "Carte des droits : chaque route de l'API est inscrite avec qui peut l'appeler, les essais vérifient que le code demande ce niveau et qu'une identité juste en dessous est refusée, et qu'aucune route d'admin ne s'ouvre sur le Wi-Fi des invités. Une route nouvelle sans niveau fait échouer les essais."
+      }
+    ]
+  },
+  {
     "version": "0.26.4",
     "date": "2026-12-23",
     "changes": [

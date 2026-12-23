@@ -3,7 +3,7 @@
 Sommaire :
   GET    /api/data-lock            data_state   (chiffré ? fermé ? chiffrable ? avancement)
   POST   /api/data-lock/unlock     unlock       ({phrase}) : rouvre le disque, relance les outils
-  POST   /api/data-lock/encrypt    encrypt      ({phrase, confirm}) : lance le chiffrement (des heures)
+  POST   /api/data-lock/encrypt    encrypt      ({phrase, confirm}) : lance le chiffrement (des heures, super admin)
 """
 
 from fastapi import APIRouter, HTTPException, Request
@@ -18,8 +18,12 @@ router = APIRouter()
 
 @router.get("/api/data-lock")
 def data_state(request: Request):
-    guard.require_admin(request)
-    return data_lock.state()
+    session = guard.require_admin(request)
+    found = data_lock.state()
+    if session["rank"] != "super" and found["can_encrypt"]:
+        # Chiffrer touche tout le serveur (une phrase perdue = des données perdues) : c'est l'affaire du super admin.
+        found.update(can_encrypt=False, reason="Seul un super admin peut le chiffrer.")
+    return found
 
 
 @router.post("/api/data-lock/unlock")
@@ -31,7 +35,7 @@ async def unlock(request: Request):
 
 @router.post("/api/data-lock/encrypt")
 async def encrypt(request: Request):
-    guard.require_admin(request)
+    guard.require_super_admin(request, strong=True)
     body = await _body(request)
     phrase = str(body.get("phrase") or "")
     if body.get("confirm") != phrase:

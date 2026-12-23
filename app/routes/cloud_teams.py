@@ -97,8 +97,8 @@ async def rank_action(request: Request):
 # ---------------------------------------------------------------- groupes
 @router.post("/api/cloud/groups")
 async def group_action(request: Request):
-    guard.require_admin(request)
     body = await request.json()
+    guard.require_admin(request, strong=bool(body.get("delete")))  # supprimer : mot de passe récent
     name = str(body.get("name", "")).strip()
     if body.get("delete"):
         run_cloud_action(nextcloud_accounts.delete_group, name)

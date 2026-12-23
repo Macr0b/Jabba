@@ -172,3 +172,19 @@ def test_adoption_waits_for_an_answer_and_ignores_an_unfinished_encryption(serve
     answers["data_state"] = (0, STATE.replace("encrypted=0", "encrypted=1") + "step=encrypting\n", "")
     data_lock.watch()
     assert not data_lock._mark().get("encrypted")  # le chiffrement lancé par Jabba se confirme ailleurs
+
+
+def test_only_a_super_admin_is_offered_encryption():
+    """Chiffrer touche tout le serveur : un admin voit l'état, mais le bouton n'est proposé qu'au super admin."""
+    from fastapi.testclient import TestClient
+
+    import main
+    from security import sessions
+
+    client = TestClient(main.app, base_url="https://testserver")
+    seen = {}
+    for rank in ("admin", "super"):
+        cookie = f"{sessions.COOKIE}={sessions.create('serveur-test-' + rank, rank)}"
+        seen[rank] = client.get("/api/data-lock", headers={"cookie": cookie}).json()
+    assert seen["super"]["can_encrypt"] and not seen["super"]["reason"]
+    assert not seen["admin"]["can_encrypt"] and "super admin" in seen["admin"]["reason"]

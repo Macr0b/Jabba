@@ -13,7 +13,9 @@ qu'avec des tests verts.
 - **Pour tout le monde.** Chaque changement marche pour quiconque installe son serveur avec la méthode, et sur un
   serveur installé de zéro, du premier coup, sans étape de rattrapage.
 - **La sécurité d'abord.** Moindre privilège, rien de secret dans le dépôt, actions du serveur validées
-  (`app/host/actions*.py`), chaque version signée.
+  (`app/host/actions*.py`), chaque version signée. Chaque route de l'API est inscrite sous son niveau dans
+  `tests/route_rights.py` (la carte des droits) : les essais vérifient que le code le demande et qu'en dessous on est
+  refusé.
 - **Natif plutôt qu'un programme de plus.** Ce qui peut être fait dans le code de Jabba l'est, en reprenant ce
   que les outils remplacés font de mieux.
 - **Sobre.** Ne pas réveiller un disque ni faire tourner le processeur pour rien ; les tâches lourdes vont dans

@@ -107,7 +107,7 @@ async def add_privacy_notice(request: Request):
 
 @router.post("/api/file-requests")
 async def file_request(request: Request):
-    guard.require_admin(request)
+    guard.require_admin(request, strong=True)  # un lien ouvert sur Internet : comme un partage
     if not public_mode.read()["active"]:
         raise HTTPException(400, "Les demandes de fichiers servent quand le serveur est ouvert au public (Système).")
     if files_source.files_source() != "nextcloud":
