@@ -7,6 +7,10 @@ Un réglage choisi à la main dans Nextcloud (autre que celui d'origine, « auto
 Sommaire :
   system_list(key)          : les valeurs d'une liste (une par ligne), vide si absente
   add_to_system_list(key, value) : ajoute la valeur si elle n'y est pas déjà
+  trust_proxies()           : les relais de confiance de Nextcloud = 127.0.0.1 et la seule passerelle de son réseau
+                              Docker (par où arrivent Caddy et Tailscale) ; plus toute la plage de Docker, où un
+                              autre outil du serveur pourrait se faire passer pour un visiteur. Vrai si à jour.
+  interne : DOCKER_RANGE, _gateways, _in_docker
   TRASH_RETENTION           : la durée de la corbeille (au moins 30 jours, au plus 60)
   keep_deleted_files()      : règle la corbeille si elle est encore au réglage d'origine ; vrai si changé
   TEMPLATE                  : le modèle des nouveaux comptes, vu par Nextcloud
@@ -16,7 +20,11 @@ Les nouveaux comptes : Nextcloud y dépose d'origine ses fichiers d'exemple (vid
 les remplace par un seul « Lis-moi » qui explique le principe. Un modèle choisi à la main est laissé tel quel.
 """
 
+import ipaddress
+
 from host import commands
+
+DOCKER_RANGE = ipaddress.ip_network("172.16.0.0/12")
 
 TRASH_RETENTION = "30, 60"
 
@@ -30,6 +38,37 @@ def add_to_system_list(key, value):
     values = system_list(key)
     if value not in values:
         commands.occ(["config:system:set", key, str(len(values)), "--value=" + value])
+
+
+def _gateways():
+    try:
+        code, output, _ = commands.run_action("container_gateway", name="nextcloud")
+    except Exception:  # noqa: BLE001  (action refusée ou serveur injoignable : on ne touche à rien)
+        return []
+    return [gateway for gateway in output.split() if gateway] if code == 0 else []
+
+
+def _in_docker(value):
+    try:
+        return ipaddress.ip_network(value, strict=False).subnet_of(DOCKER_RANGE)
+    except (ValueError, TypeError):
+        return False
+
+
+def trust_proxies():
+    gateways = _gateways()
+    current = system_list("trusted_proxies")
+    if not gateways:  # passerelle inconnue (Nextcloud arrêté) : au moins Caddy, rien d'enlevé
+        add_to_system_list("trusted_proxies", "127.0.0.1")
+        return False
+    wanted = [value for value in current if not _in_docker(value) and value != "127.0.0.1"]
+    wanted = ["127.0.0.1", *gateways, *wanted]
+    if wanted == current:
+        return True
+    commands.occ(["config:system:delete", "trusted_proxies"])
+    for index, value in enumerate(wanted):
+        commands.occ(["config:system:set", "trusted_proxies", str(index), "--value=" + value])
+    return True
 
 
 def keep_deleted_files():

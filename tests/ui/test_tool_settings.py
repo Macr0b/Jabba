@@ -36,7 +36,7 @@ def test_settings_card_turns_automatic_updates_on_and_off(page):
     card = page.locator("#maj-outils")
     switch = card.get_by_role("switch", name="Mettre à jour les outils tout seul")
     expect(switch).to_have_attribute("aria-checked", "true")
-    expect(card).to_contain_text("Si la nouvelle version ne repart pas")
+    expect(card).to_contain_text("Trois jours après la sortie d'une version")
     switch.click()
     expect(switch).to_have_attribute("aria-checked", "false")
     switch.click()

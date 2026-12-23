@@ -10,6 +10,18 @@
       {
         "type": "security",
         "text": "Accès par le domaine : Caddy n'a plus d'interface d'administration sur le serveur (un programme du serveur ne peut plus lui faire servir autre chose sur Internet). Un serveur déjà ouvert se met à jour tout seul dans l'heure."
+      },
+      {
+        "type": "security",
+        "text": "Mises à jour des outils : une nouvelle version ne s'installe toute seule, et l'alerte n'arrive, que trois jours après sa sortie. Une version piégée ou ratée est en général repérée et retirée avant. Le bouton « Mettre à jour » de l'Établi reste immédiat."
+      },
+      {
+        "type": "security",
+        "text": "Page des invités : après trop de codes faux, elle se ferme à tous de plus en plus longtemps (10 minutes, puis 1 heure, puis 24 heures), et tu reçois une alerte pour changer le code si besoin. Essayer tous les codes prendrait des mois."
+      },
+      {
+        "type": "security",
+        "text": "Nextcloud ne fait plus confiance qu'à la porte réelle par laquelle arrivent Caddy et Tailscale, au lieu de toutes les adresses internes de Docker : un autre outil du serveur ne peut plus se faire passer pour un visiteur."
       }
     ]
   },

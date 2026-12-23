@@ -5,13 +5,14 @@ Sommaire :
   sync_guest_tools : copie la liste des outils pour la porte du Wi-Fi
   closed_ports, apply_firewall : bloquer au Wi-Fi les outils qui n'y sont pas ouverts
   guest_url, shareable_roots : adresse de la page invités, dossiers partageables
+  watch_locks : une alerte quand la page des invités se ferme après trop de codes faux (guests.watch_locks)
 """
 
 import re
 
 import config
 from host import actions, commands
-from services import files_source, guests, tools
+from services import files_source, guests, notifications, tools
 
 
 # ---------------------------------------------------------------- invités : réglages (admin)
@@ -86,3 +87,8 @@ def shareable_roots():
     }
     roots["Invités"] = guests.GUEST_FOLDER
     return roots
+
+
+def watch_locks():
+    if not config.DEMO:
+        guests.watch_locks(notifications.send)

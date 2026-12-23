@@ -8,7 +8,7 @@ les rassemble). Sommaire : ACTIONS, le nom de chaque action et sa fonction.
   optional_password  : le mot de passe demandé par un outil (Time Machine, AdGuard Home) : 15 à 128 caractères, sans apostrophe
   leftover_tool : le nom d'un outil retiré du catalogue (ntfy…), ou un refus
   compose_risks : ce qui, dans un fichier compose, donnerait la main sur tout le serveur
-  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _container, _list_containers, _containers_usage, _container_image, _image_details, _container_running, _jellyfin_gpu, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _custom_tool_install, _tool_config_restore, _nextcloud, _nextcloud_template, _immich_photos
+  interne : _install_antivirus, _remove_antivirus, _limit_antivirus, _scan_files, _scan_disk, _domain_access, _remove_domain_access, _install_optional, _remove_optional, _remove_leftover, _address_target, _tool_address, _container, _list_containers, _containers_usage, _container_image, _container_gateway, _image_details, _container_running, _jellyfin_gpu, _tool, _tool_folder, _tool_logs, _tool_config, _tool_config_save, _custom_tool_install, _tool_config_restore, _nextcloud, _nextcloud_template, _immich_photos
 """
 
 import os
@@ -272,6 +272,12 @@ def _container_image(args):
     return ["docker", "inspect", "--format", "{{.Config.Image}}|{{.Image}}", _container(args.get("name"))], 10
 
 
+def _container_gateway(args):
+    """Les passerelles des réseaux Docker du conteneur : l'adresse sous laquelle Caddy et Tailscale lui parlent."""
+    template = "{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}"
+    return ["docker", "inspect", "--format", template, _container(args.get("name"))], 10
+
+
 def _image_details(args):
     image = str(args.get("image") or "")
     if not IMAGE_ID.fullmatch(image):
@@ -518,6 +524,7 @@ ACTIONS = {
     "list_containers": _list_containers,
     "container_usage": _containers_usage,
     "container_image": _container_image,
+    "container_gateway": _container_gateway,
     "image_details": _image_details,
     "container_running": _container_running,
     "jellyfin_gpu": _jellyfin_gpu,

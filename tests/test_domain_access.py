@@ -82,11 +82,14 @@ def serveur(tmp_path, monkeypatch):
         return 0, "", ""
 
     def action(nom, **args):
+        if nom == "container_gateway":
+            return 0, "172.18.0.1\n", ""
         requests.append((nom, args))
         return 0, "", ""
 
     monkeypatch.setattr(domain_access.commands, "occ", occ)
     monkeypatch.setattr(domain_access.commands, "run_action", action)
+    monkeypatch.setattr(domain_access.nextcloud_settings.commands, "run_action", action)
     return {"nextcloud": nextcloud, "requests": requests}
 
 
@@ -95,7 +98,7 @@ def test_open_then_close(serveur):
     assert settings == {"domain": "exemple.fr", "prefix": "cloud", "active": True, "caddy": domain_access.CADDY_RELEASE}
     assert serveur["requests"] == [("domain_access", {"address": "cloud.exemple.fr", "port": 8081})]
     assert serveur["nextcloud"]["trusted_domains"] == ["localhost", "serveur-test.ts.net", "cloud.exemple.fr"]
-    assert serveur["nextcloud"]["trusted_proxies"] == domain_access.LOCAL_PROXIES
+    assert serveur["nextcloud"]["trusted_proxies"] == ["127.0.0.1", "172.18.0.1"]  # Caddy, passerelle de Docker
     assert serveur["nextcloud"]["apps"] == [("app:install", "twofactor_totp")]  # double vérification
     domain_access.enable("exemple.fr", "cloud")  # une 2e fois : rien en double
     assert serveur["nextcloud"]["trusted_domains"].count("cloud.exemple.fr") == 1

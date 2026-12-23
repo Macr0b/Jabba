@@ -12,10 +12,13 @@ publiait ce jour-là. Si le registre publie aujourd'hui une autre empreinte pour
 même étiquette (« latest », « 32 »…), une version plus récente existe. On ne télécharge
 rien ici : les outils qui se mettent à jour tout seuls (réglage d'office, services/tool_auto_update.py) le font
 aux heures de travail, sans alerte ; pour les autres, une alerte, et le bouton « Mettre à jour » de l'Établi.
+Délai de prudence (WAIT_SECONDS, 3 jours) : une version ne s'installe toute seule, et l'alerte n'arrive, qu'une
+fois publiée depuis 3 jours (« ready »). Une image piégée ou ratée est en général repérée et retirée avant ; une
+nouvelle publication dans l'intervalle relance le délai. Le bouton de l'Établi reste immédiat.
 Les rouages cachés de l'Établi (tools.BEHIND_THE_SCENES : Caddy, ouvert sur Internet) se mettent à jour tout de
-suite.
+suite : leurs correctifs de sécurité n'attendent pas.
   forget  : après « Mettre à jour » : l'outil est à jour (on revérifiera au prochain passage)
-  interne : _read_state, _write_state, _anonymous_token, _http_get, _local_images, _tell
+  interne : WAIT_SECONDS, _read_state, _write_state, _anonymous_token, _http_get, _local_images, _entry, _tell
 """
 
 import json
@@ -32,6 +35,7 @@ from services import background_tasks, json_files, notifications, tool_auto_sett
 DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 STATE_FILE = os.path.join(DATA_DIR, "mises-a-jour-outils.json")
 CHECK_EVERY_SECONDS = 24 * 3600
+WAIT_SECONDS = 3 * 24 * 3600
 MANIFEST_TYPES = ", ".join(
     [
         "application/vnd.oci.image.index.v1+json",
@@ -125,6 +129,36 @@ def _local_images(container_names):
     return found
 
 
+def _entry(tool, before, now, get):
+    """Le résultat d'un outil : ses images plus récentes, depuis quand elles sont publiées, et si le délai est passé."""
+    images = _local_images([container["name"] for container in tool["containers"]])
+    newer, versions, published = [], [], []
+    for image in images.values():
+        registry, repository, tag = parse_reference(image["image"])
+        try:
+            digest = remote_digest(registry, repository, tag, get)
+        except httpx.HTTPError:
+            digest = None
+        if digest and image["fingerprints"] and digest not in image["fingerprints"]:
+            newer.append(image["image"])
+            published.append(digest)
+        if image["version"]:
+            versions.append(image["version"])
+    same = bool(published) and before.get("published") == sorted(published)
+    since = before.get("since", now) if same else now
+    return {
+        "name": tool["name"],
+        "version": versions[0] if versions else "",
+        "up_to_date": not newer,
+        "images": newer,
+        "published": sorted(published),
+        "since": int(since),
+        "ready": bool(newer) and now - since >= WAIT_SECONDS,
+        "told": same and before.get("told", False),
+        "read": int(now),
+    }
+
+
 def check_all(now=None, get=_http_get):
     now = time.time() if now is None else now
     previous = _read_state().get("tools", {})
@@ -132,30 +166,15 @@ def check_all(now=None, get=_http_get):
     for tool in tools.list_tools():
         if tool["id"] in tools.SYSTEM_TOOLS or not tool.get("editable"):
             continue
-        images = _local_images([container["name"] for container in tool["containers"]])
-        newer = []
-        versions = []
-        for image in images.values():
-            registry, repository, tag = parse_reference(image["image"])
-            try:
-                digest = remote_digest(registry, repository, tag, get)
-            except httpx.HTTPError:
-                digest = None
-            if digest and image["fingerprints"] and digest not in image["fingerprints"]:
-                newer.append(image["image"])
-            if image["version"]:
-                versions.append(image["version"])
-        entry = {
-            "name": tool["name"],
-            "version": versions[0] if versions else "",
-            "up_to_date": not newer,
-            "images": newer,
-            "read": int(now),
-        }
+        before = previous.get(tool["id"], {})
+        entry = _entry(tool, before, now, get)
         current[tool["id"]] = entry
-        already_known = previous.get(tool["id"], {}).get("images") == newer
-        if newer and not already_known:
+        if tool["id"] in tools.BEHIND_THE_SCENES:
+            if entry["images"] and before.get("images") != entry["images"]:
+                _tell(tool)
+        elif entry["ready"] and not entry["told"]:
             _tell(tool)
+            entry["told"] = True
     state = {"tools": current, "read": int(now)}
     _write_state(state)
     return state
@@ -192,5 +211,5 @@ def forget(pid):
     """Après « Mettre à jour » : l'outil est à jour (on revérifiera au prochain passage)."""
     state = _read_state()
     if pid in state.get("tools", {}):
-        state["tools"][pid].update(up_to_date=True, images=[])
+        state["tools"][pid].update(up_to_date=True, images=[], published=[], ready=False, told=False)
         _write_state(state)

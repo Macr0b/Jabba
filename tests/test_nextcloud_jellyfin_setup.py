@@ -139,6 +139,9 @@ def test_nextcloud_set_up_and_linked_to_jabba(vault, monkeypatch):
 
     monkeypatch.setattr(tool_setup.commands, "occ", fake_occ)
     monkeypatch.setattr(tool_setup.nextcloud_settings.commands, "occ", fake_occ)
+    monkeypatch.setattr(
+        tool_setup.nextcloud_settings.commands, "run_action", lambda action_name, **a: (0, "172.19.0.1\n", "")
+    )
     requests = []
 
     def fake_get(url, params=None, headers=None, auth=None, timeout=None):
@@ -153,7 +156,7 @@ def test_nextcloud_set_up_and_linked_to_jabba(vault, monkeypatch):
     assert ["background:cron"] in occ and ["app:enable", "files_external"] in occ
     created_items = [a for a in occ if a[0] == "files_external:create"]
     assert [a[1] for a in created_items] == ["Téléchargements"]  # « Films et séries » existait déjà
-    assert ["config:system:set", "trusted_proxies", "0", "--value=172.16.0.0/12"] in occ
+    assert ["config:system:set", "trusted_proxies", "1", "--value=172.19.0.1"] in occ  # la seule passerelle
     assert requests[0][1] == ("rob", word) and requests[0][2] == {"OCS-APIRequest": "true"}
     link = json.loads((vault / "nextcloud-jabba.json").read_text())
     assert link == {"user": "rob", "app_password": "appli-123"}

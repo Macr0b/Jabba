@@ -80,21 +80,30 @@ def nextcloud(monkeypatch):
         if args[0] == "config:system:get":
             values = settings.get(args[1], [])
             return (0 if values else 1), "\n".join(values), ""
+        if args[0] == "config:system:delete":
+            settings[args[1]] = []
         if args[0] == "config:system:set":
             settings.setdefault(args[1], []).append(args[3].removeprefix("--value="))
         return 0, "", ""
 
+    def action(action_name, **args):
+        return (0, "172.18.0.1 \n", "") if action_name == "container_gateway" else (1, "", "")
+
     monkeypatch.setattr(domain_access.config, "DEMO", False)
     monkeypatch.setattr(domain_access.commands, "occ", occ)
     monkeypatch.setattr(domain_access.nextcloud_settings.commands, "occ", occ)
+    monkeypatch.setattr(domain_access.nextcloud_settings.commands, "run_action", action)
     return settings, etat
 
 
 def test_trusted_proxies_restored_if_missing(nextcloud):
+    """Relais de confiance : Caddy (127.0.0.1) et la seule passerelle du réseau de Nextcloud, plus toute la plage de
+    Docker (un autre outil du serveur pourrait s'y faire passer pour un visiteur) ; un relais ajouté à la main reste."""
     settings, _ = nextcloud
+    settings["trusted_proxies"] = ["172.16.0.0/12", "10.9.8.7"]
     assert domain_access.protection() is True
-    assert settings["trusted_proxies"] == ["172.16.0.0/12", "127.0.0.1"]  # Caddy ajouté, rien d'enlevé
-    assert domain_access.protection() is True and len(settings["trusted_proxies"]) == 2  # pas de doublon
+    assert settings["trusted_proxies"] == ["127.0.0.1", "172.18.0.1", "10.9.8.7"]
+    assert domain_access.protection() is True and len(settings["trusted_proxies"]) == 3  # pas de doublon
 
 
 def test_disabled_protection_reported_never_forced(nextcloud):

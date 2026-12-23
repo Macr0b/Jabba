@@ -146,7 +146,7 @@ def _link_jabba(login):
 def _nextcloud(who):
     if not _wait(_nextcloud_installed):
         return "Nextcloud s'installe encore : rouvre l'Établi dans quelques minutes."
-    nextcloud_settings.add_to_system_list("trusted_proxies", "172.16.0.0/12")  # le https des adresses Tailscale
+    nextcloud_settings.trust_proxies()  # le https des adresses Tailscale arrive par la passerelle de Docker
     commands.occ(["background:cron"])
     nextcloud_settings.keep_deleted_files()  # un fichier supprimé depuis un ordinateur se récupère 30 jours
     nextcloud_settings.start_empty()  # un nouveau compte : le « Lis-moi » de Jabba, pas les fichiers d'exemple

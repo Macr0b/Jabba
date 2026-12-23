@@ -103,23 +103,47 @@ def serveur(tmp_path, monkeypatch):
 
 
 def test_up_to_date_then_new_version_single_alert(serveur):
-    """Mises à jour automatiques coupées : une alerte, une seule fois par version."""
+    """Mises à jour automatiques coupées : une alerte, une seule fois par version, après le délai de prudence."""
     locales, alerts = serveur
     tool_updates.tool_auto_settings.set_enabled(False)
+    wait = tool_updates.WAIT_SECONDS
     etat = tool_updates.check_all(now=1, get=Registry({"32": "sha256:ancien"}))
-    assert etat["tools"] == {
-        "nextcloud": {"name": "Nextcloud", "version": "32.0.1", "up_to_date": True, "images": [], "read": 1}
+    assert etat["tools"]["nextcloud"] | {"read": 0} == {
+        "name": "Nextcloud",
+        "version": "32.0.1",
+        "up_to_date": True,
+        "images": [],
+        "published": [],
+        "since": 1,
+        "ready": False,
+        "told": False,
+        "read": 0,
     }
     assert alerts == []
     tool_updates.check_all(now=2, get=Registry({"32": "sha256:neuf"}))
+    assert alerts == []  # publiée aujourd'hui : on attend 3 jours
+    tool_updates.check_all(now=2 + wait, get=Registry({"32": "sha256:neuf"}))
     assert len(alerts) == 1 and "Nextcloud" in alerts[0][1]
-    tool_updates.check_all(now=3, get=Registry({"32": "sha256:neuf"}))
+    tool_updates.check_all(now=3 + wait, get=Registry({"32": "sha256:neuf"}))
     assert len(alerts) == 1
     tool_updates.forget("nextcloud")
     assert tool_updates.summary()["tools"]["nextcloud"]["up_to_date"] is True
     locales["fingerprints"] = ["sha256:neuf"]
-    etat = tool_updates.check_all(now=4, get=Registry({"32": "sha256:neuf"}))
+    etat = tool_updates.check_all(now=4 + wait, get=Registry({"32": "sha256:neuf"}))
     assert etat["tools"]["nextcloud"]["up_to_date"] is True and len(alerts) == 1
+
+
+def test_a_newer_release_restarts_the_wait(serveur):
+    """Une autre publication pendant le délai (une version retirée, corrigée) : le délai repart de zéro."""
+    _, alerts = serveur
+    tool_updates.tool_auto_settings.set_enabled(False)
+    wait = tool_updates.WAIT_SECONDS
+    tool_updates.check_all(now=1, get=Registry({"32": "sha256:piegee"}))
+    tool_updates.check_all(now=1 + wait // 2, get=Registry({"32": "sha256:corrigee"}))
+    etat = tool_updates.check_all(now=2 + wait, get=Registry({"32": "sha256:corrigee"}))
+    assert alerts == [] and etat["tools"]["nextcloud"]["ready"] is False
+    etat = tool_updates.check_all(now=2 + wait + wait // 2, get=Registry({"32": "sha256:corrigee"}))
+    assert len(alerts) == 1 and etat["tools"]["nextcloud"]["ready"] is True
 
 
 def test_unreachable_registry_suggests_nothing(serveur):
@@ -153,9 +177,12 @@ def test_domain_caddy_updates_itself_without_alert(serveur, monkeypatch):
 def test_no_alert_when_the_tool_updates_itself(serveur):
     """Réglage d'office : l'outil se mettra à jour tout seul, donc pas d'alerte ; exclu, il en a une."""
     _, alerts = serveur
+    wait = tool_updates.WAIT_SECONDS
     tool_updates.check_all(now=1, get=Registry({"32": "sha256:neuf"}))
-    assert alerts == [] and tool_updates.summary()["tools"]["nextcloud"]["up_to_date"] is False
+    etat = tool_updates.check_all(now=1 + wait, get=Registry({"32": "sha256:neuf"}))
+    assert alerts == [] and etat["tools"]["nextcloud"]["ready"] is True
     tool_updates.tool_auto_settings.set_tool("nextcloud", False)
     tool_updates.forget("nextcloud")
-    tool_updates.check_all(now=2, get=Registry({"32": "sha256:neuf"}))
+    tool_updates.check_all(now=2 + wait, get=Registry({"32": "sha256:neuf"}))
+    tool_updates.check_all(now=2 + 2 * wait, get=Registry({"32": "sha256:neuf"}))
     assert len(alerts) == 1

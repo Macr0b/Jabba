@@ -12,7 +12,7 @@ from host import actions
 from services import tool_auto_settings, tool_auto_update
 
 TOOL = {"id": "vaultwarden", "name": "Vaultwarden", "editable": True, "folder": "/opt/stacks/vaultwarden"}
-NEW = {"up_to_date": False, "images": ["vaultwarden/server:latest"]}
+NEW = {"up_to_date": False, "ready": True, "images": ["vaultwarden/server:latest"]}
 
 
 @pytest.fixture
@@ -72,6 +72,12 @@ def test_waits_for_a_backup_or_the_app_update(server, monkeypatch):
     assert tool_auto_update._busy()
     monkeypatch.setitem(tool_auto_update.app_update.CURRENT_UPDATE, "unit", None)
     assert not tool_auto_update._busy()
+
+
+def test_a_version_published_less_than_three_days_ago_waits(server):
+    found, _ = server
+    found["tools"]["vaultwarden"]["ready"] = False
+    assert tool_auto_update.pending() == []
 
 
 def test_left_out_up_to_date_and_hidden_tools_wait(server):

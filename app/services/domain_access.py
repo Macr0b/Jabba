@@ -48,9 +48,6 @@ DATA_DIR = os.environ.get("JABBA_DATA", "/data")
 SETTINGS_FILE = os.path.join(DATA_DIR, "domaine.json")
 DEFAULTS = {"domain": "", "prefix": "cloud", "active": False}
 PUBLIC_IP_SERVICE = "https://api.ipify.org"
-# Les demandes arrivent de Caddy (sur le serveur) ou d'un pont Docker : Nextcloud peut alors lire
-# la vraie adresse de chaque visiteur (sa protection contre les essais en rafale en dépend).
-LOCAL_PROXIES = ["127.0.0.1", "172.16.0.0/12"]
 # Nextcloud ouvert sur Internet : l'appli officielle des codes à 6 chiffres (une appli d'authentification, le gestionnaire de mots de passe du téléphone…).
 TWO_FACTOR_APP = "twofactor_totp"
 # Le Caddyfile écrit par Jabba change (2 : « admin off ») : un serveur déjà ouvert le réécrit tout seul, une fois.
@@ -73,10 +70,10 @@ def address(settings):
 
 
 def _tell_nextcloud(public_address):
-    """Ajoute l'adresse publique aux adresses acceptées par Nextcloud, et Caddy à ses relais de confiance."""
+    """Ajoute l'adresse publique aux adresses acceptées par Nextcloud, et Caddy à ses relais de confiance (par la
+    passerelle de son réseau Docker : Nextcloud lit alors la vraie adresse de chaque visiteur)."""
     nextcloud_settings.add_to_system_list("trusted_domains", public_address)
-    for proxy in LOCAL_PROXIES:
-        nextcloud_settings.add_to_system_list("trusted_proxies", proxy)
+    nextcloud_settings.trust_proxies()
 
 
 def _forget_in_nextcloud(public_address):
@@ -141,10 +138,7 @@ def protection():
     code, _, _ = commands.occ(["status"])
     if code != 0:
         return None  # Nextcloud arrêté ou injoignable : on ne sait pas
-    proxies = nextcloud_settings.system_list("trusted_proxies")
-    for proxy in LOCAL_PROXIES:
-        if proxy not in proxies:
-            nextcloud_settings.add_to_system_list("trusted_proxies", proxy)
+    nextcloud_settings.trust_proxies()  # remis à jour si la passerelle de Docker a changé
     _, enabled, _ = commands.occ(["config:system:get", "auth.bruteforce.protection.enabled"])
     headers = nextcloud_settings.system_list("forwarded_for_headers")
     return enabled.strip() != "false" and (not headers or "HTTP_X_FORWARDED_FOR" in headers)

@@ -20,7 +20,7 @@ export async function toolAutoUpdateCard() {
     <label class="setting-row"><span><strong>${escapeHtml(label)}</strong><br><span class="note">${escapeHtml(
       data.enabled
         ? t(
-            "Aux heures de travail, un outil à la fois. Si la nouvelle version ne repart pas, Jabba remet l'ancienne et te prévient. Pour exclure un outil : menu ••• › Réglages, dans l'Établi.",
+            "Trois jours après la sortie d'une version (le temps qu'un problème soit repéré), aux heures de travail, un outil à la fois. Si elle ne repart pas, Jabba remet l'ancienne et te prévient. Pour exclure un outil : menu ••• › Réglages, dans l'Établi.",
           )
         : t("Jabba te prévient quand une nouvelle version sort ; tu l'installes depuis l'Établi."),
     )}</span></span>

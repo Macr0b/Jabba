@@ -96,7 +96,7 @@ async def enter(request: Request):
     if not state["active"]:
         raise HTTPException(403, "L'accès invités est fermé.")
     if guests.is_blocked(address):
-        raise HTTPException(429, "Trop d'essais. Réessaie dans 10 minutes.")
+        raise HTTPException(429, "Trop d'essais. Réessaie plus tard.")
     code = str((await request.json()).get("code", "")).strip()
     if not hmac.compare_digest(code, state["code"]):
         guests.record_failure(address)

@@ -54,10 +54,34 @@ def test_only_a_super_admin_switches_alert_types(monkeypatch):
     assert changed == ["security"]
 
 
-def test_guest_codes_are_capped_across_addresses(monkeypatch):
+def test_guest_codes_are_capped_across_addresses(monkeypatch, tmp_path):
+    """30 codes faux de toutes adresses : la page se ferme à tous, 10 minutes, puis 1 heure, puis 24 heures ; à chaque
+    fermeture, une alerte (la porte note, l'appli prévient). Les 10 000 codes prendraient des mois."""
     monkeypatch.setattr(guests, "_failures", {})
-    for index in range(guests.GLOBAL_LIMIT):
-        guests.record_failure(f"192.0.2.{index}")  # une adresse différente à chaque essai
-    assert guests.is_blocked("192.0.2.250")  # même une adresse jamais vue attend
+    monkeypatch.setattr(guests, "LOCKS_FILE", str(tmp_path / "fermetures.json"))
+    monkeypatch.setattr(guests, "SEEN_FILE", str(tmp_path / "vues.json"))
+    clock = [1_000_000.0]
+    monkeypatch.setattr(guests.time, "time", lambda: clock[0])
+    alerts = []
+
+    def burst():
+        for index in range(guests.GLOBAL_LIMIT):
+            guests.record_failure(f"192.0.2.{index}")  # une adresse différente à chaque essai
+        blocked = guests.is_blocked("192.0.2.250")  # même une adresse jamais vue attend
+        guests.watch_locks(lambda *a, **k: alerts.append(a[2]))
+        return blocked
+
+    for minutes in (10, 60, 24 * 60):
+        start = clock[0]
+        assert burst()
+        clock[0] = start + minutes * 60 - 1
+        assert guests.is_blocked("192.0.2.1")
+        clock[0] = start + minutes * 60 + 1
+        if minutes < 24 * 60:
+            assert not guests.is_blocked("192.0.2.1")
+    assert len(alerts) == 3 and "10 minutes" in alerts[0] and "1 heure" in alerts[1] and "24 heures" in alerts[2]
+    guests.watch_locks(lambda *a, **k: alerts.append(a[2]))
+    assert len(alerts) == 3  # une seule alerte par fermeture
+    clock[0] += 3 * 86400  # plus aucune fermeture récente : on repart de 10 minutes
     monkeypatch.setattr(guests, "_failures", {"192.0.2.1": [0.0] * 8})
     assert not guests.is_blocked("192.0.2.1")  # les vieux essais (plus de 10 minutes) ne comptent plus

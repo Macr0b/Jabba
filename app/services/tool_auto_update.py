@@ -37,8 +37,8 @@ def pending():
         return []
     found = []
     for pid, entry in tool_updates.summary().get("tools", {}).items():
-        if entry.get("up_to_date", True) or pid in settings["off"] or pid in tools.BEHIND_THE_SCENES:
-            continue
+        if not entry.get("ready") or pid in settings["off"] or pid in tools.BEHIND_THE_SCENES:
+            continue  # à jour, ou publiée depuis moins de 3 jours (tool_updates.WAIT_SECONDS)
         if sorted(entry.get("images", [])) == settings["failed"].get(pid):
             continue  # cette version n'a pas pris : on attend la suivante
         found.append(pid)

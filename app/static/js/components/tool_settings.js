@@ -16,7 +16,9 @@ function autoUpdateHtml(data) {
   const why = !data.auto_global
     ? t("Les mises à jour automatiques sont coupées pour tous les outils (Réglages › Serveur).")
     : data.auto_update
-      ? t("Aux heures de travail, avec retour à l'ancienne version si la nouvelle ne repart pas.")
+      ? t(
+          "Trois jours après la sortie d'une version, aux heures de travail, avec retour à l'ancienne si la nouvelle ne repart pas.",
+        )
       : t("Tu l'installes toi-même : Jabba te prévient quand une nouvelle version sort.");
   return `<label class="setting-row"><span><strong>${escapeHtml(label)}</strong><br><span class="note">${escapeHtml(why)}</span></span>
     <button class="switch" role="switch" aria-checked="${data.auto_global && data.auto_update}" data-setting="auto_update" aria-label="${escapeHtml(label)}"${data.auto_global ? "" : " disabled"}><span></span></button></label>`;

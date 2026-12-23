@@ -23,9 +23,11 @@ Sommaire :
   guest_cookie          : le cookie signé d'un invité qui a donné le bon code
   cookie_is_valid       : vrai si le cookie est signé, à jour (code inchangé) et pas expiré
   record_failure        : un code faux de plus pour cette adresse
-  is_blocked            : vrai après 8 mauvais codes en 10 minutes depuis cette adresse, ou 30 en tout
-  GLOBAL_LIMIT          : le plafond, toutes adresses confondues
-  interne : _give_to_guest_account, _sign, _move_guest_folder
+  is_blocked            : vrai après 8 mauvais codes en 10 minutes depuis cette adresse ; ou, 30 en tout, la page
+                          fermée à tous, de plus en plus longtemps (LOCK_STEPS : 10 min, 1 h, puis 24 h)
+  watch_locks           : (appli) une alerte à chaque fermeture de la page (noté par la porte dans LOCKS_FILE)
+  GLOBAL_LIMIT, LOCK_STEPS, LOCKS_FILE : le plafond, les durées de fermeture, le fichier des fermetures
+  interne : _give_to_guest_account, _sign, _move_guest_folder, _locks, _locked_until
 
 Les pages des invités (routes) sont dans routes/guests.py.
 """
@@ -57,6 +59,12 @@ COOKIE_LIFETIME = 7 * 86400
 STATIC_DIR = config.STATIC_DIR
 _lock = threading.RLock()
 GLOBAL_LIMIT = 30  # mauvais codes en 10 minutes, toutes adresses confondues
+# Fermetures de la page, toutes adresses confondues : 10 minutes, puis 1 heure, puis 24 heures (comptées sur les
+# dernières 24 heures). Essayer les 10 000 codes prend alors des mois, au lieu d'un jour ou deux.
+LOCK_STEPS = (600, 3600, 86400)
+# Écrit par la porte du Wi-Fi (son dossier d'état), lu par l'appli pour prévenir l'admin.
+LOCKS_FILE = os.path.join(os.path.dirname(STATE_FILE), "fermetures.json")
+SEEN_FILE = os.path.join(DATA_DIR, "invites-fermetures-vues.json")  # appli seulement
 _failures = {}  # ip -> [horodatages]
 
 
@@ -180,14 +188,53 @@ def record_failure(address):
     _failures.setdefault(address, []).append(time.time())
 
 
+def _locks(now):
+    """Les fermetures des deux derniers jours (assez pour savoir combien précèdent la dernière)."""
+    return [moment for moment in json_files.load(LOCKS_FILE, {}).get("locks", []) if moment > now - 2 * 86400]
+
+
+def _locked_until(locks):
+    """Fin de la dernière fermeture : la n-ième en 24 heures (comptées avant elle) dure LOCK_STEPS[n-1]."""
+    if not locks:
+        return 0
+    last = max(locks)
+    count = len([moment for moment in locks if moment > last - 86400])
+    return last + LOCK_STEPS[min(count, len(LOCK_STEPS)) - 1]
+
+
 def is_blocked(address):
     """8 mauvais codes en 10 minutes depuis cette adresse ; ou 30 depuis toutes les adresses ensemble (quelqu'un
-    qui change d'adresse pour essayer les 10 000 codes) : tout le monde attend alors 10 minutes."""
+    qui change d'adresse pour essayer les 10 000 codes) : la page se ferme à tous, de plus en plus longtemps."""
     now = time.time()
+    locks = _locks(now)
+    if _locked_until(locks) > now:
+        return True
     for key in list(_failures):
         _failures[key] = [attempts for attempts in _failures[key] if attempts > now - 600]
         if not _failures[key]:
             del _failures[key]
     if sum(len(attempts) for attempts in _failures.values()) >= GLOBAL_LIMIT:
+        _failures.clear()  # à la réouverture, on recompte de zéro
+        json_files.save(LOCKS_FILE, {"locks": [*locks, int(now)]})
         return True
     return len(_failures.get(address, [])) >= 8
+
+
+def watch_locks(send):
+    """(Appli) Une alerte par nouvelle fermeture de la page des invités. `send` : notifications.send."""
+    locks = json_files.load(LOCKS_FILE, {}).get("locks", [])
+    seen = json_files.load(SEEN_FILE, {}).get("last", 0)
+    fresh = [moment for moment in locks if moment > seen]
+    if not fresh:
+        return
+    json_files.save(SEEN_FILE, {"last": max(fresh)})
+    duration = _locked_until(_locks(max(fresh))) - max(fresh)
+    how_long = {600: "10 minutes", 3600: "1 heure"}.get(duration, "24 heures")
+    send(
+        "security",
+        "Invités : quelqu'un essaie des codes",
+        f"Trop de codes faux sur la page des invités : elle est fermée {how_long}. "
+        "Si ce n'est pas un invité maladroit, change le code (Invités › Nouveau code).",
+        "/#/invites",
+        family="admin",
+    )
