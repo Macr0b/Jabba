@@ -186,3 +186,19 @@ def test_no_alert_when_the_tool_updates_itself(serveur):
     tool_updates.check_all(now=2 + wait, get=Registry({"32": "sha256:neuf"}))
     tool_updates.check_all(now=2 + 2 * wait, get=Registry({"32": "sha256:neuf"}))
     assert len(alerts) == 1
+
+
+def test_an_unreachable_registry_does_not_restart_the_wait(serveur):
+    """Le registre injoignable un jour (panne, coupure) : ce qu'on savait reste, le délai continue de courir."""
+    _, alerts = serveur
+    import httpx
+
+    def failure(*a, **k):
+        raise httpx.ConnectError("hors ligne")
+
+    wait = tool_updates.WAIT_SECONDS
+    tool_updates.check_all(now=1, get=Registry({"32": "sha256:neuf"}))
+    etat = tool_updates.check_all(now=1 + wait // 2, get=failure)
+    assert etat["tools"]["nextcloud"]["since"] == 1 and etat["tools"]["nextcloud"]["images"]
+    etat = tool_updates.check_all(now=1 + wait, get=Registry({"32": "sha256:neuf"}))
+    assert etat["tools"]["nextcloud"]["ready"] is True

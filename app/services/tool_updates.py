@@ -138,6 +138,8 @@ def _entry(tool, before, now, get):
         try:
             digest = remote_digest(registry, repository, tag, get)
         except httpx.HTTPError:
+            if before:
+                return {**before, "read": int(now)}  # registre injoignable : ce qu'on savait reste (le délai aussi)
             digest = None
         if digest and image["fingerprints"] and digest not in image["fingerprints"]:
             newer.append(image["image"])

@@ -12,7 +12,7 @@ from host import actions
 from services import tool_auto_settings, tool_auto_update
 
 TOOL = {"id": "vaultwarden", "name": "Vaultwarden", "editable": True, "folder": "/opt/stacks/vaultwarden"}
-NEW = {"up_to_date": False, "ready": True, "images": ["vaultwarden/server:latest"]}
+NEW = {"up_to_date": False, "ready": True, "images": ["vaultwarden/server:latest"], "published": ["sha256:v2"]}
 
 
 @pytest.fixture
@@ -55,6 +55,8 @@ def test_one_at_a_time_in_working_hours(server, monkeypatch):
     tool_auto_update.watch()  # déjà une en cours : pas une deuxième
     assert len(seen["started"]) == 1
     args, keywords = seen["started"][0]
+    keywords["after"](0, "rolled_back\n")  # la version essayée est retenue par ses empreintes
+    assert tool_auto_settings.read()["failed"]["vaultwarden"] == ["sha256:v2"]
     assert args[1:3] == ("tool", {"folder": "/opt/stacks/vaultwarden", "gesture": "update", "address": ""})
     assert callable(keywords["after"])
 
@@ -80,6 +82,20 @@ def test_a_version_published_less_than_three_days_ago_waits(server):
     assert tool_auto_update.pending() == []
 
 
+def test_a_removed_tool_does_not_block_the_others(server, monkeypatch):
+    found, seen = server
+    found["tools"] = {"ancien": dict(NEW), "vaultwarden": dict(NEW)}
+
+    def find(pid):
+        if pid == "ancien":
+            raise tool_auto_update.ServiceError(404, "Outil inconnu")
+        return {**TOOL, "id": pid}
+
+    monkeypatch.setattr(tool_auto_update.tools, "find_tool", find)
+    tool_auto_update.watch()
+    assert seen["started"][0][0][4] == "vaultwarden"
+
+
 def test_left_out_up_to_date_and_hidden_tools_wait(server):
     found, _ = server
     found["tools"]["acces-domaine"] = dict(NEW)  # se met déjà à jour tout seul, tout de suite
@@ -95,16 +111,28 @@ def test_success_is_quiet_and_noted(server):
 
 
 def test_rolled_back_alerts_once_and_waits_for_the_next_version(server):
+    """Une version ratée se reconnaît à ses empreintes publiées : le nom de l'image (« :latest ») ne change pas
+    d'une version à l'autre, la suivante doit quand même être essayée."""
     found, seen = server
-    tool_auto_update.finished(TOOL, NEW["images"], 0, "rolled_back\n")
+    tool_auto_update.finished(TOOL, ["sha256:v2"], 0, "rolled_back\n")
     assert seen["alerts"] == ["Vaultwarden : mise à jour annulée"] and seen["forgotten"] == []
     assert tool_auto_update.pending() == []  # la même version n'est pas retentée
-    found["tools"]["vaultwarden"]["images"] = ["vaultwarden/server:latest", "autre"]
-    assert tool_auto_update.pending() == ["vaultwarden"]  # une nouvelle version, si
-    tool_auto_update.finished(TOOL, [], 3, "")
+    found["tools"]["vaultwarden"]["published"] = ["sha256:v3"]  # même image « :latest », nouvelle version
+    assert tool_auto_update.pending() == ["vaultwarden"]
+    tool_auto_update.finished(TOOL, ["sha256:v3"], 3, "")
     assert seen["alerts"][-1] == "Vaultwarden : ne redémarre plus"
-    tool_auto_update.finished(TOOL, [], 1, "")  # téléchargement impossible : rien n'a changé, pas d'alerte
+    tool_auto_update.finished(TOOL, ["sha256:v3"], 1, "")  # téléchargement impossible : rien n'a changé, pas d'alerte
     assert len(seen["alerts"]) == 2
+
+
+def test_the_workbench_button_keeps_the_automatic_slot_and_journal(server):
+    """Le bouton « Mettre à jour » d'un autre outil, pendant une mise à jour automatique : elle garde sa place (pas
+    deux à la fois), et le journal ne dit pas « tout seul » pour un geste fait à la main."""
+    _, seen = server
+    tool_auto_update.RUNNING["pid"] = "nextcloud"
+    tool_auto_update.finished(TOOL, [], 0, "updated\n", auto=False)
+    assert tool_auto_update.RUNNING["pid"] == "nextcloud" and seen["journal"] == []
+    assert seen["forgotten"] == ["vaultwarden"]
 
 
 def test_update_gesture_has_the_rollback():

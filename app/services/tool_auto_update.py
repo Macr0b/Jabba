@@ -11,7 +11,7 @@ Sommaire :
   RUNNING                : l'outil en cours de mise à jour (un seul à la fois)
   pending()              : les outils à mettre à jour maintenant, dans l'ordre
   watch(now)             : appelé chaque minute par watchers.py ; lance la mise à jour suivante
-  finished(tool, images, code, output) : la suite, selon ce que le script a écrit
+  finished(tool, published, code, output, auto) : la suite, selon ce que le script a écrit
   interne : _alert, _busy
 """
 
@@ -27,6 +27,7 @@ from services import (
     tool_updates,
     tools,
 )
+from services.service_error import ServiceError
 
 RUNNING = {"pid": None}
 
@@ -39,8 +40,8 @@ def pending():
     for pid, entry in tool_updates.summary().get("tools", {}).items():
         if not entry.get("ready") or pid in settings["off"] or pid in tools.BEHIND_THE_SCENES:
             continue  # à jour, ou publiée depuis moins de 3 jours (tool_updates.WAIT_SECONDS)
-        if sorted(entry.get("images", [])) == settings["failed"].get(pid):
-            continue  # cette version n'a pas pris : on attend la suivante
+        if entry.get("published") and sorted(entry["published"]) == settings["failed"].get(pid):
+            continue  # cette version (ses empreintes publiées) n'a pas pris : on attend la suivante
         found.append(pid)
     return found
 
@@ -49,17 +50,21 @@ def _alert(tool, title, text):
     notifications.send("updates", f"{tool['name']} : {title}", text, "/#/outils", family="tool")
 
 
-def finished(tool, images, code, output):
+def finished(tool, published, code, output, auto=True):
+    """`published` : les empreintes de la version essayée ; `auto` : faux pour le bouton de l'Établi (le journal
+    de la tâche suffit, et la mise à jour automatique en cours, s'il y en a une, garde sa place)."""
     pid = tool["id"]
-    RUNNING["pid"] = None
+    if RUNNING["pid"] == pid:
+        RUNNING["pid"] = None
     result = (output or "").strip().splitlines()[-1:] or [""]
     if code == 0 and result[0] in ("updated", "unchanged"):
         tool_updates.forget(pid)
         tool_auto_settings.forget_failure(pid)
-        if result[0] == "updated":
+        if result[0] == "updated" and auto:
             activity_log.record("tool", f"{tool['name']} mis à jour tout seul")
         return
-    tool_auto_settings.remember_failure(pid, images)
+    if published:
+        tool_auto_settings.remember_failure(pid, published)
     if code == 0 and result[0] == "rolled_back":
         _alert(
             tool,
@@ -90,10 +95,16 @@ def watch(now=None):
     waiting = pending()
     if not waiting or _busy():
         return
-    tool = tools.find_tool(waiting[0])
-    if not tool or not tool.get("folder"):
+    tool = None
+    for pid in waiting:  # un outil désinstallé depuis la vérification du jour est passé
+        try:
+            tool = tools.find_tool(pid)
+            break
+        except ServiceError:
+            continue
+    if not tool:
         return
-    images = tool_updates.summary()["tools"][tool["id"]].get("images", [])
+    published = tool_updates.summary()["tools"][tool["id"]].get("published", [])
     RUNNING["pid"] = tool["id"]
     args = {"folder": tool["folder"], "gesture": "update", "address": ""}
     background_tasks.start_task(
@@ -102,5 +113,5 @@ def watch(now=None):
         args,
         None,
         tool["id"],
-        after=lambda code, output: finished(tool, images, code, output),
+        after=lambda code, output: finished(tool, published, code, output),
     )

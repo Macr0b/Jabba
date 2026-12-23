@@ -87,7 +87,9 @@ def _tool_task(request, pid, gesture):
     except actions.ActionError as error:
         raise HTTPException(400, str(error))
     # une mise à jour peut être remise en arrière (host/scripts/tool_update.sh) : la suite le dit
-    after = (lambda code, output: tool_auto_update.finished(tool, [], code, output)) if gesture == "update" else None
+    after = None
+    if gesture == "update":
+        after = lambda code, output: tool_auto_update.finished(tool, [], code, output, auto=False)  # noqa: E731
     title = TOOL_TASKS[gesture].format(tool["name"])
     return background_tasks.start_task(title, "tool", args, request.state.name, pid, after=after)
 
