@@ -5,7 +5,8 @@ est installé, ce que chaque outil prendrait en mémoire, et on lance l'installa
 Retirer un outil arrête ses conteneurs mais garde ses données.
 
 Sommaire :
-  menu_tools(favorites)  : les outils de l'appli ajoutés, pour le menu (favoris d'abord), nom court
+  menu_tools(favorites)  : les outils de l'appli ajoutés, pour le menu (favoris d'abord), nom court, et leur
+                           groupe du menu (« media » : Médias et papiers ; « home » : Maison et atelier)
   menu_offers()          : ceux qu'on peut encore ajouter (nom, à quoi ils servent)
   BUILT_IN               : les outils qui font partie de l'appli (mémoire d'atelier, courses, tâches, papiers, photos, veille, vidéothèque), sans conteneur
   memory_budget(usage)   : mémoire du serveur (totale, utilisée, prise par les outils, libre)
@@ -41,6 +42,7 @@ GIGA = 1024**3
 BUILT_IN = {
     "atelier": {
         "short": "Atelier",
+        "group": "home",
         "name": "Atelier",
         "role": "Le carnet de chaque machine, le stock (avec ce qu'il faut racheter) et les prêts",
         "page": "#/atelier",
@@ -49,6 +51,7 @@ BUILT_IN = {
     },
     "courses": {
         "short": "Courses",
+        "group": "home",
         "name": "Courses",
         "role": "La liste de courses de la maison, partagée ; ce qui manque au stock s'y ajoute tout seul",
         "page": "#/courses",
@@ -57,6 +60,7 @@ BUILT_IN = {
     },
     "taches": {
         "short": "Tâches",
+        "group": "home",
         "name": "Tâches",
         "role": "Ce qui revient à la maison et à l'atelier : qui, tous les combien, ce qui est en retard",
         "page": "#/taches",
@@ -65,6 +69,7 @@ BUILT_IN = {
     },
     "papiers": {
         "short": "Papiers",
+        "group": "media",
         "name": "Papiers",
         "role": "Tes documents lus, rangés et retrouvés par n'importe quel mot (factures, contrats, notices)",
         "page": "#/papiers",
@@ -73,6 +78,7 @@ BUILT_IN = {
     },
     "photos": {
         "short": "Photos",
+        "group": "media",
         "name": "Photos",
         "role": "Tes photos dans de vrais dossiers : arrivée depuis le téléphone, doublons écartés, copie sur une clé",
         "page": "#/photos",
@@ -81,6 +87,7 @@ BUILT_IN = {
     },
     "veille": {
         "short": "Veille",
+        "group": "home",
         "name": "Veille des pages",
         "role": "Prévient quand une page web change (annonce, notice, page d'un site), ou quand un site ne répond plus",
         "page": "#/veille",
@@ -89,6 +96,7 @@ BUILT_IN = {
     },
     "videotheque": {
         "short": "Vidéothèque",
+        "group": "media",
         "name": "Vidéothèque",
         "role": "Ton lecteur de films et séries : tous les formats, sur tous tes écrans",
         "page": "#/videotheque",
@@ -112,7 +120,13 @@ def menu_tools(favorites, arranged=()):
         )
     )
     return [
-        {"id": tool_id, "name": BUILT_IN[tool_id]["short"], "page": BUILT_IN[tool_id]["page"]} for tool_id in active
+        {
+            "id": tool_id,
+            "name": BUILT_IN[tool_id]["short"],
+            "page": BUILT_IN[tool_id]["page"],
+            "group": BUILT_IN[tool_id]["group"],
+        }
+        for tool_id in active
     ]
 
 

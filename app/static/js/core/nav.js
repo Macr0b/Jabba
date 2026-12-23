@@ -3,11 +3,13 @@
 // Fichiers, le premier outil (ton favori), Plus. La liste vient de /api/me (« tools ») et se refait quand on
 // ajoute ou retire un outil, ou qu'on change ses étoiles.
 // Les outils se rangent dans le menu : glisser un lien (ou Alt + ↑ ↓ au clavier). C'est le même ordre que
-// « Mes outils » sur l'Accueil : ranger l'un range l'autre.
+// « Mes outils » sur l'Accueil : ranger l'un range l'autre. Au-delà de trois outils, ils se regroupent sous deux
+// titres (TOOL_GROUPS : Médias et papiers, Maison et atelier), dans ton ordre ; on range alors dans son groupe.
 //
 // Sommaire :
-//   partagé : renderNav(), refreshNav(), markActive(page)
-//   interne : SUBPAGES, GROUPS, TOOL_PAGES, toolLink, canArrange, saveNavOrder, moveLink, bindNavOrder, toolOfPage
+//   partagé : renderNav(), refreshNav(), markActive(page), groupedTools(tools)
+//   interne : SUBPAGES, GROUPS, TOOL_PAGES, TOOL_GROUPS, toolLink, toolsHtml, canArrange, saveNavOrder, moveLink,
+//             bindNavOrder, toolOfPage, sameGroup
 import { api } from "./api.js";
 import { escapeHtml } from "./dom.js";
 import { t } from "./i18n.js";
@@ -38,12 +40,37 @@ const TOOL_PAGES = [
   "veille",
 ];
 
+// Les groupes des outils dans le menu (le groupe de chaque outil vient du serveur : optional_tools.BUILT_IN).
+const TOOL_GROUPS = [
+  ["media", () => t("Médias et papiers")],
+  ["home", () => t("Maison et atelier")],
+];
+
+/** [[titre, outils]] dans l'ordre des groupes, chaque groupe dans ton ordre ; un seul groupe sans titre (3 outils au plus). */
+export function groupedTools(tools) {
+  if (tools.length <= 3) return tools.length ? [["", tools]] : [];
+  return TOOL_GROUPS.map(([id, label]) => [label(), tools.filter((tool) => (tool.group || "home") === id)]).filter(
+    ([, members]) => members.length,
+  );
+}
+
+function toolsHtml(tools) {
+  return groupedTools(tools)
+    .map(
+      ([title, members]) =>
+        (title ? `<p class="nav-section">${escapeHtml(title)}</p>` : "") + members.map(toolLink).join(""),
+    )
+    .join("");
+}
+
+const sameGroup = (one, other) => one?.dataset.group === other?.dataset.group;
+
 function toolOfPage(page) {
   return (state.me?.tools || []).find((tool) => tool.id === page || (SUBPAGES[tool.id] || []).includes(page))?.id;
 }
 
 const toolLink = (tool) =>
-  `<a href="${escapeHtml(tool.page)}" data-page="${escapeHtml(tool.id)}">${escapeHtml(tool.name)}</a>`;
+  `<a href="${escapeHtml(tool.page)}" data-page="${escapeHtml(tool.id)}" data-group="${escapeHtml(tool.group || "home")}">${escapeHtml(tool.name)}</a>`;
 
 // Ranger demande d'être admin (le rangement est celui du serveur, pour tous les appareils).
 const canArrange = () => state.me?.mode === "admin" && Boolean(state.me?.admin);
@@ -69,7 +96,7 @@ async function saveNavOrder(sidebar, focusId = null) {
 
 function moveLink(sidebar, link, up) {
   const sibling = up ? link.previousElementSibling : link.nextElementSibling;
-  if (!sibling) return;
+  if (!sibling || !sibling.matches("a[data-page]") || !sameGroup(link, sibling)) return; // on range dans son groupe
   sidebar.insertBefore(up ? link : sibling, up ? sibling : link);
   link.focus();
   saveNavOrder(sidebar, link.dataset.page);
@@ -87,7 +114,7 @@ function bindNavOrder(sidebar) {
   });
   sidebar.addEventListener("dragover", (event) => {
     const over = event.target.closest?.("a[data-page]");
-    if (!dragged || !over) return;
+    if (!dragged || !over || !sameGroup(dragged, over)) return;
     event.preventDefault();
     if (over === dragged) return;
     const after = [...sidebar.children].indexOf(over) > [...sidebar.children].indexOf(dragged);
@@ -112,7 +139,7 @@ export function renderNav() {
   const tools = state.me?.tools || [];
   const sidebar = document.querySelector("#nav-tools");
   if (sidebar) {
-    sidebar.innerHTML = tools.map(toolLink).join("");
+    sidebar.innerHTML = toolsHtml(tools);
     sidebar.classList.toggle("can-arrange", canArrange() && tools.length > 1);
     if (canArrange()) {
       const hint = t("Glisse pour changer l'ordre (ou Alt + ↑ ↓)");

@@ -330,3 +330,14 @@ def test_menu_follows_the_arranged_order(monkeypatch):
     arranged = ids(optional_tools.menu_tools(["photos"], ["veille", "immich", "papiers"]))
     assert arranged[:3] == ["veille", "papiers", "photos"]  # un identifiant inconnu (immich) ne gêne pas
     assert sorted(arranged) == sorted(default)
+    # chaque outil a son groupe du menu (Médias et papiers, ou Maison et atelier)
+    groups = {tool["id"]: tool["group"] for tool in optional_tools.menu_tools([])}
+    assert groups == {
+        "atelier": "home",
+        "courses": "home",
+        "taches": "home",
+        "veille": "home",
+        "papiers": "media",
+        "photos": "media",
+        "videotheque": "media",
+    }

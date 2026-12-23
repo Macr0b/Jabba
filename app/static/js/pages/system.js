@@ -12,6 +12,7 @@ import { logOut } from "../core/admin_session.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
 import { formatBytes, formatDuration, formatPercent, timeAgo } from "../core/format.js";
+import { groupedTools } from "../core/nav.js";
 import { icon, toolIconName } from "../core/icons.js";
 import { pages } from "../core/pages.js";
 import { state } from "../core/state.js";
@@ -111,10 +112,16 @@ async function loadMeasures() {
 }
 
 pages.plus = async () => {
-  const tools = (state.me?.tools || []).map((tool) => plusRow(tool.page, toolIconName(tool.id), tool.name)).join("");
+  // Mes outils, avec les mêmes groupes que le menu de l'ordinateur (au-delà de trois outils)
+  const tools = groupedTools(state.me?.tools || [])
+    .map(
+      ([title, members]) =>
+        `<section class="card shortcut-list"><h2 class="list-title">${escapeHtml(title || t("Mes outils"))}</h2>${members.map((tool) => plusRow(tool.page, toolIconName(tool.id), tool.name)).join("")}</section>`,
+    )
+    .join("");
   content.innerHTML = t`<div class="header"><div><h1>Plus</h1>${serverSwitchButtonHtml()}</div></div>
     <button class="palette-open" type="button" data-palette>${icon("search", 20)}<span>Chercher partout…</span></button>
-    ${tools ? `<section class="card shortcut-list"><h2 class="list-title">${t("Mes outils")}</h2>${tools}</section>` : ""}
+    ${tools}
     <section class="card shortcut-list"><h2 class="list-title">Serveur</h2>
       ${plusRow("#/outils", "tools", t("Établi"))}${plusRow("#/disques", "database", t("Disques"))}
       ${plusRow("#/nuage", "users", t("Comptes"))}${plusRow("#/invites", "wifi", t("Invités"))}

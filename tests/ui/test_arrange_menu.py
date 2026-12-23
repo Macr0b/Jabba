@@ -103,3 +103,40 @@ def test_tiles_dragged_directly(tools):
     page.wait_for_timeout(500)
     page.reload()
     expect(page.locator("#home-tools .app-tile-name").nth(2)).to_have_text(first)  # gardé sur le serveur
+
+
+ALL = ("atelier", "courses", "taches", "papiers", "photos", "veille", "videotheque")
+
+
+@pytest.fixture
+def all_tools(page):
+    """Les sept outils de Jabba ajoutés : le menu se regroupe."""
+    for tool in ALL:
+        _call(page, f"/api/workbench/{tool}/install")
+    page.reload()
+    yield page
+    for tool in ALL:
+        _call(page, f"/api/workbench/{tool}/remove")
+
+
+def test_many_tools_are_grouped(all_tools):
+    """Au-delà de trois outils : Médias et papiers, puis Maison et atelier, dans l'ordre rangé ; on range dans son
+    groupe (Alt + ↓ sur le dernier d'un groupe ne le fait pas passer dans l'autre). Le téléphone : mêmes groupes dans Plus."""
+    page = all_tools
+    if page.device != "ordinateur":
+        go_to(page, "plus")
+        titles = page.locator("#content .shortcut-list .list-title")
+        expect(titles.nth(0)).to_have_text("Médias et papiers")
+        expect(titles.nth(1)).to_have_text("Maison et atelier")
+        return
+    go_to(page, "accueil")
+    sections = page.locator("#nav-tools .nav-section")
+    expect(sections).to_have_text(["Médias et papiers", "Maison et atelier"])
+    media = page.locator('#nav-tools a[data-group="media"]')
+    expect(media).to_have_count(3)
+    last = media.last
+    name = last.inner_text()
+    last.focus()
+    page.keyboard.press("Alt+ArrowDown")
+    expect(page.locator('#nav-tools a[data-group="media"]').last).to_have_text(name)  # resté dans son groupe
+    page.locator("nav.sidebar").screenshot(path="/tmp/menu-groupes.png")

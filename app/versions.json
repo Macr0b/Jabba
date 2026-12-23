@@ -18,6 +18,10 @@
       {
         "type": "improved",
         "text": "Guide : les premières visites d'un écran, son bouton « ? » se montre davantage (« Guide » sur ordinateur, un point de couleur sur téléphone), puis redevient discret une fois la fiche ouverte."
+      },
+      {
+        "type": "improved",
+        "text": "Menu : au-delà de trois outils, ils se rangent sous deux titres, « Médias et papiers » et « Maison et atelier », dans l'ordre que tu as choisi ; on range un outil dans son groupe. La page « Plus » du téléphone suit les mêmes groupes."
       }
     ]
   },
