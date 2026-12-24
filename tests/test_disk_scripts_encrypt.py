@@ -87,7 +87,7 @@ def test_files_survive_and_the_header_space_is_freed_first(sandbox, data):
     assert not sandbox.path("/run/jabba-cle-donnees").exists()  # la phrase effacée
     assert sandbox.path("/etc/fstab.jabba-avant-chiffrement").read_text() == original_fstab
     assert "/dev/mapper/jabba-data /srv/data ext4 defaults,nofail,noauto 0 2" in sandbox.path("/etc/fstab").read_text()
-    assert sandbox.path("/etc/crypttab").read_text().startswith("jabba-data UUID=")
+    assert "\njabba-data UUID=" in "\n" + sandbox.path("/etc/crypttab").read_text()  # ajouté aux lignes d'avant
     assert "docker stop outil1 outil2" in sandbox.calls() and "docker start outil1 outil2" in sandbox.calls()
     # rouvert et remonté (ici, le faux disque déchiffré renvoie vers la partition elle-même)
     assert sandbox.path("/run/monte-apres").read_text().strip() == data

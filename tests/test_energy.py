@@ -88,6 +88,8 @@ def usb_disk(tmp_path, monkeypatch):
             return 0, answer["watch_output"] if k["mode"] == "read" else "", ""
         if name == "disk_power":
             return 0, answer["power"] + "\n", ""
+        if name == "raid_state":  # pas de miroir (lu quand la mémoire des miroirs a expiré)
+            return 0, "", ""
         sent.append(k["device"])
         return 0, answer["text"], ""
 
