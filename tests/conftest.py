@@ -115,3 +115,13 @@ def pytest_configure(config):
     """Les dossiers temporaires des tests (tmp_path) ne dépendent pas de la porte du Wi-Fi."""
     if not config.option.basetemp:
         config.option.basetemp = _BASETEMP
+
+
+@pytest.fixture
+def sandbox(tmp_path):
+    """Un bac à sable pour les scripts qui touchent aux disques (tests/disk_sandbox.py), ses disques libérés après."""
+    from disk_sandbox import Sandbox
+
+    box = Sandbox(tmp_path)
+    yield box
+    box.close()

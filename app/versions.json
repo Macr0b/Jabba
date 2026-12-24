@@ -4,6 +4,10 @@
     "date": "2026-12-24",
     "changes": [
       {
+        "type": "fixed",
+        "text": "Miroir : remplacer un disque ou passer en RAID 6 échouait au moment de faire entrer le disque neuf (« Le miroir refuse ce disque »), sans rien abîmer. Le disque neuf rejoint maintenant le miroir."
+      },
+      {
         "type": "security",
         "text": "Chiffrer le disque de données est réservé au super admin, avec son mot de passe tapé juste avant : une phrase perdue rendrait les données illisibles, ce choix ne revient pas à un admin. Un admin voit l'état du chiffrement, sans le bouton."
       },
@@ -14,6 +18,10 @@
       {
         "type": "internal",
         "text": "Carte des droits : chaque route de l'API est inscrite avec qui peut l'appeler, les essais vérifient que le code demande ce niveau et qu'une identité juste en dessous est refusée, et qu'aucune route d'admin ne s'ouvre sur le Wi-Fi des invités. Une route nouvelle sans niveau fait échouer les essais."
+      },
+      {
+        "type": "internal",
+        "text": "Les gestes qui touchent aux disques (poser un disque dans un miroir, chiffrer le disque de données, déménager, ajouter ou oublier un disque, retirer un outil) sont essayés sur de vrais disques jetables : ils n'écrivent que là où ils doivent, et un geste refusé ne change rien."
       }
     ]
   },

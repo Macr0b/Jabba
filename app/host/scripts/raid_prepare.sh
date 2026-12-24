@@ -33,7 +33,7 @@ prepare_disk() {
   sgdisk -G "$1" >/dev/null || fail "Partitionnement de $1 impossible."
   partprobe "$1" 2>/dev/null
   udevadm settle
-  part="$(lsblk -n -p -o NAME,TYPE "$1" | awk '$2 == "part" {print $1; exit}')"
+  part="$(lsblk -n -l -p -o NAME,TYPE "$1" | awk '$2 == "part" {print $1; exit}')"
   [ -n "$part" ] || fail "Partition de $1 introuvable."
   echo "$part"
 }
