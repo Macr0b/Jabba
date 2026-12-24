@@ -224,6 +224,19 @@ dialog.viewer::backdrop {
   gap: 8px;
   flex-wrap: wrap;
 }
+/* Sur téléphone, les filtres tiennent sur une ligne qu'on fait glisser, au lieu de trois lignes avant la liste. */
+@media (max-width: 760px) {
+  .filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -16px;
+    padding: 2px 16px;
+  }
+  .filter {
+    flex: none;
+  }
+}
 .filter {
   padding: 6px 12px;
   border-radius: 99px;

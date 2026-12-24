@@ -37,7 +37,7 @@ function render(card, data) {
     </ol>
     <p><a class="btn" href="${escapeHtml(data.page)}" target="_blank" rel="noopener">Ouvrir healthchecks.io</a></p>
     <label class="field"><span>Ping URL</span><input type="text" data-url autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://hc-ping.com/…"></label>
-    <div class="actions"><button class="btn btn-primary" type="button" data-save>Enregistrer et envoyer un premier signal</button></div>`;
+    <div class="actions"><button class="btn" type="button" data-save>Enregistrer et envoyer un premier signal</button></div>`;
   card.querySelector("[data-save]").onclick = async (event) => {
     const button = event.currentTarget;
     button.disabled = true;

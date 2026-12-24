@@ -20,6 +20,8 @@ from services import activity_log, app_update
 from version import VERSION
 
 router = APIRouter()
+# La démo propose toujours la version d'après (la mineure suivante), jamais une plus ancienne.
+DEMO_NEXT = f"{VERSION.split('.')[0]}.{int(VERSION.split('.')[1]) + 1}.0"
 
 
 @router.get("/api/app/update")
@@ -30,8 +32,8 @@ def update_info(check: int = 0):
             "repository": "exemple/jabba",
             "ready": True,
             "latest": {
-                "version": "0.7.0",
-                "tag": "v0.7.0",
+                "version": DEMO_NEXT,
+                "tag": "v" + DEMO_NEXT,
                 "notes": "- Correctifs\n- Aperçus plus rapides",
                 "date": "2026-11-20T10:00:00Z",
             },
@@ -95,7 +97,7 @@ def update_progress(request: Request):
             seconds = int(time.time()) % 60
             return {
                 "status": "running",
-                "version": "0.7.0",
+                "version": DEMO_NEXT,
                 "since": seconds,
                 **app_update.update_progress(
                     [f"#9 [jabba {1 + seconds // 10}/6] RUN pip install"] if seconds > 5 else []
@@ -103,7 +105,7 @@ def update_progress(request: Request):
             }
         return {
             "status": os.environ.get("JABBA_DEMO_MAJ"),
-            "version": "0.7.0",
+            "version": DEMO_NEXT,
             "detail": [
                 "erreur : droits insuffisants pour ajouter un objet à la base de données .git/objects du dépôt",
                 "fatal : failed to write object",

@@ -4,6 +4,22 @@
     "date": "2026-12-24",
     "changes": [
       {
+        "type": "improved",
+        "text": "Un bouton qui attend le serveur le montre : un petit cercle tourne si la réponse tarde, et il ne se clique pas deux fois par erreur. Sur tous les écrans, sans rien régler."
+      },
+      {
+        "type": "improved",
+        "text": "Un outil ouvert depuis le menu (Atelier, Papiers, Photos…) n'affiche plus de barre « ‹ retour » vers l'écran d'avant : comme Accueil ou Fichiers, c'est un point de départ."
+      },
+      {
+        "type": "improved",
+        "text": "Journal sur téléphone : les filtres tiennent sur une ligne qu'on fait glisser, la liste commence plus haut. Enregistrer une vue de Papiers passe par la fenêtre de l'appli au lieu de celle du navigateur."
+      },
+      {
+        "type": "improved",
+        "text": "Réglages : un seul bouton principal par onglet ; les lignes « en savoir plus » se touchent plus facilement du doigt ; Système date le dernier passage des mises à jour comme le reste de l'appli."
+      },
+      {
         "type": "fixed",
         "text": "Miroir : remplacer un disque ou passer en RAID 6 échouait au moment de faire entrer le disque neuf (« Le miroir refuse ce disque »), sans rien abîmer. Le disque neuf rejoint maintenant le miroir."
       },
@@ -22,6 +38,10 @@
       {
         "type": "internal",
         "text": "Les gestes qui touchent aux disques (poser un disque dans un miroir, chiffrer le disque de données, déménager, ajouter ou oublier un disque, retirer un outil) sont essayés sur de vrais disques jetables : ils n'écrivent que là où ils doivent, et un geste refusé ne change rien."
+      },
+      {
+        "type": "internal",
+        "text": "L'audit de l'interface passe maintenant chaque onglet de chaque écran, outils de l'Établi compris, au crible des règles d'ergonomie et de l'accessibilité."
       }
     ]
   },

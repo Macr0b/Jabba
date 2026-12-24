@@ -8,6 +8,8 @@ Sommaire :
 
 import time
 
+from version import VERSION
+
 
 def _demo_disk_report():
     """Un bilan de disque sur 30 jours, pour la démo : il dort la plupart du temps, la sauvegarde le réveille."""
@@ -202,7 +204,7 @@ SYSTEM = {
         {"name": "macbook", "os": "macOS", "online": True},
         {"name": "iphone", "os": "iOS", "online": True},
     ],
-    "app_version": "0.6.0",
+    "app_version": VERSION,
     "power": {"mains": True, "battery": 100, "state": "Full", "shutdown_planned": False},
 }
 

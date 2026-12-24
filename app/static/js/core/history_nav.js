@@ -2,13 +2,14 @@
 // - une barre en haut des écrans « intérieurs » : « ‹ l'écran d'avant » (son vrai titre), et « › » quand on
 //   est revenu en arrière ; sans écran d'avant (lien ouvert directement), « ‹ » mène à l'écran parent ;
 // - le défilement : un nouvel écran s'ouvre en haut ; en revenant, on retrouve l'endroit où on était.
-// Les onglets (Accueil, Établi, Fichiers…) n'ont pas de barre : ce sont des points de départ.
+// Les onglets (Accueil, Établi, Fichiers…) n'ont pas de barre : ce sont des points de départ. De même pour tout
+// écran ouvert depuis le menu visible (un outil dans la barre du bas ou le menu de côté).
 // Chaque entrée de l'historique du navigateur reçoit un numéro (history.state.jabba) ; titres, défilements
 // et « écran d'après » sont gardés pour la session (sessionStorage), donc aussi après un rechargement.
 //
 // Sommaire :
 //   partagé : beforeRoute(), afterRoute(path, query)
-//   interne : ROOTS, KEY, KEEP, memory, save, titleOf, parentOf, barHtml, scroll
+//   interne : ROOTS, KEY, KEEP, memory, save, inMenu, titleOf, parentOf, barHtml, scroll
 import { $, content, escapeHtml } from "./dom.js";
 import { t } from "./i18n.js";
 
@@ -63,6 +64,12 @@ export function beforeRoute() {
   save();
 }
 
+/** L'écran a un lien dans le menu affiché (de côté sur ordinateur, en bas sur téléphone) : c'est un point de départ. */
+function inMenu(path) {
+  const links = document.querySelectorAll(`.sidebar a[href="#/${path}"], .tabs a[href="#/${path}"]`);
+  return [...links].some((link) => link.offsetParent !== null);
+}
+
 function titleOf(path, query) {
   if (ROOTS.has(path) && !query) return document.title.replace(/^.*· /, ""); // « Accueil », pas le nom du serveur
   const heading = content.querySelector("h1");
@@ -100,7 +107,7 @@ export function afterRoute(path, query) {
   save();
   const bar = $("#history-bar");
   if (!bar) return scroll();
-  const root = ROOTS.has(path) && !query;
+  const root = (ROOTS.has(path) || inMenu(path)) && !query;
   const previous = entry.prev != null && memory.titles[entry.prev];
   const back = root ? null : previous ? { title: previous, href: "#", history: true } : parentOf(path, query);
   const nextNumber = memory.next[shown];

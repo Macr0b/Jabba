@@ -85,7 +85,7 @@ function render(card, data) {
       data.disks.length
         ? t`<label class="field"><span>Copier sur</span><select data-disk>${diskOptions(data.disks)}</select></label>
       <p class="note">Le plus simple : le disque de données, que tu mets dans le nouvel ordinateur (seuls les réglages y sont ajoutés). Sinon, un disque USB qui a la place pour tout.</p>
-      <div class="actions">${data.state === "rate" ? t`<button class="btn" type="button" data-cancel>Effacer la copie ratée</button>` : ""}<button class="btn btn-primary" type="button" data-start>Préparer le déménagement</button></div>`
+      <div class="actions">${data.state === "rate" ? t`<button class="btn" type="button" data-cancel>Effacer la copie ratée</button>` : ""}<button class="btn" type="button" data-start>Préparer le déménagement</button></div>`
         : t`<p class="note">Branche un disque USB pour y copier le serveur.</p>`
     }`;
   const start = card.querySelector("[data-start]");

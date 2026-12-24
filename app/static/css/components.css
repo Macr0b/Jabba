@@ -289,3 +289,38 @@
 .tab-toolbar > .actions {
   margin: 0;
 }
+/* Un bouton qui attend le serveur (core/busy_buttons.js) : il ne se reclique pas, et un petit cercle tourne
+   s'il attend plus d'un instant (rien pour une réponse immédiate). */
+.btn[aria-busy="true"] {
+  pointer-events: none;
+}
+.btn[aria-busy="true"]::after {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: 8px;
+  vertical-align: -0.12em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  animation:
+    busy-show 0s 0.4s forwards,
+    busy-spin 0.8s linear infinite;
+}
+@keyframes busy-show {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn[aria-busy="true"]::after {
+    animation: busy-show 0s 0.4s forwards;
+  }
+}

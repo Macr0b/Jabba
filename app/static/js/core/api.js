@@ -2,9 +2,10 @@
 //
 // Sommaire :
 //   partagé : api, formBody
-//   interne : reloadIfOutdated
+//   interne : reloadIfOutdated, send
 import { dialogForm, dialogElement } from "../components/dialogs.js";
 import { chooseMyPassword, confirmPassword, adminLogin } from "./admin_session.js";
+import { whileBusy } from "./busy_buttons.js";
 import { escapeHtml } from "./dom.js";
 import { t } from "./i18n.js";
 
@@ -28,7 +29,12 @@ function reloadIfOutdated(result, method) {
 }
 
 // La connexion admin est un cookie protégé, posé par le serveur et gardé 30 jours sur l'appareil.
-export async function api(path, options = {}, secondAttempt = false) {
+/** Un appel au serveur ; le bouton qui vient d'être cliqué attend avec lui (core/busy_buttons.js). */
+export function api(path, options = {}, secondAttempt = false) {
+  return whileBusy(send(path, options, secondAttempt));
+}
+
+async function send(path, options, secondAttempt) {
   const item = { credentials: "same-origin", ...options, headers: { "X-Jabba": "1", ...(options.headers || {}) } };
   if (item.json !== undefined) {
     item.body = JSON.stringify(item.json);

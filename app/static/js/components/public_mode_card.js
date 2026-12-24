@@ -104,7 +104,7 @@ export async function publicModeCard() {
         ? t`<div class="actions" style="margin-top:12px">
       <button class="btn" type="button" id="public-settings">Réglages</button>
       ${overview.nextcloud ? t('<button class="btn" type="button" id="public-notices">Ajouter les mentions RGPD à l\'inscription</button>') : ""}
-      <button class="btn${settings.active ? " btn-danger" : " btn-primary"}" type="button" id="public-toggle">${settings.active ? t("Revenir en privé") : t("Ouvrir au public")}</button>
+      <button class="btn${settings.active ? " btn-danger" : ""}" type="button" id="public-toggle">${settings.active ? t("Revenir en privé") : t("Ouvrir au public")}</button>
     </div>`
         : ""
     }`;

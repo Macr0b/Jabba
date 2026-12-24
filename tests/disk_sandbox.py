@@ -130,7 +130,10 @@ class Sandbox:
     def run(self, command, before="", after=""):
         """Lance `command` (liste) dans son espace de montages, entre `before` et `after` (du shell : monter
         /srv/data avant, regarder ce qui est monté après). Le code de sortie est celui de la commande."""
-        binds = "".join(f"mount --bind {self.root}/iso{name.replace('/', '_')} {name}\n" for name in ISOLATED)
+        # /dev/mapper manque quand le noyau n'a jamais ouvert de disque chiffré : un dossier vide suffit
+        binds = "mkdir -p /dev/mapper\n" + "".join(
+            f"mount --bind {self.root}/iso{name.replace('/', '_')} {name}\n" for name in ISOLATED
+        )
         runner = self.root / "runner.sh"
         runner.write_text(
             f'set -e\nmount --make-rprivate /\n{binds}{before}\nset +e\n"$@"\ncode=$?\n{after}\nexit $code\n'

@@ -4,7 +4,7 @@
 // Sommaire :
 //   partagé : viewsHtml(data, view), bindViews(data, view, refresh)
 //   interne : filtering
-import { toast } from "./dialogs.js";
+import { confirmAction, toast } from "./dialogs.js";
 import { api } from "../core/api.js";
 import { $, escapeHtml } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -42,7 +42,12 @@ export function bindViews(data, view, refresh) {
   const save = $("#view-save");
   if (save)
     save.onclick = async () => {
-      const name = window.prompt(t("Nom de la vue (par exemple : Factures de l'année)"));
+      const name = await confirmAction({
+        title: t("Enregistrer la vue"),
+        text: t("Son nom, par exemple : Factures de l'année."),
+        field: "",
+        confirmLabel: t("Enregistrer"),
+      });
       if (!name) return;
       const { q, ...filters } = view;
       api("/api/papers/lists/views", { method: "POST", json: { name, q, filters } }).then(refresh, (error) =>

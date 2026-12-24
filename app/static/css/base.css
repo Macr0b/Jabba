@@ -58,3 +58,8 @@ h2 {
     font-size: max(16px, 1em) !important;
   }
 }
+/* Une ligne « ▸ en savoir plus » se touche du doigt : au moins 24 px de haut, comme toute zone à toucher. */
+summary {
+  min-height: 24px;
+  cursor: pointer;
+}

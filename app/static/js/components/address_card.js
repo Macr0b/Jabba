@@ -39,7 +39,7 @@ function detailHtml(status) {
     : t`<p class="note">Aucun outil avec un compte n'est allumé pour l'instant.</p>`;
   if (!missing.length) return list;
   if (status.key_ready)
-    return t`${list}<div class="actions"><button class="btn btn-primary" type="button" id="addresses-create">Créer les adresses</button><button class="link" type="button" id="addresses-forget">Oublier la clé</button></div>`;
+    return t`${list}<div class="actions"><button class="btn" type="button" id="addresses-create">Créer les adresses</button><button class="link" type="button" id="addresses-forget">Oublier la clé</button></div>`;
   return t`${list}
     <ol class="note">
       <li>Ouvre la page des clés de Tailscale, puis <strong>Generate access token…</strong> Description : Jabba ; expiration : laisse la valeur proposée. <strong>Generate access token</strong>, puis <strong>Copy</strong>.</li>
@@ -47,7 +47,7 @@ function detailHtml(status) {
     </ol>
     <p><a class="btn" href="${escapeHtml(status.keys_page)}" target="_blank" rel="noopener">Ouvrir la page des clés Tailscale</a></p>
     <label class="field"><span>Clé d'accès (tskey-api-…)</span><input type="text" class="secret-input" id="addresses-key" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-    <div class="actions"><button class="btn btn-primary" type="button" id="addresses-save">Créer les adresses</button></div>`;
+    <div class="actions"><button class="btn" type="button" id="addresses-save">Créer les adresses</button></div>`;
 }
 
 /** `whenDone` : rappelé quand la création se termine (les boutons « Ouvrir » prennent les nouvelles adresses) ;

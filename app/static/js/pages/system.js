@@ -11,7 +11,7 @@ import { renderServerSwitcher, serverSwitchButtonHtml } from "../components/serv
 import { logOut } from "../core/admin_session.js";
 import { api } from "../core/api.js";
 import { $, content, escapeHtml } from "../core/dom.js";
-import { formatBytes, formatDuration, formatPercent, timeAgo } from "../core/format.js";
+import { formatBytes, formatDuration, formatPercent, formatWhen, timeAgo } from "../core/format.js";
 import { groupedTools } from "../core/nav.js";
 import { icon, toolIconName } from "../core/icons.js";
 import { pages } from "../core/pages.js";
@@ -31,7 +31,7 @@ pages.systeme = async () => {
     <div class="grid g2">
       <section class="card pad"><dl class="keys">
         <dt>Allumé depuis</dt><dd>${formatDuration(item.duration)}</dd>
-        <dt>Mises à jour auto</dt><dd>${item.last_auto_update ? t("Dernier passage le ") + escapeHtml(item.last_auto_update.replace(" ", " à ")) : t("Pas encore de passage")}</dd>
+        <dt>Mises à jour auto</dt><dd>${item.last_auto_update ? t("Dernier passage : ") + escapeHtml(formatWhen(item.last_auto_update.replace(" ", "T"))) : t("Pas encore de passage")}</dd>
         <dt>Système</dt><dd>${escapeHtml(item.os)}</dd>
         <dt>Noyau</dt><dd>${escapeHtml(item.kernel)}</dd>
         <dt>Appli Jabba</dt><dd>version ${escapeHtml(item.app_version)}</dd>

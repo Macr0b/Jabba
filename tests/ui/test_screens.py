@@ -1,6 +1,7 @@
 """Les écrans principaux s'affichent et répondent, sur ordinateur et sur téléphone."""
 
 import re
+import time
 import urllib.parse
 
 from playwright.sync_api import expect
@@ -1711,3 +1712,13 @@ def test_guest_folder_fits_on_one_line(page):
         ".map((el) => Math.round(el.getBoundingClientRect().top / 20))"
     )
     assert max(tops) - min(tops) <= 1, tops
+
+
+def test_a_button_waiting_for_the_server_shows_it(page):
+    """Un bouton qui attend le serveur est marqué occupé (aria-busy) jusqu'à la réponse, sans code dans l'écran."""
+    page.route("**/api/disks/health/check", lambda route: (time.sleep(1.2), route.continue_()))
+    go_to(page, "disques")
+    button = page.locator("#check-health")
+    button.click()
+    expect(button).to_have_attribute("aria-busy", "true")
+    expect(page.locator("#check-health:not([aria-busy])")).to_be_visible(timeout=10000)
